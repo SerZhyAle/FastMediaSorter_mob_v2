@@ -23,21 +23,35 @@ class BroadcastExchangeStatusManager {
         val action: (() -> Unit)? = when (state) {
             ExchangeBroadcastPublishState.Idle -> null
             is ExchangeBroadcastPublishState.Announcing -> {
-                view.text = activity.getString(R.string.broadcast_exchange_line_announcing, state.server)
+                view.text = formatServerLine(
+                    activity,
+                    state.server,
+                    R.string.broadcast_exchange_line_announcing,
+                    R.string.broadcast_exchange_line_announcing_generic,
+                )
                 null
             }
             is ExchangeBroadcastPublishState.OnServer -> {
-                val line = if (state.relayed) {
+                val withServer = if (state.relayed) {
                     R.string.broadcast_exchange_line_relayed
                 } else {
                     R.string.broadcast_exchange_line_on_server
                 }
-                view.text = activity.getString(line, state.server)
+                val generic = if (state.relayed) {
+                    R.string.broadcast_exchange_line_relayed_generic
+                } else {
+                    R.string.broadcast_exchange_line_on_server_generic
+                }
+                view.text = formatServerLine(activity, state.server, withServer, generic)
                 null
             }
             is ExchangeBroadcastPublishState.Failed -> {
                 val what = activity.getString(ExchangeMessageText.what(state.message))
-                view.text = activity.getString(R.string.broadcast_exchange_line_failed, state.server, what)
+                view.text = if (state.server.isNotBlank()) {
+                    activity.getString(R.string.broadcast_exchange_line_failed, state.server, what)
+                } else {
+                    activity.getString(R.string.broadcast_exchange_line_failed_generic, what)
+                }
                 val details: () -> Unit = { showDetails(activity, state.message) }
                 details
             }
@@ -57,6 +71,17 @@ class BroadcastExchangeStatusManager {
         view.setOnClickListener(action?.let { run -> View.OnClickListener { run() } })
         view.isClickable = action != null
         view.isFocusable = action != null
+    }
+
+    private fun formatServerLine(
+        activity: AppCompatActivity,
+        server: String,
+        withServerRes: Int,
+        genericRes: Int,
+    ): String = if (server.isNotBlank()) {
+        activity.getString(withServerRes, server)
+    } else {
+        activity.getString(genericRes)
     }
 
     private fun showDetails(activity: AppCompatActivity, message: ExchangeMessage) {

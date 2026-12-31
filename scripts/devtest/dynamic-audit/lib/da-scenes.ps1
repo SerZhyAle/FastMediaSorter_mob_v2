@@ -42,6 +42,9 @@
 
 # ----------------------------------------------------------------------------------------- tree invariants
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 function Get-DaRunTree {
     <#
     .SYNOPSIS
@@ -154,7 +157,7 @@ function Save-DaSceneLogcat {
     #>
     param([Parameter(Mandatory)][string]$Serial, [Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$OutFile)
     $null = Invoke-DaAdbToFile -Serial $Serial -Arguments @('exec-out', 'logcat', '-d', '-v', 'threadtime', '-b', 'main,system,crash') -OutFile $OutFile -TimeoutMs 120000
-    $lines = if (Test-Path -LiteralPath $OutFile) { [System.IO.File]::ReadAllLines($OutFile, [System.Text.UTF8Encoding]::new($false)) } else { @() }
+    $lines = if (Test-FmsFileDoPath -LiteralPath $OutFile) { @(Read-FmsFileDoLines ($OutFile) ([System.Text.UTF8Encoding]::new($false))) } else { @() }
     return [pscustomobject]@{ File = (Split-Path -Leaf $OutFile); Signals = @(Find-DaCrashSignals -Lines $lines -Package $Package) }
 }
 
@@ -236,7 +239,7 @@ function New-DaSceneContext {
     param([Parameter(Mandatory)][string]$Serial, [Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Scene,
         [Parameter(Mandatory)][string]$RunId, [string]$Fault, [string]$Variant = 'standard')
     $runDir = Join-Path (Get-DaPaths).Runs $RunId
-    [void][System.IO.Directory]::CreateDirectory($runDir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($runDir))
     return @{
         Serial = $Serial; Package = $Package; Scene = $Scene; RunId = $RunId; Fault = $Fault; Variant = $Variant
         RunDir = $runDir; CorrelationId = New-DaCorrelationId
@@ -587,7 +590,7 @@ function Invoke-DaOnboardingWalk {
         elseif ($fg -and $fg.StartsWith("$Package/")) {
             if ($fg -match 'ui\.main\.MainActivity') { $reached = $true; $steps.Add('main screen reached'); break }
             $t = Get-DaUiTree -Serial $Serial
-            if (-not $t.Ok) { Start-Sleep -Milliseconds 1000; continue }
+            if (-not $t.Ok) { Wait-FmsFileDoDuration -Milliseconds 1000; continue }
             $alert = @(Find-DaUiNode -Tree $t -Id 'alertTitle') | Select-Object -First 1
             if ($alert) {
                 $m = (@(Find-DaUiNode -Tree $t -Id 'message') | Select-Object -First 1).label
@@ -611,7 +614,7 @@ function Invoke-DaOnboardingWalk {
             else { $unknown++; $steps.Add("unknown app screen $fg"); if ($unknown -gt 2) { $null = Invoke-DaUiKey -Serial $Serial -Key 'BACK' } }
         }
         elseif ($fg) { $foreign.Add($fg); $steps.Add("left to $fg; back"); $null = Invoke-DaUiKey -Serial $Serial -Key 'BACK' }
-        Start-Sleep -Milliseconds 1300
+        Wait-FmsFileDoDuration -Milliseconds 1300
     }
     return [ordered]@{ reachedMain = $reached; steps = $steps.ToArray(); permissionPrompts = $prompts.ToArray(); appDialogs = $alerts.ToArray()
         foreignScreens = $foreign.ToArray(); permissionEntriesBefore = $entries; grantAllUsed = $grantAll; homeRoleRequested = $roleAsked }
@@ -633,7 +636,7 @@ function Invoke-DaSceneC01 {
     }
     $cold = Invoke-DaSceneAction -Ctx $Ctx -Name 'cold-start-empty-profile' -Atomic 'C01.cold-start' -Body { Measure-DaStart -Serial $s -Package $p -Component $comp -Mode cold -TimeoutMs 30000 }
     Add-DaInvariant -Ctx $Ctx -Id 'first-launch-shows-onboarding' -Atomic 'C01.onboarding-flow' -Holds ([string]$cold.activity -match 'welcome') -Detail "am start -W landed on $($cold.activity) ($($cold.launchState), TotalTime $($cold.totalTimeMs) ms; budget hypothesis 3000 ms, n=1)"
-    Start-Sleep -Milliseconds 2500
+    Wait-FmsFileDoDuration -Milliseconds 2500
     $null = Save-DaUiShot -Serial $s -OutDir $Ctx.RunDir
     $walk = Invoke-DaSceneAction -Ctx $Ctx -Name 'onboarding-walk' -Atomic 'C01.onboarding-flow' -Body { Invoke-DaOnboardingWalk -Serial $s -Package $p }
     Add-DaInvariant -Ctx $Ctx -Id 'onboarding-reaches-main' -Atomic 'C01.onboarding-flow' -Holds ([bool]$walk.reachedMain) -Detail "$(@($walk.steps).Count) steps: $(@($walk.steps) -join ' | ')"
@@ -673,7 +676,7 @@ function Wait-DaRemoteSize {
         $v = (@($r.Lines) -join '').Trim()
         if ($v -match '^-?\d+$') { $last = [long]$v }
         if ($last -eq $Size) { return $last }
-        Start-Sleep -Milliseconds 1000
+        Wait-FmsFileDoDuration -Milliseconds 1000
     } while ((Get-DaMonotonicMs) -lt $deadline)
     return $last
 }
@@ -725,8 +728,8 @@ function Invoke-DaSceneC02 {
         $t0 = Get-DaMonotonicMs
         $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_BACK')
         $leftMs = $null
-        while ((Get-DaMonotonicMs) - $t0 -lt 5000) { if (-not ((Get-DaForeground -Serial $s -Package $p) -like "$p/*")) { $leftMs = (Get-DaMonotonicMs) - $t0; break }; Start-Sleep -Milliseconds 100 }
-        Start-Sleep -Seconds 4
+        while ((Get-DaMonotonicMs) - $t0 -lt 5000) { if (-not ((Get-DaForeground -Serial $s -Package $p) -like "$p/*")) { $leftMs = (Get-DaMonotonicMs) - $t0; break }; Wait-FmsFileDoDuration -Milliseconds 100 }
+        Wait-FmsFileDoDuration -Seconds 4
         $after = Get-DaProbeContext -Serial $s -Package $p
         [ordered]@{ leftForegroundMs = $leftMs; pidBefore = if ($before) { $before.pid } else { $null }; pidAfter4s = $after.pid; processStateAfter4s = $after.processState; foregroundAfter = $after.foreground }
     }
@@ -743,10 +746,10 @@ function Invoke-DaSceneC02 {
     $cancel = Invoke-DaSceneAction -Ctx $Ctx -Name 'exit-cancelled' -Atomic 'C02.exit-cancelled' -Body {
         if (-not (Open-DaAppMain -Serial $s -Package $p)) { throw 'main screen not reached' }
         $null = Invoke-DaUiTap -Serial $s -Id 'btnAddResource'
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
         $sub = Get-DaForeground -Serial $s -Package $p
         $null = Invoke-DaUiKey -Serial $s -Key 'BACK'
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
         [ordered]@{ subScreen = $sub; afterBack = Get-DaForeground -Serial $s -Package $p }
     }
     Add-DaInvariant -Ctx $Ctx -Id 'back-from-sub-screen-returns-to-main' -Atomic 'C02.exit-cancelled' -Holds ([string]$cancel.afterBack -match 'MainActivity') -Detail "from $($cancel.subScreen) Back led to $($cancel.afterBack)"
@@ -758,12 +761,12 @@ function Invoke-DaSceneC02 {
     $close = Invoke-DaSceneAction -Ctx $Ctx -Name 'close-screen' -Atomic 'C02.close-screen' -Body {
         if (-not (Open-DaResource -Serial $s -Package $p -Name $Ctx.Resources.Src)) { throw 'src resource did not open' }
         $null = Invoke-DaUiKey -Serial $s -Key 'BACK'
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
         Get-DaForeground -Serial $s -Package $p
     }
     Add-DaInvariant -Ctx $Ctx -Id 'closing-browse-returns-to-main' -Atomic 'C02.close-screen' -Holds ([string]$close -match 'MainActivity') -Detail "after Back from browse: $close"
     $leave = Invoke-DaSceneAction -Ctx $Ctx -Name 'leave-during-copy' -Atomic 'C02.orderly-exit' -Body {
-        $r = Invoke-DaInterruptedCopy -Ctx $Ctx -Name 'big_leave.bin' -SizeMb 512 -Action 'leave-during-copy' -Atomic 'C02.orderly-exit' -Interrupt { param($at) Start-Sleep -Milliseconds 800; $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_HOME'); "HOME sent $((Get-DaMonotonicMs) - $at) ms after the tap" }
+        $r = Invoke-DaInterruptedCopy -Ctx $Ctx -Name 'big_leave.bin' -SizeMb 512 -Action 'leave-during-copy' -Atomic 'C02.orderly-exit' -Interrupt { param($at) Wait-FmsFileDoDuration -Milliseconds 800; $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_HOME'); "HOME sent $((Get-DaMonotonicMs) - $at) ms after the tap" }
         $size = Wait-DaRemoteSize -Serial $s -Path $r.DstPath -Size $r.SrcSize -TimeoutMs 120000
         [ordered]@{ during = $r.Transfer.Trigger.DuringResult; dstSize = $size; srcSize = $r.SrcSize; channel = $r.Message.Channel; toasts = $r.Message.Toasts }
     }
@@ -774,11 +777,11 @@ function Invoke-DaSceneC02 {
         if (-not $j.holds) { Add-DaFinding -Ctx $Ctx -Title 'a copy started before HOME did not complete in the background' -Atomic 'C02.orderly-exit' -Severity 'P2' -Rung 'T' -Steps @('open src', 'select big_leave.bin (512 MiB)', 'Copy to dst', 'press HOME 0.8 s later', 'wait 120 s') -Expected 'dst/big_leave.bin byte-equal to the source' -Actual ($j.problems -join '; ') -Evidence @('scene.json', 'logcat.txt') }
     }
     $kill = Invoke-DaSceneAction -Ctx $Ctx -Name 'force-stop-during-copy' -Atomic 'C02.force-stop' -Body {
-        $r = Invoke-DaInterruptedCopy -Ctx $Ctx -Name 'big_kill.bin' -Action 'force-stop-during-copy' -Atomic 'C02.force-stop' -Interrupt { param($at) Start-Sleep -Milliseconds 1000; $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'am', 'force-stop', $p); "force-stop $((Get-DaMonotonicMs) - $at) ms after the tap" }
-        Start-Sleep -Seconds 3
+        $r = Invoke-DaInterruptedCopy -Ctx $Ctx -Name 'big_kill.bin' -Action 'force-stop-during-copy' -Atomic 'C02.force-stop' -Interrupt { param($at) Wait-FmsFileDoDuration -Milliseconds 1000; $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'am', 'force-stop', $p); "force-stop $((Get-DaMonotonicMs) - $at) ms after the tap" }
+        Wait-FmsFileDoDuration -Seconds 3
         $sz = (@((Invoke-DaAdb -Serial $s -Arguments @('shell', "stat -c %s '$($r.DstPath)' 2>/dev/null || echo -1")).Lines) -join '').Trim()
         $relaunch = Measure-DaStart -Serial $s -Package $p -Component (Get-DaMainComponent -Package $p) -Mode cold -TimeoutMs 30000
-        Start-Sleep -Seconds 2
+        Wait-FmsFileDoDuration -Seconds 2
         $t = Get-DaUiTree -Serial $s
         $dialog = (@(Find-DaUiNode -Tree $t -Id 'alertTitle') | Select-Object -First 1).label
         [ordered]@{ during = $r.Transfer.Trigger.DuringResult; dstSizeAfterKill = $sz; srcSize = $r.SrcSize; relaunchActivity = $relaunch.activity; relaunchTotalMs = $relaunch.totalTimeMs; dialogOnRelaunch = $dialog }
@@ -818,13 +821,13 @@ function Invoke-DaSleepWakeCycle {
     $t0 = Get-DaMonotonicMs
     $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'input', 'keyevent', $SleepKey)
     $asleepMs = Wait-DaPowerState -Serial $Serial -Wakefulness 'Asleep' -FromMonoMs $t0 -TimeoutMs 10000
-    Start-Sleep -Seconds $HoldSec
+    Wait-FmsFileDoDuration -Seconds $HoldSec
     $whileAsleep = Get-DaProbeContext -Serial $Serial -Package $Package
     $cpuB = if ($before) { (Get-DaDeviceCpuSnapshot -Serial $Serial -ProcessId $before.pid).procTicks } else { $null }
     $t1 = Get-DaMonotonicMs
     $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'input', 'keyevent', $WakeKey)
     $awakeMs = Wait-DaPowerState -Serial $Serial -Wakefulness 'Awake' -FromMonoMs $t1 -TimeoutMs 10000
-    Start-Sleep -Milliseconds 800
+    Wait-FmsFileDoDuration -Milliseconds 800
     $kg = (Get-DaPowerState -Serial $Serial).keyguard
     if ($kg) { $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'wm', 'dismiss-keyguard') }
     $focusMs = Wait-DaAppFocus -Serial $Serial -Package $Package -FromMonoMs $t1 -TimeoutMs 10000
@@ -868,12 +871,12 @@ function Invoke-DaSceneC03 {
     $Ctx.NotApplicable.Add([ordered]@{ atomic = 'C03.ambient-wake-watch'; reason = 'watch ambient mode; the subject is the phone build on a phone AVD'; source = 'audit/scenes.json variants'; condition = 'device characteristics are not watch' })
     if (-not $ready) { Add-DaOpen -Ctx $Ctx -Atomic 'C03.sleep-wake' -Reason 'the active-operation variant needs the fixture resources, which could not be registered' -Observed (@($Ctx.Notes) -join '; '); return }
     $active = Invoke-DaSceneAction -Ctx $Ctx -Name 'sleep-during-copy' -Atomic 'C03.sleep-wake' -Body {
-        $r = Invoke-DaInterruptedCopy -Ctx $Ctx -Name 'big_sleep.bin' -SizeMb 512 -Action 'sleep-during-copy' -Atomic 'C03.sleep-wake' -WatchSec 3 -Interrupt { param($at) Start-Sleep -Milliseconds 600; $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_SLEEP'); "SLEEP sent $((Get-DaMonotonicMs) - $at) ms after the tap" }
-        Start-Sleep -Seconds 8
+        $r = Invoke-DaInterruptedCopy -Ctx $Ctx -Name 'big_sleep.bin' -SizeMb 512 -Action 'sleep-during-copy' -Atomic 'C03.sleep-wake' -WatchSec 3 -Interrupt { param($at) Wait-FmsFileDoDuration -Milliseconds 600; $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_SLEEP'); "SLEEP sent $((Get-DaMonotonicMs) - $at) ms after the tap" }
+        Wait-FmsFileDoDuration -Seconds 8
         $t1 = Get-DaMonotonicMs
         $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
         $awake = Wait-DaPowerState -Serial $s -Wakefulness 'Awake' -FromMonoMs $t1
-        Start-Sleep -Milliseconds 800
+        Wait-FmsFileDoDuration -Milliseconds 800
         if ((Get-DaPowerState -Serial $s).keyguard) { $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'wm', 'dismiss-keyguard') }
         $focus = Wait-DaAppFocus -Serial $s -Package $p -FromMonoMs $t1
         $size = Wait-DaRemoteSize -Serial $s -Path $r.DstPath -Size $r.SrcSize -TimeoutMs 120000
@@ -936,7 +939,7 @@ function Invoke-DaFileOp {
             if (-not $t) { Add-DaOpen -Ctx $Ctx -Atomic $Atomic -Reason 'rename dialog did not open' -Observed ''; return [pscustomobject]@{ Ok = $false; Reason = 'no rename dialog' } }
             $extra.prefill = (@(Find-DaUiNode -Tree $t -Id 'etFileName') | Select-Object -First 1).label
             $extra.dialogText = (@(Find-DaUiNode -Tree $t -Id 'tvFileCount') | Select-Object -First 1).label
-            if ($Op -eq 'RenameCancel') { $null = Invoke-DaUiTap -Serial $s -Id 'btnCancel'; Start-Sleep -Milliseconds 1200 }
+            if ($Op -eq 'RenameCancel') { $null = Invoke-DaUiTap -Serial $s -Id 'btnCancel'; Wait-FmsFileDoDuration -Milliseconds 1200 }
             else {
                 if ($Op -eq 'Rename') {
                     $st = Set-DaUiText -Serial $s -Id 'etFileName' -Text $NewName
@@ -951,11 +954,11 @@ function Invoke-DaFileOp {
             if (-not $t) { Add-DaOpen -Ctx $Ctx -Atomic $Atomic -Reason 'delete confirmation did not open' -Observed ''; return [pscustomobject]@{ Ok = $false; Reason = 'no delete dialog' } }
             $extra.confirmTitle = (@(Find-DaUiNode -Tree $t -Id 'alertTitle') | Select-Object -First 1).label
             $extra.confirmMessage = (@(Find-DaUiNode -Tree $t -Id 'message') | Select-Object -First 1).label
-            if ($Op -eq 'DeleteCancel') { $null = Invoke-DaUiTap -Serial $s -Id 'button2'; Start-Sleep -Milliseconds 1200 }
+            if ($Op -eq 'DeleteCancel') { $null = Invoke-DaUiTap -Serial $s -Id 'button2'; Wait-FmsFileDoDuration -Milliseconds 1200 }
             else { $trig = Invoke-DaUiTriggerTap -Serial $s -Package $p -Id 'button1' -WatchSec $WatchSec }
         }
     }
-    Start-Sleep -Milliseconds 1200
+    Wait-FmsFileDoDuration -Milliseconds 1200
     $after = Get-DaUiTree -Serial $s
     if ($after.Ok) {
         $extra.emptyState = (@(Find-DaUiNode -Tree $after -Id 'tvEmptyStateMessage') | Select-Object -First 1).label
@@ -1050,12 +1053,12 @@ function Invoke-DaSceneC07 {
         & $open
         $sel = Select-DaBrowseFiles -Serial $s -Names @('big_cancel.bin')
         if (-not $sel.Ok) { throw $sel.Reason }
-        $tr = Invoke-DaBrowseTransfer -Serial $s -Package $p -Kind Copy -Destination $Ctx.Resources.Dst -WatchSec 7 -During { param($at) Start-Sleep -Milliseconds 1500; $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_BACK'); "Back sent $((Get-DaMonotonicMs) - $at) ms after the tap" }
+        $tr = Invoke-DaBrowseTransfer -Serial $s -Package $p -Kind Copy -Destination $Ctx.Resources.Dst -WatchSec 7 -During { param($at) Wait-FmsFileDoDuration -Milliseconds 1500; $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_BACK'); "Back sent $((Get-DaMonotonicMs) - $at) ms after the tap" }
         $dst = "$($Ctx.Fixture.dst)/big_cancel.bin"
         $read = { (@((Invoke-DaAdb -Serial $s -Arguments @('shell', "stat -c %s '$dst' 2>/dev/null || echo -1")).Lines) -join '').Trim() }
-        Start-Sleep -Seconds 2
+        Wait-FmsFileDoDuration -Seconds 2
         $size1 = & $read
-        Start-Sleep -Seconds 20
+        Wait-FmsFileDoDuration -Seconds 20
         $size2 = & $read
         [ordered]@{ back = $tr.Trigger.DuringResult; toasts = $tr.Trigger.Toasts; dialogs = $tr.Trigger.Dialogs; dstSize2s = $size1; dstSize22s = $size2; srcSize = 1536L * 1048576; foreground = Get-DaForeground -Serial $s -Package $p }
     }
@@ -1118,7 +1121,7 @@ function Invoke-DaSceneC15 {
             & $open
             $null = Invoke-DaSceneAction -Ctx $Ctx -Name 'copy-source-removed-during-copy' -Atomic $atomic -Body {
                 Invoke-DaFileOp -Ctx $Ctx -Action 'copy-source-removed-during-copy' -Atomic $atomic -Files @('big_f02.bin') -Op Copy -ExpectFailure -WatchSec 10 -Expect @{ Removed = @('src/big_f02.bin'); Optional = @('dst/big_f02.bin') } `
-                    -During { param($at) Start-Sleep -Milliseconds 1000; & $inject @{ Target = 'src/big_f02.bin'; OperationStartMonoMs = $at } | Out-Null; 'source removed' }
+                    -During { param($at) Wait-FmsFileDoDuration -Milliseconds 1000; & $inject @{ Target = 'src/big_f02.bin'; OperationStartMonoMs = $at } | Out-Null; 'source removed' }
             }
             $sz = (@((Invoke-DaAdb -Serial $s -Arguments @('shell', "stat -c %s '$($Ctx.Fixture.dst)/big_f02.bin' 2>/dev/null || echo -1")).Lines) -join '').Trim()
             Add-DaInvariant -Ctx $Ctx -Id 'no-truncated-copy-after-source-loss' -Atomic $atomic -Holds ([long]$sz -lt 0 -or [long]$sz -eq 1024L * 1048576) -Detail "dst/big_f02.bin size $sz"
@@ -1139,7 +1142,7 @@ function Invoke-DaSceneC15 {
                 $texts = if ($t.Ok) { @($t.Nodes | Where-Object { $_.labelled -and $_.class -match 'TextView' } | ForEach-Object { [string]$_.label } | Select-Object -First 10) } else { @("tree refused: $($t.Reason)") }
                 $alive = [bool](Get-DaProcessIdentity -Serial $s -Package $p)
                 $null = Invoke-DaUiKey -Serial $s -Key 'BACK'
-                Start-Sleep -Milliseconds 1200
+                Wait-FmsFileDoDuration -Milliseconds 1200
                 [ordered]@{ foreground = $fg; screenTexts = $texts; toasts = $trig.Toasts; shot = $shot; processAlive = $alive }
             }
             if ($view) {
@@ -1154,9 +1157,9 @@ function Invoke-DaSceneC15 {
             $copy = Invoke-DaSceneAction -Ctx $Ctx -Name 'copy-all-into-full-storage' -Atomic $atomic -Body {
                 $null = & $inject @{ MarginBytes = 16384; OperationStartMonoMs = (Get-DaMonotonicMs) }
                 $null = Invoke-DaUiTap -Serial $s -Id 'btnSelectAll'
-                Start-Sleep -Milliseconds 800
+                Wait-FmsFileDoDuration -Milliseconds 800
                 $tr = Invoke-DaBrowseTransfer -Serial $s -Package $p -Kind Copy -Destination $Ctx.Resources.Dst -WatchSec 15
-                Start-Sleep -Seconds 3
+                Wait-FmsFileDoDuration -Seconds 3
                 $pending = Resolve-DaPendingDialog -Serial $s
                 $msg = Add-DaMessage -Ctx $Ctx -Action 'copy-all-into-full-storage' -Atomic $atomic -Trigger $tr.Trigger -Expected
                 [ordered]@{ dialog = $tr.Dialog; channel = $msg.Channel; toasts = $msg.Toasts; pending = $pending; fault = $Ctx.FaultRecord.detail }
@@ -1188,7 +1191,7 @@ function Invoke-DaSceneC15 {
             $rv = Invoke-DaSceneAction -Ctx $Ctx -Name 'revoke-media-permission' -Atomic $atomic -Body {
                 $before = Get-DaProcessIdentity -Serial $s -Package $p
                 $rec = & $inject @{ Permission = 'android.permission.READ_MEDIA_IMAGES'; OperationStartMonoMs = (Get-DaMonotonicMs) }
-                Start-Sleep -Seconds 3
+                Wait-FmsFileDoDuration -Seconds 3
                 $after = Get-DaProcessIdentity -Serial $s -Package $p
                 [ordered]@{ pidBefore = if ($before) { $before.pid } else { $null }; pidAfter = if ($after) { $after.pid } else { $null }; fault = $rec.detail }
             }
@@ -1198,8 +1201,8 @@ function Invoke-DaSceneC15 {
         }
         'F07' {
             $k = Invoke-DaSceneAction -Ctx $Ctx -Name 'kill-during-copy' -Atomic $atomic -Body {
-                $r = Invoke-DaInterruptedCopy -Ctx $Ctx -Name 'big_f07.bin' -Action 'kill-during-copy' -Atomic $atomic -Interrupt { param($at) Start-Sleep -Milliseconds 1000; & $inject @{ OperationStartMonoMs = $at } | Out-Null; 'process force-stopped' }
-                Start-Sleep -Seconds 3
+                $r = Invoke-DaInterruptedCopy -Ctx $Ctx -Name 'big_f07.bin' -Action 'kill-during-copy' -Atomic $atomic -Interrupt { param($at) Wait-FmsFileDoDuration -Milliseconds 1000; & $inject @{ OperationStartMonoMs = $at } | Out-Null; 'process force-stopped' }
+                Wait-FmsFileDoDuration -Seconds 3
                 [ordered]@{ dstSizeAfterKill = (@((Invoke-DaAdb -Serial $s -Arguments @('shell', "stat -c %s '$($r.DstPath)' 2>/dev/null || echo -1")).Lines) -join '').Trim(); srcSize = $r.SrcSize }
             }
             if (-not $k) { Add-DaOpen -Ctx $Ctx -Atomic $atomic -Reason 'the interrupted copy could not be driven' -Observed (@($Ctx.Notes) -join '; '); return }
@@ -1390,7 +1393,7 @@ function Invoke-DaHeavyRun {
     if (-not $RunId) { $RunId = New-DaRunId }
     if (-not $RunsRoot) { $RunsRoot = (Get-DaPaths).Runs }
     $runDir = Join-Path $RunsRoot $RunId
-    [void][System.IO.Directory]::CreateDirectory($runDir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($runDir))
     $steps = [System.Collections.Generic.List[object]]::new()
     $step = { param($name, $code, $detail) $steps.Add([ordered]@{ step = $name; code = [int]$code; detail = [string]$detail; atMonoMs = Get-DaMonotonicMs }) }
     $h = @{

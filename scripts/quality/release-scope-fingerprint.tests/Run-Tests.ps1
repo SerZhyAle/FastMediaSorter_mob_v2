@@ -21,23 +21,28 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'release-scope-fingerprint.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $failures = 0
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ("fingerprint-tests-" + [guid]::NewGuid().ToString('n').Substring(0, 8))
 foreach ($dir in @('temp', 'docs', 'app_v2\src', 'wear\src', 'play', 'scripts', 'PLAN\DONE', 'PLAN\archive')) {
-    New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
 }
-Set-Content -LiteralPath (Join-Path $root 'docs\one.md') -Value 'one' -Encoding UTF8
-Set-Content -LiteralPath (Join-Path $root 'app_v2\src\Main.kt') -Value 'class Main' -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs\one.md') -Value 'one' -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath (Join-Path $root 'app_v2\src\Main.kt') -Value 'class Main' -Encoding UTF8
 
 $recordPath = Join-Path $root 'temp\RELEASE-FREEZE-FINGERPRINTS.json'
 
@@ -78,7 +83,7 @@ function Assert-Case {
 
 try {
     Assert-Case 'E1 Compare with no record exits 2' {
-        Remove-Item -LiteralPath $recordPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $recordPath -Permanent -IgnoreErrors
         $code = Invoke-Fingerprint @('-Verb', 'Compare')
         if ($code -ne 2) { return "expected exit 2, got $code" }
         return $null
@@ -87,8 +92,8 @@ try {
     Assert-Case 'E2 Record writes every group' {
         $code = Invoke-Fingerprint @('-Verb', 'Record')
         if ($code -ne 0) { return "expected exit 0, got $code" }
-        if (-not (Test-Path -LiteralPath $recordPath)) { return 'no record written' }
-        $record = Get-Content -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (-not (Test-FmsFileDoPath -LiteralPath $recordPath)) { return 'no record written' }
+        $record = Get-FmsFileDoContent -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $names = @($record.groups.PSObject.Properties.Name)
         foreach ($expected in @('phone-src', 'wear-src', 'play-listing', 'docs', 'scripts', 'specs-archive')) {
             if ($names -notcontains $expected) { return "group '$expected' missing from the record" }
@@ -105,7 +110,7 @@ try {
     }
 
     Assert-Case 'E4 a changed file moves its group and only its group' {
-        Set-Content -LiteralPath (Join-Path $root 'docs\one.md') -Value 'one changed' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs\one.md') -Value 'one changed' -Encoding UTF8
         $code = Invoke-Fingerprint @('-Verb', 'Compare')
         if ($code -ne 3) { return "expected exit 3, got $code" }
         $state = Get-CompareJson
@@ -116,7 +121,7 @@ try {
 
     Assert-Case 'E5 a new file moves its group' {
         [void](Invoke-Fingerprint @('-Verb', 'Record'))
-        Set-Content -LiteralPath (Join-Path $root 'wear\src\Watch.kt') -Value 'class Watch' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'wear\src\Watch.kt') -Value 'class Watch' -Encoding UTF8
         $code = Invoke-Fingerprint @('-Verb', 'Compare')
         if ($code -ne 3) { return "expected exit 3, got $code" }
         $state = Get-CompareJson
@@ -126,7 +131,7 @@ try {
 
     Assert-Case 'E6 a deleted file moves its group' {
         [void](Invoke-Fingerprint @('-Verb', 'Record'))
-        Remove-Item -LiteralPath (Join-Path $root 'wear\src\Watch.kt') -Force
+        Remove-FmsFileDoItem -Path (Join-Path $root 'wear\src\Watch.kt') -Permanent
         $code = Invoke-Fingerprint @('-Verb', 'Compare')
         if ($code -ne 3) { return "expected exit 3, got $code" }
         $state = Get-CompareJson
@@ -138,9 +143,9 @@ try {
     # unchanged would silently exempt a whole class of gate from the second pass.
     Assert-Case 'E7 a group the record does not carry counts as moved' {
         [void](Invoke-Fingerprint @('-Verb', 'Record'))
-        $record = Get-Content -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $record.groups.PSObject.Properties.Remove('docs')
-        Set-Content -LiteralPath $recordPath -Value ($record | ConvertTo-Json -Depth 6) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $recordPath -Value ($record | ConvertTo-Json -Depth 6) -Encoding UTF8
         $code = Invoke-Fingerprint @('-Verb', 'Compare')
         if ($code -ne 3) { return "expected exit 3, got $code" }
         $state = Get-CompareJson
@@ -149,14 +154,14 @@ try {
     }
 
     Assert-Case 'E8 an unreadable record exits 2' {
-        Set-Content -LiteralPath $recordPath -Value 'not json' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $recordPath -Value 'not json' -Encoding UTF8
         $code = Invoke-Fingerprint @('-Verb', 'Compare')
         if ($code -ne 2) { return "expected exit 2, got $code" }
         return $null
     }
 
     Assert-Case 'E9 a missing group directory is not an error' {
-        Remove-Item -LiteralPath (Join-Path $root 'play') -Recurse -Force
+        Remove-FmsFileDoItem -Path (Join-Path $root 'play') -Permanent
         $code = Invoke-Fingerprint @('-Verb', 'Record')
         if ($code -ne 0) { return "expected exit 0, got $code" }
         return $null
@@ -167,8 +172,8 @@ try {
         $wearRecordPath = Join-Path $root 'temp\RELEASE-FREEZE-FINGERPRINTS-WEAR.json'
         $code = Invoke-Fingerprint @('-Verb', 'Record', '-Scope', 'wear')
         if ($code -ne 0) { return "expected exit 0, got $code" }
-        if (-not (Test-Path -LiteralPath $wearRecordPath)) { return 'no wear record written' }
-        $record = Get-Content -LiteralPath $wearRecordPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (-not (Test-FmsFileDoPath -LiteralPath $wearRecordPath)) { return 'no wear record written' }
+        $record = Get-FmsFileDoContent -LiteralPath $wearRecordPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $names = (@($record.groups.PSObject.Properties.Name) | Sort-Object) -join ','
         if ($names -ne 'docs,scripts,wear-src') { return "expected docs,scripts,wear-src, got '$names'" }
         if ($record.scope -ne 'wear') { return "expected scope wear, got '$($record.scope)'" }
@@ -177,11 +182,11 @@ try {
 
     Assert-Case 'E11 the wear scope ignores a moved phone-src group' {
         [void](Invoke-Fingerprint @('-Verb', 'Record', '-Scope', 'wear'))
-        Set-Content -LiteralPath (Join-Path $root 'app_v2\src\Main.kt') -Value 'class Main2' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'app_v2\src\Main.kt') -Value 'class Main2' -Encoding UTF8
         $code = Invoke-Fingerprint @('-Verb', 'Compare', '-Scope', 'wear')
         if ($code -ne 0) { return "expected exit 0 for the wear scope, got $code" }
         [void](Invoke-Fingerprint @('-Verb', 'Record'))
-        Set-Content -LiteralPath (Join-Path $root 'app_v2\src\Main.kt') -Value 'class Main3' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'app_v2\src\Main.kt') -Value 'class Main3' -Encoding UTF8
         $code = Invoke-Fingerprint @('-Verb', 'Compare')
         if ($code -ne 3) { return "expected exit 3 for the phone scope, got $code" }
         return $null
@@ -191,18 +196,18 @@ try {
     # backdated by hand so the cases need no sleep to tell "kept" from "restamped".
     function Set-RecordBackdated {
         param([string] $Path, [switch] $DropSince)
-        $record = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
         $record.recordedAt = '2026-01-01T00:00:00'
         foreach ($group in $record.groups.PSObject.Properties) {
             if ($DropSince) { $group.Value.PSObject.Properties.Remove('since') }
             else { $group.Value.since = '2026-01-01T00:00:00' }
         }
-        Set-Content -LiteralPath $Path -Value ($record | ConvertTo-Json -Depth 6) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $Path -Value ($record | ConvertTo-Json -Depth 6) -Encoding UTF8
     }
 
     function Get-SinceOf {
         param([string] $Path, [string] $Group)
-        $record = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
         $value = $record.groups.$Group.since
         if ($value -is [datetime]) { return $value.ToString('s') }
         return [string]$value
@@ -211,7 +216,7 @@ try {
     Assert-Case 'E12 a re-record keeps since for an unchanged group and restamps a moved one' {
         [void](Invoke-Fingerprint @('-Verb', 'Record'))
         Set-RecordBackdated -Path $recordPath
-        Set-Content -LiteralPath (Join-Path $root 'docs\one.md') -Value 'one moved again' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs\one.md') -Value 'one moved again' -Encoding UTF8
         $code = Invoke-Fingerprint @('-Verb', 'Record')
         if ($code -ne 0) { return "expected exit 0, got $code" }
         $kept = Get-SinceOf -Path $recordPath -Group 'wear-src'
@@ -220,7 +225,7 @@ try {
         if ($kept -ne '2026-01-01T00:00:00') { return "phone-src did not move, its since should be kept, got '$kept'" }
         $restamped = Get-SinceOf -Path $recordPath -Group 'docs'
         if ($restamped -eq '2026-01-01T00:00:00') { return 'docs moved, its since should carry the new recordedAt' }
-        $record = Get-Content -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $recordedAt = if ($record.recordedAt -is [datetime]) { $record.recordedAt.ToString('s') } else { [string]$record.recordedAt }
         if ($restamped -ne $recordedAt) { return "docs since '$restamped' should equal recordedAt '$recordedAt'" }
         return $null
@@ -237,10 +242,10 @@ try {
     }
 
     Assert-Case 'E14 a first record stamps every group with its own recordedAt' {
-        Remove-Item -LiteralPath $recordPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $recordPath -Permanent -IgnoreErrors
         $code = Invoke-Fingerprint @('-Verb', 'Record')
         if ($code -ne 0) { return "expected exit 0, got $code" }
-        $record = Get-Content -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $recordedAt = if ($record.recordedAt -is [datetime]) { $record.recordedAt.ToString('s') } else { [string]$record.recordedAt }
         foreach ($group in $record.groups.PSObject.Properties) {
             $since = Get-SinceOf -Path $recordPath -Group $group.Name
@@ -252,7 +257,7 @@ try {
 finally {
     if ($null -eq $previousRoot) { Remove-Item Env:\FMS_REPO_ROOT -ErrorAction SilentlyContinue }
     else { $env:FMS_REPO_ROOT = $previousRoot }
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($failures -gt 0) {

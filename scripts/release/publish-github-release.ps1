@@ -14,7 +14,7 @@
 
     The script:
       - Reads versionName from the built artifacts' AGP output-metadata.json (S1873)
-      - Resolves each spectrum release APK (standard, vr, lite, photos, legacy,
+      - Resolves each spectrum release APK (standard, vr, lite, photos,
         noLegal, wear) through scripts/utils/find-build-artifact.ps1, which refuses
         to guess rather than picking the newest file (S1972)
       - Stages each in a temp dir as FastMediaSorter-<flavor>-<version>.apk
@@ -46,7 +46,8 @@
 
 .PARAMETER Flavors
     Subset of the spectrum to publish. Accepts any of:
-      standard, lite, photos, legacy, vr, wear, noLegal
+      standard, lite, photos, vr, wear, noLegal
+    (legacy ships only through Google Play and is refused by name)
     plus the alias 'all' (== 'full' == 'spectrum'). Case-insensitive,
     order-independent, de-duplicated. Omitted / empty => the full spectrum
     (backward-compatible default). Must match the flavors actually built by
@@ -69,6 +70,9 @@ param(
     [string[]] $Flavors
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 . (Join-Path $PSScriptRoot '..\utils\project-paths.ps1')
@@ -76,13 +80,13 @@ $ErrorActionPreference = "Stop"
 # Ensure the GitHub CLI is resolvable even when PATH (e.g. under -NoProfile)
 # omits the standard install directory. Without this, gh detection below
 # falls through to the unwired REST branch and publication aborts.
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+if (-not (Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue)) {
     foreach ($ghDir in @(
         (Join-Path ${env:ProgramFiles} "GitHub CLI"),
         (Join-Path ${env:ProgramW6432} "GitHub CLI"),
         (Join-Path ${env:LOCALAPPDATA} "Microsoft\WinGet\Links")
     )) {
-        if ($ghDir -and (Test-Path -LiteralPath (Join-Path $ghDir "gh.exe"))) {
+        if ($ghDir -and (Test-FmsFileDoPath -LiteralPath (Join-Path $ghDir "gh.exe"))) {
             $env:PATH = "$ghDir;$env:PATH"
             break
         }
@@ -101,7 +105,6 @@ $spectrum = [ordered]@{
     vr       = "app_v2/build/outputs/apk/vr/release"
     lite     = "app_v2/build/outputs/apk/lite/release"
     photos   = "app_v2/build/outputs/apk/photos/release"
-    legacy   = "app_v2/build/outputs/apk/legacy/release"
     noLegal  = "app_v2/build/outputs/apk/noLegal/release"
     # S2090: the watch has its own flavor dimension now. The published asset is the store variant, the
     # same one the Play track gets - the sideload watch variant is built on request and is not part of
@@ -122,6 +125,9 @@ if ($Flavors -and $Flavors.Count -gt 0) {
         if ($t -in @('all', 'full', 'spectrum')) { $picked = @($spectrum.Keys); break }
         $key = @($spectrum.Keys) | Where-Object { $_ -ieq $t }
         if (-not $key) {
+            if ($t -ieq 'legacy') {
+                throw "legacy has no APK to publish: it ships as the second phone bundle of the Google Play listing, built by 'a.ps1 r' beside standard."
+            }
             throw "Unknown flavor '$t'. Valid: $(@($spectrum.Keys) -join ', '), or 'all'."
         }
         $picked += $key
@@ -186,15 +192,15 @@ Write-Host "Version: $version (from $($reference.MetadataPath))" -ForegroundColo
 # Versioned names are required - IzzyOnDroid (S0215) globs the pattern.
 # ----------------------------------------------------------------------
 $stagingDir = Join-Path $repoRoot "temp/release/$version"
-if (Test-Path -LiteralPath $stagingDir) {
-    Remove-FileDoItem -Path $stagingDir -Permanent
+if (Test-FmsFileDoPath -LiteralPath $stagingDir) {
+    Remove-FmsFileDoItem -Path $stagingDir -Permanent
 }
-$null = New-Item -ItemType Directory -Path $stagingDir -Force
+$null = New-FmsFileDoItem -ItemType Directory -Path $stagingDir -Force
 
 $stagedAssets = @()
 foreach ($flavor in $spectrum.Keys) {
     $dir = Join-Path $repoRoot $spectrum[$flavor]
-    if (-not (Test-Path -LiteralPath $dir)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) {
         throw "$flavor APK directory missing: $dir. Run the appropriate builder first (a.ps1 r / a.ps1 vr)."
     }
     # No -Abi: policy settled by S2067 - one unsliced APK per flavor. Asking for nothing is what
@@ -221,7 +227,7 @@ foreach ($flavor in $spectrum.Keys) {
     }
 
     $staged = Join-Path $stagingDir ("FastMediaSorter-$flavor-$version.apk")
-    Copy-FileDoItem -Source $apk.FullName -Destination $staged -Replace -Permanent
+    Copy-FmsFileDoItem -Source $apk.FullName -Destination $staged -Replace -Permanent
     $stagedAssets += $staged
     Write-Host ("  {0,-9} {1} -> {2}" -f $flavor, $apk.Name, [System.IO.Path]::GetFileName($staged)) -ForegroundColor DarkGray
 }
@@ -233,20 +239,20 @@ Write-Host "Discovery + staging complete: $($stagedAssets.Count) assets staged f
 # Runs after staging and before release-create, dry-run or not.
 # ----------------------------------------------------------------------
 function Resolve-Apksigner {
-    $cmd = Get-Command apksigner -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram apksigner -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     # Fall back: scan local Android SDK build-tools for apksigner.bat (Windows).
     $sdkRoot = $env:ANDROID_HOME
     if (-not $sdkRoot) { $sdkRoot = Join-Path $env:LOCALAPPDATA "Android\Sdk" }
-    if (-not (Test-Path -LiteralPath $sdkRoot)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $sdkRoot)) { return $null }
     $btDir = Join-Path $sdkRoot "build-tools"
-    if (-not (Test-Path -LiteralPath $btDir)) { return $null }
-    $latest = Get-ChildItem -LiteralPath $btDir -Directory |
+    if (-not (Test-FmsFileDoPath -LiteralPath $btDir)) { return $null }
+    $latest = Get-FmsFileDoChildItem -LiteralPath $btDir -Directory |
         Sort-Object Name -Descending |
         Select-Object -First 1
     if (-not $latest) { return $null }
     $exe = Join-Path $latest.FullName "apksigner.bat"
-    if (Test-Path -LiteralPath $exe) { return $exe }
+    if (Test-FmsFileDoPath -LiteralPath $exe) { return $exe }
     return $null
 }
 
@@ -255,11 +261,11 @@ function Assert-ExpectedFingerprint {
         [Parameter(Mandatory)] [string[]] $ApkPaths,
         [Parameter(Mandatory)] [string]   $PinFile
     )
-    if (-not (Test-Path -LiteralPath $PinFile)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $PinFile)) {
         throw "Pin file missing: $PinFile (run Phase 04 Step 04.1 to populate)"
     }
 
-    $expected = (Get-Content -LiteralPath $PinFile |
+    $expected = (Get-FmsFileDoContent -LiteralPath $PinFile |
         Where-Object { $_ -and ($_ -notmatch '^\s*#') } |
         Select-Object -First 1).Trim().ToUpperInvariant()
     if (-not $expected) { throw "Pin file is empty: $PinFile" }
@@ -318,10 +324,10 @@ function Assert-AndroidRegistration {
         [Parameter(Mandatory)] [string] $RecordPath
     )
     $checker = Join-Path (Get-CanonRoot) 'tools/check-android-registration.ps1'
-    if (-not (Test-Path -LiteralPath $checker -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $checker -PathType Leaf)) {
         throw "Android registration checker missing: $checker (set SZA_CANON_ROOT)"
     }
-    if (-not (Test-Path -LiteralPath $RecordPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $RecordPath -PathType Leaf)) {
         throw "Play publishing record missing: $RecordPath"
     }
 
@@ -334,7 +340,7 @@ function Assert-AndroidRegistration {
         "exit_code: $exitCode"
         ""
     ) + @($output | ForEach-Object { "$_" })
-    Set-Content -LiteralPath $evidenceFile -Value $evidenceLines -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $evidenceFile -Value $evidenceLines -Encoding UTF8
 
     if ($exitCode -ne 0) {
         throw "Android registration check failed (exit $exitCode; evidence: $evidenceFile): $($output -join ' | ')"
@@ -349,7 +355,7 @@ Assert-AndroidRegistration -StagingDir $stagingDir -RecordPath $playRecordPath
 # Extract release notes for $version via the Phase 03 helper.
 # ----------------------------------------------------------------------
 $extractScript = Join-Path $PSScriptRoot "extract-release-notes.ps1"
-if (-not (Test-Path -LiteralPath $extractScript)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $extractScript)) {
     throw "Missing helper: $extractScript"
 }
 
@@ -368,7 +374,7 @@ if (-not $notesAvailable -and $DryRun) {
 
 $tag      = "v$version"
 $title    = "FastMediaSorter $version"
-$ghOnPath = Get-Command gh -ErrorAction SilentlyContinue
+$ghOnPath = Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue
 
 # ----------------------------------------------------------------------
 # Compose the create-release command (gh-first, REST fallback).
@@ -376,7 +382,7 @@ $ghOnPath = Get-Command gh -ErrorAction SilentlyContinue
 if ($ghOnPath) {
     # Stage notes into a temp file so multi-line content survives the CLI boundary.
     $notesFile = Join-Path $stagingDir "release-notes.md"
-    Set-Content -LiteralPath $notesFile -Value $releaseNotes -NoNewline
+    Set-FmsFileDoContent -LiteralPath $notesFile -Value $releaseNotes -NoNewline
 
     $createCmd = @(
         "gh", "release", "create", $tag,
@@ -464,9 +470,9 @@ $ledgerVersion = $tag -replace '^v', ''
 # facts into the product landing pages after publishing the GitHub release.
 $manifestScript = Join-Path $repoRoot 'scripts/site/update-download-manifest.ps1'
 $landingScript  = Join-Path $repoRoot 'scripts/site/generate-landing-pages.ps1'
-if (Test-Path -LiteralPath $manifestScript -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $manifestScript -PathType Leaf) {
     & pwsh -NoProfile -File $manifestScript -Root $repoRoot
-    if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $landingScript -PathType Leaf)) {
+    if ($LASTEXITCODE -eq 0 -and (Test-FmsFileDoPath -LiteralPath $landingScript -PathType Leaf)) {
         & pwsh -NoProfile -File $landingScript -Root $repoRoot
     }
 }

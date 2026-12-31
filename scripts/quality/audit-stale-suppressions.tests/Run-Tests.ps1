@@ -17,8 +17,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $audit = (Resolve-Path (Join-Path $PSScriptRoot '..' 'audit-stale-suppressions.ps1')).Path
 $script:pass = 0
@@ -38,8 +43,8 @@ function New-Fixture([hashtable]$files) {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("s3152-" + [guid]::NewGuid().ToString('N'))
     foreach ($name in $files.Keys) {
         $path = Join-Path $root "src/$name"
-        New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
-        [System.IO.File]::WriteAllText($path, $files[$name], (New-Object System.Text.UTF8Encoding($false)))
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+        (Write-FmsFileDoText ($path) ($files[$name]) ((New-Object System.Text.UTF8Encoding($false))))
     }
     return (Resolve-Path $root).Path
 }
@@ -50,7 +55,7 @@ function Invoke-Audit([string]$root, [string[]]$arguments) {
 }
 
 function Read-Fixture([string]$root, [string]$name) {
-    return [System.IO.File]::ReadAllText((Join-Path $root "src/$name"))
+    return (Read-FmsFileDoText ((Join-Path $root "src/$name")))
 }
 
 function Get-Warning([string]$root, [string]$name, [int]$line, [string]$message) {
@@ -138,10 +143,10 @@ try {
         (Get-Warning $root 'C.kt' 6 'A diagnostic text this audit has never seen.')
         (Get-Warning $root 'E.kt' 8 "'fun old(): Unit' is deprecated.")
         (Get-Warning $root 'F.kt' 7 "'fun old(): Unit' is deprecated.")
-    ) | Set-Content -LiteralPath $log -Encoding utf8
+    ) | Set-FmsFileDoContent -LiteralPath $log -Encoding utf8
 
     $emptyLog = Join-Path $root 'empty.log'
-    '> Task :app:compileKotlin UP-TO-DATE' | Set-Content -LiteralPath $emptyLog -Encoding utf8
+    '> Task :app:compileKotlin UP-TO-DATE' | Set-FmsFileDoContent -LiteralPath $emptyLog -Encoding utf8
     $refused = Invoke-Audit $root @('-Verb', 'Analyze', '-Logs', $emptyLog)
     Assert-That 'N1 Analyze refuses a log with no warning line' ($refused.Code -eq 2) "exit $($refused.Code)"
 
@@ -150,9 +155,9 @@ try {
     @(
         "assert-detekt:   $detektRoot/src/h.kt:4:7 - UnusedParameter - Function parameter ``p`` is unused."
         "assert-detekt:   $detektRoot/src/c.kt:3:1 - MaxLineLength - Line detected, which is longer than the defined maximum."
-    ) | Set-Content -LiteralPath $detektLog -Encoding utf8
+    ) | Set-FmsFileDoContent -LiteralPath $detektLog -Encoding utf8
 
-    Add-Content -LiteralPath (Join-Path $root 'src/D.kt') -Value '// edited by a sibling session'
+    Add-FmsFileDoContent -LiteralPath (Join-Path $root 'src/D.kt') -Value '// edited by a sibling session'
     $analyze = Invoke-Audit $root @('-Verb', 'Analyze', '-Logs', "$log,$detektLog")
     Assert-That 'N2 Analyze exits 0' ($analyze.Code -eq 0) $analyze.Output
 
@@ -184,13 +189,13 @@ try {
     $outH = Read-Fixture $root 'H.kt'
     Assert-That 'P14 a detekt alias finding keeps the compiler name' ($outH.Contains('@Suppress("UNUSED_PARAMETER")')) $outH
 
-    $leftover = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.kt' | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('AUDIT_MASKED_') })
+    $leftover = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.kt' -File | Where-Object { (Get-FmsFileDoContent -LiteralPath $_.FullName -Raw).Contains('AUDIT_MASKED_') })
     Assert-That 'P12 no marker left' ($leftover.Count -eq 0) ($leftover -join ', ')
 
-    $applied = @(Get-Content -LiteralPath (Join-Path $root 'out/applied-files.txt'))
+    $applied = @(Get-FmsFileDoContent -LiteralPath (Join-Path $root 'out/applied-files.txt'))
     Assert-That 'P13 applied-files lists exactly the files that lost a name' ((@($applied | Sort-Object) -join ',') -eq 'src/A.kt,src/B.kt,src/C.kt,src/F.kt') ($applied -join ',')
 } finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 Write-Host 'audit-stale-suppressions: Restore is byte-exact' -ForegroundColor Yellow
@@ -199,7 +204,7 @@ $g = "package g`r`n`r`n@Suppress(`"DEPRECATION`", `"UNUSED_PARAMETER`")`r`nfun q
 $root = New-Fixture @{ 'G.kt' = '' }
 try {
     $gPath = Join-Path $root 'src/G.kt'
-    [System.IO.File]::WriteAllText($gPath, $g, (New-Object System.Text.UTF8Encoding($true)))
+    (Write-FmsFileDoText ($gPath) ($g) ((New-Object System.Text.UTF8Encoding($true))))
     $original = [System.IO.File]::ReadAllBytes($gPath)
 
     $mask = Invoke-Audit $root @('-Verb', 'Mask', '-Roots', 'src')
@@ -209,7 +214,7 @@ try {
     $restored = [System.IO.File]::ReadAllBytes($gPath)
     Assert-That 'R3 Restore returns the original bytes (BOM + CRLF)' ([System.Linq.Enumerable]::SequenceEqual($original, $restored)) 'bytes differ'
 } finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 Write-Host ''

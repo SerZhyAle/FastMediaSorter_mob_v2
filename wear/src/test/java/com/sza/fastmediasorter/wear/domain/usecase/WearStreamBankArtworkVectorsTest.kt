@@ -1,8 +1,8 @@
 package com.sza.fastmediasorter.wear.domain.usecase
 
 import com.google.gson.JsonParser
-import com.sza.fastmediasorter.wear.data.repository.WearStreamCatalogCsvParser
 import com.sza.fastmediasorter.wear.ui.streams.WearFaviconAtlasSlicer
+import com.sza.streams.catalog.StreamCatalogCsvParser
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,7 +44,7 @@ class WearStreamBankArtworkVectorsTest {
         val payload = requireNotNull(importer().extractCatalog(archive))
 
         assertNull(payload.atlasPng)
-        val row = WearStreamCatalogCsvParser().parse(payload.csv).single()
+        val row = StreamCatalogCsvParser().parse(payload.csv).single()
         assertEquals(VALID_URL, row.url)
         assertEquals(0, row.faviconIndex)
     }
@@ -59,7 +59,7 @@ class WearStreamBankArtworkVectorsTest {
         }
         val slicer = WearFaviconAtlasSlicer { null }
 
-        val shown = WearStreamCatalogCsvParser().parse(csv).filter { row ->
+        val shown = StreamCatalogCsvParser().parse(csv).filter { row ->
             row.faviconIndex?.let { slicer.isInBounds(it, ATLAS_ROW_WIDTH, WearFaviconAtlasSlicer.TILE) } == true
         }
 
@@ -68,7 +68,7 @@ class WearStreamBankArtworkVectorsTest {
 
     private fun importer() = ImportWearStreamCatalogUseCase(
         okHttpClient = mockk(relaxed = true),
-        parser = WearStreamCatalogCsvParser(),
+        parser = StreamCatalogCsvParser(),
         classifier = mockk(relaxed = true),
         repository = mockk(relaxed = true),
         faviconAtlasStore = mockk(relaxed = true),

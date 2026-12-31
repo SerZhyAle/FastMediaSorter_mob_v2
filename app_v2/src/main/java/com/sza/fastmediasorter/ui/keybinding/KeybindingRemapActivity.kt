@@ -134,7 +134,13 @@ class KeybindingRemapActivity : BaseActivity<ActivityKeybindingRemapBinding>() {
         val groupedRows = state.rows.groupBy { it.group }
         for (group in CommandGroup.values()) {
             val rows = groupedRows[group] ?: continue
-            items.add(KeybindingListItem.Header(group, group in state.expandedGroups))
+            items.add(
+                KeybindingListItem.Header(
+                    group = group,
+                    isExpanded = group in state.expandedGroups,
+                    hasOverride = group in state.overriddenGroups,
+                )
+            )
             if (group in state.expandedGroups) {
                 rows.forEach { items.add(KeybindingListItem.Row(it)) }
             }

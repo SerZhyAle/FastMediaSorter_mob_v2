@@ -14,7 +14,12 @@ param(
     [string]$LintTask = ":app_v2:lintStandardDebug"
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $scriptPath = Split-Path -Parent $MyInvocation.MyCommand.Path
 $utilsPath = $scriptPath
@@ -27,8 +32,8 @@ $tempDir = Join-Path $projectRoot "temp"
 . (Join-Path $projectRoot "scripts/quality/lib/nested-worktrees.ps1")
 $nestedWorktrees = Get-NestedWorktreeRelativePath -RepoRoot $projectRoot
 
-if (-not (Test-Path $tempDir)) {
-    New-Item -ItemType Directory -Path $tempDir | Out-Null
+if (-not (Test-FmsFileDoPath $tempDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $tempDir | Out-Null
 }
 
 $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -44,7 +49,7 @@ function Write-Section {
 
 function Write-Report {
     param([string]$Line)
-    Add-Content -Path $reportPath -Value $Line
+    Add-FmsFileDoText -Path $reportPath -Value $Line
 }
 
 function Resolve-TypoTool {
@@ -54,11 +59,11 @@ function Resolve-TypoTool {
         return $Requested
     }
 
-    if (Get-Command typos -ErrorAction SilentlyContinue) {
+    if (Find-FmsFileDoProgram typos -ErrorAction SilentlyContinue) {
         return "typos"
     }
 
-    if (Get-Command cspell -ErrorAction SilentlyContinue) {
+    if (Find-FmsFileDoProgram cspell -ErrorAction SilentlyContinue) {
         return "cspell"
     }
 
@@ -146,7 +151,7 @@ try {
     if (-not $SkipActivityChecks) {
         Write-Section "ACTIVITY CHECKS"
 
-        $activityFiles = Get-ChildItem -Path "app_v2/src/main/java" -Recurse -Filter "*Activity.kt"
+        $activityFiles = Get-FmsFileDoChildItem -Path "app_v2/src/main/java" -Recurse -Filter "*Activity.kt" -File
 
         if (-not $activityFiles -or $activityFiles.Count -eq 0) {
             Write-Host "No Activity files found." -ForegroundColor DarkYellow
@@ -158,7 +163,7 @@ try {
 
             foreach ($file in $activityFiles) {
                 $relativePath = $file.FullName.Replace($projectRoot + "\\", "")
-                $lines = Get-Content -Path $file.FullName
+                $lines = Get-FmsFileDoContent -Path $file.FullName
                 $lineCount = $lines.Count
 
                 $fileWarnings = @()
@@ -204,7 +209,7 @@ try {
         # Script scope, not local: a Where-Object scriptblock runs in a child scope, so a bare
         # $worktreeSkipped++ would increment a copy and always report zero.
         $script:worktreeSkipped = 0
-        $allCodeFiles = Get-ChildItem -Path "." -Recurse -Include "*.kt", "*.java" | Where-Object {
+        $allCodeFiles = Get-FmsFileDoChildItem -Path "." -Recurse -Include "*.kt", "*.java" -File | Where-Object {
             $path = $_.FullName.Replace($projectRoot, "")
             # Checked before $excludePaths because a nested worktree carries a full app_v2/src of
             # its own: without this every source file is counted twice and the forbidden-pattern
@@ -233,7 +238,7 @@ try {
         $globalWarnings = 0
         foreach ($file in $allCodeFiles) {
             $relativePath = $file.FullName.Replace($projectRoot + "\\", "")
-            $lines = Get-Content -Path $file.FullName
+            $lines = Get-FmsFileDoContent -Path $file.FullName
             
             $fileWarnings = @()
             $lineNumber = 0

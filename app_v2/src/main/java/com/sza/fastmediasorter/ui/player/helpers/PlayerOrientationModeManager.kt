@@ -33,15 +33,19 @@ class PlayerOrientationModeManager {
      *   sensor); false means orientation is locked/forced and no auto switch must happen (§6.1).
      * @param isVisualMedia whether the active media is visual (video or image); audio/text/document
      *   are out of scope.
+     * @param isPhotoSlideshow a running photo show owns the screen; rotating must not bring the
+     *   command panels back over it.
      * @return the target mode, or null when no auto switch should be applied.
      */
     fun resolve(
         isLandscape: Boolean,
         isDeviceRotation: Boolean,
         followsDevice: Boolean,
-        isVisualMedia: Boolean
+        isVisualMedia: Boolean,
+        isPhotoSlideshow: Boolean = false,
     ): PlayerDisplayMode? {
-        if (!isDeviceRotation || !followsDevice || !isVisualMedia) return null
+        val rotationDecides = isDeviceRotation && followsDevice
+        if (!rotationDecides || !isVisualMedia || isPhotoSlideshow) return null
         // Rotation always dictates the mode - last word goes to orientation (§6.2).
         return if (isLandscape) PlayerDisplayMode.FULLSCREEN else PlayerDisplayMode.COMMAND_PANEL
     }

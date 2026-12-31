@@ -87,6 +87,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 . "$PSScriptRoot/lib/find-adb.ps1"
 
@@ -110,11 +113,11 @@ function Fail {
 # --- load the declared shapes -------------------------------------------------------------------
 
 $profilePath = Join-Path $PSScriptRoot 'wear-shape-profiles.json'
-if (-not (Test-Path -Path $profilePath -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -Path $profilePath -PathType Leaf)) {
     Fail 2 "declared profiles not found at $profilePath"
 }
 try {
-    $declared = (Get-Content -Path $profilePath -Raw -Encoding UTF8 | ConvertFrom-Json)
+    $declared = (Get-FmsFileDoContent -Path $profilePath -Raw -Encoding UTF8 | ConvertFrom-Json)
 } catch {
     Fail 2 "declared profiles at $profilePath are not valid JSON: $($_.Exception.Message)"
 }
@@ -160,7 +163,7 @@ if ($Ensure) {
     $avdRoot = Join-Path $env:USERPROFILE '.android\avd'
     $avdConfig = Join-Path $avdRoot "$($target.avdName).avd\config.ini"
 
-    if (Test-Path -Path $avdConfig -PathType Leaf) {
+    if (Test-FmsFileDoPath -Path $avdConfig -PathType Leaf) {
         $script:result.data = [ordered]@{ avdName = $target.avdName; state = 'present'; config = $avdConfig }
         if (-not $Json) { Write-Host "PRESENT $($target.avdName) - left untouched" -ForegroundColor Green }
         Emit-Result -Code 0
@@ -170,13 +173,13 @@ if ($Ensure) {
         "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\avdmanager.bat",
         "$env:ANDROID_HOME\cmdline-tools\latest\bin\avdmanager.bat",
         "$env:ANDROID_SDK_ROOT\cmdline-tools\latest\bin\avdmanager.bat"
-    ) | Where-Object { $_ -and (Test-Path -Path $_ -PathType Leaf) } | Select-Object -First 1
+    ) | Where-Object { $_ -and (Test-FmsFileDoPath -Path $_ -PathType Leaf) } | Select-Object -First 1
     if (-not $avdManager) { Fail 2 "avdmanager not found - install the Android cmdline-tools" }
 
     # `echo no` answers avdmanager's custom-hardware-profile prompt: this script is non-interactive,
     # and an unanswered prompt hangs rather than failing.
     $created = & cmd /c "echo no | `"$avdManager`" create avd -n $($target.avdName) -k `"$SystemImage`" -d $($target.deviceProfile)" 2>&1
-    if (-not (Test-Path -Path $avdConfig -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -Path $avdConfig -PathType Leaf)) {
         Fail 2 "avdmanager did not create $($target.avdName): $($created -join ' ')"
     }
 

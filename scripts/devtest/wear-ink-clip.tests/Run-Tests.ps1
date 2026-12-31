@@ -26,8 +26,13 @@
 [CmdletBinding()]
 param([switch]$KeepArtifacts)
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 Add-Type -AssemblyName System.Drawing
 
@@ -35,12 +40,12 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScript
 $target = Join-Path $repoRoot 'scripts/devtest/wear-ink-clip.ps1'
 $workDir = Join-Path $repoRoot 'temp/scratch/wear-ink-clip-tests'
 
-if (-not (Test-Path $target)) {
+if (-not (Test-FmsFileDoPath $target)) {
     Write-Error "target script not found: $target" -ErrorAction Continue
     exit 1
 }
-if (Test-Path $workDir) { Remove-Item $workDir -Recurse -Force }
-New-Item -ItemType Directory -Path $workDir -Force | Out-Null
+if (Test-FmsFileDoPath $workDir) { Remove-FmsFileDoItem -Path $workDir -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $workDir -Force | Out-Null
 
 $script:passed = 0
 $script:failed = 0
@@ -149,7 +154,7 @@ Assert-Case -Name 'missing image -> could not verify' -Expected 2 `
 
 Assert-Case -Name '-Help exits clean' -Expected 0 -Arguments @('-Help')
 
-if (-not $KeepArtifacts) { Remove-Item $workDir -Recurse -Force -ErrorAction SilentlyContinue }
+if (-not $KeepArtifacts) { Remove-FmsFileDoItem -Path $workDir -Permanent -IgnoreErrors }
 
 Write-Host ''
 Write-Host "wear-ink-clip contract: $(if ($script:failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:passed + $script:failed) skipped=0)"

@@ -38,17 +38,22 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $runner = Join-Path $repoRoot 'scripts/quality/run-script-suites.ps1'
-if (-not (Test-Path -LiteralPath $runner)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $runner)) {
     Write-Error "run-script-suites tests: COULD NOT VERIFY - the runner is missing at $runner." -ErrorAction Continue
     exit 2
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $inheritedGuard = $env:FMS_SCRIPT_SUITE_RUNNER
 $env:FMS_SCRIPT_SUITE_RUNNER = $null
 # Every case records into a fixture store, never into the closure's real pass cache.
@@ -77,14 +82,14 @@ $fixtureRel = 'temp/S2122/' + (Split-Path -Leaf $fixtureRoot)
 
 function New-FixtureSuite([string]$Name, [int]$ExitCode) {
     $subject = Join-Path $fixtureRoot "$Name.ps1"
-    Set-Content -LiteralPath $subject -Value "# fixture subject $Name" -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $subject -Value "# fixture subject $Name" -Encoding utf8NoBOM
     $suiteDir = Join-Path $fixtureRoot "$Name.tests"
-    New-Item -ItemType Directory -Path $suiteDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $suiteDir -Force | Out-Null
     $body = @(
         "Write-Host 'fixture suite $Name reporting'",
         "exit $ExitCode"
     )
-    Set-Content -LiteralPath (Join-Path $suiteDir 'Run-Tests.ps1') -Value $body -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $suiteDir 'Run-Tests.ps1') -Value $body -Encoding utf8NoBOM
 }
 
 function Invoke-Runner([string[]]$RunnerArgs) {
@@ -93,22 +98,22 @@ function Invoke-Runner([string[]]$RunnerArgs) {
 }
 
 try {
-    New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $fixtureRoot -Force | Out-Null
     $env:FMS_SCRIPT_SUITE_CACHE = Join-Path $fixtureRoot 'pass-cache.json'
     $campaignRoot = Join-Path $fixtureRoot 'campaign'
-    New-Item -ItemType Directory -Path $campaignRoot -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $campaignRoot -Force | Out-Null
     $env:FMS_RELEASE_CAMPAIGN_ROOT = $campaignRoot
     $env:FMS_SCRIPT_SUITE_CAMPAIGN_CACHE = Join-Path $fixtureRoot 'campaign-cache.json'
     New-FixtureSuite -Name 'alpha' -ExitCode 0
     New-FixtureSuite -Name 'beta' -ExitCode 1
     New-FixtureSuite -Name 'gamma' -ExitCode 2
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'delta.ps1') -Value '# fixture subject with no suite' -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'delta.ps1') -Value '# fixture subject with no suite' -Encoding utf8NoBOM
 
     # A suite whose subject the path cannot reach, declaring it in its own header instead.
-    New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'oddly-named.tests') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'lib') -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'lib/produces-notices.ps1') -Value '# fixture subject reached only by declaration' -Encoding utf8NoBOM
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'oddly-named.tests/Run-Tests.ps1') -Encoding utf8NoBOM -Value @(
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixtureRoot 'oddly-named.tests') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixtureRoot 'lib') -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'lib/produces-notices.ps1') -Value '# fixture subject reached only by declaration' -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'oddly-named.tests/Run-Tests.ps1') -Encoding utf8NoBOM -Value @(
         "# Subject: $fixtureRel/lib/produces-notices.ps1",
         "Write-Host 'fixture suite oddly-named reporting'",
         'exit 0'
@@ -175,7 +180,7 @@ try {
 
     Write-Host 'Pass cache (S3515)' -ForegroundColor Yellow
 
-    Remove-Item -LiteralPath $env:FMS_SCRIPT_SUITE_CACHE -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $env:FMS_SCRIPT_SUITE_CACHE -Permanent -IgnoreErrors
     $first = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1")
     $second = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1")
     Assert-That 'C1 a repeat run over unchanged files reports a cached PASS without executing' `
@@ -183,7 +188,7 @@ try {
         $second.Text -match 'cached PASS' -and $second.Text -notmatch 'fixture suite alpha reporting') `
         "first: $($first.Text) | second: exit $($second.Code); $($second.Text)"
 
-    Add-Content -LiteralPath (Join-Path $fixtureRoot 'alpha.ps1') -Value '# edited' -Encoding utf8NoBOM
+    Add-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'alpha.ps1') -Value '# edited' -Encoding utf8NoBOM
     $edited = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1")
     Assert-That 'C2 a changed subject executes the suite again' `
         ($edited.Code -eq 0 -and $edited.Text -match 'fixture suite alpha reporting' -and $edited.Text -notmatch 'cached PASS') `
@@ -202,14 +207,14 @@ try {
         "no-cache: $($noCache.Text) | release: $($releaseShape.Text)"
 
     # Created after D1 so the discovery count there stays four.
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'lib/epsilon-helper.ps1') -Value '# fixture library' -Encoding utf8NoBOM
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'epsilon.ps1') -Encoding utf8NoBOM `
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'lib/epsilon-helper.ps1') -Value '# fixture library' -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'epsilon.ps1') -Encoding utf8NoBOM `
         -Value ". (Join-Path `$PSScriptRoot 'lib/epsilon-helper.ps1')"
-    New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'epsilon.tests') -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'epsilon.tests/Run-Tests.ps1') -Encoding utf8NoBOM `
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixtureRoot 'epsilon.tests') -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'epsilon.tests/Run-Tests.ps1') -Encoding utf8NoBOM `
         -Value @("Write-Host 'fixture suite epsilon reporting'", 'exit 0')
     $null = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/epsilon.ps1")
-    Add-Content -LiteralPath (Join-Path $fixtureRoot 'lib/epsilon-helper.ps1') -Value '# edited' -Encoding utf8NoBOM
+    Add-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'lib/epsilon-helper.ps1') -Value '# edited' -Encoding utf8NoBOM
     $libEdited = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/epsilon.ps1")
     Assert-That 'C5 an edited library the subject dot-sources executes the suite again' `
         ($libEdited.Code -eq 0 -and $libEdited.Text -match 'fixture suite epsilon reporting' -and $libEdited.Text -notmatch 'cached PASS') `
@@ -222,15 +227,15 @@ try {
     $resultJson = Join-Path $fixtureRoot 'campaign-results.json'
     $campaignRecord = Join-Path $campaignRoot 'release-campaign.json'
     function Set-FixtureCampaign([string]$Id, [string]$State) {
-        Set-Content -LiteralPath $campaignRecord -Encoding utf8NoBOM -Value (
+        Set-FmsFileDoContent -LiteralPath $campaignRecord -Encoding utf8NoBOM -Value (
             [ordered]@{ schema = 1; id = $Id; package = 0; state = $State; startedAt = (Get-Date).ToString('o') } | ConvertTo-Json)
     }
     function Get-SourceOf([string]$SuiteName) {
-        $rows = @(Get-Content -LiteralPath $resultJson -Raw | ConvertFrom-Json)
+        $rows = @(Get-FmsFileDoContent -LiteralPath $resultJson -Raw | ConvertFrom-Json)
         return @($rows | Where-Object { $_.Suite -like "*/$SuiteName.tests/*" } | ForEach-Object { $_.Source }) -join ','
     }
     function Get-Sources {
-        return @(@(Get-Content -LiteralPath $resultJson -Raw | ConvertFrom-Json) | ForEach-Object { $_.Source })
+        return @(@(Get-FmsFileDoContent -LiteralPath $resultJson -Raw | ConvertFrom-Json) | ForEach-Object { $_.Source })
     }
 
     Set-FixtureCampaign -Id 'k-one' -State 'open'
@@ -238,7 +243,7 @@ try {
     $k1Sources = Get-Sources
     Assert-That 'K1 the first pass of an open campaign executes every suite (Source=run)' `
         ($k1.Text -match 'campaign cache: 0 reused, 5 executed' -and $k1Sources.Count -eq 5 -and
-        @($k1Sources | Where-Object { $_ -ne 'run' }).Count -eq 0 -and (Test-Path -LiteralPath $campaignStore)) `
+        @($k1Sources | Where-Object { $_ -ne 'run' }).Count -eq 0 -and (Test-FmsFileDoPath -LiteralPath $campaignStore)) `
         "exit $($k1.Code); sources: $($k1Sources -join ','); text: $($k1.Text)"
 
     $k2 = Invoke-Runner @('-Root', $fixtureRoot, '-Json', $resultJson)
@@ -248,7 +253,7 @@ try {
         $k2.Text -notmatch 'fixture suite alpha reporting') `
         "exit $($k2.Code); text: $($k2.Text)"
 
-    Add-Content -LiteralPath (Join-Path $fixtureRoot 'alpha.ps1') -Value '# edited in campaign' -Encoding utf8NoBOM
+    Add-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'alpha.ps1') -Value '# edited in campaign' -Encoding utf8NoBOM
     $k3 = Invoke-Runner @('-Root', $fixtureRoot, '-Json', $resultJson)
     Assert-That 'K3 editing one suite''s subject re-executes exactly that suite' `
         ($k3.Text -match 'campaign cache: 2 reused, 3 executed' -and (Get-SourceOf 'alpha') -eq 'run' -and
@@ -256,28 +261,28 @@ try {
         "text: $($k3.Text)"
 
     $journal = Join-Path $campaignRoot 'release-campaign-phases.jsonl'
-    $suiteRows = @(if (Test-Path -LiteralPath $journal) {
-            Get-Content -LiteralPath $journal | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.name -like 'suite:*' }
+    $suiteRows = @(if (Test-FmsFileDoPath -LiteralPath $journal) {
+            Get-FmsFileDoContent -LiteralPath $journal | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.name -like 'suite:*' }
         })
     Assert-That 'K4 every suite is journalled into the campaign, cached ones with elapsedMs 0' `
         ($suiteRows.Count -eq 15 -and @($suiteRows | Where-Object { $_.detail -eq 'campaign-cache' -and $_.elapsedMs -eq 0 }).Count -eq 5 -and
         @($suiteRows | Where-Object { $_.campaignId -ne 'k-one' }).Count -eq 0) `
-        "suite rows: $($suiteRows.Count); journal: $(if (Test-Path -LiteralPath $journal) { Get-Content -LiteralPath $journal -Raw })"
+        "suite rows: $($suiteRows.Count); journal: $(if (Test-FmsFileDoPath -LiteralPath $journal) { Get-FmsFileDoContent -LiteralPath $journal -Raw })"
 
     $k5 = Invoke-Runner @('-Root', $fixtureRoot, '-CampaignId', 'k-two', '-Json', $resultJson)
-    $storeCampaigns = @((Get-Content -LiteralPath $campaignStore -Raw | ConvertFrom-Json -AsHashtable).Values | ForEach-Object { $_.campaign } | Select-Object -Unique)
+    $storeCampaigns = @((Get-FmsFileDoContent -LiteralPath $campaignStore -Raw | ConvertFrom-Json -AsHashtable).Values | ForEach-Object { $_.campaign } | Select-Object -Unique)
     Assert-That 'K5 a new campaign id executes everything again and drops the old campaign''s entries' `
         ($k5.Text -match 'campaign cache: 0 reused, 5 executed' -and ($storeCampaigns -join ',') -eq 'k-two') `
         "store campaigns: $($storeCampaigns -join ','); text: $($k5.Text)"
 
-    Remove-Item -LiteralPath $campaignStore -Force
+    Remove-FmsFileDoItem -Path $campaignStore -Permanent
     $ticketInCampaign = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1")
     Set-FixtureCampaign -Id 'k-one' -State 'closed'
     $k6 = Invoke-Runner @('-Root', $fixtureRoot)
     Assert-That 'K6 a changed set or no open campaign neither reads nor writes the campaign store' `
         ($ticketInCampaign.Code -eq 0 -and $k6.Text -notmatch 'campaign cache:' -and $k6.Text -notmatch 'campaign-cached' -and
-        -not (Test-Path -LiteralPath $campaignStore)) `
-        "store present: $(Test-Path -LiteralPath $campaignStore); ticket: $($ticketInCampaign.Text) | sweep: $($k6.Text)"
+        -not (Test-FmsFileDoPath -LiteralPath $campaignStore)) `
+        "store present: $(Test-FmsFileDoPath -LiteralPath $campaignStore); ticket: $($ticketInCampaign.Text) | sweep: $($k6.Text)"
 
     Write-Host 'Worker pool (S4413)' -ForegroundColor Yellow
 
@@ -289,9 +294,9 @@ try {
     # suites that declare it, not this fixture's source.
     $serialDeclaration = '# Parallel:' + ' serial'
     foreach ($serialName in @('serial-one', 'serial-two')) {
-        Set-Content -LiteralPath (Join-Path $fixtureRoot "$serialName.ps1") -Value "# fixture subject $serialName" -Encoding utf8NoBOM
-        New-Item -ItemType Directory -Path (Join-Path $fixtureRoot "$serialName.tests") -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $fixtureRoot "$serialName.tests/Run-Tests.ps1") -Encoding utf8NoBOM -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot "$serialName.ps1") -Value "# fixture subject $serialName" -Encoding utf8NoBOM
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixtureRoot "$serialName.tests") -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot "$serialName.tests/Run-Tests.ps1") -Encoding utf8NoBOM -Value @(
             $serialDeclaration,
             '$start = [DateTime]::UtcNow.Ticks',
             'Start-Sleep -Milliseconds 1500',
@@ -301,20 +306,20 @@ try {
             'exit 0'
         )
     }
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'guard-echo.ps1') -Value '# fixture subject guard-echo' -Encoding utf8NoBOM
-    New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'guard-echo.tests') -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'guard-echo.tests/Run-Tests.ps1') -Encoding utf8NoBOM -Value @(
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'guard-echo.ps1') -Value '# fixture subject guard-echo' -Encoding utf8NoBOM
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixtureRoot 'guard-echo.tests') -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'guard-echo.tests/Run-Tests.ps1') -Encoding utf8NoBOM -Value @(
         'Write-Host "fixture suite guard-echo sees runner guard [$env:FMS_SCRIPT_SUITE_RUNNER]"',
         'exit 0'
     )
 
     function Get-VerdictSet([string]$Path) {
-        return (@(@(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json) | ForEach-Object { "$($_.Suite)=$($_.Verdict)" }) -join ';')
+        return (@(@(Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json) | ForEach-Object { "$($_.Suite)=$($_.Verdict)" }) -join ';')
     }
     $w1Json = Join-Path $fixtureRoot 'w1.json'
     $w3Json = Join-Path $fixtureRoot 'w3.json'
     $w1 = Invoke-Runner @('-Root', $fixtureRoot, '-Workers', '1', '-Json', $w1Json)
-    Remove-Item -LiteralPath $windowLog -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $windowLog -Permanent -IgnoreErrors
     $w3 = Invoke-Runner @('-Root', $fixtureRoot, '-Workers', '3', '-Json', $w3Json)
     $w1Set = Get-VerdictSet $w1Json
     $w3Set = Get-VerdictSet $w3Json
@@ -322,7 +327,7 @@ try {
         ($w1Set -eq $w3Set -and $w1.Code -eq $w3.Code -and $w3.Text -match '8 suite\(s\)' -and $w3.Text -match 'with 3 worker\(s\)') `
         "w1: exit $($w1.Code) $w1Set | w3: exit $($w3.Code) $w3Set"
 
-    $windows = @(Get-Content -LiteralPath $windowLog -ErrorAction SilentlyContinue | ForEach-Object {
+    $windows = @(Get-FmsFileDoContent -LiteralPath $windowLog -ErrorAction SilentlyContinue | ForEach-Object {
             $parts = $_ -split ' '
             [pscustomobject]@{ Name = $parts[0]; Start = [long]$parts[1]; End = [long]$parts[2] }
         })
@@ -355,37 +360,37 @@ try {
     # pins -Tier: a hermetic case must not depend on the tier of the shell that launched it.
     Write-Host 'Tier-aware neighbour selection (S4958)' -ForegroundColor Yellow
 
-    New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'slowdir') -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'slowdir/script.ps1') -Value '# fixture subject of the aggregate beside it' -Encoding utf8NoBOM
-    New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'slowdir.tests') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixtureRoot 'slowdir') -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'slowdir/script.ps1') -Value '# fixture subject of the aggregate beside it' -Encoding utf8NoBOM
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixtureRoot 'slowdir.tests') -Force | Out-Null
     $tierDeclaration = '# Tier:' + ' release'
     $slowCanary = Join-Path $fixtureRoot 'slowdir-canary.log'
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'slowdir.tests/Run-Tests.ps1') -Encoding utf8NoBOM -Value @(
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'slowdir.tests/Run-Tests.ps1') -Encoding utf8NoBOM -Value @(
         $tierDeclaration,
         "Add-Content -LiteralPath '$slowCanary' -Value 'slowdir executed'",
         "Write-Host 'fixture suite slowdir reporting'",
         'exit 0'
     )
 
-    Remove-Item -LiteralPath $slowCanary -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $slowCanary -Permanent -IgnoreErrors
     $t1 = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/slowdir/script.ps1", '-Tier', 'Fast')
     Assert-That 'T1 a fast-tier neighbour run skips a suite declaring Tier: release and says so' `
         ($t1.Code -eq 0 -and $t1.Text -match 'SKIPPED' -and $t1.Text -match 'slowdir\.tests' -and
         $t1.Text -match 'skipped - declared ''# Tier: release''' -and
-        $t1.Text -match 'every selected suite declared' -and -not (Test-Path -LiteralPath $slowCanary)) `
-        "exit $($t1.Code); canary present: $(Test-Path -LiteralPath $slowCanary); text: $($t1.Text)"
+        $t1.Text -match 'every selected suite declared' -and -not (Test-FmsFileDoPath -LiteralPath $slowCanary)) `
+        "exit $($t1.Code); canary present: $(Test-FmsFileDoPath -LiteralPath $slowCanary); text: $($t1.Text)"
 
-    Remove-Item -LiteralPath $slowCanary -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $slowCanary -Permanent -IgnoreErrors
     $t2 = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/slowdir/script.ps1", '-Tier', 'Release')
     Assert-That 'T2 the same neighbour run at the release tier executes the declared suite' `
-        ($t2.Code -eq 0 -and $t2.Text -match 'fixture suite slowdir reporting' -and (Test-Path -LiteralPath $slowCanary)) `
-        "exit $($t2.Code); canary present: $(Test-Path -LiteralPath $slowCanary); text: $($t2.Text)"
+        ($t2.Code -eq 0 -and $t2.Text -match 'fixture suite slowdir reporting' -and (Test-FmsFileDoPath -LiteralPath $slowCanary)) `
+        "exit $($t2.Code); canary present: $(Test-FmsFileDoPath -LiteralPath $slowCanary); text: $($t2.Text)"
 
-    Remove-Item -LiteralPath $slowCanary -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $slowCanary -Permanent -IgnoreErrors
     $t3 = Invoke-Runner @('-Root', $fixtureRoot, '-Tier', 'Fast')
     Assert-That 'T3 a full sweep never skips a declared suite whatever the tier' `
-        ($t3.Code -eq 1 -and $t3.Text -match 'fixture suite slowdir reporting' -and (Test-Path -LiteralPath $slowCanary)) `
-        "exit $($t3.Code); canary present: $(Test-Path -LiteralPath $slowCanary); text: $($t3.Text)"
+        ($t3.Code -eq 1 -and $t3.Text -match 'fixture suite slowdir reporting' -and (Test-FmsFileDoPath -LiteralPath $slowCanary)) `
+        "exit $($t3.Code); canary present: $(Test-FmsFileDoPath -LiteralPath $slowCanary); text: $($t3.Text)"
 
     $t4 = Invoke-Runner @('-Root', $fixtureRoot, '-ListOnly', '-ChangedFiles', "$fixtureRel/slowdir/script.ps1", '-Tier', 'Fast')
     Assert-That 'T4 -ListOnly stays tier-blind in the listing and names the declarations' `
@@ -404,8 +409,8 @@ finally {
     $env:FMS_SCRIPT_SUITE_CACHE = $inheritedCache
     $env:FMS_RELEASE_CAMPAIGN_ROOT = $inheritedCampaignRoot
     $env:FMS_SCRIPT_SUITE_CAMPAIGN_CACHE = $inheritedCampaignCache
-    if (Test-Path -LiteralPath $fixtureRoot) {
-        Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) {
+        Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
     }
 }
 

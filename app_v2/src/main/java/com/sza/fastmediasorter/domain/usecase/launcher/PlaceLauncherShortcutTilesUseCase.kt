@@ -8,6 +8,8 @@ import com.sza.fastmediasorter.domain.model.launcher.LauncherOrientation
 import com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -44,28 +46,56 @@ class PlaceLauncherShortcutTilesUseCase @Inject constructor(
         runCatching {
             if (targets.isEmpty()) return@runCatching true
 
-            val state = desktop.state()
-            val orientations = listOf(
-                Triple(LauncherOrientation.PORTRAIT, state.columnsPortrait, state.seededPortrait),
-                Triple(LauncherOrientation.LANDSCAPE, state.columnsLandscape, state.seededLandscape),
-            )
-            val now = System.currentTimeMillis()
-
-            for ((orientation, storedColumns, seeded) in orientations) {
-                if (!seeded) continue
-                val columns = resolveColumns(orientation, storedColumns)
-                val existingTargets = desktop.observeCells(orientation).first()
-                    .mapTo(mutableSetOf()) { it.target }
-
-                for (target in targets) {
-                    if (target !in existingTargets) {
-                        placeTile(orientation, target, columns, now, screenIndex, sectionOnly)
-                    }
-                }
-            }
+            placementMutex.withLock { placeMissing(targets, screenIndex, sectionOnly) }
             true
         }.onFailure { it.warnUnlessCancellation("Launcher shortcut tile placement failed; desktop left as it is") }
             .getOrDefault(false)
+    }
+
+    private suspend fun placeMissing(targets: Collection<String>, screenIndex: Int, sectionOnly: Boolean) {
+        val state = desktop.state()
+        val orientations = listOf(
+            Triple(LauncherOrientation.PORTRAIT, state.columnsPortrait, state.seededPortrait),
+            Triple(LauncherOrientation.LANDSCAPE, state.columnsLandscape, state.seededLandscape),
+        )
+        val now = System.currentTimeMillis()
+
+        for ((orientation, storedColumns, seeded) in orientations) {
+            if (!seeded) continue
+            val columns = resolveColumns(orientation, storedColumns)
+            val existingCells = desktop.observeCells(orientation).first()
+            val existingTargets = existingCells.mapTo(mutableSetOf()) { it.target }
+            val targetScreenIndex = resolveResourcesSectionScreenIndex(existingCells, screenIndex)
+
+            for (target in targets) {
+                if (target !in existingTargets) {
+                    placeTile(orientation, target, columns, now, targetScreenIndex, sectionOnly)
+                }
+            }
+        }
+    }
+
+    /**
+     * FMSAND-5746: the user may have moved the Resources section to another screen (`screenIndex > 0`).
+     * Prefer [defaultScreenIndex] when it already holds the header; otherwise target the lowest screen
+     * carrying `SECTION_RESOURCES` so [LauncherDesktopRepository.addCellInSection] finds it there.
+     */
+    private fun resolveResourcesSectionScreenIndex(
+        existingCells: List<LauncherCell>,
+        defaultScreenIndex: Int,
+    ): Int {
+        val sectionHeaderTarget = LauncherCellCommand.Section(LauncherCellCommand.SECTION_RESOURCES).encode()
+        val matchingHeaders = existingCells.filter { cell ->
+            cell.kind == LauncherCellKind.SECTION && (
+                cell.target == sectionHeaderTarget ||
+                    cell.target.endsWith(":${LauncherCellCommand.SECTION_RESOURCES}") ||
+                    cell.target == LauncherCellCommand.SECTION_RESOURCES
+                )
+        }
+        if (matchingHeaders.any { it.screenIndex == defaultScreenIndex }) {
+            return defaultScreenIndex
+        }
+        return matchingHeaders.minByOrNull { it.screenIndex }?.screenIndex ?: defaultScreenIndex
     }
 
     /**
@@ -99,5 +129,10 @@ class PlaceLauncherShortcutTilesUseCase @Inject constructor(
         )
         val placedInSection = desktop.addCellInSection(cell, columns, LauncherCellCommand.SECTION_RESOURCES)
         if (placedInSection == null && !sectionOnly) desktop.addCellInFirstFreeSlot(cell, columns)
+    }
+
+    private companion object {
+        // Shared by every instance: two concurrent passes would each find the tile missing and both add it.
+        val placementMutex = Mutex()
     }
 }

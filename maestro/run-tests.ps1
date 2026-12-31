@@ -107,8 +107,38 @@
   every concurrent Maestro process shares it, so the orchestrator
   (scripts/devtest/prerelease-device-half.ps1) clears it once before starting the shards.
 
+.PARAMETER ChangedOnly
+  Select only sections from maestro/walk-sections.json whose code, layouts, strings, flows, or
+  shared global inputs changed since last-valid-pass.json (or that previously failed), and carry
+  unchanged passing flows forward into the suite result (FMSAND-5703).
+
+.PARAMETER FullWalk
+  Force every section to run even when -ChangedOnly is set, and refresh last-valid-pass.json for
+  all passing sections.
+
+.PARAMETER WalkSectionsPath
+  Optional override path for walk-sections.json (default maestro/walk-sections.json).
+
+.PARAMETER LastValidPassPath
+  Optional override path for last-valid-pass.json (default temp/scratch/maestro/last-valid-pass.json).
+  When supplied without -LastFailedPath, last-failed.json is resolved beside it rather than from
+  temp/scratch/maestro so isolated runs stay self-contained.
+
+.PARAMETER LastFailedPath
+  Optional override path for last-failed.json (default temp/scratch/maestro/last-failed.json, or
+  sibling last-failed.json beside -LastValidPassPath when -LastValidPassPath is supplied).
+
+.PARAMETER RecordValidPass
+  Update last-valid-pass.json from this run's passing sections even without -ChangedOnly.
+
+.PARAMETER FlowListFile
+  Optional newline-delimited file of flow paths (relative to repo root or maestro/) to run instead
+  of resolving -Suite. Used by prerelease-device-half.ps1 to shard pre-selected flows.
+
 .EXAMPLE
   pwsh -NoProfile -File maestro/run-tests.ps1 -Suite smoke -Json
+.EXAMPLE
+  pwsh -NoProfile -File maestro/run-tests.ps1 -Suite all -ChangedOnly -ListFlows
 .EXAMPLE
   pwsh -NoProfile -File maestro/run-tests.ps1 -Suite all -DeviceId emulator-5556 -ShardIndex 2 -ShardCount 3 -Json
 .EXAMPLE
@@ -134,10 +164,22 @@ param(
     [ValidateRange(1, 16)]
     [int]$ShardIndex = 1,
     [ValidateRange(1, 16)]
-    [int]$ShardCount = 1
+    [int]$ShardCount = 1,
+    [switch]$ChangedOnly,
+    [switch]$FullWalk,
+    [string]$WalkSectionsPath,
+    [string]$LastValidPassPath,
+    [string]$LastFailedPath,
+    [switch]$RecordValidPass,
+    [string]$FlowListFile
 )
 
+$fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\scripts\utils\filedo-cli.ps1')
 
 $MaestroDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectRoot = Split-Path -Parent $MaestroDir
@@ -148,6 +190,7 @@ $LogDir      = Join-Path $ProjectRoot 'temp/scratch/maestro'
 # Header markers, run order, shard partition and attempt records - the pure half of this runner,
 # kept apart so a hermetic suite can pin it without a device (S4249).
 . (Join-Path $MaestroDir 'lib/flow-selection.ps1')
+. (Join-Path $MaestroDir 'lib/walk-sections.ps1')
 . (Join-Path $ProjectRoot 'scripts/devtest/lib/host-load-guard.ps1')
 
 # Probed once in the preflight; reported in both output modes so -Json callers see it too (S1673).
@@ -171,13 +214,35 @@ function Write-Line {
 }
 
 function Exit-Suite {
-    param([int]$Code, [bool]$Pass, [int]$Total, [int]$Failed, [int]$Skipped = 0, [array]$Flows, [string]$Reason)
+    param(
+        [int]$Code,
+        [bool]$Pass,
+        [int]$Total,
+        [int]$Failed,
+        [int]$Skipped = 0,
+        [int]$Carried = 0,
+        [array]$Flows,
+        [string]$Reason,
+        $WalkSelection = $null
+    )
     if ($Json) {
-        ([ordered]@{ pass = $Pass; total = $Total; failed = $Failed; skipped = $Skipped; reason = $Reason
-                     launcherMode = $script:LauncherMode
-                     shard = [ordered]@{ index = $ShardIndex; count = $ShardCount }
-                     device = $script:TargetDevice; medianStartSeconds = $script:MedianStartSeconds; flows = $Flows } |
-            ConvertTo-Json -Depth 6 -Compress)
+        $payload = [ordered]@{
+            pass               = $Pass
+            total              = $Total
+            failed             = $Failed
+            skipped            = $Skipped
+            carried            = $Carried
+            reason             = $Reason
+            launcherMode       = $script:LauncherMode
+            shard              = [ordered]@{ index = $ShardIndex; count = $ShardCount }
+            device             = $script:TargetDevice
+            medianStartSeconds = $script:MedianStartSeconds
+            flows              = $Flows
+        }
+        if ($null -ne $WalkSelection) {
+            $payload['walkSelection'] = $WalkSelection
+        }
+        ($payload | ConvertTo-Json -Depth 8 -Compress)
     } else {
         $verdict = if ($Pass) { 'PASS' } else { 'FAIL' }
         $color   = if ($Pass) { 'Green' } else { 'Red' }
@@ -185,7 +250,10 @@ function Exit-Suite {
         # into either count - a summary reading "23/25 passed" with no third number is how a
         # precondition that never held reads as coverage that did (S2720). CHECK-VERDICT 0.14 item A:
         # run = executed flows (passed and failed), skipped = selected flows that did not execute.
-        $counts = 'run={0} skipped={1} failed={2} exit={3}' -f ($Total - $Skipped), $Skipped, $Failed, $Code
+        $executed = [Math]::Max(0, $Total - $Skipped - $Carried)
+        $counts = 'run={0} skipped={1} failed={2}' -f $executed, $Skipped, $Failed
+        if ($Carried -gt 0) { $counts += (' carried={0}' -f $Carried) }
+        $counts += (' exit={0}' -f $Code)
         # S4413 criterion 5: the CLI start is the largest share of a flow, so the suite names it.
         if ($null -ne $script:MedianStartSeconds) { $counts += (' median-start-s={0}' -f $script:MedianStartSeconds) }
         if ($Reason) { $counts += ", $Reason" }
@@ -197,7 +265,7 @@ function Exit-Suite {
 # ---------- Maestro binary discovery (mirror scripts/devtest/maestro-run.ps1) ----------
 function Find-Maestro {
     foreach ($name in 'maestro', 'maestro.bat', 'maestro.cmd', 'maestro.ps1') {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $cmd = Find-FmsFileDoProgram $name -ErrorAction SilentlyContinue
         if ($cmd) { return $cmd.Source }
     }
     $roots = @()
@@ -207,7 +275,7 @@ function Find-Maestro {
     foreach ($root in $roots) {
         foreach ($leaf in 'bin\maestro.bat', 'bin\maestro.cmd', 'bin\maestro') {
             $candidate = Join-Path $root $leaf
-            if (Test-Path -Path $candidate -PathType Leaf) { return $candidate }
+            if (Test-FmsFileDoPath -Path $candidate -PathType Leaf) { return $candidate }
         }
     }
     return $null
@@ -218,18 +286,18 @@ function Find-Maestro {
 # Discover the SDK without hardcoding a user path: honour an existing env var, else the
 # standard per-user install location, else the parent of adb on PATH.
 function Set-AndroidHome {
-    if ($env:ANDROID_HOME -and (Test-Path -Path $env:ANDROID_HOME -PathType Container)) { return $env:ANDROID_HOME }
-    if ($env:ANDROID_SDK_ROOT -and (Test-Path -Path $env:ANDROID_SDK_ROOT -PathType Container)) {
+    if ($env:ANDROID_HOME -and (Test-FmsFileDoPath -Path $env:ANDROID_HOME -PathType Container)) { return $env:ANDROID_HOME }
+    if ($env:ANDROID_SDK_ROOT -and (Test-FmsFileDoPath -Path $env:ANDROID_SDK_ROOT -PathType Container)) {
         $env:ANDROID_HOME = $env:ANDROID_SDK_ROOT; return $env:ANDROID_HOME
     }
     $standard = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
-    if (Test-Path -Path $standard -PathType Container) {
+    if (Test-FmsFileDoPath -Path $standard -PathType Container) {
         $env:ANDROID_HOME = $standard; $env:ANDROID_SDK_ROOT = $standard; return $standard
     }
-    $adb = Get-Command adb -ErrorAction SilentlyContinue
+    $adb = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($adb) {
         $sdk = Split-Path -Parent (Split-Path -Parent $adb.Source)  # platform-tools\adb.exe -> SDK root
-        if ($sdk -and (Test-Path -Path $sdk -PathType Container)) {
+        if ($sdk -and (Test-FmsFileDoPath -Path $sdk -PathType Container)) {
             $env:ANDROID_HOME = $sdk; $env:ANDROID_SDK_ROOT = $sdk; return $sdk
         }
     }
@@ -239,11 +307,11 @@ function Set-AndroidHome {
 # ---------- adb discovery + deterministic device input state ----------
 function Find-Adb {
     param([string]$Sdk)
-    $cmd = Get-Command adb -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     if ($Sdk) {
         $candidate = Join-Path $Sdk 'platform-tools\adb.exe'
-        if (Test-Path -Path $candidate -PathType Leaf) { return $candidate }
+        if (Test-FmsFileDoPath -Path $candidate -PathType Leaf) { return $candidate }
     }
     return $null
 }
@@ -393,12 +461,12 @@ function Clear-MaestroSessions {
     if ($env:HOME) { $roots += (Join-Path $env:HOME '.maestro') }
     foreach ($root in $roots) {
         $sessions = Join-Path $root 'sessions'
-        if (-not (Test-Path -Path $sessions -PathType Container)) { continue }
+        if (-not (Test-FmsFileDoPath -Path $sessions -PathType Container)) { continue }
         $resolvedRoot = Resolve-Path -LiteralPath $root -ErrorAction SilentlyContinue
         $resolvedSessions = Resolve-Path -LiteralPath $sessions -ErrorAction SilentlyContinue
         if ($resolvedRoot -and $resolvedSessions -and
             $resolvedSessions.Path.StartsWith($resolvedRoot.Path, [System.StringComparison]::OrdinalIgnoreCase)) {
-            Remove-Item -LiteralPath $resolvedSessions.Path -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $resolvedSessions.Path -Permanent -IgnoreErrors
         }
     }
 }
@@ -411,7 +479,7 @@ function Reset-App {
     if (-not $adb) { return }
     $target = if ($Device) { @('-s', $Device) } else { @() }
     try { & $adb @target shell am force-stop com.sza.fastmediasorter.debug *> $null } catch { }
-    Start-Sleep -Milliseconds 800
+    Wait-FmsFileDoDuration -Milliseconds 800
 }
 
 # S4413: 15 first attempts of release 46 died at the CLI's first adb call with 'device offline', and
@@ -439,7 +507,7 @@ function Wait-DeviceTransport {
             try { $echo = ((& $adb @target shell echo ok 2>&1) -join ' ').Trim() } catch { }
             if ($echo -eq 'ok') { $ready = $true; break }
         }
-        Start-Sleep -Milliseconds 500
+        Wait-FmsFileDoDuration -Milliseconds 500
     }
     return [ordered]@{ ready = $ready; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1) }
 }
@@ -449,7 +517,7 @@ function Wait-DeviceTransport {
 function Test-DeviceOfflineAttempt {
     param($Attempt)
     foreach ($path in @($Attempt.log, $Attempt.debugLog)) {
-        if (-not $path -or -not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+        if (-not $path -or -not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { continue }
         if (Select-String -LiteralPath $path -Pattern 'device offline' -SimpleMatch -Quiet) { return $true }
     }
     return $false
@@ -477,7 +545,7 @@ function Get-FlowSet {
     if ($Selection -match '\.ya?ml$') {
         $norm = $Selection -replace '/', '\'
         foreach ($candidate in @($norm, (Join-Path $ProjectRoot $norm), (Join-Path $MaestroDir $norm))) {
-            if (Test-Path -Path $candidate -PathType Leaf) { return @(Get-Item -Path $candidate) }
+            if (Test-FmsFileDoPath -Path $candidate -PathType Leaf) { return @(Get-Item -Path $candidate) }
         }
         # Last resort: the file NAME, searched under maestro/. Until 2026-09-02 this ran only for a
         # selector with no separator, which left the two forms the owner actually typed unresolved -
@@ -488,7 +556,7 @@ function Get-FlowSet {
         # S2548: refuse an ambiguous name rather than returning every match. Once the watch owns a root
         # of its own, one file name can resolve on two platforms, and silently widening a single-flow
         # re-run into two runs on two devices is the failure this fallback would otherwise introduce.
-        $byName = @(Get-ChildItem -Path $MaestroDir -Recurse -Filter (Split-Path -Leaf $norm) -File)
+        $byName = @(Get-FmsFileDoChildItem -Path $MaestroDir -Recurse -Filter (Split-Path -Leaf $norm) -File)
         if ($byName.Count -gt 1) {
             $named = ($byName | ForEach-Object { Get-RelativeFlowPath -File $_ }) -join ', '
             Exit-Suite -Code 1 -Pass $false -Total 0 -Failed 0 -Flows @() `
@@ -498,54 +566,80 @@ function Get-FlowSet {
     }
 
     if ($Selection.ToLower() -eq 'all') {
-        return @(Get-ChildItem -Path $MaestroDir -Recurse -Filter '*.yaml' -File |
-            Where-Object {
-                $_.FullName -match '[\\/](smoke|critical|features)[\\/]' -and
-                $_.FullName -notmatch '[\\/]features[\\/]files[\\/]' -and
-                $_.FullName -notmatch '[\\/]critical[\\/]file_operations\.yaml$' -and
-                # Resource create/edit/delete flows need All-Files access (MANAGE_EXTERNAL_STORAGE)
-                # granted for the debug package; excluded from the bare-emulator default, run via
-                # -Suite features\resource once storage access is set up.
-                $_.FullName -notmatch '[\\/]features[\\/]resource[\\/]' -and
-                # Audio flows assume a full-screen audio player (playerView / btnPlaybackControl), but
-                # audio plays INLINE in the browse list (the row's btnPlayInline; the activity stays
-                # BrowseActivity) and the inline state is not introspectable by UiAutomator on the
-                # emulator, so these cannot be reliably driven here. Excluded from the emulator default;
-                # redesign for the inline model is tracked in S0666.
-                $_.FullName -notmatch '[\\/]features[\\/]player[\\/]player_(audio_lyrics|info_dialog)\.yaml$'
-            })
+        return Get-DefaultSuiteFlowFiles -MaestroDir $MaestroDir
     }
 
     # A category (smoke|critical|features) or a subpath (features\browse).
     $norm = $Selection -replace '/', '\'
     $dir  = Join-Path $MaestroDir $norm
-    if (Test-Path -Path $dir -PathType Container) {
+    if (Test-FmsFileDoPath -Path $dir -PathType Container) {
         # S2548: a suite root may own a 'config.yaml' - Maestro's per-root configuration, which
         # declares appId and timeouts and carries no commands. Handing it to the CLI as a flow makes
         # every watch run report one permanent FAIL beside its passing flows, so a suite that did
         # exactly what it was written to do never returns exit 0 and can never become a gate.
-        return @(Get-ChildItem -Path $dir -Recurse -Filter '*.yaml' -File |
+        return @(Get-FmsFileDoChildItem -Path $dir -Recurse -Filter '*.yaml' -File |
             Where-Object { $_.Name -ne 'config.yaml' })
     }
 
     return @()
 }
 
-# Orders the resolved set and cuts this run's shard out of it. Every shard reads the SAME
-# last-failed.json (shards write per-shard files, the merge writes this one), so all shards compute
-# one order and the round-robin partition covers each flow exactly once (S4249).
-function Get-RunFlowSet {
-    param([object[]]$Resolved)
+function Get-FlowSetFromFile {
+    param([Parameter(Mandatory)][string]$ListPath)
+    if (-not (Test-FmsFileDoPath -LiteralPath $ListPath -PathType Leaf)) {
+        Exit-Suite -Code 1 -Pass $false -Total 0 -Failed 0 -Flows @() `
+            -Reason "flow list file not found: $ListPath"
+    }
+    $resolved = [System.Collections.Generic.List[object]]::new()
+    foreach ($rawLine in @(Get-FmsFileDoContent -LiteralPath $ListPath -Encoding utf8NoBOM)) {
+        $line = ([string]$rawLine).Trim()
+        if (-not $line -or $line.StartsWith('#')) { continue }
+        $norm = $line -replace '/', '\'
+        $hit = $null
+        foreach ($candidate in @($norm, (Join-Path $ProjectRoot $norm), (Join-Path $MaestroDir $norm))) {
+            if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) {
+                $hit = Get-Item -LiteralPath $candidate
+                break
+            }
+        }
+        if (-not $hit) {
+            Exit-Suite -Code 1 -Pass $false -Total 0 -Failed 0 -Flows @() `
+                -Reason "flow '$line' listed in '$ListPath' was not found"
+        }
+        $resolved.Add($hit)
+    }
+    return , @($resolved)
+}
+
+function Get-PreviouslyFailedFlows {
+    param([string]$LastFailedFilePath)
     $previouslyFailed = @()
-    $lastFailedPath = Join-Path $LogDir (Get-LastFailedFileName)
-    if (Test-Path -LiteralPath $lastFailedPath -PathType Leaf) {
+    $lastFailedPath = if ($LastFailedFilePath) {
+        $LastFailedFilePath
+    } elseif ($script:EffectiveLastFailedPath) {
+        $script:EffectiveLastFailedPath
+    } else {
+        Join-Path $LogDir (Get-LastFailedFileName)
+    }
+    if (Test-FmsFileDoPath -LiteralPath $lastFailedPath -PathType Leaf) {
         try {
-            $previouslyFailed = @((Get-Content -LiteralPath $lastFailedPath -Raw | ConvertFrom-Json) | ForEach-Object { [string]$_ })
+            $previouslyFailed = @((Get-FmsFileDoContent -LiteralPath $lastFailedPath -Raw | ConvertFrom-Json) | ForEach-Object { [string]$_ })
         } catch {
             Write-Line "WARN last-failed list unreadable ($lastFailedPath) - default order used" 'Yellow'
         }
     }
-    $ordered = Sort-FlowsForRun -Flows $Resolved -PreviouslyFailed $previouslyFailed
+    return , @($previouslyFailed)
+}
+
+# Orders the resolved set and cuts this run's shard out of it. Every shard reads the SAME
+# last-failed.json (shards write per-shard files, the merge writes this one), so all shards compute
+# one order and the round-robin partition covers each flow exactly once (S4249).
+function Get-RunFlowSet {
+    param([object[]]$Resolved, [string[]]$PreviouslyFailed = $null)
+    if ($null -eq $PreviouslyFailed) {
+        $PreviouslyFailed = Get-PreviouslyFailedFlows
+    }
+    $ordered = Sort-FlowsForRun -Flows $Resolved -PreviouslyFailed $PreviouslyFailed
     if ($ShardIndex -gt $ShardCount) {
         Exit-Suite -Code 1 -Pass $false -Total 0 -Failed 0 -Flows @() `
             -Reason ("shard index {0} is outside 1..{1}" -f $ShardIndex, $ShardCount)
@@ -569,7 +663,7 @@ function Invoke-Flow {
     # Without --debug-output it lands in a shared ~/.maestro/tests/<stamp> folder that concurrent
     # shards can collide on within one second.
     $debugDir = Join-Path $LogDir ("debug/{0}_{1}" -f $FlowFile.BaseName, $stamp)
-    New-Item -ItemType Directory -Path $debugDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $debugDir -Force | Out-Null
 
     $argList = @()
     if ($DeviceId) { $argList += @('--device', $DeviceId) }
@@ -587,18 +681,18 @@ function Invoke-Flow {
         foreach ($name in $savedEnv.Keys) { [Environment]::SetEnvironmentVariable($name, $savedEnv[$name]) }
     }
 
-    $debugLog = Get-ChildItem -LiteralPath $debugDir -Recurse -Filter 'maestro.log' -File -ErrorAction SilentlyContinue |
+    $debugLog = Get-FmsFileDoChildItem -LiteralPath $debugDir -Recurse -Filter 'maestro.log' -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     $timings = [ordered]@{ preDeviceSeconds = $null; startSeconds = $null }
     if ($debugLog) {
-        $timings = Get-MaestroStartTimings -Lines @(Get-Content -LiteralPath $debugLog.FullName -ErrorAction SilentlyContinue)
+        $timings = Get-MaestroStartTimings -Lines @(Get-FmsFileDoContent -LiteralPath $debugLog.FullName -ErrorAction SilentlyContinue)
     }
 
     $status = 'pass'
     if ($maestroExit -ne 0) {
         $logText = ''
-        if (Test-Path -Path $logFile -PathType Leaf) {
-            $logText = (Get-Content -Path $logFile -Raw -ErrorAction SilentlyContinue)
+        if (Test-FmsFileDoPath -Path $logFile -PathType Leaf) {
+            $logText = (Get-FmsFileDoContent -Path $logFile -Raw -ErrorAction SilentlyContinue)
         }
         # Two tiers, because the single tier that preceded them misread the one case it existed for
         # (S2396). A transport crash - Maestro's own ADB client throwing out of a flow - is named by
@@ -625,29 +719,94 @@ function Invoke-Flow {
 }
 
 # ---------- main ----------
-if (-not (Test-Path -Path $LogDir -PathType Container)) {
-    New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -Path $LogDir -PathType Container)) {
+    New-FmsFileDoItem -ItemType Directory -Path $LogDir -Force | Out-Null
 }
 # Emptied every run: an AVD that lands here would bring the 30 s avdmanager wait back (S4413).
-if (Test-Path -LiteralPath $script:EmptyAvdHome) {
-    Get-ChildItem -LiteralPath $script:EmptyAvdHome -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+if (Test-FmsFileDoPath -LiteralPath $script:EmptyAvdHome) {
+    Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $script:EmptyAvdHome -Force | ForEach-Object FullName) -Permanent -IgnoreErrors
 } else {
-    New-Item -ItemType Directory -Path $script:EmptyAvdHome -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $script:EmptyAvdHome -Force | Out-Null
 }
+
+$effectiveSectionsPath = if ($WalkSectionsPath) { $WalkSectionsPath } else { Join-Path $MaestroDir 'walk-sections.json' }
+$effectiveLastValidPath = if ($LastValidPassPath) { $LastValidPassPath } else { Join-Path $LogDir 'last-valid-pass.json' }
+# Keep last-failed.json beside a custom -LastValidPassPath so isolated callers do not inherit live failures.
+$effectiveLastFailedPath = if ($LastFailedPath) {
+    $LastFailedPath
+} elseif ($LastValidPassPath) {
+    $lastValidDir = Split-Path -Parent $LastValidPassPath
+    if ($lastValidDir) {
+        Join-Path $lastValidDir (Get-LastFailedFileName)
+    } else {
+        Join-Path $LogDir (Get-LastFailedFileName)
+    }
+} else {
+    Join-Path $LogDir (Get-LastFailedFileName)
+}
+$script:EffectiveLastFailedPath = $effectiveLastFailedPath
+$previouslyFailedList = Get-PreviouslyFailedFlows -LastFailedFilePath $effectiveLastFailedPath
+$resolvedBaseFlows = if ($FlowListFile) { Get-FlowSetFromFile -ListPath $FlowListFile } else { Get-FlowSet -Selection $Suite }
+$walkPlan = $null
+$flowsToSelect = @($resolvedBaseFlows)
+if (-not $FlowListFile -and ($ChangedOnly -or $FullWalk -or $RecordValidPass)) {
+    if ($ChangedOnly -or $FullWalk) {
+        $walkCfg = Read-WalkSectionsConfig -Path $effectiveSectionsPath
+        $lastValidDoc = if ($FullWalk) { $null } else { Read-WalkLastValidPass -Path $effectiveLastValidPath }
+        $walkPlan = Select-ChangedWalkFlows -RepoRoot $ProjectRoot -Config $walkCfg -ResolvedFlows $resolvedBaseFlows `
+            -LastValidPass $lastValidDoc -PreviouslyFailed $previouslyFailedList -FullWalk:$FullWalk
+        if ($ChangedOnly -and -not $FullWalk) {
+            $flowsToSelect = @($walkPlan.flowsToRun)
+        }
+    } elseif ($RecordValidPass -and (Test-FmsFileDoPath -LiteralPath $effectiveSectionsPath -PathType Leaf)) {
+        $walkCfg = Read-WalkSectionsConfig -Path $effectiveSectionsPath
+        $walkPlan = Select-ChangedWalkFlows -RepoRoot $ProjectRoot -Config $walkCfg -ResolvedFlows $resolvedBaseFlows `
+            -LastValidPass $null -PreviouslyFailed $previouslyFailedList -FullWalk
+    }
+}
+$preShardCount = @($flowsToSelect).Count
 
 # -ListFlows answers the selection question alone. It runs before binary discovery and before any
 # adb call on purpose: every other path here needs a device, so without it no selector form can be
 # verified except by starting a suite (S2396).
 if ($ListFlows) {
-    $listed = Get-RunFlowSet -Resolved (Get-FlowSet -Selection $Suite)
+    $listed = Get-RunFlowSet -Resolved $flowsToSelect -PreviouslyFailed $previouslyFailedList
     foreach ($f in $listed) { Write-Host (Get-RelativeFlowPath $f) }
+    if ($null -ne $walkPlan -and $ChangedOnly -and -not $FullWalk) {
+        foreach ($cs in @($walkPlan.carriedSections)) {
+            Write-Host ("# carried ({0}): {1} (from {2})" -f $cs.id, (@($cs.flows) -join ', '), $cs.priorStamp)
+        }
+        Write-Host ("selection '{0}' (changed-only) shard {1}/{2}: {3} to run, {4} carried" -f `
+            $Suite, $ShardIndex, $ShardCount, $listed.Count, @($walkPlan.carriedFlows).Count)
+        exit $(if (($listed.Count + @($walkPlan.carriedFlows).Count) -gt 0) { 0 } else { 1 })
+    }
     Write-Host ("selection '{0}' shard {2}/{3}: {1} flow(s)" -f $Suite, $listed.Count, $ShardIndex, $ShardCount)
     exit $(if ($listed.Count -gt 0) { 0 } else { 1 })
 }
 
+# FMSAND-5703: when changed-only selects zero flows and carried flows cover the suite, skip Maestro
+# CLI and adb discovery completely and emit the carried-forward suite result.
+if ($null -ne $walkPlan -and $ChangedOnly -and -not $FullWalk -and $ShardCount -eq 1 -and
+    $walkPlan.flowsToRun.Count -eq 0 -and $walkPlan.carriedFlows.Count -gt 0) {
+    $emptyBase = [ordered]@{ pass = $true; total = 0; failed = 0; skipped = 0; reason = 'all sections unchanged since last valid pass'; launcherMode = 'unknown'; flows = @() }
+    $mergedZero = Merge-CarriedFlowsIntoResult -RunResult $emptyBase -Plan $walkPlan
+    Exit-Suite -Code 0 -Pass $true -Total $mergedZero.total -Failed 0 -Skipped 0 -Carried $mergedZero.carried `
+        -Flows $mergedZero.flows -WalkSelection $mergedZero.walkSelection -Reason $mergedZero.reason
+}
+
+$flows = Get-RunFlowSet -Resolved $flowsToSelect -PreviouslyFailed $previouslyFailedList
+if ($flows.Count -eq 0) {
+    if ($ShardCount -gt 1 -and $preShardCount -gt 0) {
+        Exit-Suite -Code 0 -Pass $true -Total 0 -Failed 0 -Skipped 0 -Carried 0 -Flows @() `
+            -Reason ("shard {0}/{1} has no assigned flows (total selected={2})" -f $ShardIndex, $ShardCount, $preShardCount)
+    }
+    Exit-Suite -Code 1 -Pass $false -Total 0 -Failed 0 -Flows @() `
+        -Reason "no flow matched selection '$Suite' (try: all | smoke | critical | features | features\\<category> | <flow>.yaml)"
+}
+
 # S5223: the whole suite is the sweep's device walk, and beside the release-scope gates it judges
 # the host - seven cold-start ANRs in one walk. A narrower selection stays the operator's call.
-$gates = if ($Suite -eq 'all') { Get-LiveHostLoadMarker -Role 'release-gates' } else { $null }
+$gates = if ($Suite -eq 'all' -and -not $FlowListFile) { Get-LiveHostLoadMarker -Role 'release-gates' } else { $null }
 if ($gates) {
     Exit-Suite -Code 4 -Pass $false -Total 0 -Failed 0 -Flows @() `
         -Reason "the release-scope gates are running on this host (pid $($gates.pid)) - no flow was run; let them finish"
@@ -676,12 +835,6 @@ switch ($script:LauncherMode) {
     }
     'off'   { Write-Line 'OK launcher-mode: off' 'Green' }
     default { Write-Line 'OK launcher-mode: (not probed - adb unavailable)' 'Yellow' }
-}
-
-$flows = Get-RunFlowSet -Resolved (Get-FlowSet -Selection $Suite)
-if ($flows.Count -eq 0) {
-    Exit-Suite -Code 1 -Pass $false -Total 0 -Failed 0 -Flows @() `
-        -Reason "no flow matched selection '$Suite' (try: all | smoke | critical | features | features\\<category> | <flow>.yaml)"
 }
 
 # S2548: the watch suite refuses a target that is not a watch instead of running the phone app under
@@ -795,9 +948,9 @@ foreach ($flow in $flows) {
 
     # -DebugMode: surface the failing flow's trace tail for local triage without breaking the
     # off-context contract (full trace still lives in the log file; only a tail is echoed).
-    if ($DebugMode -and -not $r.pass -and -not $Json -and (Test-Path -Path $r.log -PathType Leaf)) {
+    if ($DebugMode -and -not $r.pass -and -not $Json -and (Test-FmsFileDoPath -Path $r.log -PathType Leaf)) {
         Write-Host "    --- $($r.flow) trace tail ---" -ForegroundColor DarkGray
-        Get-Content -Path $r.log -Tail 25 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+        Get-FmsFileDoContent -Path $r.log -Tail 25 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
     }
 }
 
@@ -824,19 +977,75 @@ $script:MedianStartSeconds = Get-MedianValue -Values @($flowsOut | ForEach-Objec
 
 # The next run reads this list to put these flows first. A shard writes its own file and the merge
 # (maestro/merge-shard-results.ps1) writes last-failed.json, so concurrent shards never race on it.
-$lastFailedOut = Join-Path $LogDir (Get-LastFailedFileName -ShardIndex $ShardIndex -ShardCount $ShardCount)
+$lastFailedOutDir = if ($LastFailedPath) {
+    Split-Path -Parent $LastFailedPath
+} elseif ($LastValidPassPath) {
+    Split-Path -Parent $LastValidPassPath
+} else {
+    $LogDir
+}
+if (-not $lastFailedOutDir) { $lastFailedOutDir = $LogDir }
+$lastFailedOut = if ($LastFailedPath -and $ShardCount -le 1) {
+    $LastFailedPath
+} else {
+    Join-Path $lastFailedOutDir (Get-LastFailedFileName -ShardIndex $ShardIndex -ShardCount $ShardCount)
+}
 try {
-    Set-Content -LiteralPath $lastFailedOut -Encoding utf8NoBOM -Value (ConvertTo-Json -InputObject @(Get-FailedFlowNames -Flows $flowsOut) -Compress)
+    if (-not (Test-FmsFileDoPath -LiteralPath $lastFailedOutDir -PathType Container)) {
+        New-FmsFileDoItem -ItemType Directory -Path $lastFailedOutDir -Force | Out-Null
+    }
+    Set-FmsFileDoContent -LiteralPath $lastFailedOut -Encoding utf8NoBOM -Value (ConvertTo-Json -InputObject @(Get-FailedFlowNames -Flows $flowsOut) -Compress)
 } catch {
     Write-Line "WARN could not write $lastFailedOut - the next run keeps the default order" 'Yellow'
 }
 
 # Precedence: execution error (4) outranks assertion failure (3); both outrank pass. A skip enters
 # neither branch - it is a flow that was never judged, not a flow that was judged badly.
-if ($anyExec) {
-    Exit-Suite -Code 4 -Pass $false -Total $flows.Count -Failed $failedCount -Skipped $skippedCount -Flows $flowsOut -Reason 'execution error (no device / runtime) in one or more flows'
+$finalCode = if ($anyExec) { 4 } elseif ($anyFail) { 3 } else { 0 }
+$finalReason = if ($anyExec) { 'execution error (no device / runtime) in one or more flows' } else { $null }
+$finalTotal = $flows.Count
+$finalFailed = $failedCount
+$finalSkipped = $skippedCount
+$finalCarried = 0
+$finalFlows = $flowsOut
+$finalWalkSelection = $null
+
+if ($ShardCount -eq 1 -and $null -ne $walkPlan) {
+    $runResultObj = [ordered]@{
+        pass               = ($finalCode -eq 0)
+        total              = $finalTotal
+        failed             = $finalFailed
+        skipped            = $finalSkipped
+        reason             = $finalReason
+        launcherMode       = $script:LauncherMode
+        device             = $script:TargetDevice
+        medianStartSeconds = $script:MedianStartSeconds
+        flows              = $flowsOut
+    }
+    if (($RecordValidPass -or $ChangedOnly -or $FullWalk) -and -not $anyExec) {
+        $null = Update-WalkLastValidPass -StatePath $effectiveLastValidPath -Plan $walkPlan -RunResult $runResultObj -Stamp (Get-Date).ToString('yyyyMMdd_HHmmss')
+    }
+    if ($ChangedOnly -and -not $FullWalk) {
+        $mergedResult = Merge-CarriedFlowsIntoResult -RunResult $runResultObj -Plan $walkPlan
+        $finalTotal = $mergedResult.total
+        $finalFailed = $mergedResult.failed
+        $finalSkipped = $mergedResult.skipped
+        $finalCarried = $mergedResult.carried
+        $finalFlows = $mergedResult.flows
+        $finalWalkSelection = $mergedResult.walkSelection
+    } else {
+        $finalWalkSelection = [ordered]@{
+            mode               = $walkPlan.mode
+            ranCount           = $finalTotal - $finalSkipped
+            carriedCount       = 0
+            globalChanged      = [bool]$walkPlan.globalChanged
+            globalChangedFiles = @($walkPlan.globalChangedFiles)
+            selectedSections   = @($walkPlan.selectedSections)
+            carriedSections    = @()
+            unmappedFlows      = @($walkPlan.unmappedFlows)
+        }
+    }
 }
-if ($anyFail) {
-    Exit-Suite -Code 3 -Pass $false -Total $flows.Count -Failed $failedCount -Skipped $skippedCount -Flows $flowsOut -Reason $null
-}
-Exit-Suite -Code 0 -Pass $true -Total $flows.Count -Failed 0 -Skipped $skippedCount -Flows $flowsOut -Reason $null
+
+Exit-Suite -Code $finalCode -Pass ($finalCode -eq 0) -Total $finalTotal -Failed $finalFailed -Skipped $finalSkipped `
+    -Carried $finalCarried -Flows $finalFlows -Reason $finalReason -WalkSelection $finalWalkSelection

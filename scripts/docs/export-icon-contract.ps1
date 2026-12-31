@@ -76,7 +76,11 @@ param(
     [switch] $Check
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
 function Stop-Verdict([int] $code, [string] $word, [string[]] $reasons) {
@@ -92,7 +96,7 @@ if ([string]::IsNullOrWhiteSpace($CatalogRoot)) {
 }
 $domain = Join-Path $CatalogRoot 'iconography'
 $vocabPath = Join-Path $domain 'vocabulary.jsonl'
-if (-not (Test-Path -LiteralPath $vocabPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $vocabPath)) {
     Stop-Verdict 2 'COULD NOT VERIFY' @("vocabulary not found: $vocabPath")
 }
 
@@ -100,8 +104,8 @@ if (-not (Test-Path -LiteralPath $vocabPath)) {
 # carrier, so a regeneration after an amendment silently left vocabulary.version behind (S4353: 0.33 under 0.34).
 $readmePath = Join-Path $domain 'README.md'
 $docVersion = $null
-if (Test-Path -LiteralPath $readmePath) {
-    $readme = [System.IO.File]::ReadAllText($readmePath, $utf8)
+if (Test-FmsFileDoPath -LiteralPath $readmePath) {
+    $readme = (Read-FmsFileDoText ($readmePath) ($utf8))
     $block = [regex]::Match($readme, '(?ms)^```contract\s*\r?\nid:\s*ICON-SET\s*\r?\n(.*?)^```')
     if ($block.Success) {
         $vm = [regex]::Match($block.Groups[1].Value, '(?m)^version:\s*(\S+)')
@@ -112,7 +116,7 @@ if (-not $docVersion) {
     Stop-Verdict 2 'COULD NOT VERIFY' @("no ICON-SET contract header with a version in $readmePath")
 }
 $carrierPath = Join-Path $domain 'vocabulary.version'
-$carrier = if (Test-Path -LiteralPath $carrierPath) { [System.IO.File]::ReadAllText($carrierPath, $utf8).Trim() } else { '' }
+$carrier = if (Test-FmsFileDoPath -LiteralPath $carrierPath) { (Read-FmsFileDoText ($carrierPath) ($utf8)).Trim() } else { '' }
 if ($carrier -ne "ICON-SET $docVersion") {
     $shown = if ($carrier) { "'$carrier'" } else { 'missing' }
     Stop-Verdict 1 'FAIL' @("vocabulary.version is $shown but iconography/README.md declares ICON-SET $docVersion - bump the carrier with the document (ICON-SET section 5)")
@@ -137,7 +141,7 @@ $colourSet = @('content', 'accent', 'category', 'state', 'brand', 'fixed')
 $records = New-Object System.Collections.Generic.List[object]
 $problems = New-Object System.Collections.Generic.List[string]
 $lineNo = 0
-foreach ($line in [System.IO.File]::ReadAllLines($vocabPath, $utf8)) {
+foreach ($line in @(Read-FmsFileDoLines ($vocabPath) ($utf8))) {
     $lineNo++
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     try { $records.Add(($line | ConvertFrom-Json -AsHashtable)) }
@@ -204,7 +208,7 @@ function Add-Glyph([string] $id, [string] $suffix, [string] $ref, [string] $labe
     }
     else {
         $name = $base + [IO.Path]::GetExtension($src)
-        $files[$name] = [System.IO.File]::ReadAllBytes($src)
+        $files[$name] = (Get-FmsFileDoBytes $src)
     }
     if ($suffix -eq '') { $glyphOf[$id] = $name }
     else {
@@ -265,9 +269,9 @@ if ($problems.Count) { Stop-Verdict 1 'FAIL' $problems }
 # ------------------------------------------------------------------ themes of this product, for the gallery
 function Get-ThemeRoles([string] $themesFile, [string] $styleName, [hashtable] $map) {
     $roles = @{}
-    if (-not (Test-Path -LiteralPath $themesFile)) { return $roles }
+    if (-not (Test-FmsFileDoPath -LiteralPath $themesFile)) { return $roles }
     $x = New-Object System.Xml.XmlDocument
-    $x.LoadXml([System.IO.File]::ReadAllText($themesFile).TrimStart([char]0xFEFF))
+    $x.LoadXml((Read-FmsFileDoText ($themesFile)).TrimStart([char]0xFEFF))
     $style = $x.DocumentElement.SelectNodes('style') | Where-Object { $_.GetAttribute('name') -eq $styleName } | Select-Object -First 1
     if (-not $style) { return $roles }
     foreach ($it in @($style.SelectNodes('item'))) {
@@ -538,16 +542,16 @@ if ($Check) {
         $isDomainFile = $k.StartsWith('::')
         $target = if ($isDomainFile) { Join-Path $domain $k.Substring(2) } else { Join-Path $glyphDir $k }
         $shown = if ($isDomainFile) { $k.Substring(2) } else { 'glyphs/' + $k }
-        if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { $differs.Add("$shown - missing, a run would create it"); continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $target -PathType Leaf)) { $differs.Add("$shown - missing, a run would create it"); continue }
         $v = $files[$k]
         $want = if ($v -is [byte[]]) { $v } else { $utf8.GetBytes($v) }
-        if ((Get-ContentHash $want) -ne (Get-ContentHash ([System.IO.File]::ReadAllBytes($target)))) {
+        if ((Get-ContentHash $want) -ne (Get-ContentHash ((Get-FmsFileDoBytes $target)))) {
             $differs.Add("$shown - stale or hand-edited, a run would rewrite it")
         }
     }
     foreach ($dir in @(@($glyphDir, 'glyphs/', ''), @($looksDir, 'looks/', '::looks/'))) {
-        if (-not (Test-Path -LiteralPath $dir[0] -PathType Container)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $dir[0] -File | Sort-Object Name) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir[0] -PathType Container)) { continue }
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir[0] -File | Sort-Object Name) {
             if (-not $files.Contains($dir[2] + $f.Name)) { $differs.Add($dir[1] + $f.Name + ' - extraneous, a run would prune it') }
         }
     }
@@ -560,21 +564,21 @@ if ($Check) {
 }
 
 # ------------------------------------------------------------------ write, then prune what the vocabulary no longer names
-$null = New-Item -ItemType Directory -Force -Path $glyphDir
-$null = New-Item -ItemType Directory -Force -Path $looksDir
+$null = New-FmsFileDoItem -ItemType Directory -Force -Path $glyphDir
+$null = New-FmsFileDoItem -ItemType Directory -Force -Path $looksDir
 $written = 0
 foreach ($k in $files.Keys) {
     $target = if ($k.StartsWith('::')) { Join-Path $domain $k.Substring(2) } else { Join-Path $glyphDir $k }
     $v = $files[$k]
-    if ($v -is [byte[]]) { [System.IO.File]::WriteAllBytes($target, $v) } else { [System.IO.File]::WriteAllText($target, $v, $utf8) }
+    if ($v -is [byte[]]) { (Write-FmsFileDoBytes ($target) ($v)) } else { (Write-FmsFileDoText ($target) ($v) ($utf8)) }
     $written++
 }
 $pruned = 0
-foreach ($f in Get-ChildItem -LiteralPath $glyphDir -File) {
-    if (-not $files.Contains($f.Name)) { Remove-Item -LiteralPath $f.FullName -Force; $pruned++ }
+foreach ($f in Get-FmsFileDoChildItem -LiteralPath $glyphDir -File) {
+    if (-not $files.Contains($f.Name)) { Remove-FmsFileDoItem -Path $f.FullName -Permanent; $pruned++ }
 }
-foreach ($f in Get-ChildItem -LiteralPath $looksDir -File) {
-    if (-not $files.Contains('::looks/' + $f.Name)) { Remove-Item -LiteralPath $f.FullName -Force; $pruned++ }
+foreach ($f in Get-FmsFileDoChildItem -LiteralPath $looksDir -File) {
+    if (-not $files.Contains('::looks/' + $f.Name)) { Remove-FmsFileDoItem -Path $f.FullName -Permanent; $pruned++ }
 }
 $flattened = @($notesOf.Keys | Sort-Object)
 if ($flattened.Count) { Write-Host ('  note: gradient flattened to one colour in ' + ($flattened -join ', ')) }

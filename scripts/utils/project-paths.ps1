@@ -29,6 +29,9 @@
 
 # The marker triple. All three must sit in the same directory: settings.gradle.kts alone also
 # appears in the release worktree beside us, and a.ps1 alone would match a copied launcher.
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $script:FmsRootMarkers = @('settings.gradle.kts', 'a.ps1', 'CLAUDE.md')
 
 $script:FmsProjectRoot = $null
@@ -48,17 +51,17 @@ function Get-ProjectRoot {
     if (-not $From -and $script:FmsProjectRoot) { return $script:FmsProjectRoot }
 
     $start = if ($From) { $From } else { $PSScriptRoot }
-    if (-not (Test-Path -LiteralPath $start)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $start)) {
         throw "project-paths: start directory '$start' does not exist."
     }
 
     $dir = (Resolve-Path -LiteralPath $start).Path
-    if (Test-Path -LiteralPath $dir -PathType Leaf) { $dir = Split-Path -Parent $dir }
+    if (Test-FmsFileDoPath -LiteralPath $dir -PathType Leaf) { $dir = Split-Path -Parent $dir }
 
     while ($dir) {
         $complete = $true
         foreach ($marker in $script:FmsRootMarkers) {
-            if (-not (Test-Path -LiteralPath (Join-Path $dir $marker) -PathType Leaf)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $dir $marker) -PathType Leaf)) {
                 $complete = $false
                 break
             }
@@ -138,7 +141,7 @@ function Get-MainWorktreeRoot {
     if ((Split-Path -Leaf $common) -ne '.git') { return $fallback }
     $main = Split-Path -Parent $common
     foreach ($marker in $script:FmsRootMarkers) {
-        if (-not (Test-Path -LiteralPath (Join-Path $main $marker) -PathType Leaf)) { return $fallback }
+        if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $main $marker) -PathType Leaf)) { return $fallback }
     }
     return (Resolve-Path -LiteralPath $main).Path
 }
@@ -250,14 +253,14 @@ function Get-ToolPath {
 
     $override = [System.Environment]::GetEnvironmentVariable($entry.Override)
     if ($override) {
-        if (-not (Test-Path -LiteralPath $override -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $override -PathType Leaf)) {
             throw ("project-paths: {0} is set to '{1}', which is not a file." -f $entry.Override, $override)
         }
         $resolved = (Resolve-Path -LiteralPath $override).Path
     }
 
     if (-not $resolved) {
-        $onPath = Get-Command $entry.Command -CommandType Application -ErrorAction SilentlyContinue |
+        $onPath = Find-FmsFileDoProgram $entry.Command -CommandType Application -ErrorAction SilentlyContinue |
             Select-Object -First 1
         if ($onPath) { $resolved = $onPath.Source }
     }
@@ -269,7 +272,7 @@ function Get-ToolPath {
             if (-not $base) { continue }
             $dir = if ($parts.Count -gt 1) { Join-Path $base $parts[1] } else { $base }
             $candidate = Join-Path $dir $entry.Leaf
-            if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) {
                 $resolved = (Resolve-Path -LiteralPath $candidate).Path
                 break
             }
@@ -330,7 +333,7 @@ function Get-ArtifactSink {
     $override = [System.Environment]::GetEnvironmentVariable($entry.Override)
     $candidate = if ($override) { $override } else { $entry.Default }
 
-    if (Test-Path -LiteralPath $candidate -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Container) {
         return (Resolve-Path -LiteralPath $candidate).Path
     }
 

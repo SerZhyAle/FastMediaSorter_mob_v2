@@ -9,7 +9,7 @@
         <include layout="@layout/view_dialog_help_button" />
     </LinearLayout>
 
-    <WebView android:id="@+id/webViewAuth" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <FrameLayout android:id="@+id/hostWebViewAuth" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/margin_small" android:gravity="end" android:orientation="horizontal">
 

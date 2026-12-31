@@ -12,7 +12,7 @@ permalink: /docs/TROUBLESHOOTING-ar.html
 
 # دليل استكشاف الأخطاء وإصلاحها
 
-الدليل الحالي لاستكشاف أخطاء Fast Media Sorter & Organizer وإصلاحها. استخدم جدول الإصدارات المرجعي في [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) عندما تعتمد المشكلة على مسار البناء المختار (Standard أو Lite أو Photos أو Legacy أو XR / noLegal).
+الدليل الحالي لاستكشاف أخطاء Fast Media Sorter & Organizer وإصلاحها. استخدم جدول الإصدارات المرجعي في [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) عندما تعتمد المشكلة على مسار البناء المختار (Standard أو Lite أو Photos أو Legacy أو XR / noLegal).
 
 ---
 
@@ -345,7 +345,7 @@ permalink: /docs/TROUBLESHOOTING-ar.html
 
 - ⚠️ **بلا دعم لصور RAW** (CR2، NEF، ARW)
 - ⚠️ **التراجع عبر الشبكة غير متاح** (تُحذف الملفات حذفًا نهائيًا)
-- ⚠️ **التخزين السحابي مدمج في كل إصدار باستثناء Lite**؛ قد يعتمد مزودو الخدمة المتاحون في إصدار معيّن على منصة الجهاز، و[FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) هو الجدول الخاص بكل إصدار
+- ⚠️ **التخزين السحابي مدمج في كل إصدار باستثناء Lite**؛ قد يعتمد مزودو الخدمة المتاحون في إصدار معيّن على منصة الجهاز، و[FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) هو الجدول الخاص بكل إصدار
 - ⚠️ **بلا مزامنة بين أجهزة متعددة** (المفضلة محلية)
 
 ---

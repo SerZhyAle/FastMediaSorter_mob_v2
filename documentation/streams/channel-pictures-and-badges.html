@@ -536,14 +536,10 @@ layout: null
                         <p>Watching a video channel updates its own tile: the frame you were just looking at becomes its thumbnail, so the grid shows what you actually saw last, not an older capture. This works whether you stop by pressing Back or by leaving the fullscreen player.</p>
                         <p>An unreachable channel is not hammered with repeated capture attempts - Fast Media Sorter & Organizer backs off and tries it less often instead, and a status change repaints only the dot, so scrolling the grid never flickers. None of this needs a network connection to stay calm: with no connectivity the grid simply waits rather than timing out every visible tile, and previews pick back up on their own once the connection returns.</p>
                         <p>The pictures themselves are kept in a small on-disk cache with its own size budget, cleared out automatically as needed - there is nothing to configure or clean up by hand.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="streams.player-viewed-frame-thumbnail"
-                             data-device-profile="phone"
-                             data-screen-state="streams-grid-tile-refreshed-thumbnail"
-                             data-alt="A Streams grid tile now showing the frame captured while the channel was being watched, in place of its earlier thumbnail"
-                             data-caption="The frame you just watched becomes the tile's thumbnail."
-                             data-title="Screenshot: Thumbnail refreshed after watching"
-                             data-desc="Streams grid view after returning from fullscreen playback, the played channel's tile showing the freshly captured frame."></div>
+                        <figure class="doc-figure" data-shot-id="streams.player-viewed-frame-thumbnail">
+                            <img src="../assets/images/streams/player-viewed-frame-thumbnail.png" alt="A Streams grid tile now showing the frame captured while the channel was being watched, in place of its earlier thumbnail" class="doc-screenshot" loading="lazy" />
+                            <figcaption>The frame you just watched becomes the tile's thumbnail.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

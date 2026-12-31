@@ -1,11 +1,11 @@
 package com.sza.fastmediasorter.data.repository.streams
 
-import com.sza.fastmediasorter.data.repository.StreamCatalogCsvParser
-import com.sza.fastmediasorter.data.repository.StreamCollectionsJsonParser
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
-import com.sza.fastmediasorter.data.streams.StreamCatalogFacetNormalizer
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamCatalogUseCase
-import com.sza.fastmediasorter.domain.usecase.streams.StreamMediaKindClassifier
+import com.sza.streams.catalog.StreamCatalogCsvParser
+import com.sza.streams.catalog.StreamCatalogFacetNormalizer
+import com.sza.streams.catalog.StreamCollectionsJsonParser
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import io.mockk.mockk
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job

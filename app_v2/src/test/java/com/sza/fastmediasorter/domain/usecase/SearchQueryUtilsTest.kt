@@ -121,6 +121,22 @@ class SearchQueryUtilsTest {
     }
 
     @Test
+    fun `matchConfidence without an artist accepts only the whole multi-word title`() {
+        fun score(query: String, candidate: String) = SearchQueryUtils.matchConfidence(
+            queryArtist = null,
+            queryTitle = query,
+            candidateArtist = "Christian Jay",
+            candidateTitle = candidate,
+        )
+        val threshold = SearchQueryUtils.COVER_MATCH_CONFIDENCE_THRESHOLD
+
+        assertTrue(score("hb 192k", "HB") < threshold)
+        assertTrue(score("track 1", "Track 1") < threshold)
+        assertTrue(score("Yesterday", "Yesterday") < threshold)
+        assertTrue(score("Bohemian Rhapsody", "Bohemian Rhapsody (Remastered 2011)") >= threshold)
+    }
+
+    @Test
     fun `matchConfidence normalizes case and diacritics`() {
         val score = SearchQueryUtils.matchConfidence(
             queryArtist = "Beyonce", queryTitle = "Halo",

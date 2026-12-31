@@ -138,14 +138,15 @@ class ResolvePanelRouteAvailabilityUseCaseTest {
     }
 
     /**
-     * S3337: the broadcast row was reported present on a clean install. The only writer of
-     * `enableBroadcasting = true` is the welcome "enable all" button, so the declared default must reach
-     * the menu gate untouched - this pins that it does, and that the flag is the route's only runtime axis.
+     * FMSAND-5692 (revising S3337): raw [AppSettings] defaults keep `enableBroadcasting = false` for
+     * non-phone profiles and explicit opt-out, while phone and tablet profiles enable it via
+     * `device_profile_presets.csv`. This pins that the declared default reaches the menu gate untouched
+     * and that `enableBroadcasting` remains the route's sole runtime axis.
      */
     @Test
-    fun `broadcasting stays off on the declared defaults`() = runBlocking {
-        val clean = useCaseFor(AppSettings()).invoke(InternalRouteCatalog.KEY_BROADCAST)
-        assertFalse("a clean install must not offer broadcasting", clean.isLaunchable)
+    fun `broadcasting follows its runtime switch on declared defaults`() = runBlocking {
+        val disabled = useCaseFor(AppSettings()).invoke(InternalRouteCatalog.KEY_BROADCAST)
+        assertFalse("raw AppSettings defaults keep broadcasting off until preset or enabled", disabled.isLaunchable)
 
         val switchedOn = useCaseFor(AppSettings(enableBroadcasting = true))
             .invoke(InternalRouteCatalog.KEY_BROADCAST)

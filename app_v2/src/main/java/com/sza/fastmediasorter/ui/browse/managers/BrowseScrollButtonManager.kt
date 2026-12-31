@@ -1,8 +1,8 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
 import android.app.Activity
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
-import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
@@ -30,50 +30,109 @@ class BrowseScrollButtonManager(
     /** Mid-scroll notifies queued for the SCROLL_STATE_IDLE drain, coalesced onto one listener. */
     private val pendingIdleDispatches = mutableListOf<() -> Unit>()
 
+    private var isScrollOverlayActive = false
+    private val hideScrollButtonsRunnable = Runnable { hideScrollStrips() }
+
     /**
      * Update scroll buttons visibility based on file count and current scroll position.
-     * All four buttons are hidden when all items fit on screen.
-     * When shown, scroll-to-top/page-up are hidden at the top,
-     * and scroll-to-bottom/page-down are hidden at the bottom.
+     * Buttons float only while scrolling (auto-hidden when idle) so rows stay clean and
+     * unobstructed at rest.
      */
     fun updateScrollButtonsVisibility(fileCount: Int) {
         val layoutManager = recyclerView.layoutManager
-        val firstVisible = when (layoutManager) {
-            is LinearLayoutManager -> layoutManager.findFirstVisibleItemPosition()
-            else -> RecyclerView.NO_POSITION
-        }
-        val lastVisible = when (layoutManager) {
-            is LinearLayoutManager -> layoutManager.findLastVisibleItemPosition()
-            else -> RecyclerView.NO_POSITION
-        }
+        val firstVisible = (layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition()
+            ?: RecyclerView.NO_POSITION
+        val lastVisible = (layoutManager as? LinearLayoutManager)?.findLastVisibleItemPosition()
+            ?: RecyclerView.NO_POSITION
         val itemCount = layoutManager?.itemCount ?: 0
 
-        val allVisible = firstVisible == RecyclerView.NO_POSITION ||
-            (firstVisible <= 0 && lastVisible != RecyclerView.NO_POSITION && lastVisible >= itemCount - 1)
-        val atTop = fileCount == 0 || allVisible || firstVisible <= 0
-        val atBottom = fileCount == 0 || allVisible || lastVisible >= itemCount - 1
+        val isEmptyOrAllVisible = fileCount == 0 || itemCount == 0 ||
+            firstVisible == RecyclerView.NO_POSITION ||
+            (firstVisible <= 0 && lastVisible >= itemCount - 1)
+        val atTop = isEmptyOrAllVisible || firstVisible <= 0 || !recyclerView.canScrollVertically(-1)
+        val atBottom = isEmptyOrAllVisible || lastVisible >= itemCount - 1 || !recyclerView.canScrollVertically(1)
 
-        applyStripState(barScrollTop, R.id.actionBrowseScrollToTop, R.id.actionBrowsePageUp, !atTop)
-        applyStripState(barScrollBottom, R.id.actionBrowsePageDown, R.id.actionBrowseScrollToBottom, !atBottom)
-        applyListGutter(barScrollTop.isVisible || barScrollBottom.isVisible)
+        applyStripState(
+            barScrollTop,
+            R.id.actionBrowseScrollToTop,
+            R.id.actionBrowsePageUp,
+            isScrollOverlayActive && !atTop,
+        )
+        applyStripState(
+            barScrollBottom,
+            R.id.actionBrowsePageDown,
+            R.id.actionBrowseScrollToBottom,
+            isScrollOverlayActive && !atBottom,
+        )
+        if (!isScrollOverlayActive || (atTop && atBottom)) {
+            recyclerView.removeCallbacks(hideScrollButtonsRunnable)
+        }
+    }
+
+    /** Shows floating jump strips during active scroll and schedules hide once scrolling settles. */
+    fun onScrollStateChanged(newState: Int, fileCount: Int) {
+        when (newState) {
+            RecyclerView.SCROLL_STATE_DRAGGING,
+            RecyclerView.SCROLL_STATE_SETTLING -> {
+                recyclerView.removeCallbacks(hideScrollButtonsRunnable)
+                isScrollOverlayActive = true
+                updateScrollButtonsVisibility(fileCount)
+            }
+            RecyclerView.SCROLL_STATE_IDLE -> {
+                updateScrollButtonsVisibility(fileCount)
+                scheduleAutoHide()
+            }
+        }
+    }
+
+    /** Reveals floating jump strips on programmatic or wheel scroll deltas. */
+    fun onScrolled(dy: Int, fileCount: Int) {
+        if (dy == 0) return
+        recyclerView.removeCallbacks(hideScrollButtonsRunnable)
+        isScrollOverlayActive = true
+        updateScrollButtonsVisibility(fileCount)
+        if (recyclerView.scrollState == RecyclerView.SCROLL_STATE_IDLE) {
+            scheduleAutoHide()
+        }
+    }
+
+    /** Keeps jump strips briefly alive after a jump button tap so chained taps stay convenient. */
+    fun onScrollButtonClicked(fileCount: Int) {
+        recyclerView.removeCallbacks(hideScrollButtonsRunnable)
+        isScrollOverlayActive = true
+        scheduleVisibilityUpdate(fileCount)
+        scheduleAutoHide()
+    }
+
+    /** Cancels any pending auto-hide callback when the host Activity is destroyed. */
+    fun cleanup() {
+        recyclerView.removeCallbacks(hideScrollButtonsRunnable)
+    }
+
+    private fun scheduleAutoHide() {
+        recyclerView.removeCallbacks(hideScrollButtonsRunnable)
+        recyclerView.postDelayed(hideScrollButtonsRunnable, IDLE_HIDE_DELAY_MS)
+    }
+
+    private fun hideScrollStrips() {
+        if (activity.isDestroyed || activity.isFinishing) return
+        isScrollOverlayActive = false
+        applyStripState(barScrollTop, R.id.actionBrowseScrollToTop, R.id.actionBrowsePageUp, false)
+        applyStripState(barScrollBottom, R.id.actionBrowsePageDown, R.id.actionBrowseScrollToBottom, false)
     }
 
     /**
-     * The strips float over the list's end edge, which is where each row keeps its star and overflow
-     * buttons. A scrollable list always shows at least one strip, so the gutter does not flicker while
-     * scrolling; a list that fits on screen shows none and keeps its full width.
+     * Defers strip visibility sync until any pending layout pass settles (e.g. after submitList or
+     * scrollToPositionWithOffset), preventing barScrollTop from reading stale pre-jump positions.
      */
-    private fun applyListGutter(stripVisible: Boolean) {
-        val resources = activity.resources
-        val target = if (stripVisible) {
-            resources.getDimensionPixelSize(R.dimen.browse_scroll_button_size) +
-                resources.getDimensionPixelSize(R.dimen.browse_scroll_strip_margin_end) +
-                resources.getDimensionPixelSize(R.dimen.margin_small)
-        } else {
-            0
-        }
-        if (recyclerView.paddingEnd != target) {
-            recyclerView.updatePaddingRelative(end = target)
+    fun scheduleVisibilityUpdate(fileCount: Int) {
+        recyclerView.postOnAnimation {
+            if (activity.isDestroyed || activity.isFinishing) return@postOnAnimation
+            if (recyclerView.isLayoutRequested || !recyclerView.isLaidOut) {
+                recyclerView.doOnNextLayout { updateScrollButtonsVisibility(adapter.itemCount) }
+            } else {
+                updateScrollButtonsVisibility(fileCount)
+            }
         }
     }
 
@@ -163,5 +222,8 @@ class BrowseScrollButtonManager(
     private companion object {
         /** Frames a deferred notify waits for an idle RecyclerView before it is dropped. */
         const val MAX_DEFER_ATTEMPTS = 5
+
+        /** Idle delay before floating scroll jump buttons fade away. */
+        const val IDLE_HIDE_DELAY_MS = 1800L
     }
 }

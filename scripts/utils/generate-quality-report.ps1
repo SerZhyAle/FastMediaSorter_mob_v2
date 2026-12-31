@@ -22,8 +22,13 @@ param(
     [string]$Flavor = "standard"
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Date        = Get-Date -Format "yyyy-MM-dd"
@@ -48,16 +53,16 @@ $Baseline = @{
 
 function Get-UnitTestStats {
     $testReportDir = Join-Path $ProjectRoot "app_v2\build\test-results"
-    if (-not (Test-Path $testReportDir)) {
+    if (-not (Test-FmsFileDoPath $testReportDir)) {
         return @{ Total = 0; Passed = 0; Failed = 0; Skipped = 0; Found = $false }
     }
 
-    $xmlFiles = Get-ChildItem -Path $testReportDir -Filter "*.xml" -Recurse
+    $xmlFiles = Get-FmsFileDoChildItem -Path $testReportDir -Filter "*.xml" -Recurse -File
     $total = 0; $failed = 0; $skipped = 0
 
     foreach ($f in $xmlFiles) {
         try {
-            [xml]$xml = Get-Content $f.FullName
+            [xml]$xml = Get-FmsFileDoContent $f.FullName
             foreach ($suite in $xml.SelectNodes("//testsuite")) {
                 $total   += [int]($suite.tests   -replace '[^0-9]','')  
                 $failed  += [int]($suite.failures -replace '[^0-9]','')
@@ -76,12 +81,12 @@ function Get-LintStats {
     $capitalize = $FlavorName.Substring(0,1).ToUpper() + $FlavorName.Substring(1)
     $lintXml = Join-Path $ProjectRoot "app_v2\build\reports\lint-results-${capitalize}Debug.xml"
 
-    if (-not (Test-Path $lintXml)) {
+    if (-not (Test-FmsFileDoPath $lintXml)) {
         return @{ Errors = -1; Warnings = -1; Found = $false }
     }
 
     try {
-        [xml]$xml = Get-Content $lintXml
+        [xml]$xml = Get-FmsFileDoContent $lintXml
         $issues   = $xml.SelectNodes("//issue")
         $errors   = ($issues | Where-Object { $_.severity -eq "Error" }).Count
         $warnings = ($issues | Where-Object { $_.severity -eq "Warning" }).Count
@@ -94,8 +99,8 @@ function Get-LintStats {
 function Get-ApkSize {
     param([string]$FlavorName)
     $apkDir = Join-Path $ProjectRoot "app_v2\build\outputs\apk\${FlavorName}\debug"
-    if (-not (Test-Path $apkDir)) { return "N/A" }
-    $apk = Get-ChildItem -Path $apkDir -Filter "*.apk" | Select-Object -First 1
+    if (-not (Test-FmsFileDoPath $apkDir)) { return "N/A" }
+    $apk = Get-FmsFileDoChildItem -Path $apkDir -Filter "*.apk" -File | Select-Object -First 1
     if (-not $apk) { return "N/A" }
     $sizeMb = [math]::Round($apk.Length / 1MB, 1)
     return "${sizeMb} MB"
@@ -268,7 +273,7 @@ $cmpRows
 
 # ── Output ────────────────────────────────────────────────────────────────────
 
-$report | Set-Content -Path $OutputFile -Encoding UTF8
+$report | Set-FmsFileDoContent -Path $OutputFile -Encoding UTF8
 Write-Host "Quality report written to: $OutputFile"
 
 # Print summary to console

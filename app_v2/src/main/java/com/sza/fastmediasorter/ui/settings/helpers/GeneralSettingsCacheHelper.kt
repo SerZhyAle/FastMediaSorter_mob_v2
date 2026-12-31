@@ -193,18 +193,13 @@ class GeneralSettingsCacheHelper(
     }
 
     /**
-     * S1535: the automatic path persists the size and stops there. Glide reads its disk-cache size
-     * when the process initialises, so the new value lands on the next ordinary launch; forcing a
-     * restart for a change the user never asked for is what produced the Settings restart cycle.
+     * S1535: the automatic path persists the size silently and stops there. Glide reads its
+     * disk-cache size when the process initialises, so the new value lands on the next ordinary
+     * launch; forcing a restart or showing a confirmation toast for a background adjustment the
+     * user never asked for is intrusive.
      */
     private suspend fun applyOptimalCacheSize(optimalSizeMb: Int) {
         persistCacheSize(newCacheSizeMb = optimalSizeMb, isUserModified = false)
-        if (!fragment.isAdded) return
-        Toast.makeText(
-            fragment.requireContext(),
-            fragment.getString(R.string.cache_size_installed_toast, optimalSizeMb),
-            Toast.LENGTH_SHORT,
-        ).show()
     }
 
     private fun applyCacheSizeAndRestart(newCacheSizeMb: Int, isUserModified: Boolean) {
@@ -221,11 +216,13 @@ class GeneralSettingsCacheHelper(
         }
     }
 
-    // S1535/S3819: a transform, never a copy of viewModel.settings.value - that value can still be the
-    // AppSettings() seed right after awaitPersistedSettings(), and copying it would write every other
-    // setting back to its default.
+    // S1535/S3819: a transform awaited until DataStore commits, never a copy of
+    // viewModel.settings.value (which can still be the AppSettings() seed right after
+    // awaitPersistedSettings()) and never fire-and-forget (which could race restart or tab return).
     private suspend fun persistCacheSize(newCacheSizeMb: Int, isUserModified: Boolean) {
-        viewModel.updateSettings { it.copy(cacheSizeMb = newCacheSizeMb, isCacheSizeUserModified = isUserModified) }
+        viewModel.updateSettingsAwaitingWrite {
+            it.copy(cacheSizeMb = newCacheSizeMb, isCacheSizeUserModified = isUserModified)
+        }
         val appContext = fragment.requireContext().applicationContext
         // Loading the prefs file is a disk read; apply() keeps the write itself asynchronous.
         withContext(ioDispatcher) {

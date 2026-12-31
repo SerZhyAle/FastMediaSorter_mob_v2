@@ -8,10 +8,21 @@
         <!-- Back Button (Keep it at start) -->
         <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnBack" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:contentDescription="@string/back" android:src="@drawable/ic_arrow_back" app:tint="@color/white" />
 
-        <!-- Scrollable Middle Section for Actions -->
-        <HorizontalScrollView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:scrollbars="none">
+        <!-- Scrollable Middle Section for Actions (centered when buttons fit, scrolls when wide) -->
+        <HorizontalScrollView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fillViewport="true" android:scrollbars="none">
 
-            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
+
+                <!-- Primary file and view actions grouped first (matches portrait priority order) -->
+                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay.Destructive" android:id="@+id/btnDeleteCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_delete" android:contentDescription="@string/delete" android:visibility="gone" />
+
+                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnFavorite" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_star_outline" android:contentDescription="@string/favorite" android:visibility="gone" />
+
+                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnShareCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_share" android:visibility="gone" android:contentDescription="@string/share" />
+
+                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnInfoCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_info" android:visibility="gone" android:contentDescription="@string/file_information" />
+
+                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnFullscreenCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_fullscreen" android:visibility="gone" android:contentDescription="@string/fullscreen_mode" />
 
                 <!-- S0050: Black Screen mode button (AUDIO/VIDEO; visible when showBlackScreenButton=true) -->
                 <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnBlackScreenCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:contentDescription="@string/black_screen_button_title" android:src="@drawable/ic_black_screen" android:visibility="gone" />
@@ -97,18 +108,6 @@
 
                 <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnUndoCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_undo" android:visibility="gone" android:contentDescription="@string/undo" />
 
-                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnOverflowMenu" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_more_vert" android:visibility="gone" android:contentDescription="@string/more_actions" />
-
-                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay.Destructive" android:id="@+id/btnDeleteCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_delete" android:contentDescription="@string/delete" android:visibility="gone" />
-
-                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnFavorite" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_star_outline" android:contentDescription="@string/favorite" android:visibility="gone" />
-
-                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnShareCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_share" android:visibility="gone" android:contentDescription="@string/share" />
-
-                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnInfoCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_info" android:visibility="gone" android:contentDescription="@string/file_information" />
-
-                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnFullscreenCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_fullscreen" android:visibility="gone" android:contentDescription="@string/fullscreen_mode" />
-
             </LinearLayout>
         </HorizontalScrollView>
 
@@ -128,6 +127,9 @@
             <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnNextCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_skip_next" android:contentDescription="@string/next_item" android:visibility="gone" />
 
         </LinearLayout>
+
+        <!-- Overflow Menu Button anchored at the trailing edge -->
+        <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnOverflowMenu" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_more_vert" android:visibility="gone" android:contentDescription="@string/more_actions" />
 
     </LinearLayout>
 
@@ -159,10 +161,10 @@
         <include android:id="@+id/videoErrorOverlayContainer" layout="@layout/player_video_error_overlay_content" />
 
         <!-- Vinyl record playback indicator (rotating during audio playback) -->
-        <ImageView android:id="@+id/vinylIndicator" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="top|end" android:layout_margin="16dp" android:elevation="8dp" android:src="@drawable/ic_vinyl_record" android:visibility="gone" android:contentDescription="@string/vinyl_indicator_description" />
+        <ImageView android:id="@+id/vinylIndicator" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="top|end" android:layout_margin="16dp" android:elevation="@dimen/elevation_player_indicator" android:src="@drawable/ic_vinyl_record" android:visibility="gone" android:contentDescription="@string/vinyl_indicator_description" />
 
         <!-- Sleep timer remaining time badge -->
-        <TextView android:id="@+id/sleepTimerBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="68dp" android:layout_marginEnd="12dp" android:elevation="8dp" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/bg_rounded_badge" android:textColor="@color/white" android:textSize="11sp" android:visibility="gone" />
+        <TextView android:id="@+id/sleepTimerBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="68dp" android:layout_marginEnd="12dp" android:elevation="@dimen/elevation_player_indicator" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/bg_rounded_badge" android:textColor="@color/white" android:textSize="11sp" android:visibility="gone" />
 
         <!-- Audio file info overlay -->
         <LinearLayout android:id="@+id/audioInfoOverlay" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:orientation="vertical" android:padding="@dimen/player_audio_overlay_padding" android:layout_marginBottom="@dimen/player_audio_overlay_margin_bottom" android:background="@color/activity_player_unified_audioInfoOverlay_background" android:elevation="@dimen/elevation_player_overlay" android:clickable="true" android:focusable="true" android:visibility="gone">
@@ -187,6 +189,10 @@
 
         <!-- Translation Overlay -->
         <com.sza.fastmediasorter.ui.player.views.TranslationOverlayView android:id="@+id/translationLensOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:elevation="@dimen/elevation_player_overlay" android:clickable="true" android:focusable="true" />
+
+        <include layout="@layout/player_search_panel_content" />
+
+        <include layout="@layout/player_epub_read_aloud_bar_content" />
 
         <include layout="@layout/player_text_viewer_container_content" />
 
@@ -230,17 +236,12 @@
 
         <include layout="@layout/player_vr_launch_overlay_content" />
 
-        <!-- S1647: portrait parity - touch-zone help button, visible in fullscreen touch-zone mode for
-             IMAGE/GIF. Top-end inside the media area rather than at the root, so the command panel above
-             cannot cover it the way a parent-anchored copy would. Declared last for z-order, as in portrait. -->
-        <ImageButton android:id="@+id/btnTouchZonesHelp" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:layout_gravity="top|end" android:layout_marginTop="@dimen/player_epub_button_margin_top" android:layout_marginEnd="@dimen/player_epub_button_margin_end" android:background="@drawable/bg_circle_dark" android:src="@drawable/ic_help_outline" android:contentDescription="@string/touch_zones_help" android:scaleType="fitCenter" android:padding="@dimen/player_epub_button_padding" android:elevation="@dimen/elevation_player_overlay" android:visibility="gone" />
-
         <!-- S0021: Diagnostic FPS overlay (parity with portrait layout). -->
         <TextView android:id="@+id/tvPlayerFpsOverlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:background="@drawable/bg_fps_overlay" android:paddingHorizontal="@dimen/margin_small" android:paddingVertical="2dp" android:textColor="@color/white" android:textSize="@dimen/toggler_desc_text_size" android:elevation="@dimen/elevation_player_overlay" android:focusable="false" android:clickable="false" android:visibility="gone" />
 
-    </FrameLayout>
+        <include layout="@layout/player_transfer_feedback_bar_content" />
 
-    <include layout="@layout/player_search_panel_content" />
+    </FrameLayout>
 
     <ProgressBar android:id="@+id/progressBar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:indeterminate="true" android:visibility="gone" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
 
@@ -253,16 +254,22 @@
          S0852: anchored ABOVE bottomPanelsContainer for portrait parity - bottom_toBottomOf=parent
          made the elevated bar cover the Copy/Move destination buttons whenever both bands were
          visible. A gone/empty container collapses at the parent bottom, so the bar still rests at
-         the screen edge when no sort panels are shown. -->
+         the screen edge when no sort panels are shown.
+         Landscape uses a compact bottom-start floating pill so it does not consume a full row. -->
     <include
         android:id="@+id/miniNowPlayingBar"
         layout="@layout/view_mini_now_playing"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/mini_now_playing_height"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/mini_now_playing_landscape_height"
+        android:layout_marginStart="@dimen/mini_now_playing_landscape_margin"
+        android:layout_marginEnd="@dimen/mini_now_playing_landscape_margin"
+        android:layout_marginBottom="@dimen/mini_now_playing_landscape_margin"
         android:visibility="gone"
+        app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toTopOf="@+id/bottomPanelsContainer"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0" />
 
     <include layout="@layout/player_bottom_panels_container_content" />
 

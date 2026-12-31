@@ -71,8 +71,13 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
@@ -98,10 +103,10 @@ function Get-QuarantineRow {
     param([Parameter(Mandatory)][string]$Path)
 
     $rows = [System.Collections.Generic.List[object]]::new()
-    if (-not (Test-Path -LiteralPath $Path)) { return $rows }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $rows }
 
     $lineNumber = 0
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         $lineNumber++
         $trimmed = $line.Trim()
         if (-not $trimmed) { continue }
@@ -171,12 +176,12 @@ function Get-FailingTest {
     return $failures
 }
 
-if (-not (Test-Path -LiteralPath $ResultsDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $ResultsDir)) {
     [Console]::Error.WriteLine("triage-junit-flaky: COULD NOT VERIFY - the results directory '$ResultsDir' does not exist, so no test report was read.")
     exit 2
 }
 
-$reportFiles = @(Get-ChildItem -LiteralPath $ResultsDir -Recurse -Filter '*.xml' -File)
+$reportFiles = @(Get-FmsFileDoChildItem -LiteralPath $ResultsDir -Recurse -Filter '*.xml' -File)
 if ($reportFiles.Count -eq 0) {
     [Console]::Error.WriteLine("triage-junit-flaky: COULD NOT VERIFY - no JUnit XML under '$ResultsDir'. A run that produced no report proves nothing about the suite.")
     exit 2
@@ -217,8 +222,8 @@ foreach ($failure in $ledgered) {
 # the catalog does not carry may be archived rather than invented, and that is a judgement call the
 # person reading the run makes, not one this script may fail a build over.
 $catalogPath = Join-Path $RepoRoot 'PLAN/spec-catalog.jsonl'
-if (Test-Path -LiteralPath $catalogPath) {
-    $catalogText = Get-Content -LiteralPath $catalogPath -Raw
+if (Test-FmsFileDoPath -LiteralPath $catalogPath) {
+    $catalogText = Get-FmsFileDoContent -LiteralPath $catalogPath -Raw
     foreach ($row in ($ledgerRows | Where-Object { -not $_.Problem })) {
         if ($catalogText -notmatch ('"' + [regex]::Escape($row.Ticket) + '"')) {
             Write-Host ("::warning title=Stale quarantine row::{0} is quarantined under {1}, which the spec catalog does not carry - re-open the ticket or drop the row." -f $row.Test, $row.Ticket)
@@ -228,7 +233,7 @@ if (Test-Path -LiteralPath $catalogPath) {
 
 $quarantinedOnly = ($failures.Count -gt 0 -and $unledgered.Count -eq 0 -and $malformed.Count -eq 0)
 if ($env:GITHUB_OUTPUT) {
-    Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value ("quarantined_only={0}" -f $quarantinedOnly.ToString().ToLowerInvariant())
+    Add-FmsFileDoText -Path $env:GITHUB_OUTPUT -Value ("quarantined_only={0}" -f $quarantinedOnly.ToString().ToLowerInvariant())
 }
 
 if ($malformed.Count -gt 0) {

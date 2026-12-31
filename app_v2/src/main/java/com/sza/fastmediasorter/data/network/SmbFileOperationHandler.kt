@@ -362,7 +362,7 @@ class SmbFileOperationHandler @Inject constructor(
                 android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                 Timber.i("SMB executeMove: All ${pendingDeletePaths.size} files uploaded, requesting batch delete permission")
                 // Create batch delete request for all pending files
-                requestBatchDeletePermission(pendingDeletePaths)
+                requestBatchDeletePermission(pendingDeletePaths, pendingDeleteDestPaths)
                 // Note: requestBatchDeletePermission throws BatchDeletePermissionRequiredException
                 // which will be caught by FileOperationUseCase and converted to PermissionRequired result
             }

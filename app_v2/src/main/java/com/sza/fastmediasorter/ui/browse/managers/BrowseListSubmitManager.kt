@@ -9,7 +9,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.ui.browse.BrowseState
+import com.sza.fastmediasorter.ui.browse.FolderScrollPosition
 import com.sza.fastmediasorter.ui.browse.MediaFileAdapter
+import com.sza.fastmediasorter.ui.browse.normalizeBrowseFolderKey
 import timber.log.Timber
 
 /**
@@ -27,16 +29,30 @@ class BrowseListSubmitManager(
     private val adapter: MediaFileAdapter,
     private val emptyStateView: View,
     private val scrollButtonManager: BrowseScrollButtonManager,
-    private val shouldShowEmptyProvider: () -> Boolean
+    private val shouldShowEmptyProvider: () -> Boolean,
+    private val savedFolderScrollProvider: () -> FolderScrollPosition? = { null }
 ) {
     /** Flag for scroll restoration after PlayerActivity return. */
     var shouldScrollToLastViewed = false
+
     /** Flag for first-load scroll restoration. */
     var pendingScrollRestore = true
+
+    /** A file the opener asked to be shown; kept until a submitted list carries it. */
+    var pendingRevealName: String? = null
+    var onRevealed: (MediaFile) -> Unit = {}
+
+    /** Notified with visible adapter range after list commit/restore so lazy folder counts run. */
+    var onVisibleRangeChanged: (Int, Int) -> Unit = { _, _ -> }
 
     private var shownSortMode: SortMode? = null
     private var shownFiles: List<MediaFile>? = null
     private var awaitingReorderedList = false
+    private var lastConsumedFolderRestoreId: Long = 0L
+    private var applyingFolderRestore: Boolean = false
+
+    val isRestoringFolderScroll: Boolean
+        get() = applyingFolderRestore
 
     /**
      * Called inside the submitList {} callback. Handles thumbnail triggering,
@@ -54,16 +70,17 @@ class BrowseListSubmitManager(
         triggerDeferredThumbnails()
         updateEmptyState()
         restoreScrollPosition(state, consumeReorder(state))
+        notifyVisibleFolderCounts()
 
         // Update scroll buttons after layout settles
-        recyclerView.post { scrollButtonManager.updateScrollButtonsVisibility(adapter.itemCount) }
+        scrollButtonManager.scheduleVisibilityUpdate(adapter.itemCount)
 
         // Heap protection: if heap >85% used, trim Glide memory cache
         val maxMem = Runtime.getRuntime().maxMemory()
         val usedMem = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()
         val heapPct = (usedMem * 100L / maxMem).toInt()
         if (heapPct > 85) {
-            Timber.w("HEAP_MONITOR: ${heapPct}% used - clearing Glide memory cache")
+            Timber.w("HEAP_MONITOR: $heapPct% used - clearing Glide memory cache")
             com.bumptech.glide.Glide.get(activity).clearMemory()
         }
     }
@@ -90,6 +107,27 @@ class BrowseListSubmitManager(
                 }
                 adapter.setSkipInitialThumbnailLoad(false)
             }
+        }
+    }
+
+    fun notifyVisibleFolderCounts() {
+        val itemCount = adapter.itemCount
+        if (itemCount <= 0) return
+
+        fun dispatch() {
+            if (activity.isDestroyed || activity.isFinishing) return
+            val count = adapter.itemCount
+            if (count <= 0) return
+            val (first, last) = getVisibleRange()
+            if (first in 0 until count && last >= first) {
+                onVisibleRangeChanged(first, minOf(last, count - 1))
+            }
+        }
+
+        if (recyclerView.isLaidOut && recyclerView.childCount > 0) {
+            dispatch()
+        } else {
+            recyclerView.post { dispatch() }
         }
     }
 
@@ -164,7 +202,19 @@ class BrowseListSubmitManager(
 
     private fun restoreScrollPosition(state: BrowseState, startAtTop: Boolean) {
         val itemCount = adapter.itemCount
-        if (itemCount <= 0) return
+        if (itemCount <= 0 || revealPendingFile(state)) return
+
+        val pendingFolder = state.pendingFolderScrollRestore
+        if (pendingFolder != null &&
+            pendingFolder.requestId != lastConsumedFolderRestoreId &&
+            pendingFolder.folderKey == state.mediaFilesPath
+        ) {
+            lastConsumedFolderRestoreId = pendingFolder.requestId
+            pendingScrollRestore = false
+            shouldScrollToLastViewed = false
+            applyFolderScrollRestore(state.mediaFiles, pendingFolder.position)
+            return
+        }
 
         when {
             // Priority 1: return from PlayerActivity
@@ -175,6 +225,17 @@ class BrowseListSubmitManager(
             // follow the previously visible item to wherever it moved.
             startAtTop -> scrollToPosition(0)
         }
+    }
+
+    /** True when the asked-for file is listed now; it outranks every saved scroll position. */
+    private fun revealPendingFile(state: BrowseState): Boolean {
+        val position = state.mediaFiles.indexOfFirst { it.name == pendingRevealName }
+        if (position < 0) return false
+        pendingRevealName = null
+        pendingScrollRestore = false
+        scrollToPosition(position)
+        onRevealed(state.mediaFiles[position])
+        return true
     }
 
     /**
@@ -207,6 +268,11 @@ class BrowseListSubmitManager(
 
     private fun restoreSavedPosition(state: BrowseState, itemCount: Int) {
         pendingScrollRestore = false
+        val savedFolder = savedFolderScrollProvider()
+        if (savedFolder != null && (savedFolder.firstVisiblePosition > 0 || savedFolder.returnedFolderPath != null)) {
+            applyFolderScrollRestore(state.mediaFiles, savedFolder)
+            return
+        }
         val position = state.resource?.lastScrollPosition ?: 0
         if (position > 0 && position < itemCount) {
             scrollToPosition(position)
@@ -214,14 +280,100 @@ class BrowseListSubmitManager(
         }
     }
 
+    private fun applyFolderScrollRestore(files: List<MediaFile>, saved: FolderScrollPosition) {
+        val target = resolveScrollTarget(files, saved) ?: return
+        val returnedKey = normalizeBrowseFolderKey(saved.returnedFolderPath)
+        val returnedIndex = if (returnedKey != null) {
+            files.indexOfFirst { it.isDirectory && normalizeBrowseFolderKey(it.path) == returnedKey }
+        } else {
+            -1
+        }
+        applyingFolderRestore = true
+        recyclerView.post {
+            if (activity.isDestroyed || activity.isFinishing) {
+                applyingFolderRestore = false
+                return@post
+            }
+            applyPositionWithOffset(target.first, target.second)
+            if (returnedIndex >= 0) {
+                ensureReturnedFolderVisibleAndFocused(returnedIndex)
+            } else {
+                applyingFolderRestore = false
+                scrollButtonManager.scheduleVisibilityUpdate(adapter.itemCount)
+            }
+        }
+    }
+
+    private fun ensureReturnedFolderVisibleAndFocused(returnedIndex: Int) {
+        recyclerView.post {
+            if (activity.isDestroyed || activity.isFinishing) {
+                applyingFolderRestore = false
+                return@post
+            }
+            val lm = recyclerView.layoutManager as? LinearLayoutManager
+            if (lm != null && returnedIndex < adapter.itemCount) {
+                val first = lm.findFirstVisibleItemPosition()
+                val last = lm.findLastVisibleItemPosition()
+                if (first == RecyclerView.NO_POSITION || returnedIndex < first || returnedIndex > last) {
+                    val offset = recyclerView.height / RETURNED_FOLDER_VIEWPORT_FRACTION
+                    lm.scrollToPositionWithOffset(returnedIndex, offset)
+                }
+                if (recyclerView.hasFocus()) {
+                    lm.findViewByPosition(returnedIndex)?.requestFocus()
+                }
+            }
+            applyingFolderRestore = false
+            scrollButtonManager.scheduleVisibilityUpdate(adapter.itemCount)
+        }
+    }
+
+    private fun applyPositionWithOffset(position: Int, offsetPx: Int) {
+        val lm = recyclerView.layoutManager
+        when (lm) {
+            is LinearLayoutManager -> lm.scrollToPositionWithOffset(position, offsetPx)
+            else -> recyclerView.scrollToPosition(position)
+        }
+    }
+
     private fun scrollToPosition(position: Int) {
         recyclerView.post {
             if (activity.isDestroyed || activity.isFinishing) return@post
-            val lm = recyclerView.layoutManager
-            when (lm) {
-                is LinearLayoutManager -> lm.scrollToPositionWithOffset(position, 0)
-                is GridLayoutManager -> lm.scrollToPositionWithOffset(position, 0)
-                else -> recyclerView.scrollToPosition(position)
+            applyPositionWithOffset(position, 0)
+            scrollButtonManager.scheduleVisibilityUpdate(adapter.itemCount)
+        }
+    }
+
+    companion object {
+        private const val RETURNED_FOLDER_VIEWPORT_FRACTION = 3
+
+        internal fun resolveScrollTarget(
+            files: List<MediaFile>,
+            saved: FolderScrollPosition
+        ): Pair<Int, Int>? {
+            val anchorKey = normalizeBrowseFolderKey(saved.anchorPath)
+            val anchorIndex = if (anchorKey != null) {
+                files.indexOfFirst { normalizeBrowseFolderKey(it.path) == anchorKey }
+            } else {
+                -1
+            }
+            val returnedKey = normalizeBrowseFolderKey(saved.returnedFolderPath)
+            val returnedIndex = if (returnedKey != null) {
+                files.indexOfFirst { it.isDirectory && normalizeBrowseFolderKey(it.path) == returnedKey }
+            } else {
+                -1
+            }
+            return when {
+                files.isEmpty() -> null
+                anchorIndex >= 0 -> {
+                    val offset = if (anchorIndex == saved.firstVisiblePosition) saved.topOffsetPx else 0
+                    anchorIndex to offset
+                }
+                returnedIndex >= 0 -> returnedIndex to 0
+                else -> {
+                    val clamped = saved.firstVisiblePosition.coerceIn(0, files.lastIndex)
+                    val offset = if (clamped == saved.firstVisiblePosition) saved.topOffsetPx else 0
+                    clamped to offset
+                }
             }
         }
     }

@@ -34,4 +34,9 @@
     <string name="filler_estimate_calculating">%1$d%% concluído, tempo restante: calculando..</string>
     <string name="filler_reserve_slider_description">Espaço mantido livre para o sistema</string>
     <string name="filler_confirm_reserve_lowered">Isso é menos que o habitual (%1$s), então o sistema e outros aplicativos têm menos espaço enquanto a execução durar.</string>
+    <string name="filler_volume_internal">Armazenamento interno compartilhado</string>
+    <string name="filler_location_app">Pasta do app em %1$s</string>
+    <string name="filler_confirm_message_app">Cerca de %1$s de arquivos temporários serão gravados na pasta do app em %2$s, e %3$s permanecerão livres. Os arquivos são excluídos quando o preenchimento termina ou é interrompido.</string>
+    <string name="filler_estimate_with_speed">%1$d%% concluído, %2$s/s, tempo restante: %3$s</string>
+    <string name="filler_keep_open_warning">Mantenha o app aberto durante o preenchimento. Sair da tela interrompe o processo e exclui os arquivos temporários; se o app for fechado abruptamente, você poderá excluir aqui os arquivos restantes na próxima vez.</string>
 </resources>

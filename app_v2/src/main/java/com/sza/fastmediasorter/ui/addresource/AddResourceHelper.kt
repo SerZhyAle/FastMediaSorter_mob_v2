@@ -51,7 +51,7 @@ class AddResourceHelper(
                 val parts = smbPath.split("/", limit = 2)
 
                 if (parts.isNotEmpty()) {
-                    smbForm.etSmbServer.setText(parts[0])
+                    smbForm.etSmbServer.setText(parts[0].substringBefore(':'))
                 }
                 if (parts.size > 1) {
                     // Keep entire share path including subfolders (e.g., "photos/2025")
@@ -64,7 +64,12 @@ class AddResourceHelper(
                 if (domain != null) smbForm.etSmbDomain.setText(domain)
                 smbForm.etSmbPinCode.setText(resource.accessPin.orEmpty())
 
-                smbForm.etSmbPort.setText(R.string.default_smb_port)
+                val customPort = parts[0].substringAfter(':', "")
+                if (customPort.isEmpty()) {
+                    smbForm.etSmbPort.setText(R.string.default_smb_port)
+                } else {
+                    smbForm.etSmbPort.setText(customPort)
+                }
 
                 smbForm.etSmbComment.setText(resource.comment ?: "")
 

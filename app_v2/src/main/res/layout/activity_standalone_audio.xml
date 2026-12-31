@@ -21,7 +21,7 @@
 
         <!-- S0393: scrollable so the row stays reachable when it overflows a narrow phone width;
              fillViewport keeps it centred while it fits. -->
-        <HorizontalScrollView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:scrollbars="none" android:fillViewport="true">
+        <HorizontalScrollView android:id="@+id/topCommandScroll" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:scrollbars="none" android:fillViewport="true">
 
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
 
@@ -90,7 +90,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:textColor="@color/player_overlay_on_primary"
+                android:textColor="@color/player_filename_overlay_text"
                 android:textSize="@dimen/activity_player_unified_audioMetadata_textSize"
                 android:textStyle="bold"
                 android:shadowColor="@color/black"

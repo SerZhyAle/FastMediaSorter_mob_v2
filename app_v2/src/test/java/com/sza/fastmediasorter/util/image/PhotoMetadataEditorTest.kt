@@ -10,11 +10,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
 
+// ExifInterface.setAttribute reads android.util.Pair, which the plain JVM stub answers with nulls.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class PhotoMetadataEditorTest {
 
     @get:Rule

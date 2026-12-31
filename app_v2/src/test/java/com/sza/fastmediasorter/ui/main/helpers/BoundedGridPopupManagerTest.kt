@@ -102,4 +102,33 @@ class BoundedGridPopupManagerTest {
     fun `side bar inset - the right margin is counted from the bar`() {
         assertEquals(-68, BoundedGridPopupManager.resolveHorizontalOffset(300, 400, 720, 0, 72))
     }
+
+    @Test
+    fun `two columns with column gap - grid width adds the gutter`() {
+        assertEquals(2 * 400 + 32 + 24, BoundedGridPopupManager.resolveGridWidth(400, 2, 32, 1000, 24))
+    }
+
+    @Test
+    fun `two columns with column gap - cell max width reserves the gutter`() {
+        assertEquals((1000 - 32 - 24) / 2, BoundedGridPopupManager.resolveCellMaxWidth(1000, 2, 32, 24))
+    }
+
+    @Test
+    fun `column gap applies only to non-trailing columns`() {
+        assertEquals(24, BoundedGridPopupManager.columnGapForIndex(0, 2, 24))
+        assertEquals(0, BoundedGridPopupManager.columnGapForIndex(1, 2, 24))
+        assertEquals(24, BoundedGridPopupManager.columnGapForIndex(2, 2, 24))
+        assertEquals(0, BoundedGridPopupManager.columnGapForIndex(0, 1, 24))
+    }
+
+    @Test
+    fun `content max height subtracts popup background vertical padding`() {
+        assertEquals(580, BoundedGridPopupManager.resolveContentMaxHeight(608, 28))
+        assertEquals(260, BoundedGridPopupManager.resolveContentMaxHeight(260, 28))
+    }
+
+    @Test
+    fun `full span tag is non-blank for popup section dividers`() {
+        assertEquals("bounded_grid_full_span", BoundedGridPopupManager.FULL_SPAN_TAG)
+    }
 }

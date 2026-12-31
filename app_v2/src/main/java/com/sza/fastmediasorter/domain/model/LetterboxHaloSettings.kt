@@ -10,7 +10,7 @@ import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
  * [speed] is `slow`, `medium` or `fast`; any other stored value reads as `medium` (halo rule 5).
  */
 data class LetterboxHaloSettings(
-    val enabled: Boolean = false,
+    val enabled: Boolean = true,
     val growth: Boolean = true,
     val speed: String = LetterboxFillMath.SPEED_MEDIUM,
 )

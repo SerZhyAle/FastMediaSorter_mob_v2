@@ -16,16 +16,21 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $subject = Join-Path $repoRoot 'scripts/release/measure-wear-change.ps1'
-if (-not (Test-Path -LiteralPath $subject)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $subject)) {
     Write-Host "measure-wear-change.tests: CANNOT RUN - not found: $subject"
     exit 2
 }
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+if (-not (Find-FmsFileDoProgram git -ErrorAction SilentlyContinue)) {
     Write-Host 'measure-wear-change.tests: CANNOT RUN - git is not on PATH'
     exit 2
 }
@@ -45,7 +50,7 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 }
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ("measure-wear-change-" + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $work | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $work | Out-Null
 
 function Invoke-Git([string[]] $gitArgs) {
     & git -C $work @gitArgs | Out-Null
@@ -54,8 +59,8 @@ function Invoke-Git([string[]] $gitArgs) {
 
 function Set-File([string] $relative, [string] $text) {
     $path = Join-Path $work $relative
-    New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
-    Set-Content -LiteralPath $path -Value $text
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+    Set-FmsFileDoContent -LiteralPath $path -Value $text
 }
 
 function Add-Commit([string] $date, [string] $message) {
@@ -103,7 +108,7 @@ try {
     Set-File 'wear/src/main/B.kt' "new`nfile"
     $r = Measure-Case $release
     Assert-That 'an untracked shipping file is CHANGED, exit 0' ($r.Code -eq 0 -and @($r.Result.shipping).Path -contains 'wear/src/main/B.kt') $r.Text
-    Remove-Item -LiteralPath (Join-Path $work 'wear/src/main/B.kt')
+    Remove-FmsFileDoItem -Path (Join-Path $work 'wear/src/main/B.kt') -Permanent
 
     Set-File 'wear/build.gradle.kts' 'android {}'
     Add-Commit '2026-11-14T10:00:00' 'c4'
@@ -118,7 +123,7 @@ try {
 }
 finally {
     Remove-Item Env:GIT_AUTHOR_DATE, Env:GIT_COMMITTER_DATE -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $work -Permanent -IgnoreErrors
 }
 
 Write-Host ("measure-wear-change.tests: {0} (run={1} skipped=0)" -f $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }), ($script:pass + $script:fail))

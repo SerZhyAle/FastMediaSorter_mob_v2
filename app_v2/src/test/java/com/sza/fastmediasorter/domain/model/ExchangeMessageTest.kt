@@ -40,6 +40,7 @@ class ExchangeMessageTest {
             ExchangeMessage.CERTIFICATE_NOT_NAMED to "invitation",
             ExchangeMessage.EMPTY_CREDENTIAL to null,
             ExchangeMessage.SERVER_OFFLINE to "pc-asleep",
+            ExchangeMessage.SESSION_REPLACED to null,
             ExchangeMessage.RESOURCE_LOCKED to null,
             ExchangeMessage.CLIPBOARD_EMPTY to null,
             ExchangeMessage.E2E_MISSING to null,
@@ -62,6 +63,14 @@ class ExchangeMessageTest {
             ExchangeMessage.COMMAND_DECLINED to null,
             ExchangeMessage.COMMAND_EXPIRED to null,
             ExchangeMessage.COMMAND_TIMEOUT to null,
+            ExchangeMessage.SCHEDULE_UNAVAILABLE to "pc-asleep",
+            ExchangeMessage.SCHEDULE_NOT_PERMITTED to null,
+            ExchangeMessage.SCHEDULE_UNSUPPORTED to null,
+            ExchangeMessage.SCHEDULE_DECLINED to null,
+            ExchangeMessage.SCHEDULE_INVALID_PAYLOAD to null,
+            ExchangeMessage.SCHEDULE_NOT_FOUND to null,
+            ExchangeMessage.SCHEDULE_PIN_REQUIRED to null,
+            ExchangeMessage.SCHEDULE_TIMEOUT to null,
             ExchangeMessage.NO_RECEIVER_FILE to null,
             ExchangeMessage.LIMIT_REACHED_FILE to null,
             ExchangeMessage.CAPACITY_FILE to null,
@@ -144,6 +153,30 @@ class ExchangeMessageTest {
         assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofCommand("unknown-verb"))
         assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofCommand(null))
         assertEquals(ExchangeMessage.UNAVAILABLE, ExchangeMessage.ofWire("unavailable"))
+    }
+
+    @Test
+    fun `a schedule reason separates clear guest not-permitted from sealed device refusals`() {
+        assertEquals(
+            ExchangeMessage.NOT_PERMITTED,
+            ExchangeMessage.ofSchedule("not-permitted", clearServerRefusal = true),
+        )
+        assertEquals(
+            ExchangeMessage.SCHEDULE_NOT_PERMITTED,
+            ExchangeMessage.ofSchedule("not-permitted", clearServerRefusal = false),
+        )
+        assertEquals(
+            ExchangeMessage.SCHEDULE_UNAVAILABLE,
+            ExchangeMessage.ofSchedule("unavailable", clearServerRefusal = true),
+        )
+        assertEquals(ExchangeMessage.SCHEDULE_UNSUPPORTED, ExchangeMessage.ofSchedule("unsupported"))
+        assertEquals(ExchangeMessage.SCHEDULE_DECLINED, ExchangeMessage.ofSchedule("declined"))
+        assertEquals(ExchangeMessage.SCHEDULE_INVALID_PAYLOAD, ExchangeMessage.ofSchedule("invalid-payload"))
+        assertEquals(ExchangeMessage.SCHEDULE_NOT_FOUND, ExchangeMessage.ofSchedule("not-found"))
+        assertEquals(ExchangeMessage.SCHEDULE_PIN_REQUIRED, ExchangeMessage.ofSchedule("pin-required"))
+        assertEquals(ExchangeMessage.SCHEDULE_TIMEOUT, ExchangeMessage.ofSchedule("timeout"))
+        assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofSchedule("something-new"))
+        assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofSchedule(null))
     }
 
     @Test

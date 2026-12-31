@@ -21,11 +21,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.LocalContentColor
@@ -49,6 +56,31 @@ private const val SECONDARY_TEXT_ALPHA = 0.7f
 
 /** S5146: opacity of the glyph and caption of a disabled cell. */
 private const val DISABLED_ALPHA = 0.5f
+
+/** A one-column row has height to spare and no width: one line leaves neighbouring names alike. */
+private const val SINGLE_COLUMN_CAPTION_LINES = 2
+
+/**
+ * Keeps the picture out of the row's intrinsic pass. A decoded thumbnail reports its bitmap size
+ * there, which made the row as tall as the bitmap and left the caption a few letters of width.
+ * The stated width is the smallest tile, so the caption's height is estimated against real room.
+ */
+private val rowSizedPicture = object : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        SINGLE_COLUMN_ROW_MIN_HEIGHT.roundToPx()
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        SINGLE_COLUMN_ROW_MIN_HEIGHT.roundToPx()
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = 0
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = 0
+}
 
 /**
  * S2526: A single-column item cell that retains the rich square icon/thumbnail tile layout from grid mode.
@@ -153,7 +185,7 @@ fun SingleColumnTileCell(
         horizontalArrangement = Arrangement.Center
     ) {
         Box(
-            modifier = Modifier
+            modifier = rowSizedPicture
                 // No plate, and the height is the row's own: the glyph sits on the wallpaper and
                 // spans the line it belongs to, which is exactly what the three-column cell does
                 // (S2759). A square is kept so a thumbnail crops the same way in both view modes.
@@ -190,10 +222,11 @@ fun SingleColumnTileCell(
                 WearCaptionText(
                     text = caption,
                     modifier = dimModifier,
-                    maxLines = captionLayout.maxLines.coerceAtLeast(1),
+                    maxLines = captionLayout.maxLines.coerceAtLeast(SINGLE_COLUMN_CAPTION_LINES),
                     textAlign = TextAlign.Start,
                     color = glyphColor,
-                    outlineColor = glyphOutlineColor
+                    outlineColor = glyphOutlineColor,
+                    keepTornLines = true
                 )
                 if (!secondaryText.isNullOrEmpty()) {
                     Text(

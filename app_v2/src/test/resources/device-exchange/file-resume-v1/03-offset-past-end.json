@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "contract": "DEVICE-EXCHANGE 1.45 (item JC)",
+  "description": "Offsets at or past the end of the stored sealed blob (even when on a 65552-byte border) are refused with invalid-payload.",
+  "welcomeFeatures": [
+    "sealed",
+    "files",
+    "file-resume"
+  ],
+  "cases": [
+    {
+      "name": "border-offset-strictly-past-end",
+      "storedSealedSize": 132144,
+      "request": {
+        "schemaVersion": 2,
+        "type": "file-get",
+        "transferId": "gmaW4n1KHPuGxHcOKFhXUA",
+        "offset": 196656
+      },
+      "expectedResponse": {
+        "schemaVersion": 2,
+        "type": "refused",
+        "reason": "invalid-payload"
+      },
+      "clientRecovery": "Clear local checkpoint for transferId and retry once from offset 0."
+    },
+    {
+      "name": "border-offset-equal-to-size",
+      "storedSealedSize": 65552,
+      "transferBox": {
+        "v": 1,
+        "from": "itgrCCt6v-osgPlWag8BLA",
+        "fromKey": "BHMdqhvtL95NQqXFTJbYSWHoV4VYtiJvP6_wlSpwsg795KRn-E2VHVKcjN_e0Zh1q4oUapJ4uNiolHxflQIKYRo",
+        "n": "1x5aYshGAsYyhFjA",
+        "ct": "ZFlaC1j-qkmGqtQ73Xt-7IDXL-_SAYRtl7U7FvmWG8nY1RQGi7eEFe-Fj9ug4FpD9RZwNg7uh2QSpJrXc2pGsBj_QY7P1_EFQRiS1JEvpFGCP0WiNbiRW-wRcLWCr8nrJffQlSpKxPsyEp_shxYJJJqzlx5A-Bq8ip7kWgYR6v8_p4YUW7Tf4NuRcEBn1EXIBb9SmlSLuedgPuEjj0WT_viAfXYqW1jpcoqXaGNmx94IIrPRZAEKtE4zhF_NjJTbJjhG6uFBSObFYBD4DR3pT_HH1raGos8aUiPX7UG4I1_R2j9N1C7sZDzzWO9LbrQ7hV4r9jAuH0rie2lQASW6LITg6Jfnm-dFOVVXMVj24UeeOvED",
+        "keys": [
+          {
+            "to": "fbS3l3rvZmi3RqPZiIy7Nw",
+            "enc": "BJRmbbEfWwEYCTytkf_SRjSLTVc6tfkQ5JO5UhPoHIbfJ7bHo_2Zx_VSpa-QHI9n4YNU8sBZLOTKsuJvH5A60SI",
+            "wk": "eUvnNqP6M7RZ33MlclkcQ9yLicauae3mRFIAZLEZ1O_YdGI6M1sVBdHdG4zEehwV"
+          }
+        ]
+      },
+      "request": {
+        "schemaVersion": 2,
+        "type": "file-get",
+        "transferId": "TaoOdfrf8eMAOz25q4Ozzw",
+        "offset": 65552
+      },
+      "expectedResponse": {
+        "schemaVersion": 2,
+        "type": "refused",
+        "reason": "invalid-payload"
+      },
+      "clientRecovery": "Clear local checkpoint for transferId and retry once from offset 0."
+    }
+  ]
+}

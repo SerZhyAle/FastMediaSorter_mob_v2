@@ -15,7 +15,7 @@ why: |
   This page helps you pick the right edition before you install it, and tells you what to do if you later want a different one. If you already have the app and only want to know which edition it is, jump to step 3.
 ingredients:
   - "An Android phone, tablet, TV box, car head unit or VR headset."
-  - "Its Android version. You find it in the phone's own **Settings**, usually under **About phone** or **Software information**. Most editions need Android 8 or newer; the Legacy edition also runs on Android 6 and 7; the VR edition needs Android 10 or newer."
+  - "Its Android version. You find it in the phone's own **Settings**, usually under **About phone** or **Software information**. Most editions need Android 8 or newer; the Legacy edition also runs on Android 7; the VR edition needs Android 10 or newer."
   - "About 100 MB of free space for the app itself, and more for your media."
 steps:
   - number: 1
@@ -27,7 +27,7 @@ steps:
       * **[Standard edition](term:standard-edition)** - the recommended full edition for phones, tablets, TVs and car head units. If you are not sure, take this one.
       * **[Lite edition](term:lite-edition)** - a lighter edition that plays local photos, videos and music only, without network folders, cloud storage, documents or Streams.
       * **[Photos edition](term:photos-edition)** - for pictures only, with network folders and cloud storage but without video, audio, documents or Streams.
-      * **[Legacy edition](term:legacy-edition)** - for older Android devices, starting from Android 6, with most Standard features but without the [launcher](term:launcher) and the watch companion.
+      * **[Legacy edition](term:legacy-edition)** - for older Android devices, starting from Android 7, with most Standard features but without the [launcher](term:launcher) and the watch companion.
       * **[VR edition](term:vr-edition)** - for VR headsets such as [Meta Quest](term:meta-quest), with the full media set and [immersive mode](term:immersive-mode) for 3D and 360-degree files.
       * **[noLegal edition](term:nolegal-edition)** - a sideload-only edition, installed from an APK file outside the app stores. It has everything the Standard edition has, plus a few extras that stores do not allow.
     image_bookmark:
@@ -133,7 +133,7 @@ outcome: |
   You know which edition fits your device, where to get it, which features it brings, how to check which one is installed, and how to carry your settings over when you change your mind.
 tips:
   - "**No install prompt in the VR edition.** Opening 3D content in the VR edition plays it straight away - the app no longer asks you to install the VR edition you are already running."
-  - "**An old tablet refuses to install the app?** If it runs Android 6 or 7, take the Legacy edition instead - it is made for exactly that."
+  - "**An old tablet refuses to install the app?** If it runs Android 7, install the app from Google Play - the store gives such a tablet the Legacy edition, made for exactly that."
   - "**A feature from another page is missing on your phone?** Check step 2. Every page of this guide also names the editions each feature is in, near the top."
   - "**Some features need a download.** Text recognition, extra audio formats and a few other parts are downloaded only when you want them. See [Downloadable extensions](page:flavors.extensions-and-plugins)."
   - "**The app is in the wrong language?** See [Choosing the app language and units](page:flavors.multilingual-support)."

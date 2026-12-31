@@ -2249,6 +2249,173 @@
     "note": null
   },
   {
+    "coordinate": "com.sza.core:core-diagnostics",
+    "modules": [
+      "app_v2"
+    ],
+    "name": "SZA Core Diagnostics",
+    "spdx": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+    "oss": true,
+    "shippedIn": [
+      "foss",
+      "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
+      "vr",
+      "xr"
+    ],
+    "allFlavors": true,
+    "transitive": false,
+    "via": null,
+    "bundled": false,
+    "downloaded": false,
+    "note": "FMSAND-6057: pinned local Maven pure-JVM artifact from sza-android-core (ANDROID-CORE-ENGINE rules 18 and 20)."
+  },
+  {
+    "coordinate": "com.sza.core:core-exchange",
+    "modules": [
+      "app_v2",
+      "wear"
+    ],
+    "name": "SZA Core Exchange",
+    "spdx": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+    "oss": true,
+    "shippedIn": [
+      "foss",
+      "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
+      "vr",
+      "xr"
+    ],
+    "allFlavors": true,
+    "transitive": false,
+    "via": null,
+    "bundled": false,
+    "downloaded": false,
+    "note": "FMSAND-6053: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18)."
+  },
+  {
+    "coordinate": "com.sza.core:core-exchange-android",
+    "modules": [
+      "app_v2",
+      "wear"
+    ],
+    "name": "SZA Core Exchange Android",
+    "spdx": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+    "oss": true,
+    "shippedIn": [
+      "foss",
+      "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
+      "vr",
+      "xr"
+    ],
+    "allFlavors": true,
+    "transitive": false,
+    "via": null,
+    "bundled": false,
+    "downloaded": false,
+    "note": "FMSAND-6053: pinned local Maven zero-permission AAR from sza-android-core (ANDROID-CORE-ENGINE rules 3 and 18)."
+  },
+  {
+    "coordinate": "com.sza.core:core-model",
+    "modules": [
+      "app_v2",
+      "wear"
+    ],
+    "name": "SZA Core Model",
+    "spdx": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+    "oss": true,
+    "shippedIn": [
+      "foss",
+      "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
+      "vr",
+      "xr"
+    ],
+    "allFlavors": true,
+    "transitive": false,
+    "via": null,
+    "bundled": false,
+    "downloaded": false,
+    "note": "FMSAND-6053: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18)."
+  },
+  {
+    "coordinate": "com.sza.sos:sos-signal",
+    "modules": [
+      "app_v2",
+      "wear"
+    ],
+    "name": "SZA SOS Signal",
+    "spdx": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+    "oss": true,
+    "shippedIn": [
+      "foss",
+      "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
+      "vr",
+      "xr"
+    ],
+    "allFlavors": true,
+    "transitive": false,
+    "via": null,
+    "bundled": false,
+    "downloaded": false,
+    "note": "FMSAND-6061: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18)."
+  },
+  {
+    "coordinate": "com.sza.streams:streams-catalog",
+    "modules": [
+      "app_v2",
+      "wear"
+    ],
+    "name": "SZA Streams Catalog",
+    "spdx": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+    "oss": true,
+    "shippedIn": [
+      "foss",
+      "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
+      "vr",
+      "xr"
+    ],
+    "allFlavors": true,
+    "transitive": false,
+    "via": null,
+    "bundled": false,
+    "downloaded": false,
+    "note": "FMSAND-6059: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18)."
+  },
+  {
     "coordinate": "commons-net:commons-net",
     "modules": [
       "app_v2",
@@ -2567,14 +2734,14 @@
     "sourceUrl": "https://github.com/bcgit/bc-java",
     "oss": true,
     "shippedIn": [
-      "standard",
-      "noLegal",
-      "lite",
-      "photos",
+      "foss",
       "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
       "vr",
-      "xr",
-      "foss"
+      "xr"
     ],
     "allFlavors": true,
     "transitive": true,
@@ -2595,14 +2762,14 @@
     "sourceUrl": "https://github.com/bcgit/bc-java",
     "oss": true,
     "shippedIn": [
-      "foss",
-      "legacy",
-      "lite",
-      "noLegal",
-      "photos",
       "standard",
+      "noLegal",
+      "lite",
+      "photos",
+      "legacy",
       "vr",
-      "xr"
+      "xr",
+      "foss"
     ],
     "allFlavors": true,
     "transitive": true,
@@ -2744,39 +2911,14 @@
     "note": "Loader sources carry Apache-2.0 OR MIT. The shipped native library statically links jsoncpp (MIT), jnipp (MIT) and android-jni-wrappers (BSL-1.0)."
   },
   {
-    "coordinate": "org.nanohttpd:nanohttpd",
-    "modules": [
-      "app_v2"
-    ],
-    "name": "NanoHTTPD",
-    "spdx": "BSD-3-Clause",
-    "licenseUrl": "https://raw.githubusercontent.com/NanoHttpd/nanohttpd/master/LICENSE.md",
-    "sourceUrl": "https://github.com/NanoHttpd/nanohttpd",
-    "oss": true,
-    "shippedIn": [
-      "legacy",
-      "lite",
-      "noLegal",
-      "photos",
-      "standard",
-      "xr"
-    ],
-    "allFlavors": false,
-    "transitive": false,
-    "via": null,
-    "bundled": false,
-    "downloaded": false,
-    "note": "Licence inherited from the nanohttpd-project POM; the artifact declares no licences block of its own."
-  },
-  {
     "coordinate": "org.videolan.android:libvlc-all",
     "modules": [
       "app_v2"
     ],
     "name": "libVLC for Android",
-    "spdx": "LGPL-2.1-or-later",
-    "licenseUrl": "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html",
-    "sourceUrl": "https://code.videolan.org/videolan/libvlcjni",
+    "spdx": "GPL-3.0-or-later",
+    "licenseUrl": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "sourceUrl": "https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/tag/delivery-so-v1",
     "oss": true,
     "shippedIn": [
       "noLegal"
@@ -2786,6 +2928,6 @@
     "via": null,
     "bundled": false,
     "downloaded": false,
-    "note": "S1060: noLegal-only (sideload). Java bindings and the shipped native libvlc are LGPL-2.1-or-later; the app links dynamically and ships no modified sources."
+    "note": "Sideload-only noLegal build; the native library is downloaded on demand. It is VideoLAN's unmodified build: libVLC itself and its Java bindings are LGPL-2.1-or-later, and the binary also contains GPL parts (x264, libpostproc, libdvdnav, libdvdread, libdvdcss and several VLC modules), so as a whole it is GPL-3.0-or-later. The complete corresponding source and build configuration are published next to the library: libvlc-3.7.8-sources-v2.tar for the current version and libvlc-3.7.5-sources-v1.tar for the earlier one. Upstream project: https://code.videolan.org/videolan/libvlcjni."
   }
 ]

@@ -74,8 +74,22 @@ class MediaExtensionsTest {
         assertTrue("Expected aac", MediaExtensions.isAudio("aac"))
         assertTrue("Expected ogg", MediaExtensions.isAudio("ogg"))
         assertTrue("Expected m4a", MediaExtensions.isAudio("m4a"))
-        assertTrue("Expected wav", MediaExtensions.isAudio("wav"))
-        assertTrue("Expected wave", MediaExtensions.isAudio("wave"))
+        assertFalse("Expected wav excluded", MediaExtensions.isAudio("wav"))
+        assertFalse("Expected wave excluded", MediaExtensions.isAudio("wave"))
+    }
+
+    @Test
+    fun `unsupported audio helpers detect wav and wave`() {
+        assertTrue(MediaExtensions.isUnsupportedAudioExtension("wav"))
+        assertTrue(MediaExtensions.isUnsupportedAudioExtension("WAVE"))
+        assertFalse(MediaExtensions.isUnsupportedAudioExtension("flac"))
+        assertTrue(MediaExtensions.isUnsupportedAudioMime("audio/wav"))
+        assertTrue(MediaExtensions.isUnsupportedAudioMime("audio/x-wav; charset=binary"))
+        assertTrue(MediaExtensions.isUnsupportedAudioMime("audio/vnd.wave"))
+        assertFalse(MediaExtensions.isUnsupportedAudioMime("audio/mpeg"))
+        assertTrue(MediaExtensions.isUnsupportedAudioPath("/music/clip.wav"))
+        assertTrue(MediaExtensions.isUnsupportedAudioPath("content://media/song.WAVE?x=1"))
+        assertFalse(MediaExtensions.isUnsupportedAudioPath("/music/song.mp3"))
     }
 
     @Test
@@ -124,8 +138,8 @@ class MediaExtensionsTest {
     @Test
     fun `getMediaType returns correct type for audio`() {
         assertEquals(MediaType.AUDIO, MediaExtensions.getMediaType("mp3"))
-        assertEquals(MediaType.AUDIO, MediaExtensions.getMediaType("wav"))
-        assertEquals(MediaType.AUDIO, MediaExtensions.getMediaType("wave"))
+        assertEquals(MediaType.BINARY_OTHER, MediaExtensions.getMediaType("wav"))
+        assertEquals(MediaType.BINARY_OTHER, MediaExtensions.getMediaType("wave"))
         assertEquals(MediaType.AUDIO, MediaExtensions.getMediaType("flac"))
         assertEquals(MediaType.AUDIO, MediaExtensions.getMediaType("ogg"))
     }

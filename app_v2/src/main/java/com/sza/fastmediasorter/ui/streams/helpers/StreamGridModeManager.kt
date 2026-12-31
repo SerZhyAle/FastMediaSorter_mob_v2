@@ -110,12 +110,12 @@ class StreamGridModeManager(
                 // path is unchanged. Recomputed here so a rotation-driven Activity recreate re-spans.
                 recyclerView.layoutManager = GridLayoutManager(recyclerView.context, listSpanCount())
                 recyclerView.adapter = listAdapter
-                listAdapter.submitList(currentList)
+                listAdapter.submitList(currentList.takeIf { it.isNotEmpty() })
             }
             DisplayMode.GRID -> {
                 recyclerView.layoutManager = GridLayoutManager(recyclerView.context, calculateGridSpanCount(resources))
                 recyclerView.adapter = gridAdapter
-                gridAdapter.submitList(currentList)
+                gridAdapter.submitList(currentList.takeIf { it.isNotEmpty() })
                 swipeRefresh.isEnabled = true
                 startPeriodicRefresh()
                 // Fresh GRID session: reset the attempted set and cancel any stale sweep, then prewarm.
@@ -146,12 +146,15 @@ class StreamGridModeManager(
     /** Keep the active adapter's list current when the catalog/filter changes without flipping mode. */
     fun submitCurrentList(currentList: List<StreamSourceEntity>) {
         latestList = currentList
+        // An empty list goes in as null: ListAdapter then removes the rows at once, while an empty list is
+        // diffed off the main thread behind older diffs and leaves the old rows under the empty state.
+        val rows = currentList.takeIf { it.isNotEmpty() }
         if (currentMode == DisplayMode.GRID) {
-            gridAdapter.submitList(currentList)
+            gridAdapter.submitList(rows)
             prewarmPersistedFrames(currentList)
         } else {
             (recyclerView.layoutManager as? GridLayoutManager)?.spanCount = listSpanCount()
-            listAdapter.submitList(currentList)
+            listAdapter.submitList(rows)
         }
     }
 

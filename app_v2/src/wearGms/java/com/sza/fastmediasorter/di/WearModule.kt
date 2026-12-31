@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.di
 
 import com.sza.fastmediasorter.broadcast.WatchCameraSessionAnnouncer
+import com.sza.fastmediasorter.data.wear.GmsWearCircleHandoverGateway
 import com.sza.fastmediasorter.data.wear.WatchFaceInstallRepositoryImpl
 import com.sza.fastmediasorter.data.wear.WearFileTransferRepositoryImpl
 import com.sza.fastmediasorter.data.wear.WearPhoneBatteryReportSender
@@ -14,6 +15,7 @@ import com.sza.fastmediasorter.domain.repository.TouristSpotSyncPublisher
 import com.sza.fastmediasorter.domain.repository.TouristTileSyncPublisher
 import com.sza.fastmediasorter.domain.repository.WatchBatteryReportRepository
 import com.sza.fastmediasorter.domain.repository.WatchFaceInstallRepository
+import com.sza.fastmediasorter.domain.repository.WearCircleHandoverGateway
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
 import com.sza.fastmediasorter.domain.scanner.WearWatchMediaScanner
@@ -97,4 +99,10 @@ abstract class WearModule {
     abstract fun bindTouristTileSyncPublisher(
         impl: WearTouristTileSyncPublisher
     ): TouristTileSyncPublisher
+
+    @Binds
+    @Singleton
+    abstract fun bindWearCircleHandoverGateway(
+        impl: GmsWearCircleHandoverGateway
+    ): WearCircleHandoverGateway
 }

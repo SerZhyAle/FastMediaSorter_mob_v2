@@ -32,7 +32,8 @@ Fast Media Sorter & Organizer মিডিয়া চালানো ও স�
 বর্তমান কোডের সর্বনিম্ন ইনস্টল সংস্করণ নিচে আছে। immersive VR/XR-এ সামঞ্জস্যপূর্ণ হেডসেট/runtime-ও দরকার; **noLegal শুধু হেডসেটের জন্য নয়**। কোডে ভ্যারিয়েন্ট থাকা মানেই প্রকাশিত APK নয়।
 
 - standard / noLegal / lite / photos: Android 8.0 / API 26
-- legacy / foss: Android 6.0 / API 23
+- legacy: Android 7.0 / API 24
+- foss: Android 6.0 / API 23
 - vr: Android 10 / API 29
 - xr: Android 8.0 / API 26
 - Wear OS app: API 28

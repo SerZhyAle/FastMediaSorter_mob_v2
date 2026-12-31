@@ -45,18 +45,21 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = if ($env:FMS_REPO_ROOT) { $env:FMS_REPO_ROOT } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $profileFile = if ($ProfilePath) { $ProfilePath } else { Join-Path $repoRoot '.sza-profile.json' }
 
-if (-not (Test-Path -LiteralPath $profileFile -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $profileFile -PathType Leaf)) {
     Write-Error "assert-lock-path-coverage: profile not found at $profileFile" -ErrorAction Continue
     Write-Host 'assert-lock-path-coverage: COULD NOT VERIFY (see the error above)'
     exit 2
 }
 try {
-    $profileData = Get-Content -LiteralPath $profileFile -Raw | ConvertFrom-Json
+    $profileData = Get-FmsFileDoContent -LiteralPath $profileFile -Raw | ConvertFrom-Json
 } catch {
     Write-Error "assert-lock-path-coverage: profile is not valid JSON - $($_.Exception.Message)" -ErrorAction Continue
     Write-Host 'assert-lock-path-coverage: COULD NOT VERIFY (see the error above)'

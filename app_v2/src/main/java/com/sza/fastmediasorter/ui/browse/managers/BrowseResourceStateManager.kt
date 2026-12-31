@@ -11,7 +11,6 @@ import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.UpdateResourceUseCase
 import com.sza.fastmediasorter.ui.browse.BrowseEvent
 import com.sza.fastmediasorter.ui.browse.BrowseState
-import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Manages resource and file state persistence in the Browse screen:
@@ -48,6 +49,7 @@ class BrowseResourceStateManager(
     private val sendEvent: (BrowseEvent) -> Unit,
     private val resourceId: Long
 ) {
+    private val isEnablingSubfolders = AtomicBoolean(false)
     // ── Public API ────────────────────────────────────────────────────────────
 
     /**
@@ -177,6 +179,48 @@ class BrowseResourceStateManager(
                 sendEvent(BrowseEvent.ShowError(
                     message = context.getString(R.string.error_add_destination_failed)
                 ))
+            }
+        }
+    }
+
+    /**
+     * Enable `scanSubdirectories` on the current resource, persist to DB, update state,
+     * and trigger a file reload.
+     */
+    fun enableScanSubdirectoriesAndReload(onReload: () -> Unit) {
+        val currentInState = stateFlow.value.resource ?: return
+        if (currentInState.scanSubdirectories || !isEnablingSubfolders.compareAndSet(false, true)) return
+
+        scope.launch(ioDispatcher + exceptionHandler) {
+            try {
+                val latestResource = getResourcesUseCase.getById(resourceId) ?: currentInState
+                if (latestResource.scanSubdirectories) {
+                    withContext(Dispatchers.Main) {
+                        updateState { it.copy(resource = latestResource) }
+                        onReload()
+                    }
+                } else {
+                    val updatedResource = latestResource.copy(scanSubdirectories = true)
+                    val result = updateResourceUseCase(updatedResource)
+                    withContext(Dispatchers.Main) {
+                        result.onSuccess {
+                            Timber.i(
+                                "BrowseResourceStateManager: enabled scanSubdirectories for '${updatedResource.name}'"
+                            )
+                            updateState { it.copy(resource = updatedResource) }
+                            onReload()
+                        }.onFailure { e ->
+                            Timber.e(e, "BrowseResourceStateManager: failed to enable scanSubdirectories")
+                            sendEvent(
+                                BrowseEvent.ShowError(
+                                    message = context.getString(R.string.error_operation_failed)
+                                )
+                            )
+                        }
+                    }
+                }
+            } finally {
+                isEnablingSubfolders.set(false)
             }
         }
     }

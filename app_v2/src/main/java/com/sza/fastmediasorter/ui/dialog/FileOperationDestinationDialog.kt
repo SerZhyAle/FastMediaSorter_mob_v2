@@ -21,8 +21,11 @@ import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
+import com.sza.fastmediasorter.domain.usecase.finishWithConsent
+import com.sza.fastmediasorter.domain.usecase.sourcesOnDisk
 import com.sza.fastmediasorter.ui.browse.transfer.TransferDoneMessage
 import com.sza.fastmediasorter.ui.browse.transfer.TransferSkipSummary
+import com.sza.fastmediasorter.ui.common.awaitWriteConsent
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
@@ -264,6 +267,7 @@ class FileOperationDestinationDialog(
             if (rowCount > 0) {
                 val buttonRow = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
+                    isBaselineAligned = false
                     layoutParams = LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT
@@ -283,7 +287,8 @@ class FileOperationDestinationDialog(
                             // Equal weight for buttons in this row
                             layoutParams = LinearLayout.LayoutParams(
                                 0, // width 0 with weight for equal distribution
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                // A wrapped name grows one button; its row neighbours must match it.
+                                ViewGroup.LayoutParams.MATCH_PARENT,
                                 1f // each button gets equal weight
                             ).apply {
                                 setMargins(marginSize, 8, marginSize, 8)
@@ -455,6 +460,8 @@ class FileOperationDestinationDialog(
                 }
 
                 Timber.i("performOperation: Operation created: $operation")
+                // Seen before the run: only a source that disappears afterwards counts as done.
+                val onDisk = operation.sourcesOnDisk()
 
                 // Use executeWithProgress to get progress updates
                 var completed = false
@@ -490,7 +497,8 @@ class FileOperationDestinationDialog(
                                 Timber.i("performOperation: Operation completed with result: ${progress.result}")
                                 completed = true
                                 progressDialog.dismiss()
-                                handleOperationResult(progress.result, destinationFolder, destination)
+                                val result = resultAfterConsent(operation, onDisk, progress.result)
+                                handleOperationResult(result, destinationFolder, destination)
                             }
                         }
                     }
@@ -579,6 +587,8 @@ class FileOperationDestinationDialog(
                     ),
                     TransferSkipSummary.toastLength(result)
                 ).show()
+                TransferSkipSummary.dateNotice(context, result)
+                    ?.let { TransferSkipSummary.showDateNotice(context, it) }
 
                 val undoOp = UndoOperation(
                     type = operationType,
@@ -598,18 +608,15 @@ class FileOperationDestinationDialog(
                     "handleOperationResult: PARTIAL SUCCESS - ${result.processedCount} ok, ${result.failedCount} failed"
                 )
                 val partialMsgResId = when (operationType) {
-                    FileOperationType.COPY -> R.string.copied_n_of_m_files
-                    FileOperationType.MOVE -> R.string.moved_n_of_m_files
-                    else -> R.string.copied_n_of_m_files
+                    FileOperationType.MOVE -> R.plurals.moved_n_of_m_files_plural
+                    else -> R.plurals.copied_n_of_m_files_plural
                 }
 
                 val message = buildString {
+                    val total = result.processedCount + result.failedCount
                     append(
-                        context.getString(
-                            partialMsgResId,
-                            result.processedCount,
-                            result.processedCount + result.failedCount
-                        )
+                        context.resources
+                            .getQuantityString(partialMsgResId, total, result.processedCount, total)
                     )
                     append("\n\n")
                     append(context.getString(R.string.failed_files))
@@ -703,15 +710,26 @@ class FileOperationDestinationDialog(
                     onPermissionRequired.invoke(result.pendingIntent, destinationResource)
                     dismiss()
                 } else {
-                    // Fallback if no callback provided
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.error_delete_permission_required),
-                        Toast.LENGTH_LONG
-                    ).show()
+                    showPermissionRequired()
                 }
             }
         }
+    }
+
+    // With no owner to hand Android's question to, ask it here and finish what it left over.
+    private suspend fun resultAfterConsent(
+        operation: FileOperation,
+        onDisk: List<File>,
+        first: FileOperationResult,
+    ): FileOperationResult =
+        if (onPermissionRequired == null && first is FileOperationResult.PermissionRequired) {
+            fileOperationUseCase.finishWithConsent(operation, onDisk, first) { context.awaitWriteConsent(it) }
+        } else {
+            first
+        }
+
+    private fun showPermissionRequired() {
+        Toast.makeText(context, R.string.error_delete_permission_required, Toast.LENGTH_LONG).show()
     }
 
     private fun showOperationError(title: String, message: String, detailedInfo: String? = null) {

@@ -17,6 +17,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.DialogDeliveryPromptBinding
 import com.sza.fastmediasorter.domain.delivery.DeliverableSet
+import com.sza.fastmediasorter.domain.delivery.DownloadProgress
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -132,7 +133,13 @@ class DeliveryPromptDialogFragment : DialogFragment() {
             is DeliveryPromptUiState.Error -> {
                 // Human-readable headline only (COMMUNICATION_POLICY §2.2); the technical reason is
                 // already logged by the downloader, not surfaced to the user.
-                binding.tvDeliveryMessage.setText(R.string.delivery_state_error)
+                binding.tvDeliveryMessage.setText(
+                    if (state.reason == DownloadProgress.Failed.REASON_NO_SPACE) {
+                        R.string.delivery_state_no_space
+                    } else {
+                        R.string.delivery_state_error
+                    }
+                )
                 binding.progressDelivery.isVisible = false
                 binding.tvDeliveryPercent.isVisible = false
                 binding.btnDeliveryConfirm.setText(R.string.delivery_action_retry)

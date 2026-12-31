@@ -51,6 +51,11 @@ param(
     [string]$Description
 )
 
+$fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
+. (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
+
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'utils/ticket-id-grammar.ps1')
@@ -93,7 +98,7 @@ if ([string]::IsNullOrWhiteSpace($desc)) {
 $scriptDir = $PSScriptRoot
 if (-not $scriptDir) { $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $repoRoot = Split-Path -Parent $scriptDir
-if (-not $repoRoot -or -not (Test-Path (Join-Path $repoRoot "settings.gradle.kts"))) {
+if (-not $repoRoot -or -not (Test-FmsFileDoPath (Join-Path $repoRoot "settings.gradle.kts"))) {
     $repoRoot = (Get-Location).Path
 }
 $logFile = Join-Path (Join-Path $repoRoot "dev") "FUNCTIONALITY.log"
@@ -102,7 +107,7 @@ $logFile = Join-Path (Join-Path $repoRoot "dev") "FUNCTIONALITY.log"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 # Create log file with header if it doesn't exist
-if (-not (Test-Path $logFile)) {
+if (-not (Test-FmsFileDoPath $logFile)) {
     $headerLines = @(
         "# Functionality Log",
         "# Developer-facing history of user-visible functionality (created/changed/deleted/fixed).",
@@ -112,12 +117,12 @@ if (-not (Test-Path $logFile)) {
         ""
     )
     $headerText = ($headerLines -join "`n") + "`n"
-    [System.IO.File]::WriteAllText($logFile, $headerText, $utf8NoBom)
+    (Write-FmsFileDoText ($logFile) ($headerText) ($utf8NoBom))
 }
 
 # Compose and append entry (always ends with newline)
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm"
 $entry = "[$timestamp] [$idSlot] [$opSlot] $desc"
-[System.IO.File]::AppendAllText($logFile, $entry + "`n", $utf8NoBom)
+Add-FmsFileDoText -Path $logFile -Text ($entry + "`n")
 
 Write-Host "[FUNC_LOG] [$idSlot] [$($opUpper)] $desc" -ForegroundColor Green

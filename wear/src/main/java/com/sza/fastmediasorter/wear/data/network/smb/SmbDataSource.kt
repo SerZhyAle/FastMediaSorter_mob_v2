@@ -278,6 +278,7 @@ class SmbDataSource internal constructor(
         }
     }
 
+    @WorkerThread
     private suspend fun <T : InputStream> openForReading(
         path: String,
         open: (file: File, cleanPath: String) -> T

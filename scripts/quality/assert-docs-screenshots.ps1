@@ -8,16 +8,21 @@ param (
     [string]$Path = "documentation"
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Resolve-Path "$PSScriptRoot/../.."
 $docRoot = Join-Path $repoRoot $Path
 
-if (-not (Test-Path $docRoot)) {
+if (-not (Test-FmsFileDoPath $docRoot)) {
     Write-Host "assert-docs-screenshots: Directory '$Path' not found. Skipping check." -ForegroundColor Yellow
     exit 0
 }
 
-$docFiles = Get-ChildItem -Path $docRoot -Recurse -File -Include *.html, *.md | Where-Object { $_.FullName -notmatch '[\\/]temp[\\/]' }
+$docFiles = Get-FmsFileDoChildItem -Path $docRoot -Recurse -File -Include *.html, *.md | Where-Object { $_.FullName -notmatch '[\\/]temp[\\/]' }
 
 $validImages = 0
 $missingImages = [System.Collections.Generic.List[object]]::new()
@@ -25,7 +30,7 @@ $emptyAltImages = [System.Collections.Generic.List[object]]::new()
 $imageBookmarks = [System.Collections.Generic.List[object]]::new()
 
 foreach ($file in $docFiles) {
-    $content = Get-Content $file.FullName -Raw
+    $content = Get-FmsFileDoContent $file.FullName -Raw
     $fileRelPath = (Resolve-Path $file.FullName -Relative).Replace('\', '/').TrimStart('./')
 
     # 1. Check <img> elements
@@ -48,7 +53,7 @@ foreach ($file in $docFiles) {
         $cleanSrc = $src -replace '\?.*$', '' -replace '#.*$', ''
         $targetPhysicalPath = Join-Path $file.DirectoryName $cleanSrc
 
-        if (Test-Path $targetPhysicalPath) {
+        if (Test-FmsFileDoPath $targetPhysicalPath) {
             $validImages++
         } else {
             $missingImages.Add([PSCustomObject]@{

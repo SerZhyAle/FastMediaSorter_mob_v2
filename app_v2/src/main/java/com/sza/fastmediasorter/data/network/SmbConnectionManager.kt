@@ -453,6 +453,7 @@ class SmbConnectionManager @Inject constructor(
                 if (freshConnectionAttempts < maxAttempts) {
                     // S0061: log the actual reason instead of misleading "longer timeout" message.
                     Timber.i(
+                        e,
                         "SMB fresh-connect attempt $freshConnectionAttempts failed " +
                             "(reason=${healthProbe.classify(e)}) - retrying"
                     )

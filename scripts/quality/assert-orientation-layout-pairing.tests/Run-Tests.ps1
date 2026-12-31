@@ -20,12 +20,17 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateSource = Join-Path $repoRoot 'scripts/quality/assert-orientation-layout-pairing.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -57,16 +62,19 @@ function New-Sandbox {
     $mainRes = Join-Path $sandbox 'app_v2/src/main/res'
     $landDir = Join-Path $mainRes 'layout-land'
     $manifestDir = Join-Path $sandbox 'app_v2/src/main'
-    New-Item -ItemType Directory -Force -Path $qualityDir, $landDir, $manifestDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $qualityDir, $landDir, $manifestDir | Out-Null
 
-    Copy-Item -LiteralPath $gateSource -Destination (Join-Path $qualityDir 'assert-orientation-layout-pairing.ps1')
+    Copy-FmsFileDoItem -Source $gateSource -Destination (Join-Path $qualityDir 'assert-orientation-layout-pairing.ps1') -Replace -Permanent
+    # The script under test lists and deletes through this library, so the sandbox needs it beside the copy.
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/utils') | Out-Null
+    Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
     # The exception file always exists in a sandbox so a case controls it precisely (empty = none).
-    Set-Content -LiteralPath (Join-Path $qualityDir 'orientation-layout-pairing-exceptions.txt') -Value $ExceptionFileText -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $qualityDir 'orientation-layout-pairing-exceptions.txt') -Value $ExceptionFileText -Encoding utf8NoBOM
 
     foreach ($layout in $LandscapeLayouts) {
-        Set-Content -LiteralPath (Join-Path $landDir "$layout.xml") -Value '<LinearLayout />' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $landDir "$layout.xml") -Value '<LinearLayout />' -Encoding utf8NoBOM
     }
-    Set-Content -LiteralPath (Join-Path $manifestDir 'AndroidManifest.xml') -Value $ManifestBody -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $manifestDir 'AndroidManifest.xml') -Value $ManifestBody -Encoding utf8NoBOM
     return $sandbox
 }
 
@@ -101,7 +109,7 @@ try {
         Assert-That 'absorber-with-landscape is a finding' ($r.ExitCode -eq 0 -and $r.Output -match 'CalculatorActivity') "exit=$($r.ExitCode) out=$($r.Output.Trim())"
         $g = Invoke-SandboxedGate -Sandbox $sb -Gate
         Assert-That 'absorber-with-landscape fails -Gate (exit 1)' ($g.ExitCode -eq 1) "exit=$($g.ExitCode)"
-    } finally { Remove-Item -LiteralPath $sb -Recurse -Force -ErrorAction SilentlyContinue }
+    } finally { Remove-FmsFileDoItem -Path $sb -Permanent -IgnoreErrors }
 
     # Case 2: the same absorber pinned by screenOrientation is NOT a finding.
     $sb = New-Sandbox -ManifestBody $manifestPinned -LandscapeLayouts @('activity_calculator') -ExceptionFileText ''
@@ -110,21 +118,21 @@ try {
         Assert-That 'screenOrientation-pinned absorber is not a finding' ($r.ExitCode -eq 0 -and $r.Output -notmatch 'CalculatorActivity  \[') "exit=$($r.ExitCode) out=$($r.Output.Trim())"
         $g = Invoke-SandboxedGate -Sandbox $sb -Gate
         Assert-That 'screenOrientation-pinned passes -Gate (exit 0)' ($g.ExitCode -eq 0) "exit=$($g.ExitCode)"
-    } finally { Remove-Item -LiteralPath $sb -Recurse -Force -ErrorAction SilentlyContinue }
+    } finally { Remove-FmsFileDoItem -Path $sb -Permanent -IgnoreErrors }
 
     # Case 3: the same absorber listed in the exception file is NOT a finding.
     $sb = New-Sandbox -ManifestBody $manifestAbsorber -LandscapeLayouts @('activity_calculator') -ExceptionFileText 'CalculatorActivity  # re-applies its landscape layout in onConfigurationChanged'
     try {
         $r = Invoke-SandboxedGate -Sandbox $sb -List
         Assert-That 'exception-listed absorber is not a finding' ($r.ExitCode -eq 0 -and $r.Output -notmatch 'CalculatorActivity  \[') "exit=$($r.ExitCode) out=$($r.Output.Trim())"
-    } finally { Remove-Item -LiteralPath $sb -Recurse -Force -ErrorAction SilentlyContinue }
+    } finally { Remove-FmsFileDoItem -Path $sb -Permanent -IgnoreErrors }
 
     # Case 4: an absorber with NO landscape layout is NOT a finding.
     $sb = New-Sandbox -ManifestBody $manifestAbsorber -LandscapeLayouts @() -ExceptionFileText ''
     try {
         $r = Invoke-SandboxedGate -Sandbox $sb -List
         Assert-That 'absorber-without-landscape is not a finding' ($r.ExitCode -eq 0 -and $r.Output -notmatch 'CalculatorActivity  \[') "exit=$($r.ExitCode) out=$($r.Output.Trim())"
-    } finally { Remove-Item -LiteralPath $sb -Recurse -Force -ErrorAction SilentlyContinue }
+    } finally { Remove-FmsFileDoItem -Path $sb -Permanent -IgnoreErrors }
 }
 finally {
     Write-Host ""

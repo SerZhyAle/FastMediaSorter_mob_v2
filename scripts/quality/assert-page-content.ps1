@@ -63,8 +63,13 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -79,18 +84,18 @@ function Stop-CannotVerify([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 # SITE-EXPERIENCE rule 6 on the portal: EMOJI only. A tree without documentation/ has no portal to judge.
 $portalRoot = Join-Path $Root 'documentation'
 $portalFiles = @()
-if (Test-Path -LiteralPath $portalRoot -PathType Container) {
-    $portalFiles = @(Get-ChildItem -LiteralPath $portalRoot -Recurse -File -Include '*.html' |
+if (Test-FmsFileDoPath -LiteralPath $portalRoot -PathType Container) {
+    $portalFiles = @(Get-FmsFileDoChildItem -LiteralPath $portalRoot -Recurse -File -Include '*.html' |
             Where-Object { $_.FullName -notmatch '[\\/]documentation[\\/]temp[\\/]' })
     $portalAssets = Join-Path $portalRoot 'assets'
-    if (Test-Path -LiteralPath $portalAssets -PathType Container) {
-        $portalFiles += @(Get-ChildItem -LiteralPath $portalAssets -File -Filter '*.js')
+    if (Test-FmsFileDoPath -LiteralPath $portalAssets -PathType Container) {
+        $portalFiles += @(Get-FmsFileDoChildItem -LiteralPath $portalAssets -File -Filter '*.js')
     }
 }
 
@@ -124,13 +129,13 @@ function Test-Emoji([string]$page, [string]$html) {
 
 foreach ($file in $portalFiles) {
     $relative = [System.IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
-    Test-Emoji $relative (Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8)
+    Test-Emoji $relative (Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8)
 }
 
 foreach ($page in $pages) {
     $full = Join-Path $Root $page
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "page not found: $page" }
-    $html = Get-Content -LiteralPath $full -Raw -Encoding utf8
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "page not found: $page" }
+    $html = Get-FmsFileDoContent -LiteralPath $full -Raw -Encoding utf8
 
     Test-Emoji $page $html
 

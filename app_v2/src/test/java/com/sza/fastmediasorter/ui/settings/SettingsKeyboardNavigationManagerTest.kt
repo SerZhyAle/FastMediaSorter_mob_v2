@@ -85,6 +85,43 @@ class SettingsKeyboardNavigationManagerTest {
     }
 
     @Test
+    fun `end stays with the focused editor even when it leaves the key unused`() {
+        every { callback.isTextEditorFocused() } returns true
+        every { callback.sendToTextEditor(any()) } returns false
+
+        val consumed = manager.dispatchTextEditorKey(
+            KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MOVE_END),
+        )
+
+        assertTrue(consumed)
+        verify(exactly = 1) { callback.sendToTextEditor(any()) }
+        verify(exactly = 0) { callback.moveFocusWithinPage(any()) }
+    }
+
+    @Test
+    fun `side arrow at the text edge moves within the page`() {
+        every { callback.isTextEditorFocused() } returns true
+        every { callback.sendToTextEditor(any()) } returns false
+
+        val consumed = manager.dispatchTextEditorKey(
+            KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT),
+        )
+
+        assertTrue(consumed)
+        verify(exactly = 1) { callback.moveFocusWithinPage(any()) }
+    }
+
+    @Test
+    fun `end is left to the window when no editor has focus`() {
+        val consumed = manager.dispatchTextEditorKey(
+            KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MOVE_END),
+        )
+
+        assertFalse(consumed)
+        verify(exactly = 0) { callback.sendToTextEditor(any()) }
+    }
+
+    @Test
     fun `enter stays unconsumed when nothing activates`() {
         every { callback.activateFocused() } returns false
 

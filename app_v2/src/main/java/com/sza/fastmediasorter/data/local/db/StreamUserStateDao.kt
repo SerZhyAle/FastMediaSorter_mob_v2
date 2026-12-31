@@ -85,6 +85,34 @@ interface StreamUserStateDao {
     )
     suspend fun setSortIndex(identityKey: String, sortIndex: Int, atMillis: Long)
 
+    /**
+     * Moves the pin, its position and the play history of a channel to its new address. The old key goes with the last
+     * row that used it: another row under the same identity still owns the state that stands there.
+     */
+    suspend fun moveState(previousKey: String, nextKey: String, atMillis: Long) {
+        if (previousKey == nextKey) return
+        copyState(previousKey, nextKey, atMillis)
+        deleteStateWithoutSource(previousKey)
+    }
+
+    /** An outcome the new address already had stays when the old address has none. */
+    @Query(
+        "INSERT OR REPLACE INTO stream_user_state " +
+            "(identityKey, pinned, sortIndex, playOutcome, outcomeAt, updatedAt, lastPlayedAt) " +
+            "SELECT :nextKey, prev.pinned, prev.sortIndex, COALESCE(prev.playOutcome, next.playOutcome), " +
+            "CASE WHEN prev.playOutcome IS NULL THEN next.outcomeAt ELSE COALESCE(prev.outcomeAt, :atMillis) END, " +
+            ":atMillis, COALESCE(prev.lastPlayedAt, next.lastPlayedAt) " +
+            "FROM stream_user_state prev LEFT JOIN stream_user_state next ON next.identityKey = :nextKey " +
+            "WHERE prev.identityKey = :previousKey"
+    )
+    suspend fun copyState(previousKey: String, nextKey: String, atMillis: Long)
+
+    @Query(
+        "DELETE FROM stream_user_state WHERE identityKey = :identityKey " +
+            "AND NOT EXISTS (SELECT 1 FROM stream_sources WHERE identityKey = :identityKey)"
+    )
+    suspend fun deleteStateWithoutSource(identityKey: String)
+
     /** S0659: clear every OK/FAIL bullet without touching a single pin. */
     @Query("UPDATE stream_user_state SET playOutcome = NULL, outcomeAt = NULL WHERE playOutcome IS NOT NULL")
     suspend fun clearOutcomes()

@@ -167,7 +167,8 @@ class RemoteCommandGrantTableTest {
         )
 
         assertTrue(plan.undoable)
-        assertEquals(listOf(RemoteRiskClass.READS_USER_DATA, RemoteRiskClass.LEAVES_MACHINE), plan.raisedNonSafeClasses)
+        // share add is confirm: device, capped at ask: it never runs unasked, so it is not named (WINDOW T3).
+        assertEquals(listOf(RemoteRiskClass.READS_USER_DATA), plan.raisedNonSafeClasses)
         val d1Update = plan.updates.first { it.key == d1Key }
         assertEquals(RemoteAccessLevel.ASK, d1Update.changes["share add"])
         assertEquals(RemoteAccessLevel.ALWAYS, d1Update.changes["device screenshot"])
@@ -234,6 +235,169 @@ class RemoteCommandGrantTableTest {
         assertTrue(driveKey in plan.beforeSnapshots)
         assertFalse(serverKey in plan.beforeSnapshots)
     }
+
+    @Test
+    fun `R23 new-devices template defaults to no-access caps confirm-device and syncs row-basics`() {
+        val groups = RemoteCommandGrantTable.buildGroups(allSpecs)
+        assertEquals(
+            RemoteControllerSummary.NONE,
+            RemoteCommandGrantTable.summarizeTemplates(listOf(RemoteTransport.SERVER), emptyMap(), groups, allSpecs),
+        )
+        assertTrue(RemoteCommandGrantTable.resolveTemplateForNewDevice(emptyMap(), allSpecs).isEmpty())
+
+        val updated = RemoteCommandGrantTable.applyTemplateUpdates(
+            currentVerbs = emptyMap(),
+            changes = mapOf("status" to RemoteAccessLevel.ASK, "share add" to RemoteAccessLevel.ALWAYS),
+            allSpecs = allSpecs,
+        )
+        assertEquals(RemoteAccessLevel.ASK, updated["commands"])
+        assertEquals(RemoteAccessLevel.ASK, updated["version"])
+        assertEquals(RemoteAccessLevel.ASK, updated["status"])
+        assertEquals(RemoteAccessLevel.ASK, updated["exchange status"])
+        assertEquals(RemoteAccessLevel.ASK, updated["share add"])
+        assertEquals(
+            RemoteControllerSummary.CUSTOM,
+            RemoteCommandGrantTable.summarizeTemplates(
+                listOf(RemoteTransport.SERVER),
+                mapOf(RemoteTransport.SERVER to updated),
+                groups,
+                allSpecs,
+            ),
+        )
+    }
+
+    @Test
+    fun `W22 planAllToAll updates listed devices and new-devices captures snapshots and disables when maxed`() {
+        val powerSpec = spec("device restart", RemoteRiskClass.DEVICE_POWER)
+        val execSpec = spec("device exec", RemoteRiskClass.RUNS_CODE)
+        val specsWithHighRisk = allSpecs + powerSpec + execSpec
+        val groups = RemoteCommandGrantTable.buildGroups(specsWithHighRisk)
+        val d1Key = RemoteControllerKey("d1", RemoteTransport.SERVER)
+        val refs = listOf(RemoteControllerTargetRef(d1Key, "Laptop"))
+        val initialGrants = mapOf(
+            d1Key to RemoteControllerGrant.defaultFor("d1", "Laptop", specsWithHighRisk, RemoteTransport.SERVER),
+        )
+        val plan = RemoteCommandGrantTable.planAllToAll(
+            groups = groups,
+            allControllers = refs,
+            grantsByKey = initialGrants,
+            activeTransports = listOf(RemoteTransport.SERVER, RemoteTransport.VIA_GD),
+            templatesByTransport = emptyMap(),
+            allSpecs = specsWithHighRisk,
+        )
+
+        assertTrue(plan.isAllToAll)
+        assertTrue(plan.undoable)
+        assertTrue(RemoteRiskClass.DEVICE_POWER in plan.raisedNonSafeClasses)
+        assertTrue(RemoteRiskClass.RUNS_CODE in plan.raisedNonSafeClasses)
+        assertEquals(1, plan.updates.size)
+        assertEquals(2, plan.templateUpdates.size)
+        assertEquals(RemoteAccessLevel.ASK, plan.updates.single().changes["share add"])
+        assertEquals(RemoteAccessLevel.ALWAYS, plan.updates.single().changes["device restart"])
+        assertEquals(initialGrants[d1Key], plan.beforeSnapshots[d1Key])
+        assertTrue(RemoteTransport.SERVER in plan.beforeTemplates)
+
+        val maxedDevice = RemoteCommandGrantTable.applyVerbUpdates(
+            current = initialGrants[d1Key],
+            deviceId = "d1",
+            deviceName = "Laptop",
+            changes = plan.updates.single().changes,
+            allSpecs = specsWithHighRisk,
+            transport = RemoteTransport.SERVER,
+        )!!
+        val maxedTemplates = plan.templateUpdates.associate { upd ->
+            upd.transport to RemoteCommandGrantTable.applyTemplateUpdates(emptyMap(), upd.changes, specsWithHighRisk)
+        }
+        val noop = RemoteCommandGrantTable.planAllToAll(
+            groups = groups,
+            allControllers = refs,
+            grantsByKey = mapOf(d1Key to maxedDevice),
+            activeTransports = listOf(RemoteTransport.SERVER, RemoteTransport.VIA_GD),
+            templatesByTransport = maxedTemplates,
+            allSpecs = specsWithHighRisk,
+        )
+        assertEquals(0, noop.changedCellCount)
+        assertFalse(noop.undoable)
+    }
+
+    @Test
+    fun `R23 reconcileCarrierState auto-copies template only to first-seen trusted devices`() {
+        val safeTemplate = RemoteCommandGrantTable.applyTemplateUpdates(
+            currentVerbs = emptyMap(),
+            changes = mapOf("status" to RemoteAccessLevel.ALWAYS, "share add" to RemoteAccessLevel.ALWAYS),
+            allSpecs = allSpecs,
+        )
+        val templates = mapOf(RemoteTransport.SERVER to safeTemplate)
+        val newDev = RemoteTrustedController("new-1", "Tablet", "kem-new", RemoteTransport.SERVER)
+
+        val offTemplate = RemoteCommandGrantTable.reconcileCarrierState(
+            reconcileInput(listOf(newDev), emptyList(), emptyMap()),
+        )
+        assertTrue(offTemplate.grants.isEmpty())
+        assertTrue(offTemplate.inheritedGrants.isEmpty())
+
+        val firstSeen = RemoteCommandGrantTable.reconcileCarrierState(
+            reconcileInput(listOf(newDev), emptyList(), templates),
+        )
+        assertEquals(1, firstSeen.inheritedGrants.size)
+        val granted = firstSeen.grants.single()
+        assertEquals(RemoteAccessLevel.ALWAYS, granted.levelFor(statusSpec, allSpecs))
+        assertEquals(RemoteAccessLevel.ASK, granted.levelFor(shareAddSpec, allSpecs))
+    }
+
+    @Test
+    fun `R23 reconcileCarrierState blocks revoked and key-changed controllers from auto-inherit`() {
+        val safeTemplate = RemoteCommandGrantTable.applyTemplateUpdates(
+            currentVerbs = emptyMap(),
+            changes = mapOf("status" to RemoteAccessLevel.ALWAYS, "share add" to RemoteAccessLevel.ALWAYS),
+            allSpecs = allSpecs,
+        )
+        val templates = mapOf(RemoteTransport.SERVER to safeTemplate)
+        val newDev = RemoteTrustedController("new-1", "Tablet", "kem-new", RemoteTransport.SERVER)
+        val firstSeen = RemoteCommandGrantTable.reconcileCarrierState(
+            reconcileInput(listOf(newDev), emptyList(), templates),
+        )
+        val driveGrant = RemoteControllerGrant.defaultFor("drive-1", "Drive PC", allSpecs, RemoteTransport.VIA_GD)
+
+        val revoked = RemoteCommandGrantTable.reconcileCarrierState(
+            reconcileInput(emptyList(), firstSeen.grants + driveGrant, templates, firstSeen.seen, firstSeen.blocked),
+        )
+        assertEquals(listOf(driveGrant), revoked.grants)
+        assertTrue(newDev.key in revoked.blocked)
+
+        val returned = RemoteCommandGrantTable.reconcileCarrierState(
+            reconcileInput(listOf(newDev), revoked.grants, templates, revoked.seen, revoked.blocked),
+        )
+        assertEquals(listOf(driveGrant), returned.grants)
+        assertTrue(returned.inheritedGrants.isEmpty())
+
+        val keyChanged = RemoteCommandGrantTable.reconcileCarrierState(
+            reconcileInput(listOf(newDev.copy(e2eKey = "kem-changed")), firstSeen.grants, templates, firstSeen.seen),
+        )
+        assertTrue(keyChanged.grants.isEmpty())
+        assertTrue(newDev.key in keyChanged.blocked)
+        assertTrue(keyChanged.inheritedGrants.isEmpty())
+    }
+
+    private fun reconcileInput(
+        trusted: List<RemoteTrustedController>,
+        grants: List<RemoteControllerGrant>,
+        templates: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        seen: Map<RemoteControllerKey, String> = emptyMap(),
+        blocked: Set<RemoteControllerKey> = emptySet(),
+    ) = RemoteCarrierReconcileInput(
+        transport = RemoteTransport.SERVER,
+        listening = true,
+        trustedControllers = trusted,
+        changedKeyDeviceIds = emptySet(),
+        complete = true,
+        currentGrants = grants,
+        templatesByTransport = templates,
+        seenControllers = seen,
+        blockedAutoInherit = blocked,
+        offeredDeviceIds = emptySet(),
+        allSpecs = allSpecs,
+    )
 
     private fun spec(
         name: String,

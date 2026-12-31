@@ -125,8 +125,13 @@ param(
     [string]$BaselineFile
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -140,7 +145,7 @@ $screenList = if ($ScreenList) { $ScreenList } else { Join-Path $repoRoot 'scrip
 $stringsFiles = @(if ($StringsFile) {
         $StringsFile
     } else {
-        Get-ChildItem -LiteralPath (Join-Path $repoRoot 'wear/src/main/res/values') -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue |
+        Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'wear/src/main/res/values') -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue |
             Sort-Object Name |
             ForEach-Object { $_.FullName }
     })
@@ -183,14 +188,14 @@ function Test-InScope {
     return $false
 }
 
-if (-not (Test-Path -LiteralPath $screenList)) { Stop-Unverifiable "screen list not found: $screenList" }
+if (-not (Test-FmsFileDoPath -LiteralPath $screenList)) { Stop-Unverifiable "screen list not found: $screenList" }
 if ($stringsFiles.Count -eq 0) { Stop-Unverifiable "wear strings not found under wear/src/main/res/values" }
 foreach ($file in $stringsFiles) {
-    if (-not (Test-Path -LiteralPath $file)) { Stop-Unverifiable "wear strings not found: $file" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $file)) { Stop-Unverifiable "wear strings not found: $file" }
 }
-if (-not (Test-Path -LiteralPath $wearSource)) { Stop-Unverifiable "wear source tree not found: $wearSource" }
+if (-not (Test-FmsFileDoPath -LiteralPath $wearSource)) { Stop-Unverifiable "wear source tree not found: $wearSource" }
 
-try { $walk = Get-Content -LiteralPath $screenList -Raw | ConvertFrom-Json }
+try { $walk = Get-FmsFileDoContent -LiteralPath $screenList -Raw | ConvertFrom-Json }
 catch { Stop-Unverifiable "screen list is not readable JSON: $screenList" }
 if (-not $walk.PSObject.Properties.Name.Contains('screens')) { Stop-Unverifiable "screen list declares no 'screens' array" }
 $entries = @($walk.screens)
@@ -200,7 +205,7 @@ if ($entries.Count -eq 0) { Stop-Unverifiable "screen list declares no screen" }
 # wear-prerelease-prepare, and a translated value would make this gate disagree with the run.
 $stringValue = @{}
 foreach ($file in $stringsFiles) {
-    try { $stringsXml = [xml](Get-Content -LiteralPath $file -Raw) }
+    try { $stringsXml = [xml](Get-FmsFileDoContent -LiteralPath $file -Raw) }
     catch { Stop-Unverifiable "wear strings file is not readable XML: $file" }
     foreach ($node in $stringsXml.resources.string) {
         if ($null -ne $node.name) { $stringValue[[string]$node.name] = [string]$node.InnerText }
@@ -216,8 +221,8 @@ $screenFile = @{}
 $sourceText = [System.Text.StringBuilder]::new()
 # S4210: the one file the phone check reads its row set from, captured during the same pass.
 $homeCatalogText = $null
-foreach ($file in Get-ChildItem -LiteralPath $wearSource -Recurse -Filter '*.kt' -File) {
-    $text = Get-Content -LiteralPath $file.FullName -Raw
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $wearSource -Recurse -Filter '*.kt' -File) {
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     [void]$sourceText.AppendLine($text)
     if ($null -eq $homeCatalogText -and $text -match '(?m)^object HomeSectionCatalog\b') { $homeCatalogText = $text }
     # PascalCase only: a composable is a screen, `fun Modifier.applyScreen(..)` is not, and counting
@@ -233,9 +238,9 @@ $allSource = $sourceText.ToString()
 # S3358 - the three closed sets a `flavors` / `homeSection` / `wearApp` declaration is judged against,
 # each read from the file that owns it. None of them is written down here: a second copy of a set is
 # how the screen list came to describe a Home no shipped build draws.
-if (-not (Test-Path -LiteralPath $wearGradleFile)) { Stop-Unverifiable "wear build file not found: $wearGradleFile" }
+if (-not (Test-FmsFileDoPath -LiteralPath $wearGradleFile)) { Stop-Unverifiable "wear build file not found: $wearGradleFile" }
 $wearFlavors = @([regex]::Matches(
-    (Get-Content -LiteralPath $wearGradleFile -Raw), 'create\("([A-Za-z][A-Za-z0-9]*)"\)\s*\{\s*(?:\r?\n\s*)?dimension\s*='
+    (Get-FmsFileDoContent -LiteralPath $wearGradleFile -Raw), 'create\("([A-Za-z][A-Za-z0-9]*)"\)\s*\{\s*(?:\r?\n\s*)?dimension\s*='
 ) | ForEach-Object { $_.Groups[1].Value })
 if ($wearFlavors.Count -eq 0) { Stop-Unverifiable "no product flavor found in $wearGradleFile" }
 
@@ -482,7 +487,7 @@ $touchedNames = $null
 if ($contractPresented) {
     $baselineText = $null
     if ($ScreenListBaseline) {
-        if (Test-Path -LiteralPath $ScreenListBaseline) { $baselineText = Get-Content -LiteralPath $ScreenListBaseline -Raw }
+        if (Test-FmsFileDoPath -LiteralPath $ScreenListBaseline) { $baselineText = Get-FmsFileDoContent -LiteralPath $ScreenListBaseline -Raw }
     }
     else {
         $relative = ([System.IO.Path]::GetRelativePath($repoRoot, (Resolve-Path -LiteralPath $screenList).Path)) -replace '\\', '/'
@@ -514,8 +519,8 @@ if ($scopeEnabled) {
 $divergences = @($divergences | ForEach-Object { $_.Text })
 
 $baseline = 0
-if (Test-Path -LiteralPath $baselineFile) {
-    $firstLine = (Get-Content -LiteralPath $baselineFile | Where-Object { $_ -match '^\s*\d+\s*$' } | Select-Object -First 1)
+if (Test-FmsFileDoPath -LiteralPath $baselineFile) {
+    $firstLine = (Get-FmsFileDoContent -LiteralPath $baselineFile | Where-Object { $_ -match '^\s*\d+\s*$' } | Select-Object -First 1)
     if ($null -ne $firstLine) { $baseline = [int]$firstLine.Trim() }
 }
 
@@ -530,7 +535,7 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-wear-walk-contract.ps1 -UpdateBaseline'
-        Set-Content -LiteralPath $baselineFile -Value $count -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $baselineFile -Value $count -Encoding UTF8
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Host "assert-wear-walk-contract: baseline lowered to $count." -ForegroundColor Green

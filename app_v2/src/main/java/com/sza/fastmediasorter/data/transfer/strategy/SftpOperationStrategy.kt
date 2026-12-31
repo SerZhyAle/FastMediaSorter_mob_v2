@@ -10,6 +10,8 @@ import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
+import com.sza.fastmediasorter.domain.transfer.DateNotPreservedReason
+import com.sza.fastmediasorter.domain.transfer.TransferDateCaveatCollector
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -21,6 +23,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 
 /**
  * Strategy for SFTP (SSH File Transfer Protocol) file operations.
@@ -305,9 +308,9 @@ class SftpOperationStrategy @Inject constructor(
         // A Drive-announced address (S4110) has no row of its own; the requested address's row stands in.
         val credentials =
             credentialsRepository.getByResourcePath("sftp://${pathInfo.host}:${pathInfo.port}${pathInfo.remotePath}")
-            ?: credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
-            ?: credentialsRepository.getCredentialsByHost(host)
-            ?: credentialsRepository.getByTypeServerAndPort("SFTP", pathInfo.host, pathInfo.port)
+                ?: credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
+                ?: credentialsRepository.getCredentialsByHost(host)
+                ?: credentialsRepository.getByTypeServerAndPort("SFTP", pathInfo.host, pathInfo.port)
 
         if (credentials == null) {
             throw IllegalStateException("No credentials found for $host:$port")
@@ -351,7 +354,10 @@ class SftpOperationStrategy @Inject constructor(
             if (statResult.isFailure) {
                 return Result.failure(statResult.exceptionOrNull() ?: Exception("Failed to get source file size"))
             }
-            val fileSize = statResult.getOrNull()?.size ?: 0L
+            val sourceAttrs = statResult.getOrNull()
+            val fileSize = sourceAttrs?.size ?: 0L
+            val sourceModifiedMs = sourceAttrs?.modifiedDate?.takeIf { it > 0L }
+            val dateCaveats = coroutineContext[TransferDateCaveatCollector]
 
             // Staged through a cache file, not a heap buffer: a multi-GB video would not fit the heap.
             val tempFile = File.createTempFile("sftp_copy_", ".tmp", context.cacheDir)
@@ -377,7 +383,11 @@ class SftpOperationStrategy @Inject constructor(
                         destInfo.remotePath,
                         it,
                         fileSize = tempFile.length(),
-                        verifyLength = true
+                        verifyLength = true,
+                        modifiedTimeMs = sourceModifiedMs,
+                        onDateNotPreserved = {
+                            dateCaveats?.record(DateNotPreservedReason.REMOTE_SERVER_IGNORED)
+                        }
                     )
                 }
                 if (uploadResult.isFailure) {
@@ -410,7 +420,10 @@ class SftpOperationStrategy @Inject constructor(
             if (statFailure != null && SftpConnectionPool.stopsReconnect(statFailure)) {
                 return Result.failure(statFailure)
             }
-            val fileSize = statResult.getOrNull()?.size ?: 0L
+            val remoteAttrs = statResult.getOrNull()
+            val fileSize = remoteAttrs?.size ?: 0L
+            val remoteModifiedMs = remoteAttrs?.modifiedDate?.takeIf { it > 0L }
+            val dateCaveats = coroutineContext[TransferDateCaveatCollector]
 
             // S0231: route writes through LocalDestinationWriter - handles MediaStore IS_PENDING
             // for public collections (Music/Movies/Pictures/DCIM/Downloads) so EACCES does not
@@ -436,7 +449,9 @@ class SftpOperationStrategy @Inject constructor(
                     return Result.failure(downloadResult.exceptionOrNull() ?: Exception("Download failed"))
                 }
 
-                sink.commit().map { destination }
+                sink.commitWithTimestamp(remoteModifiedMs) {
+                    dateCaveats?.record(DateNotPreservedReason.LOCAL_STORAGE_FORBADE)
+                }.map { destination }
             } catch (e: CancellationException) {
                 sink.abort()
                 throw e
@@ -475,7 +490,8 @@ class SftpOperationStrategy @Inject constructor(
             val sourceInput = localSourceReader.open(source).getOrElse { error ->
                 return Result.failure(error)
             }
-            val (inputStream, fileSize) = sourceInput
+            val (inputStream, fileSize, lastModifiedMs) = sourceInput
+            val dateCaveats = coroutineContext[TransferDateCaveatCollector]
 
             inputStream.use { stream ->
                 val uploadResult = sftpClient.uploadFile(
@@ -484,7 +500,11 @@ class SftpOperationStrategy @Inject constructor(
                     stream,
                     fileSize,
                     progressCallback,
-                    verifyLength = true
+                    verifyLength = true,
+                    modifiedTimeMs = lastModifiedMs.takeIf { it > 0L },
+                    onDateNotPreserved = {
+                        dateCaveats?.record(DateNotPreservedReason.REMOTE_SERVER_IGNORED)
+                    }
                 )
 
                 if (uploadResult.isFailure) {
@@ -516,7 +536,7 @@ class SftpOperationStrategy @Inject constructor(
 
             // Collect all files recursively
             val allFiles = mutableListOf<String>()
-            collectSftpFiles(connectionInfo, pathInfo.remotePath, allFiles)
+            collectSftpFiles(sftpClient, connectionInfo, pathInfo.remotePath, allFiles)
             val totalCount = allFiles.size
 
             var deletedCount = 0
@@ -546,22 +566,6 @@ class SftpOperationStrategy @Inject constructor(
             e.rethrowIfCancellation()
             Timber.e(e, "SftpOperationStrategy: Delete directory failed - $path")
             Result.failure(e)
-        }
-    }
-
-    private suspend fun collectSftpFiles(
-        connectionInfo: SftpClient.SftpConnectionInfo,
-        remotePath: String,
-        result: MutableList<String>
-    ) {
-        val listResult = sftpClient.listFiles(connectionInfo, remotePath, recursive = false)
-        if (listResult.isSuccess) {
-            for (listing in listResult.getOrNull() ?: emptyList()) {
-                if (listing.isDirectory) {
-                    collectSftpFiles(connectionInfo, listing.path, result)
-                }
-                result.add(listing.path)
-            }
         }
     }
 
@@ -617,7 +621,7 @@ class SftpOperationStrategy @Inject constructor(
 
             // Collect all files to copy (files only)
             val allFiles = mutableListOf<String>()
-            collectSftpFilesOnly(sourceConnectionInfo, sourceInfo.remotePath, allFiles)
+            collectSftpFilesOnly(sftpClient, sourceConnectionInfo, sourceInfo.remotePath, allFiles)
             val totalCount = allFiles.size
 
             createDirectory(destination).onFailure { return@withContext Result.failure(it) }
@@ -654,23 +658,6 @@ class SftpOperationStrategy @Inject constructor(
             e.rethrowIfCancellation()
             Timber.e(e, "SftpOperationStrategy: Copy directory failed - $source -> $destination")
             Result.failure(e)
-        }
-    }
-
-    private suspend fun collectSftpFilesOnly(
-        connectionInfo: SftpClient.SftpConnectionInfo,
-        remotePath: String,
-        result: MutableList<String>
-    ) {
-        val listings = sftpClient.listFiles(connectionInfo, remotePath, recursive = false).getOrElse {
-            throw listingFailure(remotePath, it.message)
-        }
-        for (listing in listings) {
-            if (listing.isDirectory) {
-                collectSftpFilesOnly(connectionInfo, listing.path, result)
-            } else {
-                result.add(listing.path)
-            }
         }
     }
 
@@ -745,6 +732,41 @@ class SftpOperationStrategy @Inject constructor(
             e.rethrowIfCancellation()
             Timber.e(e, "SftpOperationStrategy: getDirectoryInfo failed - $path")
             Result.failure(e)
+        }
+    }
+}
+
+private suspend fun collectSftpFiles(
+    sftpClient: SftpClient,
+    connectionInfo: SftpClient.SftpConnectionInfo,
+    remotePath: String,
+    result: MutableList<String>
+) {
+    val listResult = sftpClient.listFiles(connectionInfo, remotePath, recursive = false)
+    if (listResult.isSuccess) {
+        for (listing in listResult.getOrNull() ?: emptyList()) {
+            if (listing.isDirectory) {
+                collectSftpFiles(sftpClient, connectionInfo, listing.path, result)
+            }
+            result.add(listing.path)
+        }
+    }
+}
+
+private suspend fun collectSftpFilesOnly(
+    sftpClient: SftpClient,
+    connectionInfo: SftpClient.SftpConnectionInfo,
+    remotePath: String,
+    result: MutableList<String>
+) {
+    val listings = sftpClient.listFiles(connectionInfo, remotePath, recursive = false).getOrElse {
+        throw listingFailure(remotePath, it.message)
+    }
+    for (listing in listings) {
+        if (listing.isDirectory) {
+            collectSftpFilesOnly(sftpClient, connectionInfo, listing.path, result)
+        } else {
+            result.add(listing.path)
         }
     }
 }

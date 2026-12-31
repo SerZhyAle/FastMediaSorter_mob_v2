@@ -14,6 +14,9 @@ param(
     [string]$Abi = ''
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 . "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
@@ -36,15 +39,15 @@ Write-Host "Cleaning project..." -ForegroundColor Yellow
 
 # Remove build directories manually for thorough clean
 $appBuild = Join-Path $projectRoot "app_v2\build"
-if (Test-Path $appBuild) {
+if (Test-FmsFileDoPath $appBuild) {
     Write-Host "Removing app_v2\build..." -ForegroundColor Gray
-    Remove-FileDoItem -Path $appBuild -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $appBuild -Permanent -IgnoreErrors
 }
 
 $rootBuild = Join-Path $projectRoot "build"
-if (Test-Path $rootBuild) {
+if (Test-FmsFileDoPath $rootBuild) {
     Write-Host "Removing root build..." -ForegroundColor Gray
-    Remove-FileDoItem -Path $rootBuild -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $rootBuild -Permanent -IgnoreErrors
 }
 
 # Run Gradle Clean with no build cache
@@ -116,25 +119,25 @@ catch {
 }
 $apkPath = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 
-if (-not $apkPath -or -not (Test-Path -Path $apkPath)) {
+if (-not $apkPath -or -not (Test-FmsFileDoPath -Path $apkPath)) {
     Write-Host "Error: APK not found in $apkDir" -ForegroundColor Red
     exit 1
 }
 
 Write-Host "APK location: $apkPath" -ForegroundColor Cyan
 
-if (!(Test-Path -Path $downloadsDir)) {
-    New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+if (!(Test-FmsFileDoPath -Path $downloadsDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_standard_debug.apk"
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal
 $journalPath = "$downloadsDir\builds_versions.lst"
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $logEntry = "$timestamp | standard-debug-clean | $destName"
-Add-Content -Path $journalPath -Value $logEntry
+Add-FmsFileDoText -Path $journalPath -Value $logEntry
 Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

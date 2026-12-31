@@ -12,14 +12,19 @@
     Not a script: it has no exit codes of its own; Convert-Drawable throws on an unsupported element.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $ANDROID = 'http://schemas.android.com/apk/res/android'
 $AAPT = 'http://schemas.android.com/aapt'
 # ------------------------------------------------------------------ colour resources of this product
 function Import-Colours([string] $dir, [hashtable] $into) {
-    if (-not (Test-Path -LiteralPath $dir)) { return }
-    foreach ($f in Get-ChildItem -LiteralPath $dir -Filter '*.xml') {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { return }
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir -Filter '*.xml' -File) {
         $doc = New-Object System.Xml.XmlDocument
-        try { $doc.LoadXml([System.IO.File]::ReadAllText($f.FullName).TrimStart([char]0xFEFF)) } catch { continue }
+        try { $doc.LoadXml((Read-FmsFileDoText ($f.FullName)).TrimStart([char]0xFEFF)) } catch { continue }
         foreach ($c in @($doc.DocumentElement.SelectNodes('color'))) { $into[$c.GetAttribute('name')] = $c.InnerText.Trim() }
     }
 }
@@ -152,7 +157,7 @@ function Convert-Children($parent, [bool] $literal, [System.Collections.Generic.
 
 function Convert-Drawable([string] $path, [bool] $literal) {
     $doc = New-Object System.Xml.XmlDocument
-    $doc.LoadXml([System.IO.File]::ReadAllText($path).TrimStart([char]0xFEFF))
+    $doc.LoadXml((Read-FmsFileDoText ($path)).TrimStart([char]0xFEFF))
     $root = $doc.DocumentElement
     if ($root.LocalName -ne 'vector') { throw "root element is <$($root.LocalName)>, not <vector>" }
     $vw = (Get-Attr $root 'viewportWidth').Trim(); $vh = (Get-Attr $root 'viewportHeight').Trim()
@@ -174,7 +179,7 @@ function Resolve-Drawable([string] $ref) {
     $dir = Join-Path $RepoRoot "$module/src/$set/res/drawable"
     foreach ($ext in '.xml', '.png', '.webp') {
         $p = Join-Path $dir ($name + $ext)
-        if (Test-Path -LiteralPath $p) { return $p }
+        if (Test-FmsFileDoPath -LiteralPath $p) { return $p }
     }
     return $null
 }

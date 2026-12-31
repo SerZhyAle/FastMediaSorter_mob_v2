@@ -23,9 +23,12 @@ class FlashlightToggleActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val accepted = toggleManager.toggle()
-        if (!accepted) {
-            Toast.makeText(this, R.string.physical_flashlight_unavailable, Toast.LENGTH_SHORT).show()
+        val message = when {
+            !accepted -> R.string.physical_flashlight_unavailable
+            toggleManager.isTorchOn -> R.string.physical_flashlight_turned_on
+            else -> R.string.physical_flashlight_turned_off
         }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         finish()
     }
 }

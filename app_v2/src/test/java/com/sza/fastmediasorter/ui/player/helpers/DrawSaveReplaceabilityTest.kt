@@ -145,6 +145,87 @@ class DrawSaveReplaceabilityTest {
         )
     }
 
+    @Test
+    fun `read-only local file is allowed when write consent can be requested`() {
+        val file = writeFile("locked_photo.jpg", STATIC_BYTES)
+        file.setReadOnly()
+        try {
+            assertNull(
+                DrawSaveReplaceability.blockFor(
+                    path = file.path,
+                    displayName = file.name,
+                    canRequestWriteConsent = { true },
+                ),
+            )
+        } finally {
+            file.setWritable(true)
+        }
+    }
+
+    @Test
+    fun `read-only resource still blocks even when write consent can be requested`() {
+        val file = writeFile("locked_ro_resource.jpg", STATIC_BYTES)
+        file.setReadOnly()
+        try {
+            assertEquals(
+                ImageSaveBlock.READ_ONLY,
+                DrawSaveReplaceability.blockFor(
+                    path = file.path,
+                    displayName = file.name,
+                    isResourceReadOnly = true,
+                    canRequestWriteConsent = { true },
+                ),
+            )
+        } finally {
+            file.setWritable(true)
+        }
+    }
+
+    @Test
+    fun `animated and unwritable formats stay blocked even when write consent can be requested`() {
+        val animatedWebp = writeFile("locked_anim.webp", ANIMATED_WEBP_HEADER)
+        val apng = writeFile("locked_apng.png", APNG_HEADER)
+        val heic = writeFile("locked_photo.heic", STATIC_BYTES)
+        val gif = writeFile("locked_anim.gif", STATIC_BYTES)
+        listOf(animatedWebp, apng, heic, gif).forEach { it.setReadOnly() }
+        try {
+            assertEquals(
+                ImageSaveBlock.MULTI_FRAME,
+                DrawSaveReplaceability.blockFor(
+                    path = animatedWebp.path,
+                    displayName = animatedWebp.name,
+                    canRequestWriteConsent = { true },
+                ),
+            )
+            assertEquals(
+                ImageSaveBlock.MULTI_FRAME,
+                DrawSaveReplaceability.blockFor(
+                    path = apng.path,
+                    displayName = apng.name,
+                    canRequestWriteConsent = { true },
+                ),
+            )
+            assertEquals(
+                ImageSaveBlock.FORMAT_NOT_WRITABLE,
+                DrawSaveReplaceability.blockFor(
+                    path = heic.path,
+                    displayName = heic.name,
+                    canRequestWriteConsent = { true },
+                ),
+            )
+            assertEquals(
+                ImageSaveBlock.FORMAT_NOT_WRITABLE,
+                DrawSaveReplaceability.blockFor(
+                    path = gif.path,
+                    displayName = gif.name,
+                    canRequestWriteConsent = { true },
+                ),
+            )
+        } finally {
+            listOf(animatedWebp, apng, heic, gif).forEach { it.setWritable(true) }
+        }
+    }
+
     private fun writeFile(name: String, bytes: ByteArray): File =
         File(tempFolder.root, name).apply { writeBytes(bytes) }
 

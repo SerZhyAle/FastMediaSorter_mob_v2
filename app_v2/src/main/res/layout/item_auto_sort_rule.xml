@@ -22,7 +22,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- Title left empty: the rule name beside it is its own text; the adapter sets the content description. -->
+            <!-- The adapter collapses the toggle's weighted text group so the sibling rule name keeps its width. -->
             <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                 android:id="@+id/switchRuleEnabled"
                 android:layout_width="wrap_content"

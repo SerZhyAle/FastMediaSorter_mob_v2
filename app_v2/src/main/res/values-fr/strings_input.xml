@@ -227,7 +227,6 @@
     <string name="touch_zone_previous">PRÉCÉDENT</string>
     <string name="touch_zone_rename">REBAPTISER</string>
     <string name="touch_zone_slideshow">DIAPORAMA</string>
-    <string name="touch_zones_help">Aide : afficher les zones tactiles</string>
     <string name="touch_zones_legend_title">Légende des zones tactiles :</string>
     <string name="touch_zones_overlay_zoneBack_text">RETOUR</string>
     <string name="touch_zones_overlay_zoneCommandPanel_text">PANNEAU DE COMMANDE</string>

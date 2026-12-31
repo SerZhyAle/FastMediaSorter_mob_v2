@@ -40,6 +40,9 @@ param(
     [string] $Tag = 'delivery-so-v1'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $projectRoot = $PSScriptRoot | Split-Path | Split-Path
@@ -55,12 +58,12 @@ if (-not $All -and [string]::IsNullOrWhiteSpace($Name)) {
 }
 
 $manifest = Resolve-FromRoot $ManifestPath
-if (-not (Test-Path -LiteralPath $manifest)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $manifest)) {
     Write-Error "Manifest not found at $manifest" -ErrorAction Continue
     exit 2
 }
 
-$entries = @(Get-Content -LiteralPath $manifest |
+$entries = @(Get-FmsFileDoContent -LiteralPath $manifest |
     ForEach-Object { $_.Trim() } |
     Where-Object { $_ -and -not $_.StartsWith('#') })
 
@@ -82,10 +85,10 @@ if ($targets.Count -eq 0) {
 
 # gh is installed but is not on PATH in either shell here, so resolve it explicitly
 # rather than failing with a misleading "not installed".
-$ghExe = (Get-Command gh -ErrorAction SilentlyContinue).Source
+$ghExe = (Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue).Source
 if (-not $ghExe) {
     $fallback = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
-    if (Test-Path -LiteralPath $fallback) { $ghExe = $fallback }
+    if (Test-FmsFileDoPath -LiteralPath $fallback) { $ghExe = $fallback }
 }
 if (-not $ghExe) {
     Write-Error 'gh CLI not found (checked PATH and "%ProgramFiles%\GitHub CLI\gh.exe").' -ErrorAction Continue
@@ -94,7 +97,7 @@ if (-not $ghExe) {
 
 # Every target is checked before the first upload, so a missing second AAR does not
 # leave the release half-updated behind an already-published first one.
-$missing = @($targets | Where-Object { -not (Test-Path -LiteralPath (Resolve-FromRoot $_)) })
+$missing = @($targets | Where-Object { -not (Test-FmsFileDoPath -LiteralPath (Resolve-FromRoot $_)) })
 if ($missing.Count -gt 0) {
     Write-Error ("AAR not found: {0}. Build it first - see the build script named beside its dependency in app_v2/build.gradle.kts." -f ($missing -join ', ')) -ErrorAction Continue
     exit 2
@@ -103,7 +106,7 @@ if ($missing.Count -gt 0) {
 foreach ($entry in $targets) {
     $aar = Resolve-FromRoot $entry
     $item = Get-Item -LiteralPath $aar
-    $hash = Get-FileDoSha256 -Path $aar
+    $hash = Get-FmsFileDoSha256 -Path $aar
 
     Write-Host ("Publishing {0} ({1:N1} MB) to release {2} (--clobber) .." -f $item.Name, ($item.Length / 1MB), $Tag) -ForegroundColor Cyan
     & $ghExe release upload $Tag $aar --clobber

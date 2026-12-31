@@ -38,6 +38,9 @@ param(
     [switch]$KeepGoing
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -46,12 +49,12 @@ $fetcher = Join-Path $PSScriptRoot "fetch-real-scenes.ps1"
 $benchRoot = Join-Path $projectRoot "temp\ocrbench"
 $pointer = Join-Path $benchRoot "last-report.txt"
 
-if (-not (Test-Path -LiteralPath $runner -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $runner -PathType Leaf)) {
     Write-Error "run-corpus: no fast-check runner at $runner - cannot run the corpus." -ErrorAction Continue
     exit 2
 }
 
-$previous = if (Test-Path -LiteralPath $pointer) { (Get-Content -LiteralPath $pointer -Raw).Trim() } else { $null }
+$previous = if (Test-FmsFileDoPath -LiteralPath $pointer) { (Get-FmsFileDoContent -LiteralPath $pointer -Raw).Trim() } else { $null }
 
 & $fetcher
 if ($LASTEXITCODE -ne 0) {
@@ -71,14 +74,14 @@ if ($runExit -ne 0) {
     exit 1
 }
 
-if (-not (Test-Path -LiteralPath $pointer -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $pointer -PathType Leaf)) {
     $msg = "run-corpus: the run passed but left no $pointer - the report writer did not run."
     Write-Error $msg -ErrorAction Continue
     exit 2
 }
 
-$reportPath = (Get-Content -LiteralPath $pointer -Raw).Trim()
-if (-not (Test-Path -LiteralPath $reportPath -PathType Leaf)) {
+$reportPath = (Get-FmsFileDoContent -LiteralPath $pointer -Raw).Trim()
+if (-not (Test-FmsFileDoPath -LiteralPath $reportPath -PathType Leaf)) {
     Write-Error "run-corpus: $pointer points at $reportPath, which does not exist." -ErrorAction Continue
     exit 1
 }
@@ -90,7 +93,7 @@ Write-Host "  $reportPath"
 # Read the summary table by its position, not by a list of axis names: a hardcoded list silently stops
 # printing an axis the moment one is added, and the run still exits 0 - so the omission reads as
 # "that axis was not measured" (S2036 added two and this echo showed neither).
-$reportLines = Get-Content -LiteralPath $reportPath
+$reportLines = Get-FmsFileDoContent -LiteralPath $reportPath
 $summaryStart = ($reportLines | Select-String -SimpleMatch '## Per axis, over measured scenes only' |
     Select-Object -First 1).LineNumber
 $axisLines = @()

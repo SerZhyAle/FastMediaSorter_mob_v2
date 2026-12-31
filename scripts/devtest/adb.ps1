@@ -399,7 +399,12 @@ param(
     [switch]$Shared
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 # Emit UTF-8 whatever shell launched us, and do it BEFORE the first write - the stdout writer is
 # built on first output and keeps the encoding it was born with, so setting this later fixes
@@ -743,14 +748,14 @@ function Get-TempDir {
     $repoRoot = (Resolve-Path -Path (Join-Path $PSScriptRoot '..\..')).Path
     if ($OutDir) {
         $tempDir = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $repoRoot $OutDir }
-        if (-not (Test-Path -LiteralPath $tempDir -PathType Container)) {
-            New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+        if (-not (Test-FmsFileDoPath -LiteralPath $tempDir -PathType Container)) {
+            New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null
         }
         return (Resolve-Path -LiteralPath $tempDir).Path
     }
     $tempDir  = Join-Path (Join-Path $repoRoot 'temp') 'scratch'
-    if (-not (Test-Path -Path $tempDir -PathType Container)) {
-        New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath -Path $tempDir -PathType Container)) {
+        New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null
     }
     return $tempDir
 }
@@ -919,9 +924,9 @@ function Invoke-StateRestore {
 
 function Remove-StateJournal {
     param([string]$Path)
-    if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force }
+    if (Test-FmsFileDoPath -LiteralPath $Path) { Remove-FmsFileDoItem -Path $Path -Permanent }
     $savedRoot = [System.IO.Path]::ChangeExtension($Path, '.datastore')
-    if (Test-Path -LiteralPath $savedRoot) { Remove-Item -LiteralPath $savedRoot -Recurse -Force }
+    if (Test-FmsFileDoPath -LiteralPath $savedRoot) { Remove-FmsFileDoItem -Path $savedRoot -Permanent }
 }
 
 # ---------- uiautomator node tree ----------
@@ -1197,7 +1202,7 @@ switch ($Verb.ToLowerInvariant()) {
                 Fail 1 $_.Exception.Message
             }
         }
-        if (-not $apkPath -or -not (Test-Path -Path $apkPath -PathType Leaf)) {
+        if (-not $apkPath -or -not (Test-FmsFileDoPath -Path $apkPath -PathType Leaf)) {
             # -Module wear only ever looks in the release directory - a debug watch build is never
             # auto-resolved and always needs an explicit -Apk (S2043).
             $buildHint = if ($Module -eq 'wear') { 'only the release wear artifact is auto-resolved - pass -Apk <path> for a debug watch build, or build the wear release variant first' } else { "build the $Flavor debug variant first" }
@@ -1277,7 +1282,7 @@ switch ($Verb.ToLowerInvariant()) {
         }
         Invoke-Adb $id @('pull', $remote, $local) | Out-Null
         Invoke-Adb $id @('shell', 'rm', '-f', $remote) -AllowFail | Out-Null
-        if (-not (Test-Path -Path $local -PathType Leaf)) { Fail 7 "screenshot pull produced no file" }
+        if (-not (Test-FmsFileDoPath -Path $local -PathType Leaf)) { Fail 7 "screenshot pull produced no file" }
         $secureWindow = Test-SecureFocusedWindow $id
         # S1520: a black frame is not evidence of layout, and the /spec-dev UI gate asks for "a
         # screenshot" - so on the three sensitive screens the requirement was met while nothing was
@@ -1292,7 +1297,7 @@ switch ($Verb.ToLowerInvariant()) {
             $treeLocal = Join-Path (Get-TempDir) ($name -replace '\.png$', '_tree.xml')
             $treeRead = Read-UiTreeOnce -Id $id -RemotePath '/sdcard/_fms_tree.xml'
             if ($treeRead.ok) {
-                Set-Content -LiteralPath $treeLocal -Value $treeRead.xml -NoNewline -Encoding UTF8
+                Set-FmsFileDoContent -LiteralPath $treeLocal -Value $treeRead.xml -NoNewline -Encoding UTF8
                 $treeFile = $treeLocal
                 # The node count is printed because an empty tree next to a black frame looks exactly
                 # like a healthy one in a Step Log that records only a path.
@@ -1351,7 +1356,7 @@ switch ($Verb.ToLowerInvariant()) {
         $coverage = if ($Grep) { Measure-FilterCoverage -RawLines $rawLines -KeptLines $lines -Pattern $Grep } else { $null }
         if ($Grep) { $lines = $lines | Where-Object { $_ -match $Grep } }
         $logFile = Join-Path (Get-TempDir) "adb_log_$(Get-Stamp).log"
-        ($raw -join "`n") | Out-File -FilePath $logFile -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $logFile -Value ($raw -join "`n") -Encoding UTF8
         if ($Json) {
             Emit-Ok @{
                 id = $id; package = $pkg; matched = @($lines).Count; file = $logFile
@@ -1582,12 +1587,12 @@ switch ($Verb.ToLowerInvariant()) {
         }
         $hit = $hits[$Index - 1]
         Invoke-Adb $id @('shell', 'input', 'tap', "$($hit.tapX)", "$($hit.tapY)") | Out-Null
-        Start-Sleep -Milliseconds 450
+        Wait-FmsFileDoDuration -Milliseconds 450
         # An empty field hands erase keys on to the screen's shortcuts (select all, then "Delete 9 files?"),
         # and the tree reads a hint as if it were the value. A typed marker settles both: once it is in,
         # the field holds exactly what it reads, so every delete that follows has a character to consume.
         Invoke-Adb $id @('shell', 'input', 'text', '0') | Out-Null
-        Start-Sleep -Milliseconds 350
+        Wait-FmsFileDoDuration -Milliseconds 350
         $probeFile = Join-Path (Get-TempDir) ("uitree_$($id -replace '[^A-Za-z0-9_.-]', '_')_$(Get-Stamp)_probe.xml")
         $probeNodes = @(Get-UiNodes (Get-UiTree $id $probeFile -Stable))
         $probed = @(Select-UiNodesById $probeNodes $ResourceId -Exact:$Exact)
@@ -1606,12 +1611,12 @@ switch ($Verb.ToLowerInvariant()) {
             Invoke-Adb $id $eraseArgs | Out-Null
         }
         $erased = [Math]::Max($held.Length - 1, 0)
-        Start-Sleep -Milliseconds 150
+        Wait-FmsFileDoDuration -Milliseconds 150
         # adb joins its arguments into one device-shell command line, so the value is single-quoted for
         # that shell; `input text` itself reads %s as a space.
         $quoted = "'" + (($Text -replace ' ', '%s') -replace "'", "'\''") + "'"
         Invoke-Adb $id @('shell', 'input', 'text', $quoted) | Out-Null
-        Start-Sleep -Milliseconds 350
+        Wait-FmsFileDoDuration -Milliseconds 350
         $readFile = Join-Path (Get-TempDir) ("uitree_$($id -replace '[^A-Za-z0-9_.-]', '_')_$(Get-Stamp)_readback.xml")
         $afterNodes = @(Get-UiNodes (Get-UiTree $id $readFile -Stable))
         $after = @(Select-UiNodesById $afterNodes $ResourceId -Exact:$Exact)
@@ -1793,7 +1798,7 @@ switch ($Verb.ToLowerInvariant()) {
         } catch {
             Fail 7 "could not decode settings.preferences.pb from $pkg"
         }
-        [System.IO.File]::WriteAllBytes($local, $bytes)
+        (Write-FmsFileDoBytes ($local) ($bytes))
         if ($Json) { Emit-Ok @{ id = $id; package = $pkg; file = $local } }
         Write-Host "PREFS $local" -ForegroundColor Green
         exit 0
@@ -1833,8 +1838,8 @@ switch ($Verb.ToLowerInvariant()) {
         $isDirectory = $Matches['kind'] -like '*directory*'
         $localPath = if ($Local) { $Local } else { Join-Path (Get-TempDir) (Split-Path -Path $remotePath -Leaf) }
         Invoke-Adb $id @('pull', $remotePath, $localPath) | Out-Null
-        if (-not (Test-Path -Path $localPath)) { Fail 7 "pull of '$remotePath' produced no local file" }
-        $bytes = if ($isDirectory) { 0 } else { (Get-Item -Path $localPath).Length }
+        if (-not (Test-FmsFileDoPath -Path $localPath)) { Fail 7 "pull of '$remotePath' produced no local file" }
+        $bytes = if ($isDirectory) { 0 } else { (Get-FmsFileDoItemFact -Path $localPath).Length }
         if ($Json) { Emit-Ok @{ id = $id; remote = $remotePath; file = $localPath; size = $bytes } }
         Write-Host "PULLED $localPath ($bytes bytes) from $remotePath" -ForegroundColor Green
         exit 0
@@ -1846,11 +1851,11 @@ switch ($Verb.ToLowerInvariant()) {
         if (-not $Local -or -not $Remote) { Fail 1 "push needs -Local <local path> -Remote <device path>" }
         # Refused here rather than on the device: adb's own error for a missing source reads like a
         # device-side problem and sends the reader looking in the wrong place.
-        if (-not (Test-Path -Path $Local)) { Fail 1 "local path '$Local' does not exist" }
+        if (-not (Test-FmsFileDoPath -Path $Local)) { Fail 1 "local path '$Local' does not exist" }
         # A directory is accepted because adb push copies a tree natively; the Leaf-only test this
         # replaces refused one, which made seeding a media corpus fall back to a raw adb - the exact
         # call that rewrites /sdcard into a Windows path from a POSIX-style shell (S2602).
-        $isDirectory = Test-Path -Path $Local -PathType Container
+        $isDirectory = Test-FmsFileDoPath -Path $Local -PathType Container
         Invoke-Adb $id @('push', $Local, $Remote) | Out-Null
         # Not $kind: variable names are case-insensitive, so it would assign the ValidateSet-bound
         # -Kind parameter (gamepad|keyboard) and throw on 'directory'.
@@ -1913,9 +1918,9 @@ switch ($Verb.ToLowerInvariant()) {
         if ($pkg) {
             $snapshot = Get-DataStoreSnapshot $id $pkg
             $saved = Get-StateDataStoreDir -JournalPath $path -Pkg $pkg
-            New-Item -ItemType Directory -Path $saved -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path $saved -Force | Out-Null
             foreach ($name in $snapshot.Bytes.Keys) {
-                [System.IO.File]::WriteAllBytes((Join-Path $saved $name), $snapshot.Bytes[$name])
+                (Write-FmsFileDoBytes ((Join-Path $saved $name)) ($snapshot.Bytes[$name]))
             }
             Add-DeviceStateOriginal -Journal $journal -Key "datastore.$pkg" -Original ([ordered]@{ files = $snapshot.Files }) | Out-Null
             $dataStoreFiles = $snapshot.Files.Count
@@ -1933,7 +1938,7 @@ switch ($Verb.ToLowerInvariant()) {
         $id = Select-Device
         $script:result.device = $id
         $path = Get-StateJournalPath $id
-        $hadJournal = Test-Path -LiteralPath $path
+        $hadJournal = Test-FmsFileDoPath -LiteralPath $path
         $drift = @(Invoke-StateRestore -Id $id -Path $path -ReportOnly:$NoRestore)
         if ($NoRestore) {
             if ($drift.Count -gt 0) {

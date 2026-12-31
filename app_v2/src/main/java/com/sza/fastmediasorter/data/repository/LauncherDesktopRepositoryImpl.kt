@@ -806,17 +806,16 @@ class LauncherDesktopRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             // One transaction with the read, as in seedIfEmpty: the state row is rewritten whole, so a
             // concurrent write of the other orientation or of a seeded flag would otherwise be lost.
-            db.withTransaction {
-                val current = stateDao.get() ?: DEFAULT_STATE
-                val updated = when (orientation) {
-                    LauncherOrientation.PORTRAIT -> current.copy(columnsPortrait = columns)
-                    LauncherOrientation.LANDSCAPE -> current.copy(columnsLandscape = columns)
-                }
-                if (updated != current) stateDao.upsert(updated)
-                cellDao.reflowUnsectioned(orientation, columns)
-            }
+            // FMSAND-6142: unsectioned head reflow is computed at draw time in LauncherGridGeometry so a
+            // transient narrow column count never permanently rewrites stored cell anchors.
+            db.withTransaction { stateDao.updateColumnsInTx(orientation, columns, false, DEFAULT_STATE) }
         }
     }
+
+    override suspend fun updateColumnsIfUnset(orientation: LauncherOrientation, columns: Int): Int =
+        withContext(Dispatchers.IO) {
+            db.withTransaction { stateDao.updateColumnsInTx(orientation, columns, true, DEFAULT_STATE) }
+        }
 
     /** A free square the scan settled on: where a cell's footprint starts. */
     private data class GridAnchor(val row: Int, val col: Int)
@@ -839,17 +838,22 @@ class LauncherDesktopRepositoryImpl @Inject constructor(
     }
 }
 
-/**
- * S5422: runs with every width write rather than beside the section repack, which needs a changed count -
- * so a desktop already stored with overflowing cells above its first header is healed too.
- */
-private suspend fun LauncherCellDao.reflowUnsectioned(orientation: LauncherOrientation, columns: Int) {
-    val stored = getAllCellsSync().filter { it.orientation == orientation.name }
-    val byId = stored.associateBy { it.id }
-    stored.groupBy { it.screenIndex }
-        .values
-        .flatMap { screen -> LauncherCellSeating.reflowUnsectioned(screen.mapNotNull { it.toDomainOrNull() }, columns) }
-        .forEach { moved ->
-            byId[moved.id]?.let { update(it.copy(rowIndex = moved.rowIndex, colIndex = moved.colIndex)) }
-        }
+private suspend fun LauncherStateDao.updateColumnsInTx(
+    orientation: LauncherOrientation,
+    columns: Int,
+    onlyIfUnset: Boolean,
+    defaultState: LauncherStateEntity,
+): Int {
+    val current = get() ?: defaultState
+    val existing = when (orientation) {
+        LauncherOrientation.PORTRAIT -> current.columnsPortrait
+        LauncherOrientation.LANDSCAPE -> current.columnsLandscape
+    }
+    if (onlyIfUnset && existing > 0) return existing
+    val updated = when (orientation) {
+        LauncherOrientation.PORTRAIT -> current.copy(columnsPortrait = columns)
+        LauncherOrientation.LANDSCAPE -> current.copy(columnsLandscape = columns)
+    }
+    if (updated != current) upsert(updated)
+    return columns
 }

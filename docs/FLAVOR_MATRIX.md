@@ -45,7 +45,7 @@ Regenerate with `pwsh -NoProfile -File scripts/docs/generate-flavor-matrix.ps1`.
 | `SUPPORT_NETWORK_MONITOR` | [+] | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
 | `SUPPORT_BROADCAST_SOURCE` | [+] | [+] | [-] | [-] | [+] | [-] | [-] | [-] |
 | `VR_UI_COMPOSITION_LAYER_ENABLED` | n/a | [+] | n/a | n/a | n/a | [-] | [-] | n/a |
-| `minSdk` | 26 | 26 | 26 | 26 | 23 | 29 | 26 | 23 |
+| `minSdk` | 26 | 26 | 26 | 26 | 24 | 29 | 26 | 23 |
 
 ## Source-set capabilities
 
@@ -73,6 +73,7 @@ and the `SRC_` name is what `scripts/all_features/add.ps1 -Gate` accepts for suc
 | `SRC_NETWORK_MONITOR` | [+] | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
 | `SRC_BROADCAST_SOURCE` | [+] | [+] | [-] | [-] | [+] | [-] | [-] | [-] |
 | `SRC_VR` | [-] | [+] | [-] | [-] | [-] | [-] | [+] | [-] |
+| `SRC_DRIVE_FULL_SCOPE` | [-] | [+] | [-] | [-] | [-] | [+] | [-] | [-] |
 | `SRC_VR_ONLY` | [-] | [-] | [-] | [-] | [-] | [+] | [+] | [-] |
 
 ## How the app reads this

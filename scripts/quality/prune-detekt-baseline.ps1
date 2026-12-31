@@ -111,14 +111,18 @@ param(
 
     [string]$ConfigPath,
 
-    [string]$CacheRoot = (Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1'),
+    [string]$CacheRoot = $(if ($env:GRADLE_USER_HOME) { Join-Path $env:GRADLE_USER_HOME 'caches/modules-2/files-2.1' } else { Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1' }),
 
     [string]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
+. (Join-Path $PSScriptRoot '../utils/filedo-cli.ps1')
 
 function Exit-CannotVerify([string]$Message) {
     Write-Error "prune-detekt-baseline: COULD NOT VERIFY - $Message" -ErrorAction Continue
@@ -134,7 +138,7 @@ if (-not $SourceRoot) { $SourceRoot = Join-Path $RepoRoot "$Module/src" }
 if (-not $ConfigPath) { $ConfigPath = Join-Path $RepoRoot 'config/detekt/detekt.yml' }
 
 foreach ($p in @($BaselinePath, $SourceRoot, $ConfigPath)) {
-    if (-not (Test-Path -LiteralPath $p)) { Exit-CannotVerify "required input not found: $p" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $p)) { Exit-CannotVerify "required input not found: $p" }
 }
 
 # --- named set ---------------------------------------------------------------
@@ -157,7 +161,7 @@ $sourceRootAbs = (Resolve-Path -LiteralPath $SourceRoot).Path
 $namedNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 foreach ($f in $named) {
     $p = if ([System.IO.Path]::IsPathRooted($f)) { $f } else { Join-Path $RepoRoot $f }
-    if (-not (Test-Path -LiteralPath $p)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $p)) {
         Exit-CannotVerify "file not found: $f - refusing to report a clean prune over a file it could not read."
     }
     $abs = (Resolve-Path -LiteralPath $p).Path
@@ -170,7 +174,7 @@ foreach ($f in $named) {
 
 # Widen to every same-named file in the module, or a sibling source set's live entries would be
 # read as dead and deleted (see .DESCRIPTION).
-$analysed = @(Get-ChildItem -LiteralPath $sourceRootAbs -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue |
+$analysed = @(Get-FmsFileDoChildItem -LiteralPath $sourceRootAbs -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue |
         Where-Object { $namedNames.Contains($_.Name) } |
         ForEach-Object { $_.FullName } | Sort-Object -Unique)
 if ($analysed.Count -eq 0 -and -not $deletedMode) { Exit-CannotVerify 'the expanded input set is empty - nothing to analyse.' }
@@ -182,7 +186,7 @@ function Read-BaselineIdLine {
     param([string]$Path)
 
     $rx = [regex]'<ID>(?<id>.*?)</ID>'
-    $lines = [System.IO.File]::ReadAllLines($Path)
+    $lines = @(Read-FmsFileDoLines ($Path))
     $result = [System.Collections.Generic.List[object]]::new()
     for ($i = 0; $i -lt $lines.Length; $i++) {
         $m = $rx.Matches($lines[$i])
@@ -227,7 +231,7 @@ function Write-PrunedBaseline([object[]]$Dead, [string]$Scope) {
     try {
         $codeScope = Enter-CodeLockOrExit -Path $BaselinePath `
             -Reason "prune-detekt-baseline.ps1 -Apply ($Module baseline)"
-        $original = [System.IO.File]::ReadAllLines($BaselinePath)
+        $original = @(Read-FmsFileDoLines ($BaselinePath))
         $kept = [System.Collections.Generic.List[string]]::new()
         for ($i = 0; $i -lt $original.Length; $i++) {
             if ($deadIndex.Contains($i)) { continue }
@@ -237,7 +241,7 @@ function Write-PrunedBaseline([object[]]$Dead, [string]$Scope) {
         # The file detekt writes is LF-terminated with no BOM and ends in a newline; reproduce that
         # rather than letting the platform default turn a prune into a whole-file diff.
         $text = ($kept -join "`n") + "`n"
-        [System.IO.File]::WriteAllText($BaselinePath, $text, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($BaselinePath) ($text) ([System.Text.UTF8Encoding]::new($false)))
     }
     finally { Exit-CodeLockScope -Scope $codeScope }
 
@@ -251,8 +255,8 @@ function Write-JsonReport([object]$Report) {
     if (-not $Json) { return }
     $jsonPath = if ([System.IO.Path]::IsPathRooted($Json)) { $Json } else { Join-Path $RepoRoot $Json }
     $jsonDir = Split-Path -Parent $jsonPath
-    if ($jsonDir -and -not (Test-Path -LiteralPath $jsonDir)) { New-Item -ItemType Directory -Path $jsonDir -Force | Out-Null }
-    $Report | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $jsonPath -Encoding UTF8
+    if ($jsonDir -and -not (Test-FmsFileDoPath -LiteralPath $jsonDir)) { New-FmsFileDoItem -ItemType Directory -Path $jsonDir -Force | Out-Null }
+    $Report | ConvertTo-Json -Depth 4 | Set-FmsFileDoContent -LiteralPath $jsonPath -Encoding UTF8
 }
 
 # --- deleted mode (S3387) ----------------------------------------------------
@@ -262,7 +266,7 @@ if ($deletedMode) {
     foreach ($f in $deletedNamed) {
         $p = if ([System.IO.Path]::IsPathRooted($f)) { $f } else { Join-Path $RepoRoot $f }
         $abs = [System.IO.Path]::GetFullPath($p)
-        if (Test-Path -LiteralPath $abs) {
+        if (Test-FmsFileDoPath -LiteralPath $abs) {
             Exit-CannotVerify "named as deleted but still on disk: $f - prune it through -Files, which analyses it."
         }
         if ([System.IO.Path]::GetExtension($abs) -ne '.kt') { Exit-CannotVerify "not a Kotlin source: $f" }
@@ -272,7 +276,7 @@ if ($deletedMode) {
         [void]$deletedNames.Add([System.IO.Path]::GetFileName($abs))
     }
 
-    $survivors = @(Get-ChildItem -LiteralPath $sourceRootAbs -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue |
+    $survivors = @(Get-FmsFileDoChildItem -LiteralPath $sourceRootAbs -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue |
             Where-Object { $deletedNames.Contains($_.Name) } |
             ForEach-Object { [System.IO.Path]::GetRelativePath($RepoRoot, $_.FullName) -replace '\\', '/' } | Sort-Object -Unique)
     if ($survivors.Count -gt 0) {
@@ -313,16 +317,16 @@ $cli = Initialize-DetektCli -RepoRoot $RepoRoot -CacheRoot $CacheRoot
 if (-not $cli.Ok) { Exit-CannotVerify $cli.Reason }
 
 $workDir = Join-Path $RepoRoot 'temp/detekt-scoped'
-if (-not (Test-Path -LiteralPath $workDir)) { New-Item -ItemType Directory -Path $workDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $workDir)) { New-FmsFileDoItem -ItemType Directory -Path $workDir -Force | Out-Null }
 $freshPath = Join-Path $workDir "prune-$Module-fresh.xml"
-if (Test-Path -LiteralPath $freshPath) { Remove-Item -LiteralPath $freshPath -Force }
+if (Test-FmsFileDoPath -LiteralPath $freshPath) { Remove-FmsFileDoItem -Path $freshPath -Permanent }
 # The report is the "did it run" observable, and it is load-bearing. detekt writes NO baseline file
 # at all when the input set has zero findings, so an absent baseline is ambiguous between "clean"
 # and "the analyser died in its rule-set wiring under the wrong Kotlin version" - and reading the
 # second as the first would delete every entry the baseline holds for these files. The Checkstyle
 # report is written either way, including as an empty <checkstyle/>, so its presence separates them.
 $freshReport = Join-Path $workDir "prune-$Module-report.xml"
-if (Test-Path -LiteralPath $freshReport) { Remove-Item -LiteralPath $freshReport -Force }
+if (Test-FmsFileDoPath -LiteralPath $freshReport) { Remove-FmsFileDoItem -Path $freshReport -Permanent }
 
 $argv = @(
     '--input', ($analysed -join ',')
@@ -347,7 +351,7 @@ try {
         }
         $lastOutput = @(& java -cp ($jars -join ';') io.gitlab.arturbosch.detekt.cli.Main @argv 2>&1 |
                 Where-Object { $_ -notmatch '^SLF4J:' })
-        if (Test-Path -LiteralPath $freshReport) {
+        if (Test-FmsFileDoPath -LiteralPath $freshReport) {
             if ($kotlinVersion -ne $preferred) {
                 Save-DetektClasspathMemo -MemoPath $cli.MemoPath -DetektVersion $cli.DetektVersion -KotlinVersion $kotlinVersion
             }
@@ -358,7 +362,7 @@ try {
 finally { Pop-Location }
 $sw.Stop()
 
-if (-not (Test-Path -LiteralPath $freshReport)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $freshReport)) {
     $tail = (@($lastOutput) | Select-Object -Last 6) -join "`n  "
     Exit-CannotVerify ("the analyser produced no report for $Module under any cached Kotlin version " +
         "($($ordered -join ', ')). Its output was:`n  $tail")
@@ -370,7 +374,7 @@ if (-not (Test-Path -LiteralPath $freshReport)) {
 # is @() emits nothing, so the variable would be $null and the HashSet constructor below would throw
 # on exactly the clean-input case this branch exists to serve.
 $freshIds = @()
-if (Test-Path -LiteralPath $freshPath) {
+if (Test-FmsFileDoPath -LiteralPath $freshPath) {
     $freshIds = @((Read-BaselineIdLine -Path $freshPath) | ForEach-Object { $_.Id })
 }
 

@@ -29,6 +29,12 @@
     Render into memory and compare against the files on disk. Exit 1 on drift,
     print the differing artifact. Does not write.
 
+.PARAMETER AppPayloadsOnly
+    Leave docs/OPEN_SOURCE*.md and docs/legal/oss-notices.json alone and handle only the per-flavor
+    payloads the app shows. For a licence change made while published documentation is held for
+    release preparation: the app states the fact at once, the pages follow in the documentation
+    window (assert-oss-notices.ps1 reports them as held until then).
+
 .EXAMPLE
     pwsh -NoProfile -File scripts/docs/generate-oss-notices.ps1
     pwsh -NoProfile -File scripts/docs/generate-oss-notices.ps1 -Check
@@ -55,21 +61,25 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
     [string] $Manifest,
     [switch] $Check,
+    [switch] $AppPayloadsOnly,
     [switch] $Quiet
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
 $parserPath = Join-Path $PSScriptRoot 'OssDependencyParser.ps1'
-if (-not (Test-Path -LiteralPath $parserPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $parserPath)) {
     Write-Error "parser not found: $parserPath" -ErrorAction Continue
     exit 2
 }
 . $parserPath
 
 if (-not $Manifest) { $Manifest = Join-Path $PSScriptRoot 'oss-licenses.psd1' }
-if (-not (Test-Path -LiteralPath $Manifest)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Manifest)) {
     Write-Error "licence manifest not found: $Manifest" -ErrorAction Continue
     exit 2
 }
@@ -369,7 +379,7 @@ function Write-IfChanged {
     [CmdletBinding()]
     param([string] $Path, [string] $Content, [switch] $CheckOnly)
 
-    $current = if (Test-Path -LiteralPath $Path) { Get-Content -LiteralPath $Path -Raw } else { $null }
+    $current = if (Test-FmsFileDoPath -LiteralPath $Path) { Get-FmsFileDoContent -LiteralPath $Path -Raw } else { $null }
     $normalizedCurrent = if ($null -ne $current) { $current -replace "`r`n", "`n" } else { $null }
     $normalizedNew = $Content -replace "`r`n", "`n"
 
@@ -378,14 +388,17 @@ function Write-IfChanged {
     if ($CheckOnly) { return $true }
 
     $dir = Split-Path -Parent $Path
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    Set-Content -LiteralPath $Path -Value $normalizedNew -Encoding utf8 -NoNewline
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+    Set-FmsFileDoContent -LiteralPath $Path -Value $normalizedNew -Encoding utf8 -NoNewline
     return $true
 }
 
 $snapshot = New-NoticeSnapshot -Root $RepoRoot -ManifestPath $Manifest
-$rendered = @{ $jsonPath = (($snapshot | ConvertTo-Json -Depth 6) + "`n") }
-foreach ($code in @('en', 'ru', 'uk')) { $rendered[$pages[$code]] = (Format-NoticePage -Snapshot $snapshot -Locale $code) }
+$rendered = @{}
+if (-not $AppPayloadsOnly) {
+    $rendered[$jsonPath] = (($snapshot | ConvertTo-Json -Depth 6) + "`n")
+    foreach ($code in @('en', 'ru', 'uk')) { $rendered[$pages[$code]] = (Format-NoticePage -Snapshot $snapshot -Locale $code) }
+}
 foreach ($flavor in $appRawPaths.Keys) {
     $rendered[$appRawPaths[$flavor]] = ((New-AppNoticePayload -Snapshot $snapshot -Flavor $flavor | ConvertTo-Json -Depth 6) + "`n")
 }

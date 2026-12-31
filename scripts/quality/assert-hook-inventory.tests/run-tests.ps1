@@ -15,7 +15,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-hook-inventory.ps1')).Path
 $passed = 0
@@ -54,8 +59,8 @@ function New-Fixture {
     )
 
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("s1604-" + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path (Join-Path $root '.claude/hooks') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $root 'docs') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root '.claude/hooks') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'docs') -Force | Out-Null
 
     if (-not $OmitProjectSettings) {
         $entries = @($ProjectHooks | ForEach-Object {
@@ -69,7 +74,7 @@ function New-Fixture {
             }
         }
         $settings = [pscustomobject]@{ hooks = [pscustomobject]@{ PreToolUse = $entries } }
-        $settings | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $root '.claude/settings.json') -Encoding utf8
+        $settings | ConvertTo-Json -Depth 12 | Set-FmsFileDoContent -LiteralPath (Join-Path $root '.claude/settings.json') -Encoding utf8
     }
 
     $globalPath = Join-Path $root 'global-settings.json'
@@ -84,7 +89,7 @@ function New-Fixture {
         if ($PluginState -eq 'disabled') {
             $gsettings['enabledPlugins'] = [pscustomobject]@{ 'sza@sza-unified-rules' = $false }
         }
-        $gsettings | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $globalPath -Encoding utf8
+        $gsettings | ConvertTo-Json -Depth 12 | Set-FmsFileDoContent -LiteralPath $globalPath -Encoding utf8
     }
 
     # The plugin's install record and its cache. The hook command is the shape the real hooks.json
@@ -94,7 +99,7 @@ function New-Fixture {
     $cacheDir = Join-Path $root 'plugin-cache'
     if ($null -ne $PluginHooks -or $PluginState -ne '') {
         if ($PluginState -eq 'unparsable') {
-            Set-Content -LiteralPath $pluginsPath -Value 'not json {' -Encoding utf8
+            Set-FmsFileDoContent -LiteralPath $pluginsPath -Value 'not json {' -Encoding utf8
         } else {
             $entry = [ordered]@{ scope = 'user'; installPath = $cacheDir }
             if ($PluginState -eq 'other-project') {
@@ -103,10 +108,10 @@ function New-Fixture {
             }
             $pluginKey = if ($PluginState -eq 'other-plugin') { 'other@market' } else { 'sza@sza-unified-rules' }
             $installed = [pscustomobject]@{ version = 2; plugins = [pscustomobject]@{ $pluginKey = @([pscustomobject]$entry) } }
-            $installed | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $pluginsPath -Encoding utf8
+            $installed | ConvertTo-Json -Depth 8 | Set-FmsFileDoContent -LiteralPath $pluginsPath -Encoding utf8
         }
         if ($null -ne $PluginHooks) {
-            New-Item -ItemType Directory -Path (Join-Path $cacheDir 'hooks') -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path (Join-Path $cacheDir 'hooks') -Force | Out-Null
             $pentries = @($PluginHooks | ForEach-Object {
                 [pscustomobject]@{
                     matcher = 'Bash'
@@ -118,7 +123,7 @@ function New-Fixture {
                 }
             })
             [pscustomobject]@{ hooks = [pscustomobject]@{ PreToolUse = $pentries } } | ConvertTo-Json -Depth 12 |
-                Set-Content -LiteralPath (Join-Path $cacheDir 'hooks/hooks.json') -Encoding utf8
+                Set-FmsFileDoContent -LiteralPath (Join-Path $cacheDir 'hooks/hooks.json') -Encoding utf8
         }
     }
 
@@ -154,7 +159,7 @@ function New-Fixture {
         $lines.Add('')
         # Prose naming a .ps1 that is NOT a hook - the gate must ignore it.
         $lines.Add('Enforced by ``scripts/quality/assert-hook-inventory.ps1`` inside ``a.ps1 fg``.')
-        $lines | Set-Content -LiteralPath (Join-Path $root 'docs/AGENT_HOOKS.md') -Encoding utf8
+        $lines | Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs/AGENT_HOOKS.md') -Encoding utf8
     }
 
     if (-not $OmitRuleSheet) {
@@ -175,7 +180,7 @@ function New-Fixture {
         $sheet.Add('## Not portable')
         $sheet.Add('')
         foreach ($h in $SheetNotPortableHooks) { $sheet.Add("- ``$h`` gives you no rule to follow.") }
-        $sheet | Set-Content -LiteralPath (Join-Path $root 'docs/NON_CLAUDE_RUNTIME_RULES.md') -Encoding utf8
+        $sheet | Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs/NON_CLAUDE_RUNTIME_RULES.md') -Encoding utf8
     }
 
     # Deliberately NOT <root>/.mcp.json: a case passes only if the gate reads the -McpConfigPath it
@@ -185,7 +190,7 @@ function New-Fixture {
         $servers = [ordered]@{}
         foreach ($s in $McpServers) { $servers[$s] = [pscustomobject]@{ type = 'stdio'; command = 'fixture' } }
         [pscustomobject]@{ mcpServers = [pscustomobject]$servers } | ConvertTo-Json -Depth 6 |
-            Set-Content -LiteralPath $mcpPath -Encoding utf8
+            Set-FmsFileDoContent -LiteralPath $mcpPath -Encoding utf8
     }
 
     return [pscustomobject]@{ Root = $root; GlobalPath = $globalPath; McpPath = $mcpPath; PluginsPath = $pluginsPath }
@@ -221,7 +226,7 @@ function Invoke-Case {
             Write-Host "        output:   $($text.Trim())"
         }
     } finally {
-        Remove-Item -LiteralPath $fx.Root -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $fx.Root -Permanent -IgnoreErrors
     }
 }
 

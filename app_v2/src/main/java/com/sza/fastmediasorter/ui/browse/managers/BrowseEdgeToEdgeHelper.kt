@@ -84,7 +84,7 @@ object BrowseEdgeToEdgeHelper {
                 searchOrigPaddingBottom
             )
 
-            applyBottomInsets(binding)
+            applyBottomInsets(binding, insets)
 
             insets
         }
@@ -96,8 +96,8 @@ object BrowseEdgeToEdgeHelper {
      * much height the list itself must reserve. Call after any bottom-bar visibility change - the
      * insets listener alone does not fire on those.
      */
-    fun applyBottomInsets(binding: ActivityBrowseBinding) {
-        val rootInsets = ViewCompat.getRootWindowInsets(binding.root)
+    fun applyBottomInsets(binding: ActivityBrowseBinding, insets: WindowInsetsCompat? = null) {
+        val rootInsets = insets ?: ViewCompat.getRootWindowInsets(binding.root)
         applyShortSearchChrome(binding, rootInsets != null && isShortSearchTyping(binding, rootInsets))
         // The keyboard covers the navigation-bar band and the root is already lifted above it, so
         // counting the nav inset again would leave an empty band between the strip and the keyboard.
@@ -107,6 +107,7 @@ object BrowseEdgeToEdgeHelper {
             rootInsets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
         }
         applyBottomStripInsets(binding, navBottom)
+        applyNowPlayingBarInset(binding, navBottom)
         applyListBottomInset(binding, navBottom)
         applyScrollStripInset(binding, navBottom)
     }
@@ -182,21 +183,42 @@ object BrowseEdgeToEdgeHelper {
     }
 
     /**
-     * Reserve navigation-bar height at the bottom of the file list so its last row can scroll clear
-     * of the translucent system nav bar and stay tappable (checkbox / overflow). Applied only while
-     * no opaque bottom strip is shown - a visible strip already lifts the list above the nav bar and
-     * owns that inset, so a second reservation would leave an empty band. clipToPadding stays false
-     * in XML, so rows still draw under the bar while scrolling. Owns rvMediaFiles' bottom padding.
+     * The now-playing bar stands on the strips. With none shown it is the lowest row itself, and its
+     * buttons would lie under the navigation bar. It has a fixed height, so it takes a margin.
+     */
+    private fun applyNowPlayingBarInset(binding: ActivityBrowseBinding, navBottom: Int) {
+        val bar = binding.browseNowPlayingBar.root
+        val target = if (isBottomStripShown(binding)) 0 else navBottom
+        (bar.layoutParams as? ViewGroup.MarginLayoutParams)
+            ?.takeIf { it.bottomMargin != target }
+            ?.let {
+                it.bottomMargin = target
+                bar.layoutParams = it
+            }
+    }
+
+    /**
+     * Reserve navigation-bar height at the bottom of the file list and clip rows above it so list
+     * items never bleed underneath the translucent 3-button navigation bar (matching
+     * MainLayoutChromeManager). Applied only while no opaque bottom strip is shown - a visible
+     * strip already lifts the list above the nav bar and owns that inset. Owns rvMediaFiles'
+     * bottom padding and clipToPadding.
      */
     private fun applyListBottomInset(binding: ActivityBrowseBinding, navBottom: Int) {
         val target = if (isBottomBarShown(binding)) 0 else navBottom
         if (binding.rvMediaFiles.paddingBottom != target) {
             binding.rvMediaFiles.updatePadding(bottom = target)
         }
+        if (!binding.rvMediaFiles.clipToPadding) {
+            binding.rvMediaFiles.clipToPadding = true
+        }
     }
 
-    /** True while any bottom strip is visible, i.e. the list ends above it and not at the screen edge. */
+    /** True while anything is visible below the list, i.e. the list does not end at the screen edge. */
     private fun isBottomBarShown(binding: ActivityBrowseBinding): Boolean =
+        isBottomStripShown(binding) || binding.browseNowPlayingBar.root.isVisible
+
+    private fun isBottomStripShown(binding: ActivityBrowseBinding): Boolean =
         binding.layoutOperations.isVisible ||
             binding.tvTransferIndicator.isVisible ||
             binding.tvFilterWarning.isVisible

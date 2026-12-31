@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.domain.model.SettingsRestoreException
 import com.sza.fastmediasorter.domain.model.SettingsRestoreFailure
 import com.sza.fastmediasorter.domain.model.SettingsRestoreMode
 import com.sza.fastmediasorter.domain.model.SettingsRestorePreview
+import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeTimeFormatter
 import com.sza.fastmediasorter.util.showBoundTo
 
 /** The message for a refused or undone restore, or null when [error] carries no restore reason. */
@@ -29,7 +30,8 @@ fun Fragment.showSettingsRestorePreview(
 ) {
     val contents = getString(
         R.string.restore_preview_message,
-        preview.createdAt,
+        // The file stores UTC, old ones included; the person reads their own clock.
+        ExchangeTimeFormatter.formatLocalDateTime(requireContext(), preview.createdAt).orEmpty(),
         preview.deviceModel,
         preview.resourceCount,
         preview.favoritesCount,

@@ -9,4 +9,5 @@ sealed interface ExchangeStreamHealth {
     data class Unreachable(val failure: ExchangeLocalFailure? = null) : ExchangeStreamHealth
     data class Refused(val reason: String) : ExchangeStreamHealth
     data object CertificateChanged : ExchangeStreamHealth
+    data object SessionReplaced : ExchangeStreamHealth
 }

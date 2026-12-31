@@ -39,6 +39,10 @@ class WearTouristTripTracker @Inject constructor(
     @Volatile
     private var lastPersistedAtMillis = 0L
 
+    /** In memory only: the persisted anchor is stale after a restart, the weather moved meanwhile. */
+    @Volatile
+    private var lastElevationAtMillis: Long? = null
+
     val snapshot: StateFlow<WearTripSnapshot> = state.asStateFlow()
 
     suspend fun ensureLoaded() {
@@ -60,9 +64,17 @@ class WearTouristTripTracker @Inject constructor(
         state.update { accumulator.onMotion(it, speedKmh, distanceDeltaMeters, horizontalAccuracyM, atMillis) }
     }
 
-    fun onElevation(metres: Double, source: WearElevationSource) {
-        val updated = state.updateAndGet { accumulator.onElevation(it, metres, source) }
+    /**
+     * [moving] matters for GPS only, whose altitude wanders far past the hysteresis at a standstill; the
+     * barometer also counts stairs, where GPS reports no speed.
+     */
+    fun onElevation(metres: Double, source: WearElevationSource, atMillis: Long, moving: Boolean = true) {
+        val previous = lastElevationAtMillis
+        val continuous = previous != null && atMillis - previous in 0..WearTripMotionPolicy.SAMPLE_GAP_MS
+        val counts = continuous && (source == WearElevationSource.BAROMETER || moving)
+        val updated = state.updateAndGet { accumulator.onElevation(it, metres, source, counts) }
         if (updated.elevationSource == source) {
+            lastElevationAtMillis = atMillis
             slopeWindow.update { (it + (updated.distanceMeters to metres)).takeLast(SLOPE_WINDOW_SIZE) }
         }
     }
@@ -112,6 +124,7 @@ class WearTouristTripTracker @Inject constructor(
         ensureLoaded()
         state.update { accumulator.reset(it) }
         slopeWindow.value = emptyList()
+        lastElevationAtMillis = null
         persist()
     }
 

@@ -17,11 +17,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -62,11 +67,11 @@ function New-RunFile {
             }
         )
     }
-    $document | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding utf8
+    $document | ConvertTo-Json -Depth 8 | Set-FmsFileDoContent -LiteralPath $Path -Encoding utf8
 }
 
 try {
-    $null = New-Item -ItemType Directory -Path $sandbox -Force
+    $null = New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force
 
     $baseline = Join-Path $sandbox 'baseline.json'
     $clean = Join-Path $sandbox 'candidate-clean.json'
@@ -78,7 +83,7 @@ try {
     New-RunFile -Path $clean -BrowseReadyMedian 124 -FlingP99 21.5
     # The fling percentile doubles: past 8 ms AND past 20%, which is what a breach requires.
     New-RunFile -Path $regressed -BrowseReadyMedian 124 -FlingP99 41
-    '{ "benchmarks": [] }' | Set-Content -LiteralPath $empty -Encoding utf8
+    '{ "benchmarks": [] }' | Set-FmsFileDoContent -LiteralPath $empty -Encoding utf8
 
     & $pwshExe -NoProfile -File $gate -Baseline $baseline -Candidate $clean | Out-Null
     Assert-That -Name 'within budget exits 0' -Ok ($LASTEXITCODE -eq 0) -Detail "exit $LASTEXITCODE"
@@ -106,8 +111,8 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $sandbox) {
-        Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) {
+        Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     }
 }
 

@@ -12,19 +12,32 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * FMSAND-5680: tests multi-account MSAL coordinator isolation, generation invalidation,
  * non-destructive interactive sign-in, isolated sign-out, and single-account upgrade discovery.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
+// Robolectric supplies the real org.json the account serialization is built on.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class OneDriveAuthCoordinatorTest {
 
     private class FakeMsalSessionStore : OneDriveMsalSessionStore {
@@ -96,6 +109,17 @@ class OneDriveAuthCoordinatorTest {
         }
     }
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+    // signIn hops to Dispatchers.Main; on the plain JVM its Handler.post is a stub that never runs the block.
+    @Before
+    fun setMainDispatcher() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun resetMainDispatcher() {
+        Dispatchers.resetMain()
+    }
     private val store = FakeMsalSessionStore()
 
     private fun mockAccount(email: String, id: String = "id-$email"): IAccount = mockk {

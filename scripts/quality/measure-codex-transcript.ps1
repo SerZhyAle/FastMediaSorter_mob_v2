@@ -78,8 +78,13 @@ param(
     [switch]$StageCheck
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
@@ -100,7 +105,7 @@ function ConvertFrom-RolloutLine {
 $resolvedPath = $null
 if (-not [string]::IsNullOrWhiteSpace($Path)) {
     $candidate = if ([System.IO.Path]::IsPathRooted($Path)) { $Path } else { Join-Path $repoRoot $Path }
-    if (-not (Test-Path -LiteralPath $candidate)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $candidate)) {
         Write-Host "measure-codex-transcript: not found - $Path" -ForegroundColor Red
         exit 2
     }
@@ -113,18 +118,18 @@ if (-not [string]::IsNullOrWhiteSpace($Path)) {
         exit 2
     }
     $sessionsRoot = Join-Path $homeDir '.codex/sessions'
-    if (Test-Path -LiteralPath $sessionsRoot) {
+    if (Test-FmsFileDoPath -LiteralPath $sessionsRoot) {
         # Fast prefilter: any file whose raw text names the id at all. Narrows before the
         # per-file JSON parse below, which confirms the id is a real user_message, not an
         # incidental mention elsewhere in the transcript.
-        $prefiltered = @(Get-ChildItem -Path $sessionsRoot -Filter '*.jsonl' -Recurse -File -ErrorAction SilentlyContinue |
+        $prefiltered = @(Get-FmsFileDoChildItem -Path $sessionsRoot -Filter '*.jsonl' -Recurse -File -ErrorAction SilentlyContinue |
             Where-Object { (Select-String -LiteralPath $_.FullName -Pattern $Id -SimpleMatch -List -ErrorAction SilentlyContinue) })
         # Only the EARLIEST user_message counts as "this session's ticket" - a later message
         # that merely discusses another ticket (as this very research pass's own authoring
         # session discussed S3137 while its own id was S3141) must not steal the match.
         $confirmed = foreach ($f in $prefiltered) {
             $isRealMatch = $false
-            foreach ($line in (Get-Content -LiteralPath $f.FullName)) {
+            foreach ($line in (Get-FmsFileDoContent -LiteralPath $f.FullName)) {
                 $rec = ConvertFrom-RolloutLine $line
                 if (-not $rec) { continue }
                 $pl = $rec.payload
@@ -156,7 +161,7 @@ if (-not $resolvedPath) {
 }
 
 # --- Parse --------------------------------------------------------------------------------
-$rawLines = Get-Content -LiteralPath $resolvedPath
+$rawLines = Get-FmsFileDoContent -LiteralPath $resolvedPath
 $records = foreach ($l in $rawLines) { ConvertFrom-RolloutLine $l }
 $records = @($records | Where-Object { $_ })
 if ($records.Count -eq 0) {
@@ -194,7 +199,7 @@ if ($tokenCounts.Count -eq 0 -and $callOrder.Count -eq 0) {
     exit 2
 }
 
-$szaProfile = Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
+$szaProfile = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
 $maxInlineChars = [int]$szaProfile.codexContext.maxInlineChars
 $codexContextProps = $szaProfile.codexContext.PSObject.Properties.Name
 $maxOutputTokens = if ($codexContextProps -contains 'maxOutputTokens') { [int]$szaProfile.codexContext.maxOutputTokens } else { 2000 }
@@ -212,9 +217,9 @@ if (-not [string]::IsNullOrWhiteSpace($Id)) {
     # PLAN/DONE/ (legacy PLAN/archive/) too: a transcript is usually measured after its ticket closed, and S3143 was
     # archived minutes after its session - the PLAN/-only lookup then saw no spec and no links.
     $activeSpec = @(foreach ($dir in @('PLAN', 'PLAN/DONE', 'PLAN/archive')) {
-        Get-ChildItem -Path (Join-Path $repoRoot $dir) -Filter "${Id}_*.md" -File -ErrorAction SilentlyContinue
+        Get-FmsFileDoChildItem -Path (Join-Path $repoRoot $dir) -Filter "${Id}_*.md" -File -ErrorAction SilentlyContinue
     })
-    if ($activeSpec.Count -ge 1) { $linkedSpecText = Get-Content -LiteralPath $activeSpec[0].FullName -Raw }
+    if ($activeSpec.Count -ge 1) { $linkedSpecText = Get-FmsFileDoContent -LiteralPath $activeSpec[0].FullName -Raw }
 }
 
 $sleepStreak = 0

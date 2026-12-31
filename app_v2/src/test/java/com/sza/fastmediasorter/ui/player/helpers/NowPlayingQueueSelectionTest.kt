@@ -3,6 +3,8 @@ package com.sza.fastmediasorter.ui.player.helpers
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NowPlayingQueueSelectionTest {
@@ -40,6 +42,15 @@ class NowPlayingQueueSelectionTest {
     fun `a null current path returns the audio files only`() {
         val queue = NowPlayingManager.audioQueueFor(mixed, null)
         assertEquals(listOf("b.mp3", "d.flac"), queue.map { it.name })
+    }
+
+    @Test
+    fun `the mini bar stays off audio and video files and follows the setting`() {
+        assertTrue(NowPlayingManager.isBarAllowed(MediaType.IMAGE, showPanel = true))
+        assertTrue(NowPlayingManager.isBarAllowed(null, showPanel = true))
+        assertFalse(NowPlayingManager.isBarAllowed(MediaType.VIDEO, showPanel = true))
+        assertFalse(NowPlayingManager.isBarAllowed(MediaType.AUDIO, showPanel = true))
+        assertFalse(NowPlayingManager.isBarAllowed(MediaType.IMAGE, showPanel = false))
     }
 
     @Test

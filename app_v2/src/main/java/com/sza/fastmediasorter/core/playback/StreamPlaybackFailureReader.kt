@@ -4,12 +4,12 @@ import android.os.Bundle
 import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.session.SessionCommand
-import com.sza.fastmediasorter.core.playback.resilience.StreamAudioFailure
-import com.sza.fastmediasorter.core.playback.resilience.StreamFailureClass
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
 import com.sza.fastmediasorter.core.playback.resilience.toDetail
+import com.sza.streams.catalog.StreamAudioFailure
+import com.sza.streams.catalog.StreamFailureClass
 import java.security.cert.CertPathValidatorException
 import java.security.cert.CertificateException
 import javax.net.ssl.SSLPeerUnverifiedException

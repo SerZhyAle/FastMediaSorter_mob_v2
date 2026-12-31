@@ -55,6 +55,9 @@ param(
     [switch] $AllowMissingArtifact
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 
 function Write-FailLine([string] $m) { Write-Error $m -ErrorAction Continue }
@@ -69,7 +72,7 @@ function Stop-CouldNotVerify([string] $Why) {
 # scripts/quality -> scripts -> repo root
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+. (Join-Path $repoRoot 'scripts\utils\filedo-cli.ps1')
 
 # --- Resolve thresholds from the shared catalog ------------------------------
 $thresholds = Import-PowerShellDataFile (Join-Path $repoRoot 'scripts/quality/store-prepublish-thresholds.psd1')
@@ -94,14 +97,14 @@ if ($PSBoundParameters.ContainsKey('ApkPath')) {
     if ([string]::IsNullOrWhiteSpace($ApkPath)) {
         Stop-CouldNotVerify 'Usage error: -ApkPath was passed empty.'
     }
-    if (-not (Test-Path $ApkPath)) {
+    if (-not (Test-FmsFileDoPath $ApkPath)) {
         Stop-CouldNotVerify "Usage error: -ApkPath not found: $ApkPath"
     }
     if ($PSBoundParameters.ContainsKey('ObbPath')) {
         if ([string]::IsNullOrWhiteSpace($ObbPath)) {
             Stop-CouldNotVerify 'Usage error: -ObbPath was passed empty.'
         }
-        if (-not (Test-Path $ObbPath)) {
+        if (-not (Test-FmsFileDoPath $ObbPath)) {
             Stop-CouldNotVerify "Usage error: -ObbPath not found: $ObbPath"
         }
     }
@@ -110,7 +113,7 @@ if ($PSBoundParameters.ContainsKey('ApkPath')) {
 else {
     # House convention: app_v2/build/outputs/apk/<flavor>/<buildType>/<module>-<flavor>-<buildType>.apk
     $apkRoot = Join-Path $repoRoot 'app_v2/build/outputs/apk'
-    $apk = Get-ChildItem -Path $apkRoot -Recurse -Filter *.apk -File -ErrorAction SilentlyContinue |
+    $apk = Get-FmsFileDoChildItem -Path $apkRoot -Recurse -Filter *.apk -File -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -match '[\\/]vr[\\/]' -and $_.FullName -match '[\\/]release[\\/]' } |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1 -ExpandProperty FullName
@@ -129,7 +132,7 @@ $failures = 0
 $unverified = [System.Collections.Generic.List[string]]::new()
 
 # --- Measurement 1: APK size vs MetaMaxApkBytes ------------------------------
-$apkBytes = (Get-Item -Path $apk).Length
+$apkBytes = (Get-FmsFileDoItemFact -Path $apk).Length
 Write-Host ("[meta] APK size: {0:N0} bytes vs MetaMaxApkBytes={1:N0} - {2}" -f $apkBytes, $maxApk, $(if ($apkBytes -lt $maxApk) { 'PASS' } else { 'FAIL' }))
 if ($apkBytes -ge $maxApk) {
     $failures++
@@ -138,7 +141,7 @@ if ($apkBytes -ge $maxApk) {
 
 # --- Measurement 2: OBB size vs MetaMaxObbBytes ------------------------------
 if ($PSBoundParameters.ContainsKey('ObbPath')) {
-    $obbBytes = (Get-Item -Path $ObbPath).Length
+    $obbBytes = (Get-FmsFileDoItemFact -Path $ObbPath).Length
     Write-Host ("[meta] OBB size: {0:N0} bytes vs MetaMaxObbBytes={1:N0} - {2}" -f $obbBytes, $maxObb, $(if ($obbBytes -lt $maxObb) { 'PASS' } else { 'FAIL' }))
     if ($obbBytes -ge $maxObb) {
         $failures++
@@ -155,7 +158,7 @@ function Resolve-BuildTool([string] $FileName, [string] $CommandName) {
     if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
     if (-not $sdk) {
         $lp = Join-Path $repoRoot 'local.properties'
-        if (Test-Path $lp) {
+        if (Test-FmsFileDoPath $lp) {
             $line = Select-String -Path $lp -Pattern '^\s*sdk\.dir\s*=\s*(.+)$' | Select-Object -First 1
             if ($line) {
                 # Java .properties escaping: '\\' -> '\', '\:' -> ':'
@@ -164,14 +167,14 @@ function Resolve-BuildTool([string] $FileName, [string] $CommandName) {
         }
     }
     if ($sdk) {
-        $hit = Get-ChildItem (Join-Path $sdk 'build-tools') -Directory -ErrorAction SilentlyContinue |
+        $hit = Get-FmsFileDoChildItem (Join-Path $sdk 'build-tools') -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object { Join-Path $_.FullName $FileName } |
-            Where-Object { Test-Path $_ } |
+            Where-Object { Test-FmsFileDoPath $_ } |
             Select-Object -First 1
         if ($hit) { return $hit }
     }
-    $cmd = Get-Command $CommandName -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram $CommandName -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     return $null
 }
@@ -210,16 +213,11 @@ else {
 # --- Measurement 4: MetaRequiredAbi present under lib/ ------------------------
 $abis = $null
 try {
-    $zip = [System.IO.Compression.ZipFile]::OpenRead($apk)
-    try {
-        $abis = $zip.Entries.FullName |
-            Where-Object { $_ -match '^lib/([^/]+)/' } |
-            ForEach-Object { $Matches[1] } |
-            Sort-Object -Unique
-    }
-    finally {
-        $zip.Dispose()
-    }
+    $entries = @(Get-FmsFileDoZipEntries -Archive $apk)
+    $abis = @($entries |
+        Where-Object { $_.FullName -match '^lib/([^/]+)/' } |
+        ForEach-Object { $Matches[1] } |
+        Sort-Object -Unique)
 }
 catch {
     if ($failures -gt 0) {

@@ -188,7 +188,6 @@ class StreamFrameSnapshotManager(
             }
             val resolver = captureUrlResolver
             val targetUrl = resolver?.invoke(url)
-            Timber.d("FMSAND-5641: capture resolve -> %s", targetUrl ?: "calm-skip")
             if (resolver != null && targetUrl == null) {
                 // The broadcast walk found nothing openable for this row: skip calmly - no capture and no
                 // outcome write (a trust refusal or a not-yet-on-air relay is not a dead channel), only the
@@ -306,12 +305,27 @@ class StreamFrameSnapshotManager(
     }
 
     private suspend fun captureAndIngest(url: String, textureView: TextureView): Bitmap? {
-        val bitmap = textureView.getBitmap(CAPTURE_WIDTH_PX, CAPTURE_HEIGHT_PX)
+        val bitmap = textureView.getBitmap(CAPTURE_WIDTH_PX, CAPTURE_HEIGHT_PX)?.let(::cropDecoderPadding)
         if (bitmap == null) {
             Timber.i("Stream snapshot TextureView returned no bitmap: %s", url)
             return null
         }
         return if (frameIngestor.ingest(url, bitmap)) bitmap else null
+    }
+
+    // FMSAND-5846 (STRMOB-0495): stretch the picture back over the columns occupied by decoder row padding.
+    private fun cropDecoderPadding(frame: Bitmap): Bitmap {
+        val width = unpaddedFrameWidth(frame.width, frame.height, frame::getPixel)
+        if (width == frame.width) return frame
+        val picture = Bitmap.createBitmap(frame, 0, 0, width, frame.height)
+        var scaled: Bitmap? = null
+        try {
+            scaled = Bitmap.createScaledBitmap(picture, frame.width, frame.height, true)
+            return scaled
+        } finally {
+            if (picture !== frame && picture !== scaled) picture.recycle()
+            if (scaled != null && scaled !== frame) frame.recycle()
+        }
     }
 
     private companion object {
@@ -379,3 +393,43 @@ private fun softwareDecodeRenderersFactory(context: Context): DefaultRenderersFa
                 .getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
                 .sortedByDescending { it.softwareOnly }
         }
+
+/**
+ * FMSAND-5846 (STRMOB-0495): width of the picture inside a grabbed frame. A software decoder can hand the
+ * TextureView its whole row stride, and the unwritten columns on the right are all-zero YUV, which paints
+ * as solid green. Only an unbroken run of that colour from the right edge counts; a run wider than
+ * [PADDING_MAX_DIVISOR] allows is taken as real picture and left alone.
+ */
+internal fun unpaddedFrameWidth(width: Int, height: Int, pixelAt: (x: Int, y: Int) -> Int): Int {
+    if (width <= 0 || height <= 0) return width
+    val maxPadding = width / PADDING_MAX_DIVISOR
+    var padding = 0
+    while (padding <= maxPadding && isPaddingColumn(width - 1 - padding, height, pixelAt)) {
+        padding++
+    }
+    // One extra column drops the green-tinted seam the scaling filter leaves next to the padding.
+    return if (padding == 0 || padding > maxPadding) width else width - padding - 1
+}
+
+private fun isPaddingColumn(x: Int, height: Int, pixelAt: (x: Int, y: Int) -> Int): Boolean {
+    for (y in 0 until height step PADDING_ROW_STEP) {
+        if (!isZeroYuvGreen(pixelAt(x, y))) return false
+    }
+    return true
+}
+
+private fun isZeroYuvGreen(argb: Int): Boolean =
+    (argb shr RED_SHIFT and CHANNEL_MASK) <= PADDING_MAX_RED_BLUE &&
+        (argb shr GREEN_SHIFT and CHANNEL_MASK) in PADDING_GREEN_MIN..PADDING_GREEN_MAX &&
+        (argb and CHANNEL_MASK) <= PADDING_MAX_RED_BLUE
+
+private const val RED_SHIFT = 16
+private const val GREEN_SHIFT = 8
+private const val CHANNEL_MASK = 0xFF
+private const val PADDING_GREEN_MIN = 125
+private const val PADDING_GREEN_MAX = 145
+private const val PADDING_MAX_RED_BLUE = 12
+
+// A narrow picture in a wide decoder stride leaves far more than a few columns: 110 of 640 on a Galaxy S21+.
+private const val PADDING_MAX_DIVISOR = 4
+private const val PADDING_ROW_STEP = 8

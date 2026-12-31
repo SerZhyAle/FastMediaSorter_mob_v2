@@ -62,8 +62,12 @@ param(
     [int] $TimeoutSeconds = 600
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
+. (Join-Path $RepoRoot "scripts/utils/filedo-cli.ps1")
 . (Join-Path $RepoRoot "scripts/builders/gradle-run-verdict.ps1")
 . (Join-Path $RepoRoot "scripts/utils/process-timeout.ps1")
 # S2604: which changed path feeds which stage is declared once, and post-change.ps1's trigger
@@ -120,10 +124,14 @@ if ($scoped.Count -gt 0 -and -not $referenceAffected) {
 }
 
 # Stage 1 - catalog completeness ------------------------------------------------
-$catalogOutput = & (Join-Path $PSScriptRoot 'assert-settings-catalog-complete.ps1') -RepoRoot $RepoRoot 2>&1 | Out-String
+$catalogArgs = @{ RepoRoot = $RepoRoot }
+if ($ChangedFiles -and $ChangedFiles.Count -gt 0) { $catalogArgs.ChangedFiles = $ChangedFiles }
+$catalogOutput = & (Join-Path $PSScriptRoot 'assert-settings-catalog-complete.ps1') @catalogArgs 2>&1 | Out-String
 $catalogExit = if ($LASTEXITCODE) { [int]$LASTEXITCODE } else { 0 }
 if (-not [string]::IsNullOrWhiteSpace($catalogOutput)) { Write-Host $catalogOutput.TrimEnd() }
-if ($catalogExit -ne 0) {
+if ($catalogExit -eq 3) {
+    $foreignStageFindings.Add("stage 'catalog-complete': foreign app_v2 settings layout(s) are unclassified (see the lines above)")
+} elseif ($catalogExit -ne 0) {
     # Exit 2 is "could not look" - a missing catalog file or unparsable JSON - and that is not a
     # finding anyone can own, so it stays fatal whoever ran it.
     if ($catalogExit -ne 1 -or $catalogAffected) {
@@ -149,7 +157,7 @@ $manifestCounts = ''
 if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
     $reportFileFiltered = Join-Path $RepoRoot 'app_v2/build/test-results/testStandardDebugUnitTest-filtered/TEST-com.sza.fastmediasorter.ui.settings.search.SettingsManifestExportTest.xml'
     $reportFileStandard = Join-Path $RepoRoot 'app_v2/build/test-results/testStandardDebugUnitTest/TEST-com.sza.fastmediasorter.ui.settings.search.SettingsManifestExportTest.xml'
-    $reportFile = if (Test-Path $reportFileFiltered) { $reportFileFiltered } else { $reportFileStandard }
+    $reportFile = if (Test-FmsFileDoPath $reportFileFiltered) { $reportFileFiltered } else { $reportFileStandard }
     $runStart = Get-Date
     # S1349: post-change.ps1 starts detekt-gate as a backgrounded Start-ThreadJob that holds
     # BUILD.LOCK for the full run; this stage lands only ~10s later in the pipeline, well before
@@ -183,7 +191,7 @@ if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
         if (Test-GradleWorkerDeath -Lines $manifestOutput) {
             CannotVerify 'manifest-fresh' "the Gradle test worker died, so SettingsManifestExportTest never judged anything (see PLAN/S1463). No claim is made about settings-manifest.json freshness."
         }
-        $fresh = (Test-Path $reportFile) -and ((Get-Item $reportFile).LastWriteTime -ge $runStart)
+        $fresh = (Test-FmsFileDoPath $reportFile) -and ((Get-FmsFileDoItemFact $reportFile).LastWriteTime -ge $runStart)
         if (-not $fresh) {
             CannotVerify 'manifest-fresh' "the SettingsManifestExportTest never ran - app_v2 failed to build. Fix the build, then re-run; no claim is made about settings-manifest.json freshness."
         }
@@ -207,7 +215,7 @@ if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
     # CHECK-VERDICT rule 13: a green task proves freshness only if this run executed the test. The
     # filtered run's report directory is not fixed (S1946), so the one this run wrote is the one read.
     $freshReports = @(@($reportFileFiltered, $reportFileStandard) |
-            Where-Object { (Test-Path -LiteralPath $_) -and (Get-Item -LiteralPath $_).LastWriteTime -ge $runStart })
+            Where-Object { (Test-FmsFileDoPath -LiteralPath $_) -and (Get-FmsFileDoItemFact -LiteralPath $_).LastWriteTime -ge $runStart })
     $counts = Get-JUnitRunCount -ReportPath $freshReports
     $manifestCounts = " run=$($counts.Run) skipped=$($counts.Skipped)"
     if ($counts.Run -lt 1 -or $counts.Skipped -gt 0) {
@@ -234,8 +242,8 @@ if ($annotationsExit -ne 0) {
 
 # Stage 4 - reference freshness (re-render + diff) ------------------------------
 $tmp = Join-Path $RepoRoot 'temp/_settings_ref_gate'
-if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+if (Test-FmsFileDoPath $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
+New-FmsFileDoItem -ItemType Directory -Force -Path $tmp | Out-Null
 try {
     & (Join-Path $RepoRoot 'scripts/docs/render-settings-reference.ps1') -RepoRoot $RepoRoot -OutDir $tmp | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail 'reference-render' 'renderer returned non-zero' }
@@ -245,16 +253,16 @@ try {
         $fresh = Join-Path $tmp $f
         # A missing committed file is not drift someone else can own - the render has never been
         # run for it, or it was deleted - so this branch stays fatal on every path.
-        if (-not (Test-Path $committed)) { Fail 'reference-fresh' "committed docs/$f is missing - run render-settings-reference.ps1" }
-        $a = [System.IO.File]::ReadAllText($committed)
-        $b = [System.IO.File]::ReadAllText($fresh)
+        if (-not (Test-FmsFileDoPath $committed)) { Fail 'reference-fresh' "committed docs/$f is missing - run render-settings-reference.ps1" }
+        $a = (Read-FmsFileDoText ($committed))
+        $b = (Read-FmsFileDoText ($fresh))
         if ($a -ne $b) {
             if ($referenceAffected) { Fail 'reference-fresh' "docs/$f is stale - re-run scripts/docs/render-settings-reference.ps1" }
             $foreignStageFindings.Add("stage 'reference-fresh': docs/$f differs from a fresh render")
         }
     }
 } finally {
-    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    if (Test-FmsFileDoPath $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
 }
 
 # Stage 5 - HOW_TO settings-path freshness (S0558) ------------------------------

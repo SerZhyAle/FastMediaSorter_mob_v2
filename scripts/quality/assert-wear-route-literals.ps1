@@ -6,8 +6,13 @@
 [CmdletBinding()]
 param([switch]$Gate)
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $wearRoot = Join-Path $root 'wear/src'
@@ -19,12 +24,12 @@ $patterns = @(
 )
 $violations = @()
 
-Get-ChildItem -LiteralPath $wearRoot -Recurse -Filter '*.kt' | Where-Object {
+Get-FmsFileDoChildItem -LiteralPath $wearRoot -Recurse -Filter '*.kt' -File | Where-Object {
     $_.Name -notin $registryFiles
 } | ForEach-Object {
     $file = $_
     $lineNumber = 0
-    Get-Content -LiteralPath $file.FullName | ForEach-Object {
+    Get-FmsFileDoContent -LiteralPath $file.FullName | ForEach-Object {
         $lineNumber++
         foreach ($pattern in $patterns) {
             if ($_ -match $pattern) {

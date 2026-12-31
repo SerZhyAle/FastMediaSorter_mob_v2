@@ -1,7 +1,9 @@
 package com.sza.fastmediasorter.wear.ui.phonecamera
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.data.wear.CameraSessionCommandSender
 import com.sza.fastmediasorter.wear.domain.model.CameraLensDto
 import com.sza.fastmediasorter.wear.domain.model.PhoneCameraFailure
@@ -13,6 +15,7 @@ import com.sza.fastmediasorter.wear.domain.repository.PhoneCameraSessionHolder
 import com.sza.fastmediasorter.wear.domain.usecase.EvaluateStreamStartUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.PrepareEphemeralStreamPlaybackUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +45,7 @@ data class PhoneCameraUiState(
  */
 @HiltViewModel
 class PhoneCameraViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val holder: PhoneCameraSessionHolder,
     private val sender: CameraSessionCommandSender,
     private val evaluateStreamStart: EvaluateStreamStartUseCase,
@@ -115,13 +119,16 @@ class PhoneCameraViewModel @Inject constructor(
 
     /**
      * The live lens names the session, so the player's title changes with the lens rather than
-     * reading "phone camera" through every switch.
+     * reading "phone camera" through every switch. The wire carries a key, never a word: the title is
+     * shown to the wearer, so it is resolved in the watch's own locale here.
      */
-    private fun titleOf(lenses: List<CameraLensDto>, activeLensId: String?): String =
-        lenses.firstOrNull { it.id == activeLensId }?.labelKey ?: PHONE_CAMERA_TITLE
-
-    private companion object {
-        const val PHONE_CAMERA_TITLE = "phone_camera"
+    private fun titleOf(lenses: List<CameraLensDto>, activeLensId: String?): String {
+        val titleRes = when (lenses.firstOrNull { it.id == activeLensId }?.labelKey) {
+            LENS_KEY_BACK -> R.string.wear_phone_camera_lens_back
+            LENS_KEY_FRONT -> R.string.wear_phone_camera_lens_front
+            else -> R.string.wear_phone_camera_live
+        }
+        return context.getString(titleRes)
     }
 }
 

@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.remote.sftp.anywhere
 
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDriveMetadata
 import com.sza.fastmediasorter.domain.model.SftpRendezvousRequest
 import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
 import com.sza.fastmediasorter.domain.model.isFreshAt
@@ -181,6 +182,74 @@ class SftpRendezvousCodecTest {
         val decoded = SftpRendezvousCodec.decodeBody(SftpRendezvousCodec.TYPE_DEVICE, body) as SftpRendezvousDevice
         assertEquals(WRITTEN_MS, decoded.lastSeenMs)
         assertFalse(SftpRendezvousCodec.body(decoded).has("lastSeen"))
+    }
+
+    @Test
+    fun `resource drive metadata round-trips canonically and absent drive stays omitted`() {
+        val driveMeta = SftpRendezvousDriveMetadata(
+            letter = "D",
+            volumeLabel = "sz840gb",
+            driveType = SftpRendezvousDriveMetadata.DRIVE_TYPE_FIXED,
+            freeBytes = 227_633_266_688L,
+            totalBytes = 901_943_132_160L,
+        )
+        val withDrive = resource.copy(drive = driveMeta)
+        val encoded = SftpRendezvousCodec.encode(withDrive)
+        assertTrue(
+            encoded.contains(
+                """"drive":{"letter":"D","volumeLabel":"sz840gb","driveType":"fixed",""" +
+                    """"freeBytes":227633266688,"totalBytes":901943132160}""",
+            ),
+        )
+        val decoded = SftpRendezvousCodec.decode(encoded) as SftpRendezvousResource
+        assertEquals(driveMeta, decoded.drive)
+        assertTrue(decoded.isDrive)
+
+        val plainEncoded = SftpRendezvousCodec.encode(resource)
+        assertFalse(plainEncoded.contains("\"drive\""))
+        assertFalse((SftpRendezvousCodec.decode(plainEncoded) as SftpRendezvousResource).isDrive)
+    }
+
+    @Test
+    fun `resource drive metadata normalizes letter, degrades unknown type, and guards bounds`() {
+        val messy = """{"resourceId":"r1","deviceId":"d1","kind":"sftp-share","name":"Backup",""" +
+            """"drive":{"letter":"d:\\","volumeLabel":" \u0007Lab\t ","driveType":"quantum",""" +
+            """"freeBytes":-5,"totalBytes":901943132160,"future":true}}"""
+        val decoded = SftpRendezvousCodec.decode(wrap("resource", messy)) as SftpRendezvousResource
+        assertEquals(
+            SftpRendezvousDriveMetadata(
+                letter = "D",
+                volumeLabel = "Lab",
+                driveType = SftpRendezvousDriveMetadata.DRIVE_TYPE_OTHER,
+                freeBytes = null,
+                totalBytes = 901_943_132_160L,
+            ),
+            decoded.drive,
+        )
+        assertTrue(
+            SftpRendezvousCodec.encode(decoded).contains(
+                """"drive":{"letter":"D","volumeLabel":"Lab","driveType":"other","totalBytes":901943132160}""",
+            ),
+        )
+
+        val clamped = """{"resourceId":"r2","deviceId":"d1","kind":"sftp-share","name":"USB",""" +
+            """"drive":{"letter":"e:/","driveType":"removable","freeBytes":500,"totalBytes":100}}"""
+        val clampedDecoded = SftpRendezvousCodec.decode(wrap("resource", clamped)) as SftpRendezvousResource
+        assertEquals(100L, clampedDecoded.drive?.freeBytes)
+        assertEquals("E", clampedDecoded.drive?.letter)
+
+        val fractional = """{"resourceId":"r3","deviceId":"d1","kind":"sftp-share","name":"Bad",""" +
+            """"drive":{"letter":"invalid","freeBytes":10.5,"totalBytes":0}}"""
+        val fractionalDecoded = SftpRendezvousCodec.decode(wrap("resource", fractional)) as SftpRendezvousResource
+        assertNull(fractionalDecoded.drive?.letter)
+        assertNull(fractionalDecoded.drive?.freeBytes)
+        assertNull(fractionalDecoded.drive?.totalBytes)
+        assertEquals(SftpRendezvousDriveMetadata.DRIVE_TYPE_OTHER, fractionalDecoded.drive?.driveType)
+
+        val nonObject = """{"resourceId":"r4","deviceId":"d1","kind":"sftp-share","name":"Folder","drive":"yes"}"""
+        val nonObjectDecoded = SftpRendezvousCodec.decode(wrap("resource", nonObject)) as SftpRendezvousResource
+        assertNull(nonObjectDecoded.drive)
+        assertFalse(nonObjectDecoded.isDrive)
     }
 
     private fun wrap(

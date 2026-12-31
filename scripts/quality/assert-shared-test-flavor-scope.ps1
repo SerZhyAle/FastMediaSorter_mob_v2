@@ -64,7 +64,12 @@ param(
     [switch]$DumpIndex
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'lib/flavor-source-map.ps1')
 
@@ -102,10 +107,10 @@ $script:CallableDeclRx = [regex]'^(?:(?:public|internal|private|protected|inline
 
 function Get-TopLevelDeclarations([string]$Directory) {
     $found = @{}
-    if (-not (Test-Path -LiteralPath $Directory)) { return $found }
-    foreach ($file in Get-ChildItem -LiteralPath $Directory -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Directory)) { return $found }
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $Directory -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue) {
         $package = $null
-        foreach ($line in [System.IO.File]::ReadAllLines($file.FullName)) {
+        foreach ($line in @(Read-FmsFileDoLines ($file.FullName))) {
             if ($null -eq $package) {
                 if ($line -match '^package\s+([\w.]+)') { $package = $Matches[1] }
                 continue
@@ -174,18 +179,59 @@ foreach ($entry in $index.Values) {
 }
 
 $sharedTestRoot = Join-Path $RepoRoot "$Module/src/test"
-if (-not (Test-Path -LiteralPath $sharedTestRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $sharedTestRoot)) {
     Write-Error "assert-shared-test-flavor-scope: no shared unit-test set at $sharedTestRoot - nothing was examined." -ErrorAction Continue
     Write-Host 'assert-shared-test-flavor-scope: COULD NOT VERIFY (see the error above)'
     exit 2
 }
 
+# Strip Kotlin // and /* ... */ comments (with nesting) while preserving string literals, so prose
+# naming a flavor-scoped type does not report a compilation failure (FMSAND-6075).
+function Get-CodeLinesWithoutComments([string[]]$Lines) {
+    $result = [System.Collections.Generic.List[string]]::new($Lines.Count)
+    $blockDepth = 0
+    foreach ($line in $Lines) {
+        if ($blockDepth -eq 0 -and $line.IndexOf('//') -lt 0 -and $line.IndexOf('/*') -lt 0) {
+            $result.Add($line)
+            continue
+        }
+        $sb = [System.Text.StringBuilder]::new($line.Length)
+        $inString = $false
+        $len = $line.Length
+        $i = 0
+        while ($i -lt $len) {
+            $ch = $line[$i]
+            $next = if ($i + 1 -lt $len) { $line[$i + 1] } else { [char]0 }
+            if ($blockDepth -gt 0) {
+                if ($ch -eq '/' -and $next -eq '*') { $blockDepth++; $i += 2; continue }
+                if ($ch -eq '*' -and $next -eq '/') { $blockDepth--; $i += 2; continue }
+                $i++
+                continue
+            }
+            if ($inString) {
+                [void]$sb.Append($ch)
+                if ($ch -eq '\' -and $i + 1 -lt $len) { [void]$sb.Append($next); $i += 2; continue }
+                if ($ch -eq '"') { $inString = $false }
+                $i++
+                continue
+            }
+            if ($ch -eq '/' -and $next -eq '/') { break }
+            if ($ch -eq '/' -and $next -eq '*') { $blockDepth = 1; $i += 2; continue }
+            if ($ch -eq '"') { $inString = $true }
+            [void]$sb.Append($ch)
+            $i++
+        }
+        $result.Add($sb.ToString())
+    }
+    return $result
+}
+
 $violations = [System.Collections.Generic.List[object]]::new()
 $scanned = 0
 
-foreach ($file in Get-ChildItem -LiteralPath $sharedTestRoot -Recurse -Filter '*.kt' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $sharedTestRoot -Recurse -Filter '*.kt' -File) {
     $scanned++
-    $lines = [System.IO.File]::ReadAllLines($file.FullName)
+    $lines = Get-CodeLinesWithoutComments @(Read-FmsFileDoLines ($file.FullName))
     $relative = $file.FullName.Substring($RepoRoot.Length).TrimStart('\', '/').Replace('\', '/')
 
     $package = $null
@@ -246,7 +292,7 @@ function Get-FlavorSetKey([string[]]$Flavors) {
 $narrowScanned = 0
 foreach ($testSet in $map.TestSetMounts.Keys) {
     $testRoot = Join-Path $RepoRoot "$Module/src/$testSet"
-    if (-not (Test-Path -LiteralPath $testRoot)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $testRoot)) { continue }
     $testHome = @(Get-TestSetFlavors $testSet)
     if ($testHome.Count -eq 0) {
         Write-Error "assert-shared-test-flavor-scope: no mounted flavor home for $Module/src/$testSet - nothing was examined." -ErrorAction Continue
@@ -254,10 +300,10 @@ foreach ($testSet in $map.TestSetMounts.Keys) {
         exit 2
     }
     $homeKey = Get-FlavorSetKey $testHome
-    foreach ($file in Get-ChildItem -LiteralPath $testRoot -Recurse -Filter '*.kt' -File) {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $testRoot -Recurse -Filter '*.kt' -File) {
         $narrowScanned++
         $relative = $file.FullName.Substring($RepoRoot.Length).TrimStart('\', '/').Replace('\', '/')
-        $lines = [System.IO.File]::ReadAllLines($file.FullName)
+        $lines = Get-CodeLinesWithoutComments @(Read-FmsFileDoLines ($file.FullName))
         $package = $null
         foreach ($line in $lines) {
             if ($line -match '^package\s+([\w.]+)') { $package = $Matches[1]; break }
@@ -304,7 +350,7 @@ foreach ($testSet in $map.TestSetMounts.Keys) {
     $suffix = $Matches['suffix']
     $mainSet = $suffix.Substring(0, 1).ToLowerInvariant() + $suffix.Substring(1)
     if ($map.FlavorNames -contains $mainSet) { continue }
-    if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot "$Module/src/$mainSet"))) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot "$Module/src/$mainSet"))) { continue }
 
     $mainFlavors = @($map.MainSetMounts[$mainSet] | Sort-Object)
     $testFlavors = @($map.TestSetMounts[$testSet] |
@@ -346,7 +392,7 @@ $capabilityCatalogRules = @{
 $capabilityIssues = [System.Collections.Generic.List[object]]::new()
 foreach ($testSet in $capabilityCatalogRules.Keys) {
     $testRoot = Join-Path $RepoRoot "$Module/src/$testSet"
-    if (-not $map.TestSetMounts.Contains($testSet) -and -not (Test-Path -LiteralPath $testRoot)) { continue }
+    if (-not $map.TestSetMounts.Contains($testSet) -and -not (Test-FmsFileDoPath -LiteralPath $testRoot)) { continue }
 
     $fqcn = $capabilityCatalogRules[$testSet]
     $relativeCatalogPath = ($fqcn -replace '\.', '/') + '.kt'
@@ -354,7 +400,7 @@ foreach ($testSet in $capabilityCatalogRules.Keys) {
     foreach ($flavor in $map.FlavorNames) {
         $catalogFiles = @($map.Flavors[$flavor] | ForEach-Object {
                 $candidate = Join-Path $RepoRoot "$Module/src/$_/java/$relativeCatalogPath"
-                if (Test-Path -LiteralPath $candidate) { $candidate }
+                if (Test-FmsFileDoPath -LiteralPath $candidate) { $candidate }
             })
         if ($catalogFiles.Count -eq 0) {
             Write-Error "assert-shared-test-flavor-scope: $fqcn has no copy visible to flavor $flavor." -ErrorAction Continue
@@ -367,7 +413,7 @@ foreach ($testSet in $capabilityCatalogRules.Keys) {
             exit 2
         }
 
-        $catalog = Get-Content -LiteralPath $catalogFiles[0] -Raw
+        $catalog = Get-FmsFileDoContent -LiteralPath $catalogFiles[0] -Raw
         $isEmpty = $catalog -match 'emptySet\(\)' -and $catalog -match 'emptyMap\(\)'
         if (-not $isEmpty) { $expectedFlavors.Add($flavor) }
     }

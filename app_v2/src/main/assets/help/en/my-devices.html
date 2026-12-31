@@ -26,9 +26,9 @@
 <ol class="order">
 <li>Open My devices from Settings, on the General tab (the row is there in editions with network sources). With no server yet, a short message <a class="ref" href="#empty-text">2</a> says so; press Add server <a class="ref" href="#add-server">5</a> to begin. In editions with the launcher, the Start menu has a My devices row too, and Settings search lists My devices first and opens it straight away.</li>
 <li>In the sign-in window, bring in the server's connection string by pasting, scanning or choosing a file <span class="nb"><a class="ref" href="#signin-string">21</a>,</span> then check the address <a class="ref" href="#signin-address">22</a> and type your login <a class="ref" href="#signin-login">23</a> and password <span class="nb"><a class="ref" href="#signin-password">24</a>.</span> If the other device gave you a pairing code, tick <a class="ref" href="#signin-code">25</a> and enter the code instead of the password, then press Sign in <span class="nb"><a class="ref" href="#signin-submit">26</a>.</span> If you signed in from somewhere else - a connection file, a shared string or a scanned code - My devices then opens with a note that the account is ready: sign in to the same account on your other devices. It may also ask whether those devices may look after this one (Yes or Not now); you can change that later in External control.</li>
-<li>Read What the server can see <a class="ref" href="#honest-note">4</a> once, so you know what the server learns and what stays encrypted on your devices.</li>
-<li>Each server you add becomes a card in the list <span class="nb"><a class="ref" href="#server-list">3</a>:</span> its address, your login and the state of the link, such as Connected with the number of devices.</li>
+<li>Read What the server can see <a class="ref" href="#honest-note">4</a> once, so you know what the server learns and what stays encrypted on your devices. Each server you add becomes a card in the list <span class="nb"><a class="ref" href="#server-list">3</a>:</span> its address, your login and the state of the link, such as Connected with the number of devices.</li>
 <li>Tap a card, or its Devices button, to see the devices of that account <span class="nb"><a class="ref" href="#devices-list">18</a>.</span> To bring a new device in without typing the password there, issue a pairing code <span class="nb"><a class="ref" href="#devices-pairing">20</a>;</span> to remove a device you no longer use, press Remove <span class="nb"><a class="ref" href="#devices-revoke">19</a>.</span></li>
+<li>Press Add device to open Link a device and connect one more phone or computer: scan a QR code, open or save a link file, show a QR code for the other device, or compare a 6-digit code on both. Linked devices can open the files on this one and control it. Press What is open to my devices to choose the drives and folders your linked devices can see. All allowed storages are open until you change the list; then you can add a drive or folder, rename it, make it read only or remove it, and Show all storages again brings back the default.</li>
 <li>The three dots on a card (9 to 17) hold the rest: change the address, make this server the outgoing one, connect a watch, pass the server on, sign out, and more.</li>
 <li>The three buttons at the bottom (6, 7, 8) open pages of the project website about adding a server, the server itself and connecting a watch.</li>
 </ol>
@@ -92,7 +92,7 @@
 </div>
 </details>
 <details class="el" id="menu-make-outgoing">
-<summary><span class="mk">10</span><span><span class="name">Make outgoing</span><span class="one">Changes the server through which this phone shares to this one.</span></span></summary>
+<summary><span class="mk">10</span><span><span class="name">Use for publishing</span><span class="one">Changes the server through which this phone shares to this one.</span></span></summary>
 <div class="full">
 <p>This phone publishes its folders and broadcasts through one server at a time, and that server is chosen by itself: the first server you sign in to becomes outgoing, and removing it passes the role to the next one. This item is only for changing it. Choosing this server moves publishing here, a live broadcast included, and marks the card Outgoing. If the previous server could not be reached, publishing stops on this phone anyway and a message says that the share may stay listed there for a while. The item is hidden on the card that is already outgoing.</p>
 </div>
@@ -104,13 +104,13 @@
 </div>
 </details>
 <details class="el" id="menu-share">
-<summary><span class="mk">12</span><span><span class="name">Pass the server on</span><span class="one">Shows a code that tells another device where this server is.</span></span></summary>
+<summary><span class="mk">12</span><span><span class="name">Share server</span><span class="one">Shows a code that tells another device where this server is.</span></span></summary>
 <div class="full">
 <p>A window shows a QR code and a text. Send passes the text to another app and Copy puts it on the clipboard. The text carries the address and the certificate of the server, never your login or password, so the other device still needs its own sign-in.</p>
 </div>
 </details>
 <details class="el" id="menu-auto-attach">
-<summary><span class="mk">13</span><span><span class="name">Attach everything automatically</span><span class="one">Adds every new folder of this account to this phone without asking.</span></span></summary>
+<summary><span class="mk">13</span><span><span class="name">Attach automatically</span><span class="one">Adds every new folder of this account to this phone without asking.</span></span></summary>
 <div class="full">
 <p>With the check mark on, a folder that one of your devices starts sharing appears in your resources by itself. It is off until you turn it on. Tap the item again to turn it off.</p>
 </div>

@@ -47,6 +47,9 @@ param(
     [switch] $NoDistribute
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $projectRoot = (Resolve-Path "$PSScriptRoot\..\..\").Path
 
 if ([string]::IsNullOrWhiteSpace($VersionName) -xor ($VersionCode -le 0)) {
@@ -62,7 +65,7 @@ $keystoreProperties = @(
     (Join-Path $projectRoot '.secrets\keystore.properties'),
     (Join-Path $projectRoot 'keystore.properties')
 ) |
-    Where-Object { Test-Path -LiteralPath $_ } |
+    Where-Object { Test-FmsFileDoPath -LiteralPath $_ } |
     Select-Object -First 1
 if (-not $keystoreProperties) {
     Write-Host "Error: release keystore properties not found (`$HOME/.sza/secrets/FastMediaSorter_mob_v2/keystore.properties or fallback) - the face bundle would be unsigned and Play refuses it." -ForegroundColor Red
@@ -70,7 +73,7 @@ if (-not $keystoreProperties) {
 }
 
 $pinFile = Join-Path $projectRoot 'scripts\release\expected-signing-fingerprint.txt'
-$expectedFingerprint = Get-Content -LiteralPath $pinFile -ErrorAction SilentlyContinue |
+$expectedFingerprint = Get-FmsFileDoContent -LiteralPath $pinFile -ErrorAction SilentlyContinue |
     Where-Object { $_ -notmatch '^\s*#' -and $_.Trim() -ne '' } |
     Select-Object -First 1
 if (-not $expectedFingerprint) {
@@ -79,18 +82,20 @@ if (-not $expectedFingerprint) {
 }
 $expectedFingerprint = $expectedFingerprint.Trim().ToUpperInvariant()
 
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
+
 # JAVA_HOME can point at a JDK that is no longer installed, so each candidate is tested for the tool
 # itself rather than trusted by name.
 function Resolve-JdkTool {
     param([Parameter(Mandatory)][string] $Name)
     $candidates = @()
     if ($env:JAVA_HOME) { $candidates += Join-Path $env:JAVA_HOME "bin\$Name.exe" }
-    $onPath = Get-Command $Name -ErrorAction SilentlyContinue
+    $onPath = Find-FmsFileDoProgram $Name -ErrorAction SilentlyContinue
     if ($onPath) { $candidates += $onPath.Source }
-    $candidates += Get-ChildItem -Path "$env:ProgramFiles\Java" -Directory -ErrorAction SilentlyContinue |
+    $candidates += Get-FmsFileDoChildItem -Path "$env:ProgramFiles\Java" -Directory -ErrorAction SilentlyContinue |
         Sort-Object Name -Descending |
         ForEach-Object { Join-Path $_.FullName "bin\$Name.exe" }
-    return $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    return $candidates | Where-Object { $_ -and (Test-FmsFileDoPath -LiteralPath $_) } | Select-Object -First 1
 }
 
 $jarsigner = Resolve-JdkTool -Name 'jarsigner'
@@ -122,7 +127,6 @@ $versionArgs = @("-Pfms.versionName=$VersionName", "-Pfms.versionCode=$VersionCo
 $buildDomains = @(Get-GradleModuleBuildDomains -Name 'watchface')
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
-. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 Enter-BuildLockOrExit -Reason "build-watchface-release.ps1" -Domain $buildDomains
 try {
     Write-Host "Building watch face release bundle [:watchface:bundleRelease] - $VersionName ($VersionCode).." -ForegroundColor Cyan
@@ -136,7 +140,7 @@ try {
     }
 
     $aabDir = Join-Path $projectRoot 'watchface\build\outputs\bundle\release'
-    $aab = Get-ChildItem -Path $aabDir -Filter *.aab -ErrorAction SilentlyContinue |
+    $aab = Get-FmsFileDoChildItem -Path $aabDir -Filter *.aab -ErrorAction SilentlyContinue -File |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $aab) {
         Write-Host "Error: AAB not found in $aabDir after a successful gradle run." -ForegroundColor Red
@@ -165,7 +169,7 @@ try {
     # The manifest AGP merged for this bundle is the version Play will read; echoing the requested
     # pair would report what was asked for, not what was packaged.
     $bundleManifest = Join-Path $projectRoot 'watchface\build\intermediates\bundle_manifest\release\processApplicationManifestReleaseForBundle\AndroidManifest.xml'
-    $manifestText = Get-Content -LiteralPath $bundleManifest -Raw -ErrorAction SilentlyContinue
+    $manifestText = Get-FmsFileDoContent -LiteralPath $bundleManifest -Raw -ErrorAction SilentlyContinue
     $packagedCode = [regex]::Match([string]$manifestText, 'android:versionCode="(\d+)"').Groups[1].Value
     $packagedName = [regex]::Match([string]$manifestText, 'android:versionName="([^"]+)"').Groups[1].Value
     if ($packagedCode -ne [string]$VersionCode -or $packagedName -ne $VersionName) {
@@ -180,11 +184,11 @@ try {
         exit 0
     }
     $downloadsDir = Join-Path $projectRoot 'DOWNLOADS'
-    if (-not (Test-Path -LiteralPath $downloadsDir)) {
-        New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $downloadsDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
     }
     $aabDest = Join-Path $downloadsDir 'FastMediaSorter_watchface_release.aab'
-    Copy-FileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
+    Copy-FmsFileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
     Write-Host "Signed watch face bundle copied to $aabDest ($([math]::Round($aab.Length / 1KB, 1)) KB)" -ForegroundColor Green
 
     # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

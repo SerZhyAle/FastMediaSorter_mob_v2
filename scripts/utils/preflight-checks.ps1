@@ -56,8 +56,13 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 
@@ -154,9 +159,9 @@ $sessionLineFound = $false
 $chatError = $null
 try {
     $chatDir = Join-Path (Get-SzaPath 'agentChatDir') 'progress'
-    if (Test-Path -LiteralPath $chatDir) {
+    if (Test-FmsFileDoPath -LiteralPath $chatDir) {
         # Filename carries the session id, so the scan never opens a file belonging to a sibling.
-        foreach ($file in @(Get-ChildItem -LiteralPath $chatDir -Filter "*_session_*.json" -File -ErrorAction SilentlyContinue)) {
+        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $chatDir -Filter "*_session_*.json" -File -ErrorAction SilentlyContinue)) {
             if ($file.Name -notlike "*$sessionId*") { continue }
             $sessionLineFound = $true
             break
@@ -227,9 +232,9 @@ $leaseError = $null
 # sweeps as it reports, and a preflight must observe the state, not change it.
 try {
     $leaseDir = Get-SzaPath 'leasesDir'
-    if (Test-Path -LiteralPath $leaseDir) {
-        foreach ($file in @(Get-ChildItem -LiteralPath $leaseDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
-            $lease = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    if (Test-FmsFileDoPath -LiteralPath $leaseDir) {
+        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+            $lease = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
             if ([string]$lease.sessionId -eq $sessionId) { $heldLeases += [string]$lease.id }
         }
     }

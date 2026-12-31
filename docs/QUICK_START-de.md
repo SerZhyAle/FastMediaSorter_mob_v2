@@ -20,14 +20,14 @@ permalink: /docs/QUICK_START-de.html
 
 ## Wähle deine Variante 📱
 
-Fast Media Sorter & Organizer erscheint in **fünf Varianten für Alltags-Smartphones und -Tablets** - Standard, Lite, Photos, Legacy, FOSS - sowie **zwei Headset- und Sideload-Builds**, VR und noLegal. Sieben insgesamt; das genaue Funktionsraster wird direkt aus dem Build generiert in [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md). Wähle die, die zu deinen Bedürfnissen passt:
+Fast Media Sorter & Organizer erscheint in **fünf Varianten für Alltags-Smartphones und -Tablets** - Standard, Lite, Photos, Legacy, FOSS - sowie **zwei Headset- und Sideload-Builds**, VR und noLegal. Sieben insgesamt; das genaue Funktionsraster wird direkt aus dem Build generiert in [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md). Wähle die, die zu deinen Bedürfnissen passt:
 
 | Variante | Am besten für | Hauptfunktionen |
 |--------|----------|--------------|
 | **Standard** ⭐ | Jeden | Voller Funktionsumfang: Videos, Fotos, Audio, Dokumente, Cloud-Speicher, Übersetzung + Internetradio / Streams |
 | **Lite** | Kleinere Downloads | Fotos, Videos und lokale Audiodateien; keine Cloud, keine Netzwerkordner, keine Internet-Streams, keine Dokumente oder Übersetzung, und Audio stoppt, wenn die App den Vordergrund verlässt |
 | **Photos** | Foto-Fans | Nur Bilder, mit Cloud-Speicher und Netzwerkordnern; kein Video, kein Audio, keine Streams |
-| **Legacy** | Älteres Android (API 23+) | Vollständige Medien + SMB/FTP/SFTP und Cloud; gebaut für älteres Android (API 23+) |
+| **Legacy** | Älteres Android (API 24+) | Vollständige Medien + SMB/FTP/SFTP und Cloud; gebaut für älteres Android (API 24+) |
 | **FOSS** | F-Droid-Nutzer | Videos, Fotos, Audio, Dokumente und EPUB vom Gerät und von SMB/FTP/SFTP; keine proprietären SDKs, also keine Cloud, keine Streams, kein OCR und keine Übersetzung |
 | **VR / noLegal** | XR-Headset / Sideload | VR ist der Store-konforme Headset-Build; noLegal ist der Sideload-Build, der den immersiven Player und Sideload-exklusive Extras hinzufügt |
 

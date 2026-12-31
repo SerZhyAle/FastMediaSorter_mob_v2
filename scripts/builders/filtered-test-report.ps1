@@ -40,6 +40,9 @@
 # every consumer's whole scope - a side effect none of them asked for. Same reasoning as
 # build-output-holder.ps1 and gradle-run-verdict.ps1 next to it.
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Get-FilteredTestReportCandidateDir {
@@ -75,8 +78,8 @@ function Get-FilteredTestReportFile {
     )
     $files = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
     foreach ($dir in (Get-FilteredTestReportCandidateDir -ProjectRoot $ProjectRoot -Module $Module -TaskDir $TaskDir)) {
-        if (-not (Test-Path -LiteralPath $dir)) { continue }
-        $found = @(Get-ChildItem -LiteralPath $dir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue |
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { continue }
+        $found = @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -ge $Since })
         foreach ($file in $found) { $files.Add($file) }
     }
@@ -101,13 +104,13 @@ function Remove-StaleFilteredTestReport {
         [Parameter(Mandatory)][string] $Root,
         [int] $RetentionDays = 7
     )
-    if (-not (Test-Path -LiteralPath $Root)) { return 0 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Root)) { return 0 }
     $cutoff = (Get-Date).AddDays(-$RetentionDays)
     $removed = 0
-    foreach ($dir in @(Get-ChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue)) {
+    foreach ($dir in @(Get-FmsFileDoChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue)) {
         if ($dir.LastWriteTime -ge $cutoff) { continue }
         try {
-            Remove-FileDoItem -Path $dir.FullName -Permanent
+            Remove-FmsFileDoItem -Path $dir.FullName -Permanent
             $removed++
         }
         catch {
@@ -133,7 +136,7 @@ function Get-FailedTestReportFile {
     )
     $all = @(Get-FilteredTestReportFile -ProjectRoot $ProjectRoot -Module $Module -TaskDir $TaskDir -Since $Since)
     return @($all | Where-Object {
-            $xml = Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue
+            $xml = Get-FmsFileDoContent -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue
             $xml -and $xml -match '<(failure|error)[\s>/]'
         })
 }
@@ -211,11 +214,11 @@ function Copy-TestReportFile {
         $harvestRoot = Join-Path $ProjectRoot 'temp\TEST-REPORTS'
         $null = Remove-StaleFilteredTestReport -Root $harvestRoot -RetentionDays $RetentionDays
         $destination = Join-Path $harvestRoot $RunId
-        if (-not (Test-Path -LiteralPath $destination)) {
-            $null = New-Item -ItemType Directory -Path $destination -Force
+        if (-not (Test-FmsFileDoPath -LiteralPath $destination)) {
+            $null = New-FmsFileDoItem -ItemType Directory -Path $destination -Force
         }
         foreach ($file in $Files) {
-            Copy-FileDoItem -Source $file.FullName -Destination (Join-Path $destination $file.Name) -Replace -Permanent
+            Copy-FmsFileDoItem -Source $file.FullName -Destination (Join-Path $destination $file.Name) -Replace -Permanent
         }
         return [pscustomobject]@{
             Outcome = 'Harvested'

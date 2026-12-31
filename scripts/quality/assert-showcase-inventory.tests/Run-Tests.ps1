@@ -18,7 +18,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $GatePath = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-showcase-inventory.ps1')).Path
 $passed = 0
@@ -48,7 +53,7 @@ $notes = @('- **One** - text. <!-- af: a.one -->')
 function New-Tree([hashtable]$override) {
     $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("s4102-showcase-" + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($dir)
-    $null = New-Item -ItemType Directory -Path (Join-Path $dir 'docs') -Force
+    $null = New-FmsFileDoItem -ItemType Directory -Path (Join-Path $dir 'docs') -Force
     $files = [ordered]@{
         'docs/ALL_FEATURES.jsonl' = $inventory
         'docs/FEATURES.md'        = New-Showcase $good
@@ -61,7 +66,7 @@ function New-Tree([hashtable]$override) {
     foreach ($k in $override.Keys) { $files[$k] = $override[$k] }
     foreach ($k in $files.Keys) {
         if ($null -eq $files[$k]) { continue }
-        [System.IO.File]::WriteAllText((Join-Path $dir $k), $files[$k], [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ((Join-Path $dir $k)) ($files[$k]) ([System.Text.UTF8Encoding]::new($false)))
     }
     return $dir
 }
@@ -114,7 +119,7 @@ try {
     Invoke-Case 'missing showcase file' @{ 'docs/FEATURES-uk.md' = $null } 2 'file not found: docs/FEATURES-uk.md'
     Invoke-Case 'missing inventory' @{ 'docs/ALL_FEATURES.jsonl' = $null } 2 'inventory not found'
 } finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-showcase-inventory tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

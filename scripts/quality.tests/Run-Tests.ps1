@@ -44,6 +44,9 @@
 [CmdletBinding()]
 param([string]$TestRoot = $PSScriptRoot)
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 trap {
@@ -51,10 +54,12 @@ trap {
     exit 2
 }
 
-$testsRoot = $TestRoot
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
-$testFiles = @(Get-ChildItem -LiteralPath $testsRoot -Filter '*.Tests.ps1' -File | Sort-Object Name)
+$testsRoot = $TestRoot
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+
+$testFiles = @(Get-FmsFileDoChildItem -LiteralPath $testsRoot -Filter '*.Tests.ps1' -File | Sort-Object Name)
 if ($testFiles.Count -eq 0) {
     Write-Host 'quality.tests: COULD NOT VERIFY (0 file(s) discovered; no tests ran).' -ForegroundColor Yellow
     exit 2

@@ -157,7 +157,12 @@ param(
     [string]$DeviceReady
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -213,15 +218,15 @@ function Stop-Run {
     exit $Code
 }
 
-if (-not (Test-Path -LiteralPath $AdbWrapper)) { Stop-Run 2 "required script not found: $AdbWrapper" }
-if (-not (Test-Path -LiteralPath $ScreenList)) { Stop-Run 2 "screen list not found: $ScreenList" }
+if (-not (Test-FmsFileDoPath -LiteralPath $AdbWrapper)) { Stop-Run 2 "required script not found: $AdbWrapper" }
+if (-not (Test-FmsFileDoPath -LiteralPath $ScreenList)) { Stop-Run 2 "screen list not found: $ScreenList" }
 
-try { $screens = @((Get-Content -LiteralPath $ScreenList -Raw | ConvertFrom-Json).screens) }
+try { $screens = @((Get-FmsFileDoContent -LiteralPath $ScreenList -Raw | ConvertFrom-Json).screens) }
 catch { Stop-Run 2 "screen list is not readable JSON: $ScreenList" }
 if ($screens.Count -eq 0) { Stop-Run 2 "screen list declares no screen: $ScreenList" }
 
 $outPath = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $repoRoot $OutDir }
-New-Item -ItemType Directory -Path $outPath -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $outPath -Force | Out-Null
 $result.outDir = $outPath
 
 function Invoke-AdbVerb {
@@ -316,7 +321,7 @@ function Assert-WalkDisplayAwake {
         }
         Invoke-AdbVerb -Arguments @('shell', '-Cmd', 'settings put global ambient_enabled 0') | Out-Null
         Invoke-AdbVerb -Arguments @('key', '-Key', 'KEYCODE_WAKEUP') | Out-Null
-        Start-Sleep -Milliseconds $SettleFor
+        Wait-FmsFileDoDuration -Milliseconds $SettleFor
     }
     return (Test-WalkDisplayAwake)
 }
@@ -462,7 +467,7 @@ function Invoke-ScrollUntilSettled {
     for ($step = 0; $step -lt $Cap; $step++) {
         if ($StopWhen -and (& $StopWhen $previous)) { return $previous }
         Invoke-AdbVerb -Arguments @('swipe', '-X', $Swipe.X1, '-Y', $Swipe.Y1, '-X2', $Swipe.X2, '-Y2', $Swipe.Y2, '-Duration', '400') | Out-Null
-        Start-Sleep -Milliseconds $SettleFor
+        Wait-FmsFileDoDuration -Milliseconds $SettleFor
         $current = Read-UiNodes
         # An unreadable dump is not "the list stopped": it is no information at all, so the loop keeps
         # its previous reading and spends another swipe rather than concluding from a failure.
@@ -536,7 +541,7 @@ function Invoke-ReachControl {
     $lastSeen = $null
     for ($try = 0; $try -lt $Cap -and $tap.Exit -ne 0; $try++) {
         Invoke-AdbVerb -Arguments @('swipe', '-X', $swipe.X1, '-Y', $swipe.Y1, '-X2', $swipe.X2, '-Y2', $swipe.Y2, '-Duration', '400') | Out-Null
-        Start-Sleep -Milliseconds $SettleFor
+        Wait-FmsFileDoDuration -Milliseconds $SettleFor
         $tap = & $reach
         if ($tap.Exit -eq 0) { break }
         # S2767: stop at the end of the list rather than at the end of the budget. Past the last row
@@ -589,9 +594,9 @@ function Restore-WalkPosition {
     # Named by id rather than `-Release`: the wrapper's own pick prefers one build and falls back to the
     # other, which is how a walk started after a debug install relaunched the store build (S4485).
     Invoke-AdbVerb -Arguments @('stop', '-Module', 'wear', '-Package', $walkPackage) | Out-Null
-    Start-Sleep -Milliseconds $SettleFor
+    Wait-FmsFileDoDuration -Milliseconds $SettleFor
     Invoke-AdbVerb -Arguments @('launch', '-Module', 'wear', '-Package', $walkPackage) | Out-Null
-    Start-Sleep -Milliseconds $SettleFor
+    Wait-FmsFileDoDuration -Milliseconds $SettleFor
 
     $restored = 0
     # Filtered, not merely wrapped: an empty [object[]] parameter binds as $null, and `@($null)` is a
@@ -603,7 +608,7 @@ function Restore-WalkPosition {
         # the level has one (CLAUDE.md section 9).
         $step = Invoke-ReachControl -ResourceId $level.resourceId -Label $level.label -Cap $Cap -SettleFor $SettleFor
         if ($step.Exit -ne 0) { break }
-        Start-Sleep -Milliseconds $SettleFor
+        Wait-FmsFileDoDuration -Milliseconds $SettleFor
         $restored++
     }
     return $restored
@@ -641,19 +646,19 @@ function Get-WalkCompanionHintTokens {
 
     $tokens = [System.Collections.Generic.List[string]]::new()
     $tagFile = Join-Path $WearRoot 'src/main/java/com/sza/fastmediasorter/wear/ui/testing/WearTestTags.kt'
-    if (Test-Path -LiteralPath $tagFile) {
-        $tag = [regex]::Match((Get-Content -LiteralPath $tagFile -Raw), 'WEAR_HOME_COMPANION_HINT\s*=\s*"([^"]+)"')
+    if (Test-FmsFileDoPath -LiteralPath $tagFile) {
+        $tag = [regex]::Match((Get-FmsFileDoContent -LiteralPath $tagFile -Raw), 'WEAR_HOME_COMPANION_HINT\s*=\s*"([^"]+)"')
         if ($tag.Success) { $tokens.Add($tag.Groups[1].Value) }
     }
 
     $hintNames = @('wear_companion_hint_connect', 'wear_companion_hint_install')
     $resRoot = Join-Path $WearRoot 'src/main/res'
-    $valueDirs = @(Get-ChildItem -LiteralPath $resRoot -Directory -Filter 'values*' -ErrorAction SilentlyContinue)
-    foreach ($file in @($valueDirs | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter 'strings*.xml' -File })) {
+    $valueDirs = @(Get-FmsFileDoChildItem -LiteralPath $resRoot -Directory -Filter 'values*' -ErrorAction SilentlyContinue)
+    foreach ($file in @($valueDirs | ForEach-Object { Get-FmsFileDoChildItem -LiteralPath $_.FullName -Filter 'strings*.xml' -File })) {
         $xml = $null
         # One malformed locale must not cost the others their channel; the strings gates judge the
         # file itself, and a missing token here only moves this run toward walking the entry.
-        try { $xml = [xml](Get-Content -LiteralPath $file.FullName -Raw) } catch { continue }
+        try { $xml = [xml](Get-FmsFileDoContent -LiteralPath $file.FullName -Raw) } catch { continue }
         foreach ($node in @($xml.SelectNodes('/resources/string[@name]'))) {
             if ($hintNames -notcontains $node.GetAttribute('name')) { continue }
             $value = $node.InnerText.Trim()
@@ -699,7 +704,7 @@ function Resolve-WalkPhonePairing {
     if ($tokens.Count -eq 0) {
         return [ordered]@{ paired = $null; evidence = 'no companion-hint token resolved from wear/src/main' }
     }
-    Start-Sleep -Milliseconds $SettleFor
+    Wait-FmsFileDoDuration -Milliseconds $SettleFor
     if (-not (Test-WalkDisplayAwake)) {
         return [ordered]@{ paired = $null; evidence = 'the display was not awake when Home was to be read' }
     }
@@ -780,7 +785,7 @@ foreach ($screen in $screens) {
     # this iteration starts, and a tap verb re-reads the tree itself, so it would search the screen
     # that is on its way out.
     $entrySettleMs = if ($null -ne $screen.settleMs) { [int]$screen.settleMs } else { $SettleMs }
-    Start-Sleep -Milliseconds $entrySettleMs
+    Wait-FmsFileDoDuration -Milliseconds $entrySettleMs
 
     # Is the display still awake? Checked BEFORE the app-in-front guard below, because that guard
     # relaunches the app and a relaunch under a dozing display satisfies it while every reading that
@@ -917,7 +922,7 @@ foreach ($screen in $screens) {
     $present = $false
 
     for ($attempt = 1; $attempt -le 2; $attempt++) {
-        Start-Sleep -Milliseconds $settleMs
+        Wait-FmsFileDoDuration -Milliseconds $settleMs
         $haystack = Read-UiNodes
         if ($null -eq $haystack) { continue }
         $tree = $haystack
@@ -1034,7 +1039,7 @@ $result.screens = $rows
 # below. It exists because a PASS used to say nothing about how much of the app it had opened, and
 # clip-check - which decides WO-V16 - only runs on a screen the walk actually reached.
 $excludedDeclared = @()
-try { $excludedDeclared = @((Get-Content -LiteralPath $ScreenList -Raw | ConvertFrom-Json).excluded) } catch { $excludedDeclared = @() }
+try { $excludedDeclared = @((Get-FmsFileDoContent -LiteralPath $ScreenList -Raw | ConvertFrom-Json).excluded) } catch { $excludedDeclared = @() }
 $result['coverage'] = [ordered]@{
     walked   = @($screens | ForEach-Object { $_.screen } | Where-Object { $_ } | Select-Object -Unique).Count
     excluded = $excludedDeclared.Count
@@ -1080,10 +1085,10 @@ if (-not $SkipLogAudit) {
         $result.logAuditExit = 2
     }
     else {
-        Set-Content -LiteralPath $logPath -Value $log.Output -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $logPath -Value $log.Output -Encoding UTF8
         $result.logFile = $logPath
 
-        if (-not (Test-Path -LiteralPath $logAudit)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $logAudit)) {
             $result.logAuditExit = 2
         }
         else {
@@ -1118,7 +1123,7 @@ $result.ok = ($verdict -eq 0)
 # The artifact is stamped AFTER the verdict: written before it, the file carried the initializer's
 # exitCode 2 on the 2026-09-22 02:10 run while the process exited 1, and the session reading the
 # file afterwards saw a could-not-verify where the run had judged and failed.
-[pscustomobject]$result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $walkPath -Encoding UTF8
+[pscustomobject]$result | ConvertTo-Json -Depth 8 | Set-FmsFileDoContent -LiteralPath $walkPath -Encoding UTF8
 
 if ($Json) { [pscustomobject]$result | ConvertTo-Json -Depth 8 -Compress }
 else {

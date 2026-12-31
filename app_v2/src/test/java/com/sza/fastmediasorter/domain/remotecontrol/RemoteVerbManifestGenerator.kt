@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.domain.remotecontrol
 
 import com.google.gson.GsonBuilder
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.CommandsRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceAskCancelRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceAskRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceBrightnessRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceDndRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceFlashlightRemoteVerb
@@ -143,6 +145,8 @@ object RemoteVerbManifestGenerator {
         DeviceScreenshotRemoteVerb.SPEC,
         DeviceNotifyRemoteVerb.SPEC,
         DevicePowerCancelRemoteVerb.SPEC,
+        DeviceAskRemoteVerb.SPEC,
+        DeviceAskCancelRemoteVerb.SPEC,
     )
 
     fun render(): String =

@@ -33,7 +33,12 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
@@ -46,12 +51,12 @@ if (-not [System.IO.Path]::IsPathRooted($recordDir)) {
     $recordDir = Join-Path $repoRoot $Path
 }
 
-if (-not (Test-Path -LiteralPath $recordDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $recordDir)) {
     Write-Fail "compare-routes: record directory not found: $recordDir"
     exit 3
 }
 
-$files = @(Get-ChildItem -LiteralPath $recordDir -Filter '*.json' -File -ErrorAction SilentlyContinue)
+$files = @(Get-FmsFileDoChildItem -LiteralPath $recordDir -Filter '*.json' -File -ErrorAction SilentlyContinue)
 if ($files.Count -eq 0) {
     Write-Fail "compare-routes: no records under $recordDir - run record-run.ps1 first"
     exit 2
@@ -60,7 +65,7 @@ if ($files.Count -eq 0) {
 $records = @()
 foreach ($file in $files) {
     try {
-        $records += (Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 20)
+        $records += (Get-FmsFileDoContent -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 20)
     } catch {
         Write-Fail "compare-routes: cannot parse $($file.Name): $($_.Exception.Message)"
         exit 3

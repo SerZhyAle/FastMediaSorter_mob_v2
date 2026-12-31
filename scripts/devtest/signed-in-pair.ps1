@@ -37,8 +37,12 @@ param(
     [int]$BootTimeoutSec = 240
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 . (Join-Path $PSScriptRoot 'lib/find-adb.ps1')
 
 $snapshot = 'signed-in-pair'
@@ -62,7 +66,7 @@ $pair = @(
 $phone, $watch = $pair
 $leaseIds = ($pair.Name | ForEach-Object { "avd:$_" }) -join ','
 $sdk = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, "$env:LOCALAPPDATA\Android\Sdk") |
-    Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    Where-Object { $_ -and (Test-FmsFileDoPath $_) } | Select-Object -First 1
 $avdHome = $env:ANDROID_AVD_HOME ? $env:ANDROID_AVD_HOME : (Join-Path $env:USERPROFILE '.android\avd')
 
 function Stop-Unverified([string]$Message) {
@@ -85,9 +89,9 @@ function Invoke-GuestShell($Avd, [string[]]$Command, [int]$TimeoutSec = 10) {
     $output.Result
 }
 
-function Test-AvdExists($Avd) { Test-Path (Join-Path $avdHome "$($Avd.Name).avd\config.ini") }
+function Test-AvdExists($Avd) { Test-FmsFileDoPath (Join-Path $avdHome "$($Avd.Name).avd\config.ini") }
 
-function Test-SnapshotSaved($Avd) { Test-Path (Join-Path $avdHome "$($Avd.Name).avd\snapshots\$snapshot\snapshot.pb") }
+function Test-SnapshotSaved($Avd) { Test-FmsFileDoPath (Join-Path $avdHome "$($Avd.Name).avd\snapshots\$snapshot\snapshot.pb") }
 
 # The port alone proves nothing: another session may run a different AVD on it.
 # The emulator console answers for a hung guest too, which adb shell does not.
@@ -106,7 +110,7 @@ function Test-Booted($Avd) {
 
 # One AVD's processes whose image name matches $NameLike: the qemu guest or the emulator.exe above it.
 function Get-AvdProcess($Avd, [string]$NameLike) {
-    Get-CimInstance Win32_Process -Filter "Name like '$NameLike'" | Where-Object CommandLine -Match "-avd $($Avd.Name)\b"
+    Get-FmsFileDoProcesses -Details | Where-Object { $_.Name -like $NameLike -and $_.CommandLine -match "-avd $($Avd.Name)\b" }
 }
 
 function Stop-Pair {
@@ -119,22 +123,22 @@ function Stop-Pair {
         $forced = $false
         # The process outlives its console; a start before it exits hits the AVD lock.
         while ($true) {
-            $guest = @(Get-AvdProcess $avd 'qemu-system%')
+            $guest = @(Get-AvdProcess $avd 'qemu-system*')
             if ($guest.Count -eq 0) { break }
             if ((Get-Date) -gt $deadline) {
                 if ($forced) { Stop-Unverified "$($avd.Name) did not exit in 60 s, nor after a forced stop" }
                 # A guest whose system server died acknowledges the console kill and never exits
                 # (FMSAND-5675, both AVDs). The pair's lease holder owns these processes.
-                $launcher = @(Get-AvdProcess $avd 'emulator%')
+                $launcher = @(Get-AvdProcess $avd 'emulator*')
                 foreach ($process in $launcher + $guest) {
                     # Already gone between the listing and the stop is the outcome wanted.
-                    Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
+                    Stop-FmsFileDoProcess -ProcessId $process.ProcessId -Name $process.Name -Quiet
                 }
                 Write-Host "forced stop of $($avd.Name) after 60 s"
                 $forced = $true
                 $deadline = (Get-Date).AddSeconds(15)
             }
-            Start-Sleep -Seconds 1
+            Wait-FmsFileDoDuration -Seconds 1
         }
         Write-Host "stopped $($avd.Name)"
     }
@@ -143,7 +147,7 @@ function Stop-Pair {
 # Returns the name of the AVD that did not boot in time, or nothing when both did.
 function Start-Pair([switch]$FromSnapshot, [int]$TimeoutSec) {
     $emulator = Join-Path $sdk 'emulator\emulator.exe'
-    if (-not (Test-Path $emulator)) { Stop-Unverified 'emulator.exe not found' }
+    if (-not (Test-FmsFileDoPath $emulator)) { Stop-Unverified 'emulator.exe not found' }
     foreach ($avd in $pair) {
         if (Test-Booted $avd) { Write-Host "running $($avd.Name)"; continue }
         $arguments = @('-avd', $avd.Name, '-port', $avd.Port)
@@ -154,7 +158,7 @@ function Start-Pair([switch]$FromSnapshot, [int]$TimeoutSec) {
         $deadline = (Get-Date).AddSeconds($TimeoutSec)
         while (-not (Test-Booted $avd)) {
             if ((Get-Date) -gt $deadline) { return $avd.Name }
-            Start-Sleep -Seconds 3
+            Wait-FmsFileDoDuration -Seconds 3
         }
         Write-Host "booted $($avd.Name) as $(Get-Serial $avd)"
     }
@@ -168,18 +172,18 @@ function Wait-PairReady([int]$TimeoutSec = 120) {
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     while (-not (Test-PairReady (Get-PairState))) {
         if ((Get-Date) -gt $deadline) { return $false }
-        Start-Sleep -Seconds 5
+        Wait-FmsFileDoDuration -Seconds 5
     }
     $true
 }
 
 function Set-AvdSettings($Avd) {
     $config = Join-Path $avdHome "$($Avd.Name).avd\config.ini"
-    $lines = @(Get-Content $config)
+    $lines = @(Get-FmsFileDoContent $config)
     foreach ($key in $Avd.Settings.Keys) {
         $lines = @($lines | Where-Object { $_ -notmatch "^$([regex]::Escape($key))\s*=" }) + "$key=$($Avd.Settings[$key])"
     }
-    Set-Content -Path $config -Value $lines
+    Set-FmsFileDoContent -Path $config -Value $lines
 }
 
 function Get-PairState {
@@ -223,7 +227,7 @@ switch ($Verb) {
                 Write-Host "present $($avd.Name)"
                 continue
             }
-            if (-not (Test-Path $avdManager)) { Stop-Unverified 'avdmanager not found' }
+            if (-not (Test-FmsFileDoPath $avdManager)) { Stop-Unverified 'avdmanager not found' }
             # `echo no` answers the custom-hardware-profile prompt, which would otherwise hang.
             $output = & cmd /c "echo no | `"$avdManager`" create avd -n $($avd.Name) -k `"$($avd.Image)`" -d $($avd.Device)" 2>&1
             if (-not (Test-AvdExists $avd)) { Stop-Unverified "could not create $($avd.Name): $($output -join ' ')" }
@@ -263,7 +267,7 @@ switch ($Verb) {
         # restore proves it. Trial saves that hung: 3 of 5 with the watch tunnel open, 1 of 25 without.
         foreach ($attempt in 1..$saveAttempts) {
             & $adb -s (Get-Serial $phone) forward --remove tcp:5601 2>$null
-            Start-Sleep -Seconds 5
+            Wait-FmsFileDoDuration -Seconds 5
             foreach ($avd in $pair) {
                 $reply = & $adb -s (Get-Serial $avd) emu avd snapshot save $snapshot
                 if ($LASTEXITCODE -ne 0 -or $reply -match '^KO') { Stop-Unverified "snapshot save failed on $($avd.Name): $reply" }

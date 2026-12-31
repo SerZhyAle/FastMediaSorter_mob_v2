@@ -41,7 +41,11 @@ param(
     [switch] $NoBuild
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $projectRoot = (Resolve-Path "$PSScriptRoot\..\..\").Path
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if (-not $NoBuild) {
     . "$PSScriptRoot\..\utils\gradle-modules.ps1"
@@ -66,7 +70,7 @@ if (-not $NoBuild) {
 }
 
 $apkPath = Join-Path $projectRoot 'watchface\build\outputs\apk\debug\watchface-debug.apk'
-if (-not (Test-Path -LiteralPath $apkPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $apkPath)) {
     Write-Host "Error: debug APK not found at $apkPath." -ForegroundColor Red
     exit 1
 }
@@ -75,9 +79,9 @@ $metadataPath = Join-Path $projectRoot 'watchface\build\outputs\apk\debug\output
 $appId = $null
 $versionName = $null
 $versionCode = $null
-if (Test-Path -LiteralPath $metadataPath) {
+if (Test-FmsFileDoPath -LiteralPath $metadataPath) {
     try {
-        $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+        $metadata = Get-FmsFileDoContent -LiteralPath $metadataPath -Raw | ConvertFrom-Json
         $appId = $metadata.applicationId
         if ($metadata.elements -and $metadata.elements.Count -gt 0) {
             $versionName = $metadata.elements[0].versionName
@@ -105,28 +109,30 @@ Write-Host "versionName=$versionName" -ForegroundColor Green
 Write-Host "versionCode=$versionCode" -ForegroundColor Green
 
 # Verify res/raw/watchface.xml packaged in the APK
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::OpenRead($apkPath)
-$entry = $zip.GetEntry('res/raw/watchface.xml')
-if (-not $entry) {
-    $zip.Dispose()
+$entries = @(Get-FmsFileDoZipEntries -Archive $apkPath)
+$hasEntry = @($entries | Where-Object { $_.Path -ceq 'res/raw/watchface.xml' }).Count -gt 0
+if (-not $hasEntry) {
     Write-Host "Error: res/raw/watchface.xml not found inside $apkPath." -ForegroundColor Red
     exit 1
 }
 
-$stream = $entry.Open()
-$reader = [System.IO.StreamReader]::new($stream)
-$apkXml = $reader.ReadToEnd()
-$reader.Dispose()
-$stream.Dispose()
-$zip.Dispose()
+$tmpWatchfaceXml = Join-Path $projectRoot ("temp\watchface-verify-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + ".xml")
+try {
+    Expand-FmsFileDoZipEntry -Archive $apkPath -Entry 'res/raw/watchface.xml' -Destination $tmpWatchfaceXml -Replace
+    $apkXml = (Read-FmsFileDoText ($tmpWatchfaceXml))
+}
+finally {
+    if (Test-FmsFileDoPath -LiteralPath $tmpWatchfaceXml) {
+        Remove-FmsFileDoItem -Path $tmpWatchfaceXml -Permanent -IgnoreErrors
+    }
+}
 
 $sourceXmlPath = Join-Path $projectRoot 'watchface\src\main\res\raw\watchface.xml'
-if (-not (Test-Path -LiteralPath $sourceXmlPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $sourceXmlPath)) {
     Write-Host "Error: source watchface.xml not found at $sourceXmlPath." -ForegroundColor Red
     exit 1
 }
-$sourceXml = Get-Content -LiteralPath $sourceXmlPath -Raw
+$sourceXml = Get-FmsFileDoContent -LiteralPath $sourceXmlPath -Raw
 
 $apkLines = $apkXml -split "`r?`n"
 $sourceLines = $sourceXml -split "`r?`n"

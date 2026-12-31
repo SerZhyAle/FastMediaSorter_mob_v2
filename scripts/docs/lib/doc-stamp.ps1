@@ -9,6 +9,11 @@
 # LastWriteTime back afterwards. A stamp older than the file's mtime therefore means exactly "edited
 # since the stamp", with no state kept anywhere else.
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Set-FmsFileDoFileTime { param([Alias('LiteralPath')][string]$Path,[datetime]$Time,[switch]$Utc,[switch]$Force) if ($Utc) { (Get-Item -LiteralPath $Path -Force).LastWriteTimeUtc = $Time } else { (Get-Item -LiteralPath $Path -Force).LastWriteTime = $Time } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 Set-StrictMode -Version Latest
 
 $script:DocStampFormat = 'yy.MM.dd HH:mm'
@@ -114,7 +119,7 @@ function Add-DocStamp {
 
 function Read-DocFile {
     param([Parameter(Mandatory)][string]$Path)
-    $bytes = [IO.File]::ReadAllBytes($Path)
+    $bytes = (Get-FmsFileDoBytes $Path)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $offset = if ($hasBom) { 3 } else { 0 }
     $text = [Text.UTF8Encoding]::new($false).GetString($bytes, $offset, $bytes.Length - $offset)
@@ -128,8 +133,8 @@ function Write-DocFile {
         [Parameter(Mandatory)][bool]$HasBom,
         [Parameter(Mandatory)][datetime]$KeepTime
     )
-    [IO.File]::WriteAllText($Path, $Text, [Text.UTF8Encoding]::new($HasBom))
-    [IO.File]::SetLastWriteTime($Path, $KeepTime)
+    (Write-FmsFileDoText ($Path) ($Text) ([Text.UTF8Encoding]::new($HasBom)))
+    (Set-FmsFileDoFileTime -LiteralPath ($Path) -Time ($KeepTime))
 }
 
 function Update-DocStampInPlace {
@@ -153,6 +158,6 @@ function Update-DocStampInPlace {
     } finally {
         $fs.Dispose()
     }
-    [IO.File]::SetLastWriteTime($Path, $KeepTime)
+    (Set-FmsFileDoFileTime -LiteralPath ($Path) -Time ($KeepTime))
     return $true
 }

@@ -130,6 +130,36 @@ class DirectFileExtractionStrategyTest {
     }
 
     @Test
+    fun `open returns HttpError on 404 html body before mime check`() = runBlocking {
+        enqueue(
+            response(
+                "https://cdn/missing_404.png",
+                404,
+                headers = mapOf("Content-Type" to "text/html; charset=utf-8"),
+                body = "<html><body>404 Not Found</body></html>",
+                bodyMime = "text/html",
+            ),
+        )
+        val result = strategy().open("https://cdn/missing_404.png") { _, _ -> }
+        assertEquals(OpenResult.HttpError(404), result)
+    }
+
+    @Test
+    fun `open returns HttpError on 500 server error`() = runBlocking {
+        enqueue(
+            response(
+                "https://cdn/broken.jpg",
+                500,
+                headers = mapOf("Content-Type" to "text/plain"),
+                body = "Internal Server Error",
+                bodyMime = "text/plain",
+            ),
+        )
+        val result = strategy().open("https://cdn/broken.jpg") { _, _ -> }
+        assertEquals(OpenResult.HttpError(500), result)
+    }
+
+    @Test
     fun `open blocks disallowed mime`() = runBlocking {
         enqueue(response("https://cdn/f.exe", 200, headers = mapOf("Content-Type" to "application/x-msdownload")))
         val result = strategy().open("https://cdn/f.exe") { _, _ -> }

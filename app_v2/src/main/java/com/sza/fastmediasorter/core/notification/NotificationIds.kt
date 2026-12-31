@@ -70,6 +70,15 @@ object NotificationIds {
     /** S5460: posted and removed at once to answer a foreground start of the bind-only wear listener. */
     const val WEAR_LISTENER_START_GUARD = 4216
 
+    /** FMSAND-5970: the newest file the watch sent here. One slot, so a newer file replaces it. */
+    const val WEAR_RECEIVED_FILE = 4217
+
+    /** FMSAND-6072: quiet coalesced notice when one or more devices join the personal circle. */
+    const val CIRCLE_DEVICE_JOINED = 4218
+
+    /** FMSAND-6072: quiet notice when another family program joins on this same device, with Undo. */
+    const val CIRCLE_SAME_DEVICE_JOINED = 4219
+
     /** Foreground notification of the shared-link download worker. */
     const val LINK_DOWNLOAD_PROGRESS = 7100
 
@@ -109,8 +118,14 @@ object NotificationIds {
     /** S4701: a consent question for a request from another device of the account, one slot per request. */
     val REMOTE_COMMAND_CONSENT: IntRange = IntRange(start = 8000, endInclusive = 8099)
 
+    /** FMSAND-5622: a `device ask` question from another device of the account, one slot per question. */
+    val DEVICE_QUESTION: IntRange = IntRange(start = 8300, endInclusive = 8399)
+
     /** FMSAND-5621: received files delivered through the exchange server, one slot per transfer id. */
     val EXCHANGE_FILE_INBOX: IntRange = IntRange(start = 8100, endInclusive = 8199)
+
+    /** FMSAND-5693: consent prompt for a `schedule-v1` request from another device of the account. */
+    val REMOTE_SCHEDULE_CONSENT: IntRange = IntRange(start = 8200, endInclusive = 8299)
 
     /** MediaProjection screenshot capture service. */
     const val SCREEN_CAPTURE = 0x4053

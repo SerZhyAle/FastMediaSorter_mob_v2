@@ -20,6 +20,9 @@
 # Deliberately no Set-StrictMode here: this file is dot-sourced, so it would impose strict mode on
 # every consumer's whole scope - a side effect none of them asked for.
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 . (Join-Path $PSScriptRoot '../utils/spawn-handle-isolation.ps1')
 
 # Gradle prints one of these whenever the worker process itself failed rather than a test inside it.
@@ -244,10 +247,10 @@ function Get-JUnitSuiteOutcome {
         Reason   = 'report missing'
     }
 
-    if (-not (Test-Path $ReportPath)) { return $outcome }
+    if (-not (Test-FmsFileDoPath $ReportPath)) { return $outcome }
 
     try {
-        $xml = [xml](Get-Content -LiteralPath $ReportPath -Raw)
+        $xml = [xml](Get-FmsFileDoContent -LiteralPath $ReportPath -Raw)
     } catch {
         $outcome.Reason = 'report unreadable'
         return $outcome
@@ -324,7 +327,7 @@ function Get-JUnitRunCount {
     foreach ($path in @($ReportPath | Where-Object { $_ })) {
         try {
             $xml = [System.Xml.XmlDocument]::new()
-            $xml.LoadXml([System.IO.File]::ReadAllText($path))
+            $xml.LoadXml((Read-FmsFileDoText ($path)))
         } catch {
             $unreadable.Add($path)
             continue

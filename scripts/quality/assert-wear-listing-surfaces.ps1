@@ -17,13 +17,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repoRoot 'scripts/utils/project-paths.ps1')
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 
 $checker = Join-Path (Get-CanonRoot) 'tools/check-wear-listing-surfaces.ps1'
 Write-CheckSubject -Axes ([ordered]@{ root = $repoRoot; checker = $checker })
-if (-not (Test-Path -LiteralPath $checker)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $checker)) {
     Write-Host "assert-wear-listing-surfaces: COULD NOT VERIFY - missing $checker (set SZA_CANON_ROOT)" -ForegroundColor Yellow
     exit 2
 }

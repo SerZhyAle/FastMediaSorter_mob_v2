@@ -16,7 +16,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $GatePath = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-docs-coverage.ps1')).Path
 $passed = 0
@@ -36,8 +41,8 @@ $pagesManifest = '{"page_id":"p.one","canonical_path":"documentation/a/one.html"
 function New-Tree([hashtable]$override) {
     $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("s4102-coverage-" + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($dir)
-    $null = New-Item -ItemType Directory -Path (Join-Path $dir 'docs') -Force
-    $null = New-Item -ItemType Directory -Path (Join-Path $dir 'documentation/a') -Force
+    $null = New-FmsFileDoItem -ItemType Directory -Path (Join-Path $dir 'docs') -Force
+    $null = New-FmsFileDoItem -ItemType Directory -Path (Join-Path $dir 'documentation/a') -Force
     $files = [ordered]@{
         'docs/ALL_FEATURES.jsonl'        = $inventory
         'docs/coverage-manifest.jsonl'   = $coverage
@@ -49,7 +54,7 @@ function New-Tree([hashtable]$override) {
     foreach ($k in $override.Keys) { $files[$k] = $override[$k] }
     foreach ($k in $files.Keys) {
         if ($null -eq $files[$k]) { continue }
-        [System.IO.File]::WriteAllText((Join-Path $dir $k), $files[$k], [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ((Join-Path $dir $k)) ($files[$k]) ([System.Text.UTF8Encoding]::new($false)))
     }
     return $dir
 }
@@ -90,7 +95,7 @@ try {
         'documentation/a/one.html'     = $null
     } 0 'PASS'
 } finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-docs-coverage tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

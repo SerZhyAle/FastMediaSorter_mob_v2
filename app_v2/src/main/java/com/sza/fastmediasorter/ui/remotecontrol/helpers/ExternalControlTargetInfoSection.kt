@@ -4,18 +4,22 @@ import android.content.Context
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.text.BidiFormatter
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.notification.externalControlLabel
 import com.sza.fastmediasorter.databinding.ExternalControlContentBinding
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionOutcome
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRecord
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
+import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
 import com.sza.fastmediasorter.ui.settings.helpers.RemoteCommandLogText
 
-/** Renders T4 (accepted commands) and T5 (recent/full request log) for [ExternalControlScreenManager]. */
+/** Renders T4 (accepted commands) and T5 (request log, answered questions) for [ExternalControlScreenManager]. */
 internal class ExternalControlTargetInfoSection(
     private val context: Context,
     private val sections: ExternalControlContentBinding,
@@ -24,7 +28,11 @@ internal class ExternalControlTargetInfoSection(
         val target = sections.externalControlCommandRows
         target.removeAllViews()
         sections.headerExternalControlCommands.setSummary(
-            context.getString(R.string.external_control_summary_count, commands.size),
+            context.resources.getQuantityString(
+                R.plurals.external_control_summary_commands,
+                commands.size,
+                commands.size,
+            ),
         )
         val marginSmall = context.resources.getDimensionPixelSize(R.dimen.margin_small)
         val cardPad = context.resources.getDimensionPixelSize(R.dimen.margin_medium)
@@ -39,10 +47,11 @@ internal class ExternalControlTargetInfoSection(
                 setContentPadding(cardPad, cardPad, cardPad, cardPad)
             }
             val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            val classTitle = context.getString(riskClass.externalControlLabel())
             list.addView(
                 TextView(context).apply {
-                    text = context.getString(R.string.external_control_group_title_count, classTitle, verbs.size)
+                    // The heading is the class-* word alone, so that a UI dump reads the contract's text.
+                    setText(riskClass.externalControlLabel())
+                    setContractElementId(ExternalControlElementIds.acceptedClass(riskClass))
                     setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
                     setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
                 },
@@ -129,6 +138,43 @@ internal class ExternalControlTargetInfoSection(
             )
         }
         header.setSummary(summary)
+    }
+
+    /** The local `t5-asks` sub-list of WINDOW section 4 T5, laid out like the request log lines. */
+    fun renderAsks(records: List<DeviceQuestionRecord>) {
+        val container = sections.externalControlAskRows
+        container.removeAllViews()
+        if (records.isEmpty()) {
+            container.addLogLine(
+                label = context.getString(R.string.external_control_t5_asks_empty),
+                status = null,
+                divider = false,
+                elementId = ExternalControlElementIds.T5_ASKS_EMPTY,
+            )
+            return
+        }
+        records.sortedByDescending(DeviceQuestionRecord::timeMillis).forEachIndexed { index, record ->
+            container.addLogLine(label = askLine(record), status = null, divider = index > 0)
+        }
+    }
+
+    private fun askLine(record: DeviceQuestionRecord): String {
+        val bidi = BidiFormatter.getInstance()
+        val sender = record.senderProduct?.let { "${record.senderName} ($it)" } ?: record.senderName
+        val result = when (record.outcome) {
+            DeviceQuestionOutcome.ANSWERED ->
+                record.answer?.let { bidi.unicodeWrap(it) } ?: context.getString(R.string.external_control_outcome_done)
+            DeviceQuestionOutcome.NO_REPLY -> context.getString(R.string.external_control_outcome_no_reply)
+            DeviceQuestionOutcome.WITHDRAWN -> context.getString(R.string.external_control_outcome_ask_withdrawn)
+            DeviceQuestionOutcome.NOT_PERMITTED -> context.getString(R.string.external_control_outcome_not_permitted)
+        }
+        return context.getString(
+            R.string.external_control_log_line,
+            AdapterFileInfoFormatter.formatTimestamp(context, record.timeMillis),
+            bidi.unicodeWrap(sender),
+            bidi.unicodeWrap(record.question),
+            result,
+        )
     }
 
     private fun LinearLayout.addLogLine(

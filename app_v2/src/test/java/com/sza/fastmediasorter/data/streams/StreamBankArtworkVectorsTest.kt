@@ -6,12 +6,9 @@ import android.graphics.Rect
 import com.sza.fastmediasorter.core.streams.FaviconAtlasSlicer
 import com.sza.fastmediasorter.data.delivery.ArtworkManifestClient
 import com.sza.fastmediasorter.data.delivery.PayloadIntegrityVerifier
-import com.sza.fastmediasorter.data.repository.StreamCatalogCsvParser
-import com.sza.fastmediasorter.data.repository.StreamCollectionsJsonParser
 import com.sza.fastmediasorter.data.repository.streams.ChannelPreviewAtlasStore
 import com.sza.fastmediasorter.data.repository.streams.FaviconAtlasStore
 import com.sza.fastmediasorter.data.repository.streams.StreamLogoAtlasStore
-import com.sza.fastmediasorter.domain.delivery.ArtworkManifest
 import com.sza.fastmediasorter.domain.delivery.ArtworkManifestSet
 import com.sza.fastmediasorter.domain.delivery.DeliverableSet
 import com.sza.fastmediasorter.domain.delivery.PayloadFile
@@ -19,6 +16,10 @@ import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamCatalogUseCase
 import com.sza.fastmediasorter.ui.streams.ChannelPreviewAtlasSlicer
 import com.sza.fastmediasorter.ui.streams.StreamLogoAtlasSlicer
 import com.sza.fastmediasorter.ui.streams.StreamTilePackReader
+import com.sza.streams.catalog.ArtworkSet
+import com.sza.streams.catalog.StreamCatalogCsvParser
+import com.sza.streams.catalog.StreamCatalogFacetNormalizer
+import com.sza.streams.catalog.StreamCollectionsJsonParser
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -106,7 +107,7 @@ class StreamBankArtworkVectorsTest {
     fun `a file declared over the download ceiling is dropped on read`() {
         val sets = JSONObject(text("manifest-over-cap.json")).getJSONObject("sets")
 
-        for (name in listOf(ArtworkManifest.SET_CHANNEL_PREVIEW, ArtworkManifest.SET_STREAM_LOGO)) {
+        for (name in ArtworkSet.values().map { it.manifestKey }) {
             val declared = sets.getJSONObject(name).getJSONArray("files").getJSONObject(0).getLong("size")
             val staged = folder.newFile("$name.zip")
             RandomAccessFile(staged, "rw").use { it.setLength(declared) }

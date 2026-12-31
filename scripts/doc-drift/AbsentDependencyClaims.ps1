@@ -7,6 +7,11 @@
 # EXISTENCE: the user documents described ML Kit text recognition for months after S0386 had removed
 # the artifact, in three locales, because nothing tied the sentence to the dependency set.
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Test-DependencyDeclared {
     <# True when `group:artifact` is declared in the version catalog or named in a non-comment line
        of any build.gradle.kts. A catalog entry counts even if unused - the check errs towards
@@ -19,19 +24,19 @@ function Test-DependencyDeclared {
 
     $group, $artifact = $Coordinate -split ':', 2
     $catalog = Join-Path $RepoRoot 'gradle/libs.versions.toml'
-    if (Test-Path -LiteralPath $catalog) {
+    if (Test-FmsFileDoPath -LiteralPath $catalog) {
         $splitForm = 'group\s*=\s*"{0}"\s*,\s*name\s*=\s*"{1}"' -f [regex]::Escape($group), [regex]::Escape($artifact)
         $moduleForm = 'module\s*=\s*"{0}"' -f [regex]::Escape($Coordinate)
-        foreach ($line in [System.IO.File]::ReadAllLines($catalog)) {
+        foreach ($line in @(Read-FmsFileDoLines ($catalog))) {
             if ($line.TrimStart().StartsWith('#')) { continue }
             if ($line -match $splitForm -or $line -match $moduleForm) { return $true }
         }
     }
 
-    $buildFiles = @(Get-ChildItem -LiteralPath $RepoRoot -Filter 'build.gradle.kts' -Recurse -Depth 1 -File -ErrorAction SilentlyContinue)
+    $buildFiles = @(Get-FmsFileDoChildItem -LiteralPath $RepoRoot -Filter 'build.gradle.kts' -Recurse -Depth 1 -File -ErrorAction SilentlyContinue)
     $literal = '"' + [regex]::Escape($Coordinate) + '[:"]'
     foreach ($file in $buildFiles) {
-        foreach ($line in [System.IO.File]::ReadAllLines($file.FullName)) {
+        foreach ($line in @(Read-FmsFileDoLines ($file.FullName))) {
             $trimmed = $line.TrimStart()
             if ($trimmed.StartsWith('//') -or $trimmed.StartsWith('*')) { continue }
             if ($line -match $literal) { return $true }
@@ -48,7 +53,7 @@ function Get-AbsentDependencyClaimDocPaths {
         [string] $ManifestPath = (Join-Path $RepoRoot 'scripts/doc-drift/absent-dependency-claims.psd1')
     )
 
-    if (-not (Test-Path -LiteralPath $ManifestPath)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $ManifestPath)) { return @() }
     $manifest = Import-PowerShellDataFile -LiteralPath $ManifestPath
     $paths = foreach ($claim in $manifest.Claims) {
         foreach ($doc in $claim.docs) { Join-Path $RepoRoot $doc }
@@ -65,7 +70,7 @@ function Get-AbsentDependencyClaimFindings {
         [string] $ManifestPath = (Join-Path $RepoRoot 'scripts/doc-drift/absent-dependency-claims.psd1')
     )
 
-    if (-not (Test-Path -LiteralPath $ManifestPath)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $ManifestPath)) { return @() }
     $manifest = Import-PowerShellDataFile -LiteralPath $ManifestPath
     $findings = [System.Collections.Generic.List[string]]::new()
 
@@ -75,8 +80,8 @@ function Get-AbsentDependencyClaimFindings {
 
         foreach ($doc in $claim.docs) {
             $docPath = Join-Path $RepoRoot $doc
-            if (-not (Test-Path -LiteralPath $docPath)) { continue }
-            $lines = [System.IO.File]::ReadAllLines($docPath)
+            if (-not (Test-FmsFileDoPath -LiteralPath $docPath)) { continue }
+            $lines = @(Read-FmsFileDoLines ($docPath))
             for ($i = 0; $i -lt $lines.Count; $i++) {
                 $line = $lines[$i]
                 if ($line.Contains($ignoreMarker)) { continue }

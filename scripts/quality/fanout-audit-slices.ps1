@@ -91,8 +91,12 @@ param(
     [ValidateRange(0.0, 1000.0)][double] $LightBelowRisk = 1.0
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 trap {
     Write-Host "fanout-audit-slices: unexpected error - $($_.Exception.Message)" -ForegroundColor Red
@@ -106,17 +110,17 @@ function Write-Refusal([string] $Text) { Write-Host "fanout-audit-slices: $Text"
 # --- inputs ------------------------------------------------------------------------------------
 
 if (-not (Test-TicketId -Id $Parent -RepoRoot $RepoRoot)) { Write-Refusal ("-Parent '$Parent' is not a ticket id ({0})." -f (Get-TicketIdDisplay -RepoRoot $RepoRoot)); exit 2 }
-if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
-if (-not (Test-Path -LiteralPath $Manifest -PathType Leaf)) { Write-Refusal "manifest '$Manifest' does not exist."; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $Manifest -PathType Leaf)) { Write-Refusal "manifest '$Manifest' does not exist."; exit 2 }
 if (-not $Template) { $Template = Join-Path $RepoRoot '.claude/templates/audit-slice-spec.md' }
-if (-not (Test-Path -LiteralPath $Template -PathType Leaf)) { Write-Refusal "template '$Template' does not exist."; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $Template -PathType Leaf)) { Write-Refusal "template '$Template' does not exist."; exit 2 }
 $insertScript = Join-Path $RepoRoot 'scripts/spec_catalog/insert.ps1'
 $selectScript = Join-Path $RepoRoot 'scripts/spec_catalog/select.ps1'
 foreach ($s in @($insertScript, $selectScript)) {
-    if (-not (Test-Path -LiteralPath $s -PathType Leaf)) { Write-Refusal "catalog script '$s' is missing."; exit 2 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $s -PathType Leaf)) { Write-Refusal "catalog script '$s' is missing."; exit 2 }
 }
 
-try { $manifestObj = Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json }
+try { $manifestObj = Get-FmsFileDoContent -LiteralPath $Manifest -Raw | ConvertFrom-Json }
 catch { Write-Refusal "manifest cannot be parsed: $($_.Exception.Message)"; exit 2 }
 if (-not ($manifestObj.PSObject.Properties.Name -contains 'schema') -or $manifestObj.schema -cne 'audit-slices/1') {
     Write-Refusal "manifest schema is not audit-slices/1."; exit 2
@@ -126,22 +130,22 @@ $slices = @($manifestObj.slices | Sort-Object -Property { [int]$_.index })
 if ($slices.Count -eq 0) { Write-Refusal 'manifest holds no slice.'; exit 2 }
 $considered = if ($Only -gt 0 -and $Only -lt $slices.Count) { @($slices | Select-Object -First $Only) } else { $slices }
 
-$templateText = [IO.File]::ReadAllText($Template, [System.Text.Encoding]::UTF8)
+$templateText = (Read-FmsFileDoText ($Template) ([System.Text.Encoding]::UTF8))
 # The template's own authoring comments are not part of a ticket.
 $templateText = ($templateText -replace '(?m)^<!--.*-->\r?\n', '').TrimStart("`r", "`n")
 $nl = if ($templateText -match "`r`n") { "`r`n" } else { "`n" }
 
 # The campaign's live defect-class registry sits in the umbrella ticket's research folder; every
 # slice points at it instead of carrying a frozen copy of the gate list (S3782).
-$parentDir = @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Directory -Filter "${Parent}_*" -ErrorAction SilentlyContinue) | Select-Object -First 1
+$parentDir = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Directory -Filter "${Parent}_*" -ErrorAction SilentlyContinue) | Select-Object -First 1
 $classRegistry = if ($parentDir) { "PLAN/$($parentDir.Name)/research/05__defect-classes.md" } else { "PLAN/${Parent}_defect-classes.md" }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $leasesDir = 'temp/SPEC-TICKET.LEASES'
 $profilePath = Join-Path $RepoRoot '.sza-profile.json'
-if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
-    $profileObj = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+if (Test-FmsFileDoPath -LiteralPath $profilePath -PathType Leaf) {
+    $profileObj = Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json
     if ($profileObj.PSObject.Properties.Name -contains 'paths' -and $profileObj.paths.PSObject.Properties.Name -contains 'leasesDir') {
         $leasesDir = [string]$profileObj.paths.leasesDir
     }
@@ -185,11 +189,11 @@ foreach ($slice in $considered) {
     if ($existingByName.ContainsKey($name)) {
         $id = $existingByName[$name]
         $specFile = Join-Path $RepoRoot "PLAN/${id}_$name.md"
-        $specOnDisk = Test-Path -LiteralPath $specFile -PathType Leaf
-        $artifactOnDisk = Test-Path -LiteralPath (Join-Path $RepoRoot "PLAN/${id}_$name/research/01__slice-files.md") -PathType Leaf
+        $specOnDisk = Test-FmsFileDoPath -LiteralPath $specFile -PathType Leaf
+        $artifactOnDisk = Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot "PLAN/${id}_$name/research/01__slice-files.md") -PathType Leaf
         $notStarted = $specOnDisk -and $statusById[$id] -ceq 'Tactical' -and
-            -not ([IO.File]::ReadAllText($specFile, [System.Text.Encoding]::UTF8) -match '(?m)^## Last Audit')
-        $leased = Test-Path -LiteralPath (Join-Path $leasesRoot "$id.json") -PathType Leaf
+            -not ((Read-FmsFileDoText ($specFile) ([System.Text.Encoding]::UTF8)) -match '(?m)^## Last Audit')
+        $leased = Test-FmsFileDoPath -LiteralPath (Join-Path $leasesRoot "$id.json") -PathType Leaf
         if ($Refresh -and $notStarted -and $leased -and -not $Quiet) { Write-Host "skip (leased): $id $name" }
         if ($Refresh -and $notStarted -and -not $leased) {
             if (-not $PSCmdlet.ShouldProcess($name, 'refresh audit slice spec from the template')) {
@@ -242,7 +246,7 @@ foreach ($slice in $considered) {
     $specDate = $today
     if ($doRefresh) {
         # A refreshed ticket keeps the date it was created on; only its procedure text changes.
-        $oldDate = [regex]::Match([IO.File]::ReadAllText($specFile, [System.Text.Encoding]::UTF8), '(?m)^\*\*Date:\*\* (\d{4}-\d{2}-\d{2})').Groups[1].Value
+        $oldDate = [regex]::Match((Read-FmsFileDoText ($specFile) ([System.Text.Encoding]::UTF8)), '(?m)^\*\*Date:\*\* (\d{4}-\d{2}-\d{2})').Groups[1].Value
         if ($oldDate) { $specDate = $oldDate }
     }
 
@@ -261,8 +265,8 @@ foreach ($slice in $considered) {
     $specPath = Join-Path $RepoRoot "PLAN/${id}_$name.md"
     $artifactPath = Join-Path $RepoRoot ($filesArtifact -replace '/', [IO.Path]::DirectorySeparatorChar)
     try {
-        [IO.File]::WriteAllText($specPath, $body, $utf8)
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $artifactPath) | Out-Null
+        (Write-FmsFileDoText ($specPath) ($body) ($utf8))
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $artifactPath) | Out-Null
         $art = [System.Collections.Generic.List[string]]::new()
         $art.Add("# Research 01 - Files of audit slice $indexDigits")
         $art.Add('')
@@ -284,7 +288,7 @@ foreach ($slice in $considered) {
         $art.Add('## Siblings')
         $art.Add('')
         if ($siblings.Count -eq 0) { $art.Add('- none') } else { foreach ($s in $siblings) { $art.Add("- $s") } }
-        [IO.File]::WriteAllText($artifactPath, (($art -join "`n") + "`n"), $utf8)
+        (Write-FmsFileDoText ($artifactPath) ((($art -join "`n") + "`n")) ($utf8))
     }
     catch {
         Write-Refusal "$id is in the catalog but its files could not be written: $($_.Exception.Message)"

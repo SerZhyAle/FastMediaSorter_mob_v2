@@ -44,6 +44,9 @@
     injection and HandleInputStart is inside the host-observed number only.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 function Set-DaTimerResolution {
     <#
     .SYNOPSIS
@@ -83,7 +86,8 @@ function Wait-DaUntilMs {
     while ($true) {
         $left = $DeadlineMs - (Get-DaMonotonicMs)
         if ($left -le 0) { return }
-        if ($left -gt $SpinMarginMs) { Start-Sleep -Milliseconds ([int]($left - $SpinMarginMs)) }
+        # In-process sleep under timeBeginPeriod(1): spawning filedo.exe overshoots sub-40ms tick deadlines under load.
+        if ($left -gt $SpinMarginMs) { [System.Threading.Thread]::Sleep([int]($left - $SpinMarginMs)) }
         else { [System.Threading.Thread]::SpinWait(500) }
     }
 }
@@ -125,7 +129,7 @@ function Invoke-DaTickSchedule {
             }
             Wait-DaUntilMs -DeadlineMs $planned
             if ($InjectEvery -gt 0 -and $InjectDelayMs -gt 0 -and ($i % $InjectEvery) -eq ($InjectEvery - 1)) {
-                Start-Sleep -Milliseconds $InjectDelayMs
+                Wait-FmsFileDoDuration -Milliseconds $InjectDelayMs
             }
             $start = Get-DaMonotonicMs
             $late = [double]($start - $planned)
@@ -276,7 +280,7 @@ function Measure-DaStart {
     )
     if ($Mode -eq 'cold') { $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'am', 'force-stop', $Package) -TimeoutMs 15000 }
     else { $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_HOME') -TimeoutMs 15000 }
-    Start-Sleep -Milliseconds $SettleMs
+    Wait-FmsFileDoDuration -Milliseconds $SettleMs
     $before = Get-DaProcessIdentity -Serial $Serial -Package $Package
     $t0 = Get-DaMonotonicMs
     $r = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'am', 'start', '-W', '-n', $Component) -TimeoutMs $TimeoutMs
@@ -351,7 +355,7 @@ function Invoke-DaKeyProbe {
             elseif ($rows) { $frame = $rows[0] }
             if ($frame) { $observed = $now; $outcome = 'ok'; break }
             if ($now -ge $deadline) { break }
-            Start-Sleep -Milliseconds $PollMs
+            Wait-FmsFileDoDuration -Milliseconds $PollMs
         }
     }
     $ctx = Get-DaProbeContext -Serial $Serial -Package $Package
@@ -435,7 +439,7 @@ function Measure-DaAdbTransport {
     for ($i = 0; $i -lt $Count; $i++) {
         $r = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'true') -TimeoutMs $TimeoutMs
         if ($r.TimedOut -or $r.ExitCode -ne 0) { $fail++ } else { $samples.Add([double]$r.ElapsedMs) }
-        if ($IntervalMs -gt 0) { Start-Sleep -Milliseconds $IntervalMs }
+        if ($IntervalMs -gt 0) { Wait-FmsFileDoDuration -Milliseconds $IntervalMs }
     }
     return [ordered]@{ command = 'adb shell true'; samples = $samples.ToArray(); failures = $fail; stats = (Get-DaPercentiles -Values $samples.ToArray() -Timeouts $fail) }
 }
@@ -602,7 +606,7 @@ function Invoke-DaCalibration {
     if (-not $RunId) { $RunId = New-DaRunId }
     $paths = Get-DaPaths
     $runDir = Join-Path $paths.Runs $RunId
-    New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
     if (-not (Test-DaComponentResolves -Serial $Serial -Component $ControlComponent)) {
         $stock = Resolve-DaStockSettingsComponent -Serial $Serial
         if (-not $stock) { return [pscustomobject]@{ Code = $codes.Refused; Reason = "control component $ControlComponent does not resolve on this image, and no settings activity resolves either"; RecordPath = $null } }
@@ -617,7 +621,7 @@ function Invoke-DaCalibration {
     $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'am', 'force-stop', $Package)
     $appAtStart = Get-DaProcessIdentity -Serial $Serial -Package $Package
     $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'am', 'start', '-W', '-n', $ControlComponent) -TimeoutMs 20000
-    Start-Sleep -Milliseconds 1500
+    Wait-FmsFileDoDuration -Milliseconds 1500
 
     $transport = Measure-DaAdbTransport -Serial $Serial -Count $TransportCount
     $sched = Invoke-DaTickSchedule -PeriodMs $ProbePeriodMs -Count $Ticks -Body { param($i) $null }
@@ -756,7 +760,7 @@ function Invoke-DaControlRun {
     if (-not $subject.installed) { return (& $refuse "$Package is not installed") }
     if (-not $RunId) { $RunId = New-DaRunId }
     $runDir = Join-Path (Get-DaPaths).Runs $RunId
-    New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
     $recordsFile = Join-Path $runDir 'control-records.jsonl'
     $writer = [System.IO.StreamWriter]::new($recordsFile, $true, [System.Text.UTF8Encoding]::new($false))
     $writer.NewLine = "`n"
@@ -806,7 +810,7 @@ function Invoke-DaControlRun {
             foreach ($t in $order) {
                 $pos++
                 $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'am', 'start', '-W', '-n', $t.component) -TimeoutMs 20000
-                Start-Sleep -Milliseconds 800
+                Wait-FmsFileDoDuration -Milliseconds 800
                 $sf = Join-Path $runDir ("sampler-{0}-block{1}.jsonl" -f $t.id, $b)
                 $smp = Start-DaSampler -Serial $Serial -Package $t.package -OutFile $sf -PeriodMs $SamplerPeriodMs -MeminfoEvery $MeminfoEvery -RunAs:$t.runAs -InjectGapAtRow $gapAt -InjectGapPeriods 3
                 $pkg = $t.package
@@ -828,9 +832,9 @@ function Invoke-DaControlRun {
                 for ($k = 0; $k -lt $FrameKeys; $k++) {
                     $kc = if (($k % 2) -eq 0) { '20' } else { '19' }
                     $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'input', 'keyevent', $kc) -TimeoutMs 15000
-                    Start-Sleep -Milliseconds 100
+                    Wait-FmsFileDoDuration -Milliseconds 100
                 }
-                Start-Sleep -Milliseconds 500
+                Wait-FmsFileDoDuration -Milliseconds 500
                 $fr = Get-DaFrameStats -Serial $Serial -Package $t.package
                 if ($fr.foregroundPackage -ne $t.package) { $fgIssues.Add("frame window of $($t.id) block $b saw '$($fr.foreground)'") }
                 & $emit $fr 'frames' $b $pos $t

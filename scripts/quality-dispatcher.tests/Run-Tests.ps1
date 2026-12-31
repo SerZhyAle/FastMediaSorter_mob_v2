@@ -4,6 +4,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 trap {
     $passVariable = Get-Variable -Name passed -Scope Script -ErrorAction SilentlyContinue
@@ -15,6 +18,8 @@ trap {
     Write-Host "quality-dispatcher.tests: $word (run=$($passCount + $failCount) skipped=0)"
     exit $(if ($failCount) { 1 } else { 2 })
 }
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $subject = Join-Path $repoRoot 'scripts/quality.tests/Run-Tests.ps1'
 $fixtureRoot = [IO.Path]::GetFullPath((Join-Path $repoRoot "temp/scratch/quality-dispatcher-tests-$PID"))
@@ -51,10 +56,10 @@ $cases = @(
 try {
     foreach ($case in $cases) {
         $caseRoot = Join-Path $fixtureRoot $case.Name
-        New-Item -ItemType Directory -Path $caseRoot -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $caseRoot -Force | Out-Null
         for ($index = 0; $index -lt $case.Codes.Count; $index++) {
             $body = "Write-Host 'child-$index`: $($case.Words[$index])'`nexit $($case.Codes[$index])`n"
-            [IO.File]::WriteAllText((Join-Path $caseRoot "$index.Tests.ps1"), $body)
+            (Write-FmsFileDoText ((Join-Path $caseRoot "$index.Tests.ps1")) ($body))
         }
         $output = @(& pwsh -NoProfile -File $subject -TestRoot $caseRoot 2>&1)
         $code = $LASTEXITCODE
@@ -66,7 +71,7 @@ try {
     Assert-That 'missing discovery root cannot verify' ($LASTEXITCODE -eq 2 -and [string]$output[-1] -match '^quality\.tests: COULD NOT VERIFY') ($output -join ' | ')
 }
 finally {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
 }
 Write-Host "quality-dispatcher.tests: $(if ($failed) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"
 exit $(if ($failed) { 1 } else { 0 })

@@ -322,12 +322,12 @@ class AndroidWearTouristRepository @Inject constructor(
         tripTracker.onMotion(speed, delta, accuracy, now)
         if (trusted) lastGpsLocation = location
 
+        val moving = WearTripMotionPolicy.isMoving(speed, accuracy)
         val altitudeFix = readAltitude(location)
         lastAltitudeFix = altitudeFix ?: lastAltitudeFix
         if (altitudeFix != null && trusted) {
-            tripTracker.onElevation(altitudeFix.altitudeMeters, WearElevationSource.GPS)
+            tripTracker.onElevation(altitudeFix.altitudeMeters, WearElevationSource.GPS, now, moving)
         }
-        val moving = WearTripMotionPolicy.isMoving(speed, accuracy)
         val declination = GeomagneticField(
             location.latitude.toFloat(),
             location.longitude.toFloat(),
@@ -508,7 +508,7 @@ class AndroidWearTouristRepository @Inject constructor(
             gpsVerticalAccuracyM = fix?.verticalAccuracyMeters,
             gpsAltitudeIsEllipsoid = fix?.isEllipsoid ?: true,
         )
-        tripTracker.onElevation(baro.metres, WearElevationSource.BAROMETER)
+        tripTracker.onElevation(baro.standardMetres, WearElevationSource.BAROMETER, now)
         val trend = tripTracker.pressureTrend(now)
         updateAndEmit {
             it.copy(

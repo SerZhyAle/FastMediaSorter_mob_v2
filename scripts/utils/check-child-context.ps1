@@ -47,6 +47,9 @@ param(
     [int]$Threshold = 0
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
@@ -103,7 +106,7 @@ if ($Kind -eq 'phase') {
 }
 
 $markerDir = Join-Path $repoRoot (Join-Path 'temp' $Id)
-New-Item -ItemType Directory -Force -Path $markerDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $markerDir | Out-Null
 $marker = Join-Path $markerDir 'context-handoff.json'
 [pscustomobject]@{
     id        = $Id
@@ -112,7 +115,7 @@ $marker = Join-Path $markerDir 'context-handoff.json'
     tokens    = $reading.tokens
     threshold = $reading.threshold
     at        = (Get-Date).ToString('s')
-} | ConvertTo-Json -Compress | Set-Content -LiteralPath $marker -Encoding UTF8
+} | ConvertTo-Json -Compress | Set-FmsFileDoContent -LiteralPath $marker -Encoding UTF8
 
 Write-Output ("check-child-context: STOP - {0} of {1} tokens at {2} boundary '{3}'; marker {4}" -f `
         $reading.tokens, $reading.threshold, $Kind, $Boundary, $marker)

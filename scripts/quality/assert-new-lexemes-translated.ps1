@@ -70,6 +70,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -93,13 +96,13 @@ if ($registryVersion -lt 2) {
 }
 
 $producer = Join-Path $repoRoot 'scripts/utils/list-new-lexemes.ps1'
-if (-not (Test-Path -LiteralPath $producer)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $producer)) {
     $msg = "assert-new-lexemes-translated: producer not found at $producer - cannot verify."
     Write-Error $msg -ErrorAction Continue
     Write-Host 'assert-new-lexemes-translated: COULD NOT VERIFY (the producer was not found)'
     exit 2
 }
-if (-not (Test-Path -LiteralPath $BaselinePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $BaselinePath)) {
     $msg = "assert-new-lexemes-translated: baseline not found at $BaselinePath - cannot tell a new gap from one that predates the rule. Regenerate it per its header comment."
     Write-Error $msg -ErrorAction Continue
     Write-Host 'assert-new-lexemes-translated: COULD NOT VERIFY (the baseline was not found)'
@@ -124,14 +127,14 @@ if ($producerExit -eq 0) {
 
 $indexPath = Join-Path $OutDir 'new_lexemes_index.jsonl'
 $textPath = Join-Path $OutDir 'new_lexemes_en.txt'
-if (-not (Test-Path -LiteralPath $indexPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $indexPath)) {
     $msg = "assert-new-lexemes-translated: the producer reported new strings but wrote no sidecar at $indexPath - cannot verify."
     Write-Error $msg -ErrorAction Continue
     Write-Host 'assert-new-lexemes-translated: COULD NOT VERIFY (the producer wrote no sidecar)'
     exit 2
 }
 
-$records = @(Get-Content -LiteralPath $indexPath -Encoding UTF8 | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })
+$records = @(Get-FmsFileDoContent -LiteralPath $indexPath -Encoding UTF8 | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })
 $keys = @($records | ForEach-Object { Get-LocaleUnitId -Module $Module -Set $_.set -File $_.file -Key $_.key } | Select-Object -Unique)
 
 if (-not $Quiet) {

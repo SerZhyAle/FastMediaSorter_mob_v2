@@ -23,7 +23,7 @@ object InternalRouteCatalog {
      * routes with a runtime on/off toggle, e.g. the game) is used when the feature is compiled in but
      * disabled by a setting, so the tile opens the relevant setting instead of dead-launching (§6.1).
      *
-     * [captionRes] (S5068) is the wording a launcher desktop cell draws when [labelRes] cannot wrap into
+     * [captionRes] (S5068) is the wording a launcher cell or quick-launch tile draws when [labelRes] cannot wrap into
      * the cell's two caption lines. It stays null where the label already fits, so the shared label
      * remains the one wording; it must read as the route's whole name, because nothing else is spoken.
      */
@@ -372,7 +372,7 @@ object InternalRouteCatalog {
         Route(
             key = KEY_TAKE_PHOTO_OCR_TRANSLATE,
             labelRes = R.string.screenshot_gesture_action_take_photo_ocr_translate,
-            iconRes = R.drawable.ic_camera_ocr_translate,
+            iconRes = R.drawable.ic_translate,
             intent = AppLaunchPanelRouteIntents::takePhotoOcrTranslate,
             captionRes = R.string.launcher_cell_caption_take_photo_ocr_translate,
         ),
@@ -419,6 +419,7 @@ object InternalRouteCatalog {
             labelRes = R.string.auto_sort_rules_title,
             iconRes = R.drawable.ic_sort,
             intent = AppLaunchPanelRouteIntents::autoSortRules,
+            captionRes = R.string.launcher_cell_caption_auto_sort_rules,
         ),
     )
 

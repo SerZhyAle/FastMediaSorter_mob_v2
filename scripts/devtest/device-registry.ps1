@@ -87,7 +87,12 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -126,7 +131,7 @@ function Get-RecordPath {
 
 function Read-Record {
     param([Parameter(Mandatory)][string]$Path)
-    try { return (Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json) }
+    try { return (Get-FmsFileDoContent -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json) }
     catch { return $null }
 }
 
@@ -139,8 +144,8 @@ function Write-RecordFile {
     )
     $text = ($Record | ConvertTo-Json -Depth 6 -Compress)
     $staging = "$Path.tmp-$PID"
-    Set-Content -LiteralPath $staging -Value $text -Encoding utf8NoBOM -ErrorAction Stop
-    Move-Item -LiteralPath $staging -Destination $Path -Force -ErrorAction Stop
+    Set-FmsFileDoContent -LiteralPath $staging -Value $text -Encoding utf8NoBOM -ErrorAction Stop
+    Move-FmsFileDoItem -Source $staging -Destination $Path -Replace -Permanent -NoUndo
 }
 
 function New-MarkObject {
@@ -166,8 +171,8 @@ function Invoke-ParkRows {
     # store, lease column judged by the shared liveness rule. Read-only over both directories -
     # neither may be created here.
     $rows = [ordered]@{}
-    if (Test-Path -LiteralPath $registryDir) {
-        foreach ($file in (Get-ChildItem -LiteralPath $registryDir -Filter '*.json' -ErrorAction SilentlyContinue)) {
+    if (Test-FmsFileDoPath -LiteralPath $registryDir) {
+        foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $registryDir -Filter '*.json' -ErrorAction SilentlyContinue -File)) {
             $record = Read-Record -Path $file.FullName
             if ($null -eq $record) { continue }
             $mark = $record.lastInstall
@@ -232,8 +237,8 @@ switch ($Verb) {
             Write-Error 'device-registry: -Package is required for Record.' -ErrorAction Continue
             exit 1
         }
-        if (-not (Test-Path -LiteralPath $registryDir)) {
-            New-Item -ItemType Directory -Path $registryDir -Force | Out-Null
+        if (-not (Test-FmsFileDoPath -LiteralPath $registryDir)) {
+            New-FmsFileDoItem -ItemType Directory -Path $registryDir -Force | Out-Null
         }
         $identity = Get-ThisIdentity
         $path = Get-RecordPath -Serial $Id
@@ -273,7 +278,7 @@ switch ($Verb) {
     'Get' {
         Assert-IdProvided
         $path = Get-RecordPath -Serial $Id
-        if (-not (Test-Path -LiteralPath $path)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
             if ($Json) { [pscustomobject]@{ outcome = 'absent'; id = $Id } | ConvertTo-Json -Compress }
             else { Write-Host "device-registry: $Id carries no record." -ForegroundColor DarkGray }
             exit 0
@@ -354,8 +359,8 @@ switch ($Verb) {
         $RecordedBy = 'refresh'
         if (-not [string]::IsNullOrWhiteSpace($deviceModel)) { $Model = $deviceModel }
 
-        if (-not (Test-Path -LiteralPath $registryDir)) {
-            New-Item -ItemType Directory -Path $registryDir -Force | Out-Null
+        if (-not (Test-FmsFileDoPath -LiteralPath $registryDir)) {
+            New-FmsFileDoItem -ItemType Directory -Path $registryDir -Force | Out-Null
         }
         $identity = Get-ThisIdentity
         $path = Get-RecordPath -Serial $Id
@@ -393,12 +398,12 @@ switch ($Verb) {
             exit 1
         }
         $path = Get-RecordPath -Serial $Id
-        if (-not (Test-Path -LiteralPath $path)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
             if ($Json) { [pscustomobject]@{ outcome = 'absent'; id = $Id } | ConvertTo-Json -Compress }
             else { Write-Host "device-registry: $Id carries no record." -ForegroundColor DarkGray }
             exit 0
         }
-        Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $path -Permanent -IgnoreErrors
         if ($Json) { [pscustomobject]@{ outcome = 'forgotten'; id = $Id } | ConvertTo-Json -Compress }
         else { Write-Host "device-registry: forgot $Id." -ForegroundColor Green }
         exit 0

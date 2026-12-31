@@ -65,6 +65,9 @@ param(
     [string]$SnapshotFile
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -90,7 +93,7 @@ function Get-Digest {
 function Read-BaselineIds {
     param([string]$Path)
     try {
-        [xml]$doc = Get-Content -LiteralPath $Path -Raw
+        [xml]$doc = Get-FmsFileDoContent -LiteralPath $Path -Raw
     }
     catch {
         Write-Error "${gateName}: cannot verify - $Path is not well-formed XML: $($_.Exception.Message)" -ErrorAction Continue
@@ -128,7 +131,7 @@ function New-StringSet {
 function Read-SnapshotIds {
     param([string]$Path)
     $ids = [System.Collections.Generic.List[string]]::new()
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         if ($line.StartsWith('#') -or [string]::IsNullOrWhiteSpace($line)) { continue }
         $ids.Add($line)
     }
@@ -163,7 +166,7 @@ foreach ($m in $modules) {
     $baselinePath = if ($BaselineFile) { Resolve-RepoPath $BaselineFile } else { Resolve-RepoPath "$m/lint-baseline.xml" }
     $snapshotPath = if ($SnapshotFile) { Resolve-RepoPath $SnapshotFile } else { Resolve-RepoPath "$m/lint-baseline.ids" }
 
-    if (-not (Test-Path -LiteralPath $baselinePath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
         Write-Error "${gateName}: cannot verify - baseline not found: $baselinePath" -ErrorAction Continue
         $cannotVerify = $true
         continue
@@ -172,7 +175,7 @@ foreach ($m in $modules) {
     if ($null -eq $baselineIds) { $cannotVerify = $true; continue }
 
     if ($Update) {
-        $hadSnapshot = Test-Path -LiteralPath $snapshotPath
+        $hadSnapshot = Test-FmsFileDoPath -LiteralPath $snapshotPath
         $previousSet = New-StringSet -Items $(if ($hadSnapshot) { Read-SnapshotIds -Path $snapshotPath } else { @() })
         # The first seed lists nothing: every entry is "new", and thousands of lines bury the point.
         $absorbedNow = @(if ($hadSnapshot) { $baselineIds | Where-Object { -not $previousSet.Contains($_) } })
@@ -189,7 +192,7 @@ foreach ($m in $modules) {
         $codeScope = $null
         try {
             $codeScope = Enter-CodeLockOrExit -Path $snapshotPath -Reason "$gateName.ps1 -Update ($m snapshot)"
-            Set-Content -LiteralPath $snapshotPath -Value ($header + $sorted) -Encoding utf8NoBOM
+            Set-FmsFileDoContent -LiteralPath $snapshotPath -Value ($header + $sorted) -Encoding utf8NoBOM
         }
         finally { Exit-CodeLockScope -Scope $codeScope }
 
@@ -202,7 +205,7 @@ foreach ($m in $modules) {
         continue
     }
 
-    if (-not (Test-Path -LiteralPath $snapshotPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $snapshotPath)) {
         Write-Error ("${gateName}: cannot verify - snapshot not found: $snapshotPath. Seed it once with " +
             "-Module $m -Update -Reason '<why>'.") -ErrorAction Continue
         $cannotVerify = $true

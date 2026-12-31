@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.13 19:00</sub>
+<sub class="doc-stamp">26.12.24 17:04</sub>
 
 # Security posture - what this app can touch and what it can send
 
@@ -113,7 +113,7 @@ Every surface that opens a listening port, initiates an outbound connection, or 
 | Ready-file broadcast | `app_v2/src/broadcastSource/.../broadcast/BroadcastFileAudioService.kt`, `BroadcastFileVideoService.kt` | standard, noLegal, legacy | no | the user picking a stored file to broadcast (S4234) | the broadcast session | that one file's stream to the same receivers; no camera or microphone is opened |
 | Companion discovery (mDNS/NSD client) | `app_v2/src/main/.../data/remote/sftp/CompanionMdnsDiscovery.kt` | all seven | no | opening network discovery while adding a resource | the discovery pass | service queries on the local network; no user content |
 | SMB / SFTP / FTP clients | `data/remote/{smb,sftp,ftp}` | all but lite | no | adding a network resource | per browse or transfer session | file listings and file content to and from the hosts the user configured |
-| Cloud storage clients (Google Drive, Dropbox, OneDrive) | `ui/cloudfolders/*`, OAuth receivers | standard, noLegal, photos, legacy, vr, xr (`SUPPORT_CLOUD` in `docs/FLAVOR_MATRIX.md`) | no | signing in while adding a cloud resource | the OAuth session and its stored token | file metadata and content over HTTPS to the chosen provider |
+| Cloud storage clients (Google Drive, Dropbox, OneDrive) | `ui/cloudfolders/*`, `GoogleDriveScopePolicy`, OAuth receivers | standard, noLegal, photos, legacy, vr, xr (`SUPPORT_CLOUD` in `docs/FLAVOR_MATRIX.md`; `lite` and `foss` have no cloud sources) | no | signing in while adding a cloud resource | the OAuth session and its stored token | file metadata and content over HTTPS to the chosen provider; Google Drive scopes are split by channel: Play editions (`standard`, `photos`, `legacy`, `xr`) request `drive.file` and `drive.appdata` (app-created folders and files only), while sideload editions (`noLegal`, `vr`) request `drive`, `drive.readonly`, and `drive.appdata` |
 | Google Cast | `core/cast` + `src/castEnabled` | standard, noLegal, lite, photos, legacy | discovery on, casting off | the user picking a cast device | the cast session | the media being played, to the chosen device on the local network |
 | Wear Data Layer | `src/wearGms/PhoneWearListenerService`, `wear/.../WatchWearListenerService` | standard, noLegal + their watch counterparts | yes, once a watch is paired | pairing a watch | the pairing | resource metadata, favourites, playback state and transferred files, between phone and paired watch only |
 | Stream playback (HLS, DASH, RTSP, HTTP) | Media3 ExoPlayer, NewPipe extractor | every flavor with stream support | no | the user opening a stream | the playback session | requests to the stream URL the user supplied |
@@ -139,6 +139,14 @@ listening surface in this repository is held to the same four answers before it 
 **Cleartext.** `app_v2/src/main/res/xml/network_security_config.xml` permits cleartext app-wide, deliberately, so
 that `http://` internet-radio sources play (S0565). It is a property of what the user chooses to open, not of
 anything the app sends on its own.
+
+**Bundled trust anchor.** One certificate ships with the app: the public Let's Encrypt root `ISRG Root X1`
+(`app_v2/src/main/res/raw/isrg_root_x1.der`, SHA-256
+`96BCEC06264976F37460779ACF28C5A7CFE8A3C0AAE11A8FFCEE05C0BDDF08C6`), which the system store lacks before Android 7.1.1.
+It is trusted on Android 7 through the file above and on Android 6 through `LegacyIsrgTrustManager`. From Android 8
+`xml-v26/network_security_config.xml` applies instead and adds no anchor, because a bundled anchor turns off the
+Certificate Transparency check that Android 17 makes by default. The two configuration files are otherwise the same,
+and `LegacyIsrgTrustManagerTest` holds them to it.
 
 ### 3.1 The exchange server: what is sealed, what it sees, what it keeps (S4241)
 

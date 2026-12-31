@@ -200,8 +200,13 @@ param(
     [switch]$ReaffirmTranslation
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot '..\quality\lib\android-string-format.ps1')
 . (Join-Path $PSScriptRoot '..\quality\lib\android-string-liveness.ps1')
@@ -214,7 +219,7 @@ $expectedOldBound = $PSBoundParameters.ContainsKey('ExpectedOldValue')
 
 $repoRoot = Split-Path -Parent $PSScriptRoot | Split-Path -Parent
 $resDir = Join-Path $repoRoot (Join-Path $Module "src/$SourceSet/res")
-if (-not (Test-Path $resDir)) {
+if (-not (Test-FmsFileDoPath $resDir)) {
     throw "Resource dir not found for module '$Module', source set '$SourceSet': $resDir"
 }
 
@@ -253,7 +258,7 @@ $optionalLocales = @(
             Value = $(if ($Translations) { $Translations[$_] } else { $null })
         }
     } |
-    Where-Object { Test-Path (Join-Path $resDir $_.Dir) }
+    Where-Object { Test-FmsFileDoPath (Join-Path $resDir $_.Dir) }
 )
 
 # Every locale that actually has a directory on disk - the sweep set for read and delete actions.
@@ -327,8 +332,8 @@ function Get-FileEncodingForWrite([string]$Path) {
     # Missing target (freshly created thematic file): write UTF-8 without an encoder BOM.
     # New-ThematicSkeleton already carries a literal U+FEFF in its content when the locale's
     # strings.xml is BOM-prefixed, so the byte-level BOM is preserved either way.
-    if (-not (Test-Path $Path)) { return [System.Text.UTF8Encoding]::new($false) }
-    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    if (-not (Test-FmsFileDoPath $Path)) { return [System.Text.UTF8Encoding]::new($false) }
+    $bytes = (Get-FmsFileDoBytes $Path)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     return [System.Text.UTF8Encoding]::new($hasBom)
 }
@@ -444,13 +449,13 @@ function Assert-FormatParity([string]$KeyName, [hashtable]$ValuesByLocale) {
 }
 
 function Get-StringFiles([string]$dir) {
-    if (-not (Test-Path $dir)) { return @() }
-    Get-ChildItem -Path $dir -Filter 'strings*.xml' -File | Sort-Object Name
+    if (-not (Test-FmsFileDoPath $dir)) { return @() }
+    Get-FmsFileDoChildItem -Path $dir -Filter 'strings*.xml' -File | Sort-Object Name
 }
 
 function Save-File([string]$path, [string]$content) {
     $encoding = Get-FileEncodingForWrite -Path $path
-    [System.IO.File]::WriteAllText($path, $content, $encoding)
+    (Write-FmsFileDoText ($path) ($content) ($encoding))
 }
 
 # Returns @{ File=<FileInfo>; Raw=<raw inner xml> } for the first strings*.xml containing key, else $null.
@@ -458,7 +463,7 @@ function Find-Key([string]$dir, [string]$key) {
     $esc = [regex]::Escape($key)
     $rx = '<string\b(?=[^>]*\bname\s*=\s*"' + $esc + '")(?:[^>]*)>(?<value>.*?)</string>'
     foreach ($f in Get-StringFiles $dir) {
-        $content = [System.IO.File]::ReadAllText($f.FullName)
+        $content = (Read-FmsFileDoText ($f.FullName))
         $m = [regex]::Match($content, $rx, [System.Text.RegularExpressions.RegexOptions]::Singleline)
         if ($m.Success) { return @{ File = $f; Raw = $m.Groups['value'].Value } }
     }
@@ -505,7 +510,7 @@ function Remove-KeyFromLocales([string]$Key) {
     $removed = $false
     foreach ($loc in $allLocales) {
         foreach ($f in Get-StringFiles (Get-LocaleDir $loc.Dir)) {
-            $content = [System.IO.File]::ReadAllText($f.FullName)
+            $content = (Read-FmsFileDoText ($f.FullName))
             $rx = Get-KeyRemovalRegex -Content $content -Key $Key
             if (-not $rx) { continue }
             $new = [regex]::Replace($content, $rx, '', 1)
@@ -550,11 +555,11 @@ function Show-KeyReferences([string]$key, [string[]]$hits, [string]$note) {
 # flavor. Both helpers exist so a refusal can say which set it searched and which sets it did not.
 function Get-ResourceSourceSets {
     $srcRoot = Join-Path $repoRoot (Join-Path $Module 'src')
-    if (-not (Test-Path -LiteralPath $srcRoot)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot)) { return @() }
     return @(
-        Get-ChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue |
+        Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -ne $SourceSet } |
-            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'res') } |
+            Where-Object { Test-FmsFileDoPath -LiteralPath (Join-Path $_.FullName 'res') } |
             ForEach-Object { $_.Name }
     )
 }
@@ -566,9 +571,9 @@ function Find-KeyInOtherSourceSets {
     $hits = @()
     foreach ($set in @(Get-ResourceSourceSets)) {
         $setRes = Join-Path $repoRoot (Join-Path $Module "src/$set/res")
-        $files = @(Get-ChildItem -LiteralPath $setRes -Recurse -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue)
+        $files = @(Get-FmsFileDoChildItem -LiteralPath $setRes -Recurse -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue)
         foreach ($f in $files) {
-            if ([System.IO.File]::ReadAllText($f.FullName) -match $declaration) { $hits += $set; break }
+            if ((Read-FmsFileDoText ($f.FullName)) -match $declaration) { $hits += $set; break }
         }
     }
     return @($hits)
@@ -582,11 +587,11 @@ function Invoke-Set {
     Test-KeySyntax $Key
 
     $filePath = Join-Path $resDir (Join-Path $localeDirByTag[$Locale] $File)
-    if (-not (Test-Path $filePath)) {
+    if (-not (Test-FmsFileDoPath $filePath)) {
         throw "$File not found for module '$Module', source set '$SourceSet', locale '$Locale': $filePath"
     }
 
-    $content = [System.IO.File]::ReadAllText($filePath)
+    $content = (Read-FmsFileDoText ($filePath))
     $newline = if ($content.Contains("`r`n")) { "`r`n" } else { "`n" }
     $keyRegex = [regex]::Escape($Key)
     $pattern = '<string\b(?=[^>]*\bname\s*=\s*"' + $keyRegex + '")(?:[^>]*)>(?<value>.*?)</string>'
@@ -748,7 +753,7 @@ function Invoke-ReaffirmTranslation {
 
 # Skeleton for a freshly created thematic file, matching the locale's strings.xml BOM/EOL.
 function New-ThematicSkeleton([string]$refPath) {
-    $ref = [System.IO.File]::ReadAllText($refPath)
+    $ref = (Read-FmsFileDoText ($refPath))
     $newline = if ($ref.Contains("`r`n")) { "`r`n" } else { "`n" }
     $bom = $ref.Length -gt 0 -and $ref[0] -eq [char]0xFEFF
     $body = '<?xml version="1.0" encoding="utf-8"?>' + $newline + '<resources>' + $newline + '</resources>' + $newline
@@ -790,7 +795,7 @@ function Move-OneKey([string]$key, [string]$targetFile) {
         $dir = Get-LocaleDir $loc.Dir
         $hit = $null
         foreach ($f in Get-StringFiles $dir) {
-            $content = [System.IO.File]::ReadAllText($f.FullName)
+            $content = (Read-FmsFileDoText ($f.FullName))
             $block = Get-RawStringBlock $content $key
             if ($block) { $hit = @{ File = $f.FullName; Block = $block }; break }
         }
@@ -812,7 +817,7 @@ function Move-OneKey([string]$key, [string]$targetFile) {
     foreach ($p in $plan) {
         $targetPath = Join-Path $p.Dir $targetFile
         # source content may already be pending an edit from this same key (only if src==target, excluded above)
-        $srcContent = if ($writes.Contains($p.Source)) { $writes[$p.Source] } else { [System.IO.File]::ReadAllText($p.Source) }
+        $srcContent = if ($writes.Contains($p.Source)) { $writes[$p.Source] } else { (Read-FmsFileDoText ($p.Source)) }
         $srcNew = [regex]::Replace($srcContent, $rx, '', 1)
         if ($srcNew -eq $srcContent) { $srcNew = $srcContent.Replace($p.Block, '') }
         if ($srcNew -eq $srcContent) { throw "Could not excise '$key' from $($p.Source)" }
@@ -820,8 +825,8 @@ function Move-OneKey([string]$key, [string]$targetFile) {
 
         $refStrings = Join-Path $p.Dir 'strings.xml'
         if (-not $writes.Contains($targetPath)) {
-            if (-not (Test-Path $targetPath)) { $writes[$targetPath] = New-ThematicSkeleton $refStrings }
-            else { $writes[$targetPath] = [System.IO.File]::ReadAllText($targetPath) }
+            if (-not (Test-FmsFileDoPath $targetPath)) { $writes[$targetPath] = New-ThematicSkeleton $refStrings }
+            else { $writes[$targetPath] = (Read-FmsFileDoText ($targetPath)) }
         }
         $writes[$targetPath] = Add-BlockToContent $writes[$targetPath] $p.Block
     }
@@ -854,7 +859,7 @@ function Invoke-Move {
     if (-not $Prefix) { throw "move requires -Key or -Prefix." }
     # Bulk: candidates are keys living in the RESIDUAL strings.xml of EN whose name starts with the prefix.
     $enResidual = Join-Path (Get-LocaleDir 'values') 'strings.xml'
-    $content = [System.IO.File]::ReadAllText($enResidual)
+    $content = (Read-FmsFileDoText ($enResidual))
     $names = [regex]::Matches($content, '<string\b[^>]*\bname\s*=\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
     $candidates = @($names | Where-Object { $_.StartsWith($Prefix) } | Sort-Object -Unique)
     Write-Host "[$Prefix] -> $File : $($candidates.Count) candidate(s) in residual strings.xml" -ForegroundColor Cyan
@@ -872,7 +877,7 @@ function Invoke-Audit {
         $dir = Get-LocaleDir $loc.Dir
         $keys = New-Object System.Collections.Generic.List[string]
         foreach ($f in Get-StringFiles $dir) {
-            $content = [System.IO.File]::ReadAllText($f.FullName)
+            $content = (Read-FmsFileDoText ($f.FullName))
             # All three kinds: as the before/after oracle for a migration, an audit blind to <plurals>
             # and <string-array> would report "no change" across a deletion that did remove one.
             foreach ($m in [regex]::Matches($content, '<(?:string-array|plurals|string)\b[^>]*\bname\s*=\s*"([^"]+)"')) {
@@ -907,7 +912,7 @@ switch ($Action) {
             Write-Host ''
             Write-Host "[$($loc.Tag)] $dir" -ForegroundColor Cyan
             foreach ($f in Get-StringFiles $dir) {
-                $n = ([regex]::Matches([System.IO.File]::ReadAllText($f.FullName), '<string name=')).Count
+                $n = ([regex]::Matches((Read-FmsFileDoText ($f.FullName)), '<string name=')).Count
                 Write-Host ("  {0,-40} {1,5} strings" -f $f.Name, $n)
             }
         }
@@ -958,14 +963,14 @@ switch ($Action) {
         }
         foreach ($loc in ($locales + $suppliedOptional)) {
             $target = Join-Path (Get-LocaleDir $loc.Dir) $File
-            if (-not (Test-Path $target)) {
+            if (-not (Test-FmsFileDoPath $target)) {
                 if (Test-StrictLocale -Tag $loc.Code) {
                     if (-not $CreateIfMissing) { throw "Target file not found: $target" }
                     # A module whose locale file does not exist yet (watchface ships EN-only strings)
                     # gets the minimal skeleton here, so the insert below has a file to append into.
-                    New-Item -ItemType Directory -Force -Path (Get-LocaleDir $loc.Dir) | Out-Null
+                    New-FmsFileDoItem -ItemType Directory -Force -Path (Get-LocaleDir $loc.Dir) | Out-Null
                     $skeleton = '<?xml version="1.0" encoding="utf-8"?>' + "`n" + '<resources>' + "`n" + '</resources>' + "`n"
-                    [System.IO.File]::WriteAllText($target, $skeleton)
+                    (Write-FmsFileDoText ($target) ($skeleton))
                     Write-Host "[$($loc.Tag)] created $target" -ForegroundColor Yellow
                 }
                 else {
@@ -973,7 +978,7 @@ switch ($Action) {
                     continue
                 }
             }
-            $content = [System.IO.File]::ReadAllText($target)
+            $content = (Read-FmsFileDoText ($target))
             $newline = if ($content.Contains("`r`n")) { "`r`n" } else { "`n" }
             $escaped = ConvertTo-XmlText $loc.Value
             $line = '    <string name="' + $Key + '">' + $escaped + '</string>'
@@ -1046,9 +1051,9 @@ switch ($Action) {
         # One reference index for the whole list, not one tree walk per key. The per-key scan reads all
         # 3892 source files, so a 397-key list would walk the tree 397 times while holding CODE.LOCK -
         # which is what makes running this in parallel with a live translation ticket possible (S1568).
-        if (-not (Test-Path -LiteralPath $KeyList)) { throw "Key list not found: $KeyList" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $KeyList)) { throw "Key list not found: $KeyList" }
         $keys = @(
-            [System.IO.File]::ReadAllLines($KeyList) |
+            @(Read-FmsFileDoLines ($KeyList)) |
             ForEach-Object { $_.Trim() } |
             Where-Object { $_ -and -not $_.StartsWith('#') } |
             ForEach-Object { ($_ -split '\s+')[0] }
@@ -1108,7 +1113,7 @@ switch ($Action) {
         # Every locale on disk, for the same reason as remove - a half-renamed key is a missing string.
         foreach ($loc in $allLocales) {
             foreach ($f in Get-StringFiles (Get-LocaleDir $loc.Dir)) {
-                $content = [System.IO.File]::ReadAllText($f.FullName)
+                $content = (Read-FmsFileDoText ($f.FullName))
                 if ($content -match $rx) {
                     $new = [regex]::Replace($content, $rx, "`${1}$NewKey`${2}", 1)
                     if ($DryRun) { Write-Host "[$($loc.Tag)] would rename '$Key' -> '$NewKey' in $($f.Name)" -ForegroundColor Yellow }

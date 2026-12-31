@@ -21,6 +21,8 @@ import com.sza.fastmediasorter.domain.usecase.autosort.PreviewAutoSortRulesUseCa
 import com.sza.fastmediasorter.domain.usecase.autosort.ReorderAutoSortRulesUseCase
 import com.sza.fastmediasorter.domain.usecase.autosort.SaveAutoSortRuleUseCase
 import com.sza.fastmediasorter.domain.usecase.autosort.UndoAutoSortBatchUseCase
+import com.sza.fastmediasorter.ui.common.ConsentGate
+import com.sza.fastmediasorter.util.VirtualPathUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,11 +30,31 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+
+/** Where a starter template's rules go, or why they go nowhere. */
+sealed interface TemplateSource {
+    data class Folder(val id: Long) : TemplateSource
+
+    /** The chosen source is a virtual collection, which has no subfolders for the rules to move into. */
+    data object NotAFolder : TemplateSource
+
+    data object NoWritableFolder : TemplateSource
+}
+
+/** With no source chosen, the first folder that can be written to; a virtual collection is never one. */
+internal fun resolveTemplateSource(selectedId: Long?, resources: List<MediaResource>): TemplateSource {
+    if (selectedId == null) {
+        val first = resources.firstOrNull { it.allowsWriteOperations() && !VirtualPathUtils.isVirtualPath(it.path) }
+        return first?.let { TemplateSource.Folder(it.id) } ?: TemplateSource.NoWritableFolder
+    }
+    val selected = resources.firstOrNull { it.id == selectedId }
+    val isCollection = selected != null && VirtualPathUtils.isVirtualPath(selected.path)
+    return if (isCollection) TemplateSource.NotAFolder else TemplateSource.Folder(selectedId)
+}
 
 /** Coordinates saved auto-sort rules, dry-run preview, batch execution, and Undo via domain use cases. */
 @HiltViewModel
@@ -55,13 +77,9 @@ class AutoSortRulesViewModel @Inject constructor(
     val resources: StateFlow<List<MediaResource>> = getResourcesUseCase()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
-    val writableResources: StateFlow<List<MediaResource>> = resources
-        .map { list -> list.filter { it.allowsWriteOperations() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
-
-    val resourceNames: StateFlow<Map<Long, String>> = resources
-        .map { list -> list.associate { it.id to it.name } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
+    // Derived on read, not a second StateFlow: a WhileSubscribed flow nobody collects stays empty.
+    val writableResources: List<MediaResource>
+        get() = resources.value.filter { it.allowsWriteOperations() }
 
     private val allRules: StateFlow<List<AutoSortRule>> = getAutoSortRulesUseCase()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
@@ -69,6 +87,8 @@ class AutoSortRulesViewModel @Inject constructor(
     val rules: StateFlow<List<AutoSortRule>> = combine(allRules, _selectedSourceId) { list, srcId ->
         if (srcId == null) list else list.filter { it.sourceResourceId == srcId }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
+    val consentGate = ConsentGate()
 
     private val _previewState = MutableStateFlow<AutoSortPreview?>(null)
     val previewState: StateFlow<AutoSortPreview?> = _previewState.asStateFlow()
@@ -100,7 +120,7 @@ class AutoSortRulesViewModel @Inject constructor(
         _selectedSourceId.value = sourceResourceId
     }
 
-    fun resourceNameOf(id: Long): String? = resourceNames.value[id]
+    fun resourceNameOf(id: Long): String? = resources.value.firstOrNull { it.id == id }?.name
 
     fun saveRule(rule: AutoSortRule) {
         viewModelScope.launch {
@@ -129,18 +149,21 @@ class AutoSortRulesViewModel @Inject constructor(
     fun applyStarterTemplate(
         template: AutoSortStarterTemplate,
         labels: ApplyAutoSortStarterTemplateUseCase.TemplateRuleLabels,
-    ) {
-        val targetSourceId = _selectedSourceId.value ?: writableResources.value.firstOrNull()?.id ?: return
-        if (_selectedSourceId.value == null) _selectedSourceId.value = targetSourceId
-        viewModelScope.launch {
-            applyStarterTemplateUseCase(targetSourceId, template, labels)
+    ): TemplateSource {
+        val source = resolveTemplateSource(_selectedSourceId.value, resources.value)
+        if (source is TemplateSource.Folder) {
+            _selectedSourceId.value = source.id
+            viewModelScope.launch {
+                applyStarterTemplateUseCase(source.id, template, labels)
+            }
         }
+        return source
     }
 
     fun buildPreview(singleRuleId: Long? = null) {
         val sourceId = _selectedSourceId.value
             ?: rules.value.firstOrNull()?.sourceResourceId
-            ?: writableResources.value.firstOrNull()?.id
+            ?: writableResources.firstOrNull()?.id
             ?: return
         viewModelScope.launch {
             val preview = previewAutoSortRulesUseCase(
@@ -193,6 +216,7 @@ class AutoSortRulesViewModel @Inject constructor(
                 items = preview.items,
                 onProgress = { progress -> _executionProgress.value = progress },
                 isCancelled = { cancelRequested },
+                askConsent = { consentGate.ask(it) },
             )
             _executionProgress.value = null
             _previewState.value = null

@@ -9,6 +9,7 @@ import android.util.Base64
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveCredentialsManager
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -39,7 +40,8 @@ import kotlin.coroutines.resume
 class GoogleDriveBrowserAuthManagerImpl @Inject constructor(
     @param:ApplicationContext private val appContext: Context,
     private val credentialsManager: GoogleDriveCredentialsManager,
-    private val networkCredentialsRepository: NetworkCredentialsRepository
+    private val networkCredentialsRepository: NetworkCredentialsRepository,
+    private val scopePolicy: GoogleDriveScopePolicy
 ) : GoogleDriveBrowserAuthManager {
 
     private data class StoredCredential(
@@ -303,7 +305,7 @@ class GoogleDriveBrowserAuthManagerImpl @Inject constructor(
             ResponseTypeValues.CODE,
             REDIRECT_URI
         )
-            .setScope(SCOPES.joinToString(" "))
+            .setScope(scopePolicy.signInScopes.joinToString(" ") { it.value })
             // "prompt" is a built-in OAuth/OIDC param - AppAuth rejects it inside
             // setAdditionalParameters() (IllegalArgumentException). It must go through setPrompt().
             // "access_type" is Google-specific and is allowed as an additional parameter. S0746.
@@ -339,9 +341,5 @@ class GoogleDriveBrowserAuthManagerImpl @Inject constructor(
         private val AUTHORIZATION_URI: Uri = Uri.parse("https://accounts.google.com/o/oauth2/v2/auth")
         private val TOKEN_URI: Uri = Uri.parse("https://oauth2.googleapis.com/token")
         private val AUTH_SERVICE_CONFIG = AuthorizationServiceConfiguration(AUTHORIZATION_URI, TOKEN_URI)
-
-        // Single source of truth (S0639): the browser/AppAuth sign-in must request the same
-        // scope set as the GMS path so the two paths cannot diverge.
-        private val SCOPES = GoogleDriveAuthPlugin.DRIVE_SIGN_IN_SCOPES.map { it.value }
     }
 }

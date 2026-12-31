@@ -31,7 +31,7 @@ class PhotoCompareImageLoader(
         targetView: PhotoView,
         request: CompareImageRequest,
         onLoadStarted: () -> Unit,
-        onLoaded: (width: Int?, height: Int?) -> Unit,
+        onLoaded: () -> Unit,
         onLoadFailed: () -> Unit,
     ) {
         onLoadStarted()
@@ -56,7 +56,7 @@ class PhotoCompareImageLoader(
         request: CompareImageRequest,
         maxDimension: Int,
         cacheStrategy: DiskCacheStrategy,
-        onLoaded: (width: Int?, height: Int?) -> Unit,
+        onLoaded: () -> Unit,
         onLoadFailed: () -> Unit,
     ) {
         // No crossfade: a fading pane blends the outgoing photo into the one being compared.
@@ -88,7 +88,7 @@ class PhotoCompareImageLoader(
         request: CompareImageRequest,
         maxDimension: Int,
         cacheStrategy: DiskCacheStrategy,
-        onLoaded: (width: Int?, height: Int?) -> Unit,
+        onLoaded: () -> Unit,
         onLoadFailed: () -> Unit,
     ) {
         Glide.with(context)
@@ -104,7 +104,7 @@ class PhotoCompareImageLoader(
 
     private fun createDrawableListener(
         cacheKey: String,
-        onLoaded: (width: Int?, height: Int?) -> Unit,
+        onLoaded: () -> Unit,
         onLoadFailed: () -> Unit,
     ): RequestListener<Drawable> = object : RequestListener<Drawable> {
         override fun onLoadFailed(
@@ -125,16 +125,14 @@ class PhotoCompareImageLoader(
             dataSource: DataSource,
             isFirstResource: Boolean,
         ): Boolean {
-            val width = resource.intrinsicWidth.takeIf { it > 0 }
-            val height = resource.intrinsicHeight.takeIf { it > 0 }
-            onLoaded(width, height)
+            onLoaded()
             return false
         }
     }
 
     private fun createGifListener(
         cacheKey: String,
-        onLoaded: (width: Int?, height: Int?) -> Unit,
+        onLoaded: () -> Unit,
         onLoadFailed: () -> Unit,
     ): RequestListener<GifDrawable> = object : RequestListener<GifDrawable> {
         override fun onLoadFailed(
@@ -155,9 +153,7 @@ class PhotoCompareImageLoader(
             dataSource: DataSource,
             isFirstResource: Boolean,
         ): Boolean {
-            val width = resource.intrinsicWidth.takeIf { it > 0 }
-            val height = resource.intrinsicHeight.takeIf { it > 0 }
-            onLoaded(width, height)
+            onLoaded()
             return false
         }
     }

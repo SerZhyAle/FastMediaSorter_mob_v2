@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.remotecontrol
 import android.content.Context
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.core.notification.RemoteCommandConsentNotifier
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRepository
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
@@ -47,6 +48,10 @@ import java.io.IOException
 class ExternalControlViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val questions = mockk<DeviceQuestionRepository>(relaxed = true) {
+        every { allowLockScreen } returns flowOf(false)
+        every { history } returns flowOf(emptyList())
+    }
 
     @Before
     fun setUp() {
@@ -67,6 +72,7 @@ class ExternalControlViewModelTest {
         val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
             every { listening } returns flowOf(false)
             every { grants } returns flowOf(emptyList())
+            every { newDeviceTemplates } returns flowOf(emptyMap())
             every { recentLog } returns flowOf(emptyList())
             every { refusalReofferDismissed } returns flowOf(false)
             every { optedInViaPrompt } returns flowOf(false)
@@ -84,6 +90,7 @@ class ExternalControlViewModelTest {
             directoryManager = directoryManager,
             consent = consent,
             handlers = setOf(alwaysAvailable, permissionGated),
+            questions = questions,
         )
 
         val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
@@ -116,6 +123,7 @@ class ExternalControlViewModelTest {
             val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
                 every { listening } returns flowOf(false)
                 every { grants } returns flowOf(emptyList())
+                every { newDeviceTemplates } returns flowOf(emptyMap())
                 every { recentLog } returns flowOf(listOf(entry))
                 every { refusalReofferDismissed } returns dismissed
                 every { optedInViaPrompt } returns flowOf(false)
@@ -127,7 +135,7 @@ class ExternalControlViewModelTest {
             val consent = mockk<RemoteCommandConsentNotifier> {
                 every { prompt } returns MutableStateFlow(null)
             }
-            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, emptySet())
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, emptySet(), questions)
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
             assertTrue(viewModel.state.value.showRefusalOffer)
@@ -149,6 +157,7 @@ class ExternalControlViewModelTest {
             val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
                 every { listening } returns flowOf(true)
                 every { grants } returns flowOf(emptyList())
+                every { newDeviceTemplates } returns flowOf(emptyMap())
                 every { recentLog } returns flowOf(emptyList())
                 every { refusalReofferDismissed } returns flowOf(true)
                 every { optedInViaPrompt } returns flowOf(true)
@@ -160,7 +169,7 @@ class ExternalControlViewModelTest {
             val consent = mockk<RemoteCommandConsentNotifier> {
                 every { prompt } returns MutableStateFlow(null)
             }
-            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, emptySet())
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, emptySet(), questions)
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
             assertEquals("pc-2", viewModel.state.value.newDeviceOffer?.device?.deviceId)
@@ -183,6 +192,7 @@ class ExternalControlViewModelTest {
             val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
                 every { listening } returns flowOf(true)
                 every { grants } returns grantsFlow
+                every { newDeviceTemplates } returns flowOf(emptyMap())
                 every { recentLog } returns flowOf(emptyList())
                 every { refusalReofferDismissed } returns flowOf(true)
                 every { optedInViaPrompt } returns flowOf(false)
@@ -196,7 +206,7 @@ class ExternalControlViewModelTest {
             val consent = mockk<RemoteCommandConsentNotifier> {
                 every { prompt } returns MutableStateFlow(null)
             }
-            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler))
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler), questions)
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
             assertEquals(d2Key, viewModel.state.value.selectedControllerKey)
@@ -233,6 +243,7 @@ class ExternalControlViewModelTest {
         val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
             every { listening } returns flowOf(true)
             every { grants } returns flowOf(emptyList())
+            every { newDeviceTemplates } returns flowOf(emptyMap())
             every { recentLog } returns flowOf(emptyList())
             every { refusalReofferDismissed } returns flowOf(true)
             every { optedInViaPrompt } returns flowOf(false)
@@ -245,7 +256,7 @@ class ExternalControlViewModelTest {
         val consent = mockk<RemoteCommandConsentNotifier> {
             every { prompt } returns MutableStateFlow(null)
         }
-        val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler))
+        val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler), questions)
         val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
         val row = RemoteCommandGrantTable.buildGroups(listOf(handler.spec)).single().rows.single()
@@ -302,6 +313,7 @@ class ExternalControlViewModelTest {
             val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
                 every { listening } returns flowOf(true)
                 every { grants } returns grantsFlow
+                every { newDeviceTemplates } returns flowOf(emptyMap())
                 every { recentLog } returns flowOf(emptyList())
                 every { refusalReofferDismissed } returns flowOf(true)
                 every { optedInViaPrompt } returns flowOf(false)
@@ -318,7 +330,7 @@ class ExternalControlViewModelTest {
             val consent = mockk<RemoteCommandConsentNotifier> {
                 every { prompt } returns MutableStateFlow(null)
             }
-            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler))
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler), questions)
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
             assertEquals(
@@ -331,6 +343,58 @@ class ExternalControlViewModelTest {
             coVerify(exactly = 1) { manage.revoke(sharedId, RemoteTransport.VIA_GD) }
             coVerify(exactly = 0) { manage.revoke(sharedId, RemoteTransport.SERVER) }
             coVerify(exactly = 0) { manage.revoke(driveOnlyId, RemoteTransport.VIA_GD) }
+            collector.cancel()
+        }
+
+    @Test
+    fun `W22 new-devices picker persists bulk-all-to-all applies and undoes atomically and suppresses manual offer`() =
+        runTest(testDispatcher) {
+            val dev1 = createSftpRendezvousDevice("d1", "Home PC", "fms-windows", e2eKem = "k1")
+            val d1Key = RemoteControllerKey("d1", RemoteTransport.SERVER)
+            val handler = fakeHandler("status") { true }
+            val templatesFlow = MutableStateFlow<Map<RemoteTransport, Map<String, RemoteAccessLevel>>>(
+                mapOf(RemoteTransport.SERVER to mapOf("status" to RemoteAccessLevel.ALWAYS)),
+            )
+            val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
+                every { listening } returns flowOf(true)
+                every { grants } returns flowOf(emptyList())
+                every { newDeviceTemplates } returns templatesFlow
+                every { recentLog } returns flowOf(emptyList())
+                every { refusalReofferDismissed } returns flowOf(true)
+                every { optedInViaPrompt } returns flowOf(true)
+                every { offeredDeviceIds } returns flowOf(emptySet())
+            }
+            val directoryManager = mockk<ExternalControlDirectoryManager> {
+                every { observe() } returns flowOf(
+                    ExternalControlDirectory(devices = listOf(dev1), checked = true, reachable = true),
+                )
+            }
+            val consent = mockk<RemoteCommandConsentNotifier> {
+                every { prompt } returns MutableStateFlow(null)
+            }
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler), questions)
+            val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+            assertNull(viewModel.state.value.newDeviceOffer)
+            viewModel.selectPickerTarget(ExternalControlPickerTarget.NewDevices)
+            assertEquals(ExternalControlPickerTarget.NewDevices, viewModel.state.value.pickerTarget)
+
+            val groups = RemoteCommandGrantTable.buildGroups(listOf(handler.spec))
+            val plan = RemoteCommandGrantTable.planAllToAll(
+                groups = groups,
+                allControllers = listOf(RemoteControllerTargetRef(d1Key, "Home PC")),
+                grantsByKey = emptyMap(),
+                activeTransports = listOf(RemoteTransport.SERVER),
+                templatesByTransport = emptyMap(),
+                allSpecs = listOf(handler.spec),
+            )
+            viewModel.applyGrantPlan(plan)
+            assertEquals(plan.changedCellCount, viewModel.state.value.undoState?.changedCount)
+            coVerify(exactly = 1) { manage.applyGrantChanges(plan.updates, plan.templateUpdates) }
+
+            viewModel.undoLastChange()
+            assertNull(viewModel.state.value.undoState)
+            coVerify(exactly = 1) { manage.restoreGrantSnapshots(plan.beforeSnapshots, plan.beforeTemplates) }
             collector.cancel()
         }
 

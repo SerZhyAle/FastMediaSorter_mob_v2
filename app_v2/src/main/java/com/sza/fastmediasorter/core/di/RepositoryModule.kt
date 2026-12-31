@@ -8,10 +8,13 @@ import com.sza.fastmediasorter.data.filler.FillerSessionJournal
 import com.sza.fastmediasorter.data.filler.LocalFillerStorage
 import com.sza.fastmediasorter.data.game.GameStateRepositoryImpl
 import com.sza.fastmediasorter.data.local.ContentMediaAddressResolver
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTokenStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangePinRecorder
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePeerStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
+import com.sza.fastmediasorter.data.remote.exchange.PreferencesExchangeResourcePeerStore
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.DefaultExchangeTunnelRouter
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnector
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelRouter
@@ -41,6 +44,7 @@ import com.sza.fastmediasorter.data.repository.settings.DataStoreBroadcastPendin
 import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreBroadcastLinkPasswordStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreBroadcastPasswordStore
+import com.sza.fastmediasorter.data.repository.settings.KeystoreDeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreDeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreDeviceExchangeTokenStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreExchangeResourcePinStore
@@ -336,7 +340,17 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindDeviceExchangeCircleStore(impl: KeystoreDeviceExchangeCircleStore): DeviceExchangeCircleStore
+
+    @Binds
+    @Singleton
     abstract fun bindExchangeResourcePinStore(impl: KeystoreExchangeResourcePinStore): ExchangeResourcePinStore
+
+    @Binds
+    @Singleton
+    abstract fun bindExchangeResourcePeerStore(
+        impl: PreferencesExchangeResourcePeerStore,
+    ): ExchangeResourcePeerStore
 
     @Binds
     @Singleton

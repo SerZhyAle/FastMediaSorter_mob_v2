@@ -57,6 +57,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 # A command line names a repository script either absolutely, or relatively because the runtime set
 # the working directory to the repo root. The relative form is what the abandoned calls actually
@@ -78,7 +79,7 @@ $neverReapPatterns = @(
 )
 
 try {
-    $allProcesses = @(Get-CimInstance Win32_Process -ErrorAction Stop)
+    $allProcesses = @(Get-FmsFileDoProcesses -Details)
 }
 catch {
     Write-Host "reap-abandoned-script-processes: cannot enumerate the process table - $($_.Exception.Message)" -ForegroundColor Red
@@ -91,7 +92,11 @@ catch {
 # attributed as the hung fixture's child and spared it. A real child cannot predate its parent, so
 # the creation times are what make the link safe.
 $creationByPid = @{}
-foreach ($proc in $allProcesses) { $creationByPid[[int]$proc.ProcessId] = $proc.CreationDate }
+$nameByPid = @{}
+foreach ($proc in $allProcesses) {
+    $creationByPid[[int]$proc.ProcessId] = $proc.CreationDate
+    $nameByPid[[int]$proc.ProcessId] = $proc.Name
+}
 
 $childrenByParent = @{}
 foreach ($proc in $allProcesses) {
@@ -122,10 +127,9 @@ foreach ($proc in $allProcesses) {
         if ($commandLine -match $pattern) { $protectedBy = $pattern; break }
     }
 
-    $live = Get-Process -Id ([int]$proc.ProcessId) -ErrorAction SilentlyContinue
-    if (-not $live) { continue }
-    $ageMinutes = [math]::Round(($now - $live.StartTime).TotalMinutes, 0)
-    $cpuSeconds = [math]::Round($live.CPU, 2)
+    if ($null -eq $proc.CreationDate) { continue }
+    $ageMinutes = [math]::Round(($now - $proc.CreationDate).TotalMinutes, 0)
+    $cpuSeconds = [math]::Round($proc.CpuSeconds, 2)
 
     $examined[[int]$proc.ProcessId] = [pscustomobject]@{
         pid         = [int]$proc.ProcessId
@@ -160,9 +164,7 @@ foreach ($row in $examined.Values) {
     $childPids = @()
     if ($childrenByParent.ContainsKey($row.pid)) { $childPids = @($childrenByParent[$row.pid]) }
     foreach ($childPid in $childPids) {
-        $child = Get-Process -Id $childPid -ErrorAction SilentlyContinue
-        if (-not $child) { continue }
-        if (("$($child.ProcessName).exe") -in $notWork) { continue }
+        if ($nameByPid[$childPid] -in $notWork -or -not (Test-FmsFileDoProcessAlive -ProcessId $childPid)) { continue }
         $childIsCandidate = $examined.ContainsKey($childPid) -and $examined[$childPid].candidate
         if (-not $childIsCandidate) {
             $row.candidate = $false

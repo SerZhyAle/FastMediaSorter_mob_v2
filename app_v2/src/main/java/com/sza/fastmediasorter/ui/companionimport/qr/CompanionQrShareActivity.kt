@@ -14,6 +14,8 @@ import com.google.zxing.WriterException
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.databinding.ActivityCompanionQrShareBinding
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -40,6 +42,7 @@ class CompanionQrShareActivity : AppCompatActivity() {
     private val viewModel: CompanionQrShareViewModel by viewModels()
 
     private lateinit var binding: ActivityCompanionQrShareBinding
+    private val hintManager by lazy { OneTimeHintManager(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -65,6 +68,12 @@ class CompanionQrShareActivity : AppCompatActivity() {
         binding.tvQrResourceName.text = resourceName
         binding.tvQrNoPasswordNote.visibility = if (passwordIncluded) View.GONE else View.VISIBLE
         binding.btnQrClose.setOnClickListener { finish() }
+        hintManager.bind(
+            hintId = OneTimeHintIds.COMPANION_QR_SHARE,
+            container = binding.layoutQrHint,
+            closeButton = binding.btnDismissQrHint,
+            focusFallback = { binding.btnQrClose },
+        )
 
         renderQr(payload)
     }

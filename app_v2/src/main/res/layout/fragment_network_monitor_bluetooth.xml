@@ -34,19 +34,20 @@
 
                 <LinearLayout style="@style/Widget.FastMediaSorter.NetworkMonitor.ToggleRow">
 
-                    <TextView
-                        style="@style/Widget.FastMediaSorter.NetworkMonitor.ToggleLabel"
-                        android:labelFor="@+id/bluetoothRadioSwitch"
-                        android:text="@string/network_monitor_radio_bluetooth" />
-
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/bluetoothRadioSwitch"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/settings_switch_margin_end"
                         android:clickable="true"
                         android:focusable="true"
                         android:nextFocusDown="@+id/bluetoothDevicePicker"
                         android:nextFocusForward="@+id/bluetoothDevicePicker" />
+
+                    <TextView
+                        style="@style/Widget.FastMediaSorter.NetworkMonitor.ToggleLabel"
+                        android:labelFor="@+id/bluetoothRadioSwitch"
+                        android:text="@string/network_monitor_radio_bluetooth" />
                 </LinearLayout>
 
                 <TextView
@@ -63,6 +64,7 @@
             layout="@layout/view_network_monitor_signal_chart" />
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/bluetoothAdapterCard"
             style="@style/Widget.FastMediaSorter.NetworkMonitor.Card">
 
             <LinearLayout style="@style/Widget.FastMediaSorter.NetworkMonitor.CardContent">

@@ -26,6 +26,7 @@ data class ClipTrimMetadata(
     val videoMimeType: String? = null,
     val audioMimeType: String? = null,
     val outputExtension: String,
+    val hasSubtitleTracks: Boolean = false,
 )
 
 data class ClipTrimSource(
@@ -75,6 +76,11 @@ sealed class ClipTrimOutcome {
     data class Saved(
         val savedName: String,
         val destinationLabel: String,
+        // Android removed the original itself, so it is not in the trash.
+        val originalDeletedForGood: Boolean = false,
+        val originalInSystemTrash: Boolean = false,
+        // Set when the original left its place: the screen that showed it has to open this file instead.
+        val replacementPath: String? = null,
     ) : ClipTrimOutcome()
 
     data class SavedOriginalTrashFailed(

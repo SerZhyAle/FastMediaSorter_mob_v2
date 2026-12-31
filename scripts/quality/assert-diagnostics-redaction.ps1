@@ -56,8 +56,13 @@ param(
     [string]$BaselinePath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = if ($RepoRoot) { $RepoRoot } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -141,13 +146,13 @@ $scannedFiles = 0
 
 foreach ($module in @('app_v2', 'wear')) {
     $root = Join-Path $repoRoot "$module/src/main/java"
-    if (-not (Test-Path -LiteralPath $root)) { continue }
-    foreach ($file in (Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $root)) { continue }
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
         $rel = ($file.FullName.Substring($repoRoot.Length).TrimStart('\', '/') -replace '\\', '/')
         $leaf = $rel.Split('/')[-1]
         if (-not (($declaredSurfaces -contains $leaf) -or $rxDiagnosticTree.IsMatch("/$rel"))) { continue }
         $scannedFiles++
-        $text = Get-Content -LiteralPath $file.FullName -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         foreach ($finding in (Get-DiagnosticsRedactionFindings -Text $text -Relative $rel)) {
             $current++
             $hits.Add(("{0}:{1} {2}" -f $rel, $finding.Line, $finding.Property))
@@ -164,15 +169,15 @@ if ($PSCmdlet.ParameterSetName -eq 'Update') {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-diagnostics-redaction.ps1 -UpdateBaseline'
-        if (-not (Test-Path -LiteralPath $baselineFile)) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+        if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "diagnostics-redaction baseline SEEDED: $current"
             Write-Host "assert-diagnostics-redaction: PASS (baseline seeded at $current)"
             exit 0
         }
-        $baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+        $baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
         if ($current -lt $baseline) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "diagnostics-redaction baseline ratcheted DOWN: $baseline -> $current"
         }
         elseif ($current -eq $baseline) {
@@ -191,12 +196,12 @@ if ($PSCmdlet.ParameterSetName -eq 'Update') {
 
 # The scanned count is printed on every run: an export surface renamed out of the declared list
 # would otherwise show the same clean line as a surface that was actually judged.
-if (-not (Test-Path -LiteralPath $baselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
     Write-Host "diagnostics-redaction: NO BASELINE yet | surfaces scanned $scannedFiles | actual $current - run -UpdateBaseline to seed."
     Write-Host "assert-diagnostics-redaction: PASS (no baseline yet; actual $current)"
     exit 0
 }
-$baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+$baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
 $delta = $current - $baseline
 Write-Host ("unmasked path/credential fields in diagnostic exports: baseline {0} | actual {1} | delta {2:+#;-#;0} | surfaces scanned {3}" -f $baseline, $current, $delta, $scannedFiles)
 if ($Gate -and $current -gt $baseline) {

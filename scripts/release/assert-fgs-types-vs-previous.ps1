@@ -23,11 +23,19 @@
     excuse it: the standard store build never gains a foreground-service type, and a capability that
     needs one stays in noLegal (release 47 was refused with HTTP 403 over a registered dataSync).
 
+    -Artifact legacy judges the Android 7 bundle of the same listing. Play Console declares foreground
+    services per application, not per bundle, so until a legacy release is confirmed its baseline is the
+    newest confirmed standard release at or below its own: a type standard never shipped has no
+    declaration behind it. Only with neither snapshot do the registry rows naming both flavors answer.
+
     Without -Build the script never runs gradle and judges whatever merged manifest is on disk.
+
+.PARAMETER Artifact
+    Which phone bundle is judged: phone (default, the standard flavor) or legacy.
 
 .PARAMETER Manifest
     The merged manifest to judge. Default: the newest AndroidManifest.xml under
-    app_v2/build/intermediates/merged_manifests/standardRelease/ of this tree.
+    app_v2/build/intermediates/merged_manifests/<flavor>Release/ of this tree.
 
 .PARAMETER Snapshot
     A previous release's fgs-types.json. Default: the newest confirmed one under -ArchiveRoot.
@@ -40,7 +48,7 @@
     The manifest risk registry. Default: docs/manifest-risk-registry.jsonl.
 
 .PARAMETER Build
-    Run :app_v2:processStandardReleaseManifest first, under the Build.Phone domain lock, so the
+    Run :app_v2:process<Flavor>ReleaseManifest first, under the Build.Phone domain lock, so the
     judged manifest is the current tree's.
 
 .PARAMETER Help
@@ -63,6 +71,7 @@
 #>
 [CmdletBinding()]
 param(
+    [ValidateSet('phone', 'legacy')] [string] $Artifact = 'phone',
     [string] $Manifest,
     [string] $Snapshot,
     [string] $ArchiveRoot,
@@ -70,6 +79,11 @@ param(
     [switch] $Build,
     [switch] $Help
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
@@ -80,12 +94,15 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$mergedRoot = Join-Path $projectRoot 'app_v2/build/intermediates/merged_manifests/standardRelease'
+$flavor = if ($Artifact -eq 'legacy') { 'legacy' } else { 'standard' }
+$snapshotStem = if ($Artifact -eq 'legacy') { 'fgs-types.legacy' } else { 'fgs-types' }
+$manifestTask = "process$($flavor.Substring(0, 1).ToUpperInvariant() + $flavor.Substring(1))ReleaseManifest"
+$mergedRoot = Join-Path $projectRoot "app_v2/build/intermediates/merged_manifests/${flavor}Release"
 
 if ($Build) {
     $wrapperName = if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' }
     $gradlew = Join-Path $projectRoot $wrapperName
-    if (-not (Test-Path -LiteralPath $gradlew -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $gradlew -PathType Leaf)) {
         Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY ($wrapperName not found at $gradlew)" -ForegroundColor Red
         exit 2
     }
@@ -94,8 +111,8 @@ if ($Build) {
     $gradleExit = 0
     Push-Location $projectRoot
     try {
-        Write-Host 'Running: gradlew :app_v2:processStandardReleaseManifest' -ForegroundColor Yellow
-        & $gradlew ':app_v2:processStandardReleaseManifest' '-Pchaquopy.enabled=false' --configuration-cache
+        Write-Host "Running: gradlew :app_v2:$manifestTask" -ForegroundColor Yellow
+        & $gradlew ":app_v2:$manifestTask" '-Pchaquopy.enabled=false' --configuration-cache
         $gradleExit = $LASTEXITCODE
     }
     finally {
@@ -103,20 +120,20 @@ if ($Build) {
         Exit-AgentLock -Name 'Build' -Domains @('Build.Phone')
     }
     if ($gradleExit -ne 0) {
-        Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY (processStandardReleaseManifest failed, exit $gradleExit)" -ForegroundColor Red
+        Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY ($manifestTask failed, exit $gradleExit)" -ForegroundColor Red
         exit 2
     }
 }
 
 # --- The merged manifest ---------------------------------------------------------------------
-if (-not $Manifest -and (Test-Path -LiteralPath $mergedRoot)) {
-    $found = Get-ChildItem -LiteralPath $mergedRoot -Recurse -File -Filter 'AndroidManifest.xml' -ErrorAction SilentlyContinue |
+if (-not $Manifest -and (Test-FmsFileDoPath -LiteralPath $mergedRoot)) {
+    $found = Get-FmsFileDoChildItem -LiteralPath $mergedRoot -Recurse -File -Filter 'AndroidManifest.xml' -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($found) { $Manifest = $found.FullName }
 }
-if (-not $Manifest -or -not (Test-Path -LiteralPath $Manifest -PathType Leaf)) {
+if (-not $Manifest -or -not (Test-FmsFileDoPath -LiteralPath $Manifest -PathType Leaf)) {
     $shown = if ($Manifest) { $Manifest } else { $mergedRoot }
-    Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY (merged standard-release manifest not found: $shown; pass -Build)" -ForegroundColor Red
+    Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY (merged $flavor-release manifest not found: $shown; pass -Build)" -ForegroundColor Red
     exit 2
 }
 
@@ -138,23 +155,23 @@ foreach ($service in $doc.SelectNodes('//service')) {
     }
 }
 
-# --- The registry: types allowed for standard -----------------------------------------------
+# --- The registry: types allowed for the judged bundle ---------------------------------------
 $registryFile = if ($RegistryPath) { $RegistryPath } else { Join-Path $projectRoot 'docs/manifest-risk-registry.jsonl' }
-if (-not (Test-Path -LiteralPath $registryFile -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $registryFile -PathType Leaf)) {
     Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY (registry not found: $registryFile)" -ForegroundColor Red
     exit 2
 }
 $registered = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $badLine = 0
 $lineNo = 0
-foreach ($rawLine in [System.IO.File]::ReadAllLines($registryFile)) {
+foreach ($rawLine in @(Read-FmsFileDoLines ($registryFile))) {
     $lineNo++
     if (-not $rawLine.Trim()) { continue }
     $row = $null
     try { $row = $rawLine | ConvertFrom-Json } catch { $badLine = $lineNo; break }
     if ($row.PSObject.Properties.Name -notcontains 'kind' -or [string]$row.kind -ne 'foregroundServiceType') { continue }
-    $flavors = @(if ($row.PSObject.Properties.Name -contains 'flavors') { $row.flavors } else { @() })
-    if ($flavors -contains 'standard') { [void]$registered.Add([string]$row.key) }
+    $rowFlavors = @(if ($row.PSObject.Properties.Name -contains 'flavors') { $row.flavors } else { @() })
+    if ($rowFlavors -contains 'standard' -and $rowFlavors -contains $flavor) { [void]$registered.Add([string]$row.key) }
 }
 if ($badLine -gt 0) {
     Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY (line $badLine of $registryFile is not JSON)" -ForegroundColor Red
@@ -173,30 +190,40 @@ if (-not $Snapshot) {
     $judgedCode = [long]::MaxValue
     $codeAttr = $doc.DocumentElement.GetAttribute('versionCode', 'http://schemas.android.com/apk/res/android')
     if ($codeAttr -match '^\d+$') { $judgedCode = [long]$codeAttr }
-    if ($ArchiveRoot -and (Test-Path -LiteralPath $ArchiveRoot -PathType Container)) {
-        $newest = Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -match '^\d+$' -and [long]$_.Name -lt $judgedCode -and (Test-Path -LiteralPath (Join-Path $_.FullName 'fgs-types.json') -PathType Leaf) } |
-            Sort-Object { [long]$_.Name } -Descending | Select-Object -First 1
-        if ($newest) { $Snapshot = Join-Path $newest.FullName 'fgs-types.json' }
+    if ($ArchiveRoot -and (Test-FmsFileDoPath -LiteralPath $ArchiveRoot -PathType Container)) {
+        $newestBelow = {
+            param([string] $FileName, [long] $Ceiling)
+            Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match '^\d+$' -and [long]$_.Name -lt $Ceiling -and (Test-FmsFileDoPath -LiteralPath (Join-Path $_.FullName $FileName) -PathType Leaf) } |
+                Sort-Object { [long]$_.Name } -Descending | Select-Object -First 1 |
+                ForEach-Object { Join-Path $_.FullName $FileName }
+        }
+        $Snapshot = & $newestBelow "$snapshotStem.json" $judgedCode
+        if (-not $Snapshot -and $Artifact -eq 'legacy') {
+            # The standard bundle of the same release carries the legacy code with one more digit, so ten
+            # times the code admits every phone release up to and including that one.
+            $phoneCeiling = if ($judgedCode -lt [long]::MaxValue) { ($judgedCode + 1) * 10 } else { $judgedCode }
+            $Snapshot = & $newestBelow 'fgs-types.json' $phoneCeiling
+        }
     }
 }
 $pendingCodes = @()
-if (-not $PSBoundParameters.ContainsKey('Snapshot') -and $ArchiveRoot -and (Test-Path -LiteralPath $ArchiveRoot -PathType Container)) {
+if (-not $PSBoundParameters.ContainsKey('Snapshot') -and $ArchiveRoot -and (Test-FmsFileDoPath -LiteralPath $ArchiveRoot -PathType Container)) {
     # A pending snapshot is a bundle built but not (yet) carried by Play production: never a baseline
     # (S4499), named here so a refused release's types are not silently forgotten.
-    $pendingCodes = @(Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue |
+    $pendingCodes = @(Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue |
         Where-Object {
             $_.Name -match '^\d+$' -and
-            (Test-Path -LiteralPath (Join-Path $_.FullName 'fgs-types.pending.json') -PathType Leaf) -and
-            -not (Test-Path -LiteralPath (Join-Path $_.FullName 'fgs-types.json') -PathType Leaf)
+            (Test-FmsFileDoPath -LiteralPath (Join-Path $_.FullName "$snapshotStem.pending.json") -PathType Leaf) -and
+            -not (Test-FmsFileDoPath -LiteralPath (Join-Path $_.FullName "$snapshotStem.json") -PathType Leaf)
         } | Sort-Object { [long]$_.Name } | ForEach-Object { $_.Name })
 }
 $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $baselineName = ''
 if ($Snapshot) {
     $snap = $null
-    if (Test-Path -LiteralPath $Snapshot -PathType Leaf) {
-        try { $snap = [System.IO.File]::ReadAllText($Snapshot) | ConvertFrom-Json } catch { $snap = $null }
+    if (Test-FmsFileDoPath -LiteralPath $Snapshot -PathType Leaf) {
+        try { $snap = (Read-FmsFileDoText ($Snapshot)) | ConvertFrom-Json } catch { $snap = $null }
     }
     if (-not $snap -or $snap.PSObject.Properties.Name -notcontains 'types') {
         Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY (snapshot unreadable or has no types: $Snapshot)" -ForegroundColor Red
@@ -208,7 +235,7 @@ if ($Snapshot) {
 }
 else {
     foreach ($t in $registered) { [void]$baseline.Add($t) }
-    $baselineName = 'registry rows for standard (no fgs-types.json snapshot yet)'
+    $baselineName = "registry rows for $(@($flavor, 'standard') | Select-Object -Unique | Join-String -Separator ' and ') (no $snapshotStem.json snapshot yet)"
 }
 
 # --- Verdict --------------------------------------------------------------------------------
@@ -225,10 +252,10 @@ Write-Host "fgs-types: baseline $baselineName"
 if ($pendingCodes.Count -gt 0) {
     Write-Host "fgs-types: ignored unconfirmed snapshot(s) of versionCode $($pendingCodes -join ', ') - Play production does not carry them yet (confirm-fgs-snapshot.ps1)"
 }
-Write-Host "fgs-types: standard release types: $typeList"
+Write-Host "fgs-types: $flavor release types: $typeList"
 if ($newTypes.Count -gt 0) {
     foreach ($type in $newTypes) {
-        Write-Host "  foregroundServiceType '$type' is new in the standard store build: strip it from standard (its capability stays in noLegal) before the campaign continues" -ForegroundColor Red
+        Write-Host "  foregroundServiceType '$type' is new in the $flavor store build: strip it from $flavor (its capability stays in noLegal) before the campaign continues" -ForegroundColor Red
     }
     Write-Host "assert-fgs-types-vs-previous: FAIL ($($newTypes.Count) new type(s): $($newTypes -join ', '))" -ForegroundColor Red
     exit 1

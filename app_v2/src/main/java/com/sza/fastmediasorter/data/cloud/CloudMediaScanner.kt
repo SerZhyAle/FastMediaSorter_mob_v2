@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.cloud
 
 import android.content.Context
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.domain.model.MediaFile
@@ -12,12 +13,12 @@ import com.sza.fastmediasorter.domain.usecase.MediaScanner
 import com.sza.fastmediasorter.domain.usecase.ScanProgressCallback
 import com.sza.fastmediasorter.domain.usecase.SizeFilter
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -151,12 +152,11 @@ class CloudMediaScanner @Inject constructor(
                         return@mapNotNull null
                     }
 
-                    val mediaType = if (MediaTypeUtils.isBrowsingJunk(cloudFile.name)) {
-                        null
-                    } else {
-                        MediaTypeUtils.getMediaTypeFromMime(cloudFile.mimeType)
-                            ?: MediaTypeUtils.getMediaTypeForAllFiles(cloudFile.name, isAllFilesMode)
-                    }
+                    val mediaType = MediaTypeUtils.getBrowsableMediaTypeForAllFiles(
+                        cloudFile.mimeType,
+                        cloudFile.name,
+                        isAllFilesMode
+                    )
 
                     if (mediaType != null && supportedTypes.contains(mediaType)) {
                         if (sizeFilter != null && !MediaTypeUtils.isFileSizeInRange(cloudFile.size, mediaType, sizeFilter)) {
@@ -183,25 +183,12 @@ class CloudMediaScanner @Inject constructor(
                 compareBy<MediaFile> { !it.isDirectory }
                     .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
             )
-        } catch (e: CancellationException) {
-            // First arm on purpose: CancellationException extends IllegalStateException, so the
-            // authentication arm below takes every cancellation and reports normal teardown as a
-            // failed scan - and hands back an empty folder as if it were the answer (S1889).
-            throw e
-        } catch (e: IllegalStateException) {
-            // Re-throw authentication errors to be handled by ViewModel
-            if (e.message?.contains("Interactive sign-in required", ignoreCase = true) == true ||
-                e.message?.contains("Not authenticated", ignoreCase = true) == true ||
-                e.message?.contains("Authentication cancelled", ignoreCase = true) == true
-            ) {
-                throw e
-            } else {
-                Timber.e(e, "Error scanning cloud folder")
-                emptyList()
-            }
         } catch (e: Exception) {
-            Timber.e(e, "Error scanning cloud folder")
-            emptyList()
+            // A failed listing must not read as an empty folder; an expired sign-in passes through
+            // unchanged, so its message still raises the sign-in prompt.
+            e.rethrowIfCancellation()
+            Timber.w(e, "Error scanning cloud folder")
+            throw e
         }
     }
 
@@ -232,56 +219,35 @@ class CloudMediaScanner @Inject constructor(
         showHiddenFiles: Boolean,
         reuseMaxAgeMs: Long?
     ): MediaFilePage = withContext(Dispatchers.IO) {
-        try {
-            // Callers pass the resource location, never a resource id; scanFolderInternal resolves the
-            // resource and its account's client. Resource paths are account-less, so the key binds the
-            // account: two accounts holding the same folder path must not share a cached listing.
-            val listingKey = CloudListingPageCache.Key(
-                CloudLocations.withAccount(path, CloudLocations.accountOf(path) ?: credentialsId),
+        // Callers pass the resource location, never a resource id; scanFolderInternal resolves the
+        // resource and its account's client. Resource paths are account-less, so the key binds the
+        // account: two accounts holding the same folder path must not share a cached listing.
+        val listingKey = CloudListingPageCache.Key(
+            CloudLocations.withAccount(path, CloudLocations.accountOf(path) ?: credentialsId),
+            supportedTypes,
+            sizeFilter,
+            scanSubdirectories,
+            showHiddenFiles
+        )
+        val allFiles = listingCache.getOrLoad(listingKey, reuseMaxAgeMs) {
+            scanFolderInternal(
+                path,
                 supportedTypes,
                 sizeFilter,
+                credentialsId,
                 scanSubdirectories,
-                showHiddenFiles
+                showHiddenFiles,
+                null,
+                includeDirectories = false
             )
-            val allFiles = listingCache.getOrLoad(listingKey, reuseMaxAgeMs) {
-                scanFolderInternal(
-                    path,
-                    supportedTypes,
-                    sizeFilter,
-                    credentialsId,
-                    scanSubdirectories,
-                    showHiddenFiles,
-                    null,
-                    includeDirectories = false
-                )
-            }
-
-            val start = offset.coerceAtMost(allFiles.size)
-            val end = (offset + limit).coerceAtMost(allFiles.size)
-            val pageFiles = if (start < end) allFiles.subList(start, end).toList() else emptyList()
-            val hasMore = end < allFiles.size
-
-            MediaFilePage(pageFiles, hasMore)
-        } catch (e: CancellationException) {
-            // First arm on purpose: CancellationException extends IllegalStateException, so the
-            // authentication arm below takes every cancellation and reports normal teardown as a
-            // failed scan - and hands back an empty folder as if it were the answer (S1889).
-            throw e
-        } catch (e: IllegalStateException) {
-            // Re-throw authentication errors to be handled by ViewModel
-            if (e.message?.contains("Interactive sign-in required", ignoreCase = true) == true ||
-                e.message?.contains("Not authenticated", ignoreCase = true) == true ||
-                e.message?.contains("Authentication cancelled", ignoreCase = true) == true
-            ) {
-                throw e
-            } else {
-                Timber.e(e, "Error scanning cloud folder paged")
-                MediaFilePage(emptyList(), false)
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Error scanning cloud folder paged")
-            MediaFilePage(emptyList(), false)
         }
+
+        val start = offset.coerceAtMost(allFiles.size)
+        val end = (offset + limit).coerceAtMost(allFiles.size)
+        val pageFiles = if (start < end) allFiles.subList(start, end).toList() else emptyList()
+        val hasMore = end < allFiles.size
+
+        MediaFilePage(pageFiles, hasMore)
     }
 
     override suspend fun getFileCount(
@@ -420,7 +386,6 @@ class CloudMediaScanner @Inject constructor(
      * The "Not authenticated with" prefix is how the catch block of the scan re-throws to the ViewModel.
      */
     private suspend fun acquireClient(provider: CloudProvider, credentialsId: String?): CloudStorageClient {
-        Timber.d("FMSAND-5674: scan acquire provider=$provider named=${credentialsId != null}")
         return when (val acquired = accountClients.acquire(provider, credentialsId)) {
             is CloudAccountClient.Ready -> acquired.client
             is CloudAccountClient.AuthRequired -> {
@@ -478,7 +443,8 @@ class CloudMediaScanner @Inject constructor(
                     if (isAuthFailure(result.message)) {
                         error("Not authenticated: ${result.message}")
                     }
-                    pageToken = null
+                    // A partial or empty answer would be shown, cached and counted as the whole folder.
+                    throw IOException("Cloud listing failed: ${result.message}", result.cause)
                 }
             }
             pageCount++

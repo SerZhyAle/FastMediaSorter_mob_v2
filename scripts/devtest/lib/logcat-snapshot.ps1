@@ -34,6 +34,9 @@
   callers.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 function Save-DeviceLogcatSnapshot {
@@ -45,11 +48,11 @@ function Save-DeviceLogcatSnapshot {
         [int]$SettleSeconds = 2
     )
 
-    if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+    if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
 
     $parent = Split-Path -Parent $Path
-    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    if ($parent -and -not (Test-FmsFileDoPath -LiteralPath $parent)) {
+        New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null
     }
 
     $captured = @()
@@ -72,7 +75,7 @@ function Save-DeviceLogcatSnapshot {
         }
     }
 
-    Set-Content -LiteralPath $Path -Value $captured -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $Path -Value $captured -Encoding utf8
 
     return [pscustomobject]@{
         Ok       = ($code -eq 0)

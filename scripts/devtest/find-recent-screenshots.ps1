@@ -83,7 +83,12 @@ param(
     [double]$NearBlackLuminanceMax = 12.0
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -91,7 +96,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 if (-not $TempRoot) { $TempRoot = Join-Path $repoRoot 'temp' }
 
-if (-not (Test-Path -LiteralPath $TempRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $TempRoot -PathType Container)) {
     Write-Error "find-recent-screenshots: temp root not found: $TempRoot"
     exit 1
 }
@@ -142,8 +147,8 @@ function Get-SourceTicket {
 # so screenshot audits do not conflate captures from two different APK builds into one render.
 function Get-NearestPrecedingBuildMarker {
     param([string]$DirectoryPath, [datetime]$ImageMtime)
-    if (-not $DirectoryPath -or -not (Test-Path -LiteralPath $DirectoryPath)) { return $null }
-    $logs = Get-ChildItem -LiteralPath $DirectoryPath -File -ErrorAction SilentlyContinue |
+    if (-not $DirectoryPath -or -not (Test-FmsFileDoPath -LiteralPath $DirectoryPath)) { return $null }
+    $logs = Get-FmsFileDoChildItem -LiteralPath $DirectoryPath -File -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match 'build.*\.log$|^gradle.*\.log$' } |
         Where-Object { $_.LastWriteTime -le $ImageMtime } |
         Sort-Object LastWriteTime -Descending
@@ -154,7 +159,7 @@ function Get-NearestPrecedingBuildMarker {
     return $null
 }
 
-$candidates = Get-ChildItem -LiteralPath $tempRootFull -Recurse -File -ErrorAction SilentlyContinue |
+$candidates = Get-FmsFileDoChildItem -LiteralPath $tempRootFull -Recurse -File -ErrorAction SilentlyContinue |
     Where-Object { $normalizedExtensions -contains $_.Extension.TrimStart('.').ToLowerInvariant() } |
     Where-Object { $_.LastWriteTime -ge $cutoff }
 
@@ -190,14 +195,14 @@ foreach ($file in $candidates) {
 
 if (-not $OutFile) { $OutFile = Join-Path $repoRoot 'temp/scratch/screenshot-audit-manifest.json' }
 $outDir = Split-Path -Parent $OutFile
-if ($outDir -and -not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
+if ($outDir -and -not (Test-FmsFileDoPath -LiteralPath $outDir)) { New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null }
 
 [pscustomobject]@{
     generatedAt = (Get-Date).ToString('s')
     maxAgeDays  = $MaxAgeDays
     kept        = @($kept)
     skipped     = @($skipped)
-} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $OutFile -Encoding UTF8
+} | ConvertTo-Json -Depth 5 | Set-FmsFileDoContent -LiteralPath $OutFile -Encoding UTF8
 
 $byReason = ($skipped | Group-Object reason | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Count)" }) -join ', '
 if (-not $byReason) { $byReason = 'none' }

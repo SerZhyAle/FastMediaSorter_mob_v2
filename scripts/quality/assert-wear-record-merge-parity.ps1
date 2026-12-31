@@ -30,6 +30,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -39,7 +42,7 @@ $phonePath = Join-Path $root 'app_v2/src/main/java/com/sza/fastmediasorter/domai
 $watchPath = Join-Path $root 'wear/src/main/java/com/sza/fastmediasorter/wear/domain/model/WearRecordMergeResolver.kt'
 
 foreach ($path in @($phonePath, $watchPath)) {
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         Write-Host "assert-wear-record-merge-parity: COULD NOT VERIFY - missing $path" -ForegroundColor Yellow
         exit 2
     }
@@ -49,7 +52,7 @@ foreach ($path in @($phonePath, $watchPath)) {
 function Get-ComparableLines {
     param([string]$Path)
     return @(
-        Get-Content -LiteralPath $Path |
+        Get-FmsFileDoContent -LiteralPath $Path |
             Where-Object { $_ -notmatch '^\s*package\s' -and $_.Trim() -ne '' }
     )
 }

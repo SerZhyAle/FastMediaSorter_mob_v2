@@ -136,10 +136,18 @@ param(
     [string]$Tier,
     # S4488: judge and stop. No catalog sync, no dev-log row, no stamp - the release pre-flight's use of
     # this facade, and the fast-tier command's (.ps1 ff).
-    [switch]$GatesOnly
+    [switch]$GatesOnly,
+    # FMSAND-5698: skip script-suite-regression (nightly readiness pass owns it); FMSAND-6122: -LockReason names the code-lock holder.
+    [switch]$SkipScriptSuites,
+    [string]$LockReason = ''
 )
 
+$fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
+
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 
 # -? used to be answered by the parameter binder, which showed help before it could complain about a
@@ -248,7 +256,7 @@ foreach ($candidate in $changedFiles) {
     else {
         Join-Path $root $candidate
     }
-    if (-not (Test-Path $probe)) {
+    if (-not (Test-FmsFileDoPath $probe)) {
         $badArgs += "$candidate (not found)"
     }
 }
@@ -263,7 +271,7 @@ foreach ($candidate in $deletedFiles) {
     else {
         Join-Path $root $candidate
     }
-    if (Test-Path $probe) {
+    if (Test-FmsFileDoPath $probe) {
         $badArgs += "$candidate (named as deleted but still on disk)"
     }
 }
@@ -274,12 +282,8 @@ if ($badArgs.Count -gt 0) {
     exit 2
 }
 
-$pwsh = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
-    "$env:ProgramFiles\PowerShell\7\pwsh.exe"
-}
-else {
-    "pwsh"
-}
+$pwsh = "$env:ProgramFiles\PowerShell\7\pwsh.exe"
+if (-not (Test-FmsFileDoPath $pwsh)) { $pwsh = "pwsh" }
 
 $totalSw = [System.Diagnostics.Stopwatch]::StartNew()
 
@@ -317,6 +321,7 @@ if ($closureReuse) { Enable-ClosureReuse $closureReuse }
 # S3150: the normalized changed set, its predicates and the registries they read. Dot-sourced here,
 # above the first applicability test, so every predicate resolves in this scope.
 . (Join-Path $root 'scripts/quality/lib/post-change-changed-set.ps1')
+. (Join-Path $root 'scripts/quality/lib/post-change-new-string-keys-gate.ps1')
 
 $hasJvmSource = Test-AnyChangedFile '(^|/)src/.*\.(kt|java)$'
 $hasXmlResource = Test-AnyChangedFile '(^|/)src/.*\.xml$'
@@ -635,23 +640,8 @@ $runsCodeDomainWritersGate = (
     (Test-AnyChangedFile '(^|/)scripts/.*\.ps1$') -or
     (Test-AnyChangedFile 'scripts/quality/code-domain-writers\.manifest\.txt$')
 )
-# S2122 script-suite regression gate. Applicability is ASKED OF THE RUNNER, not re-derived here:
-# it owns the subject-resolution rules (sibling script, sibling lib, sibling directory, nested
-# tests dir, declared subject), and a second copy of that arithmetic in the facade is exactly how
-# a facade and its gate come to disagree about what a suite guards. The probe is skipped entirely
-# unless the set carries something under scripts/, so a Kotlin-, resource- or docs-only closure
-# spawns no process and pays nothing.
-$runsScriptSuiteGate = $false
-$scriptSuiteSkipReason = 'not applicable - no changed file lives under scripts/'
-if (Test-AnyChangedFile '(^|/)scripts/') {
-    $suiteProbe = & $pwsh -NoProfile -File (Join-Path $root 'scripts/quality/run-script-suites.ps1') `
-        -ListOnly -ChangedFiles ($changedFiles -join ',') 2>&1
-    $probeMatch = [regex]::Match(($suiteProbe -join "`n"), 'run-script-suites: (\d+) suite\(s\) selected')
-    $runsScriptSuiteGate = ($probeMatch.Success -and [int]$probeMatch.Groups[1].Value -gt 0)
-    if (-not $runsScriptSuiteGate) {
-        $scriptSuiteSkipReason = 'not applicable - no changed script has a regression suite guarding it'
-    }
-}
+# S2122 / FMSAND-5698: script-suite applicability - sets $runsScriptSuiteGate and $scriptSuiteSkipReason.
+. (Join-Path $root 'scripts/quality/lib/post-change-script-suite-applicability.ps1')
 # S2411 suite-tracked gate. Narrower than the one above on purpose: it fires only when the changed
 # set CONTAINS a runner, so it can name the author of a suite this ticket just wrote and can never
 # refuse a close over another session's untracked work in flight. The whole-tree half - which does
@@ -803,6 +793,9 @@ if ($runsStringFormatGate) {
 else {
     Skip-Step "string-format-gate" "not applicable - no changed file is a strings resource file"
 }
+
+# FMSAND-5704: names this change adds to a default strings.xml must be referenced (the call site lives in the lib).
+Invoke-NewStringKeysGate
 
 if ($runsTicketLogAudit) {
     # S1338: -Quiet suppressed exactly the File:Line list needed to fix a violation, so a FAIL here
@@ -1070,11 +1063,11 @@ $ratchetRunner = if ($ScopeToFile) { 'Invoke-AdvisoryStep' } else { 'Invoke-Gate
 # analyser over the same files to reach the same verdict. The verdict file says which it was - a
 # run that corrected anything leaves the judging to the preflight and names what it rewrote (S5228).
 $detektFixVerdictPath = Join-Path $root ("temp/scratch/detekt-fix-verdict-{0}.json" -f $PID)
-if (Test-Path -LiteralPath $detektFixVerdictPath) { Remove-Item -LiteralPath $detektFixVerdictPath -Force -ErrorAction SilentlyContinue }
+if (Test-FmsFileDoPath -LiteralPath $detektFixVerdictPath) { Remove-FmsFileDoItem -Path $detektFixVerdictPath -Permanent -IgnoreErrors }
 
 if ($runsDetektPreflight -and $changedFiles.Count -gt 0) {
     Invoke-Step "detekt-format" {
-        [System.IO.Directory]::CreateDirectory((Split-Path -Parent $detektFixVerdictPath)) | Out-Null
+        (New-FmsFileDoItem -ItemType Directory -Force -Path ((Split-Path -Parent $detektFixVerdictPath))) | Out-Null
         & $pwsh '-NoProfile' '-File' (Join-Path $root "scripts/quality/detekt-scoped.ps1") `
             '-Fix' '-VerdictPath' $detektFixVerdictPath '-ChangedFiles' ($changedFiles -join ',')
         # A housekeeping pass that could not run (no java, cold dependency cache) must not abort a
@@ -1085,6 +1078,9 @@ if ($runsDetektPreflight -and $changedFiles.Count -gt 0) {
 }
 
 $detektFixJudgedClean = Read-DetektFixVerdict $detektFixVerdictPath
+# FMSAND-5698: a formatter pass that was not judged clean may have rewritten files, so no verdict
+# recorded by an earlier chunk of a release-tier closure describes the tree the gates below read.
+if ($runsDetektPreflight -and $changedFiles.Count -gt 0 -and -not $detektFixJudgedClean) { Reset-GateReplayLedger }
 
 if ($runsDetektPreflight -and $changedFiles.Count -gt 0 -and $detektFixJudgedClean) {
     Skip-Step "detekt-preflight" ("the detekt-format pass judged the whole changed set with the same analyser and " +
@@ -1105,6 +1101,7 @@ elseif ($runsDetektPreflight -and $changedFiles.Count -gt 0) {
 $detektPreflightFailed = @($script:FatalFindings | Where-Object { $_.Label -eq 'detekt-preflight' }).Count -gt 0
 
 $detektJob = $null
+$detektReplay = $null
 if ($runsDetektGate -and -not $detektPreflightFailed) {
     $detektArgs = @(
         '-NoProfile'
@@ -1124,6 +1121,10 @@ if ($runsDetektGate -and -not $detektPreflightFailed) {
         # comma-splits (Expand-ChangedFiles / Measure-ChangedFileGrowth).
         $detektArgs += @('-ChangedFiles', ($changedFiles -join ','))
     }
+    # FMSAND-5698: detekt runs outside the gate pool, so it consults the replay ledger itself.
+    $detektReplay = Get-GateReplayRecord $detektArgs
+}
+if ($runsDetektGate -and -not $detektPreflightFailed -and $null -eq $detektReplay) {
     $detektJob = Start-ThreadJob -Name 'detekt-gate' -ScriptBlock {
         param($PwshExe, $Argv)
         # S2538: the child times itself. The consumer below is reached long after this job has
@@ -1677,6 +1678,10 @@ elseif ($runsDetektGate -and $detektPreflightFailed) {
 }
 elseif ($runsDetektGate) {
     Invoke-Gate "detekt-gate" {
+        if ($null -ne $detektReplay) {
+            Invoke-GateReplay $detektReplay
+            return
+        }
         # S2538: the join is bounded because the child already is. assert-detekt.ps1 caps its lock
         # wait at 900 s and its gradle run at 600 s, so the child cannot exceed roughly 1500 s -
         # yet this join was journalled at 34 711 s twice. Whatever holds the job past that is not
@@ -1713,6 +1718,7 @@ elseif ($runsDetektGate) {
         # the pipeline waited for a result that was already sitting there. Parity with the pool.
         if ($r -and $r.PSObject.Properties.Name -contains 'ElapsedMs') {
             Set-PooledElapsedMs ([int]$r.ElapsedMs)
+            Add-GateReplayRecord -Argv $detektArgs -ExitCode ([int]$r.ExitCode) -Output ([string]$r.Output) -ElapsedMs ([int]$r.ElapsedMs)
         }
         $global:LASTEXITCODE = if ($r) { [int]$r.ExitCode } else { 1 }
     }

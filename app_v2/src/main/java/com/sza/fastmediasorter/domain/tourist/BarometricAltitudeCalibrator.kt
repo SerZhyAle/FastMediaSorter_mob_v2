@@ -21,9 +21,10 @@ class BarometricAltitudeCalibrator {
         gpsVerticalAccuracyM: Float?,
     ): BaroAltitude {
         if (seaLevelHpa != null && seaLevelHpa > 0.0) {
-            return BaroAltitude(altitudeFor(pressureHpa.toDouble(), seaLevelHpa), approximate = false)
+            val calibrated = altitudeFor(pressureHpa.toDouble(), seaLevelHpa)
+            return BaroAltitude(calibrated, approximate = false, standardMetres = standard(pressureHpa))
         }
-        val standard = altitudeFor(pressureHpa.toDouble(), STANDARD_SEA_LEVEL_HPA)
+        val standard = standard(pressureHpa)
         val trustedFix = gpsAltitudeM != null &&
             gpsVerticalAccuracyM != null &&
             gpsVerticalAccuracyM <= TripMotionPolicy.TRUSTED_VERTICAL_ACCURACY_M
@@ -32,11 +33,14 @@ class BarometricAltitudeCalibrator {
         }
         val offset = gpsOffsetMeters
         return if (offset != null) {
-            BaroAltitude(standard + offset, approximate = false)
+            BaroAltitude(standard + offset, approximate = false, standardMetres = standard)
         } else {
-            BaroAltitude(standard, approximate = true)
+            BaroAltitude(standard, approximate = true, standardMetres = standard)
         }
     }
+
+    private fun standard(pressureHpa: Float): Double =
+        altitudeFor(pressureHpa.toDouble(), STANDARD_SEA_LEVEL_HPA)
 
     private fun altitudeFor(pressureHpa: Double, seaLevelHpa: Double): Double =
         FORMULA_SCALE_M * (1.0 - (pressureHpa / seaLevelHpa).pow(1.0 / FORMULA_EXPONENT))
@@ -44,6 +48,8 @@ class BarometricAltitudeCalibrator {
     data class BaroAltitude(
         val metres: Double,
         val approximate: Boolean,
+        /** Unaffected by any anchor, so its changes are real pressure changes: what gain and loss use. */
+        val standardMetres: Double,
     )
 
     private companion object {

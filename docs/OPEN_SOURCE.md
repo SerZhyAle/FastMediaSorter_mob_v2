@@ -107,6 +107,10 @@ Fast Media Sorter & Organizer is built on the open source components listed belo
 | OkHttp | `com.squareup.okhttp3:okhttp` | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | all builds | [link](https://github.com/square/okhttp) |
 | Retrofit Gson Converter | `com.squareup.retrofit2:converter-gson` | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | all builds | [link](https://github.com/square/retrofit) |
 | Retrofit | `com.squareup.retrofit2:retrofit` | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | all builds | [link](https://github.com/square/retrofit) |
+| SZA Core Exchange | `com.sza.core:core-exchange` | [MIT](https://opensource.org/licenses/MIT) | all builds | [link](https://github.com/SerZhyAle/sza-android-core) |
+| SZA Core Exchange Android | `com.sza.core:core-exchange-android` | [MIT](https://opensource.org/licenses/MIT) | all builds | [link](https://github.com/SerZhyAle/sza-android-core) |
+| SZA Core Model | `com.sza.core:core-model` | [MIT](https://opensource.org/licenses/MIT) | all builds | [link](https://github.com/SerZhyAle/sza-android-core) |
+| SZA Streams Catalog | `com.sza.streams:streams-catalog` | [MIT](https://opensource.org/licenses/MIT) | all builds | [link](https://github.com/SerZhyAle/sza-android-core) |
 | Apache Commons Net | `commons-net:commons-net` | [Apache-2.0](https://raw.githubusercontent.com/apache/commons-net/master/LICENSE.txt) | all builds | [link](https://github.com/apache/commons-net) |
 | Tesseract4Android | `cz.adaptech:tesseract4android` | [Apache-2.0](https://raw.githubusercontent.com/adaptech-cz/Tesseract4Android/master/LICENSE) | legacy, noLegal, standard, vr, xr | [link](https://github.com/adaptech-cz/Tesseract4Android) |
 | Tesseract OCR Language Models (tessdata_best 4.1.0) (downloaded on demand) | `github:tesseract-ocr/tessdata_best` | [Apache-2.0](https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/4.1.0/LICENSE) | legacy, noLegal, standard, vr, xr | [link](https://github.com/tesseract-ocr/tessdata_best/tree/4.1.0) |
@@ -128,7 +132,6 @@ Fast Media Sorter & Organizer is built on the open source components listed belo
 | Kotlin Coroutines Play Services | `org.jetbrains.kotlinx:kotlinx-coroutines-play-services` | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | all builds | [link](https://github.com/Kotlin/kotlinx.coroutines) |
 | jsoup | `org.jsoup:jsoup` | [MIT](https://raw.githubusercontent.com/jhy/jsoup/master/LICENSE) | all builds | [link](https://github.com/jhy/jsoup) |
 | OpenXR Loader for Android | `org.khronos.openxr:openxr_loader_for_android` | [Apache-2.0](https://raw.githubusercontent.com/KhronosGroup/OpenXR-SDK/main/LICENSE) | noLegal, vr, xr | [link](https://github.com/KhronosGroup/OpenXR-SDK-Source) |
-| NanoHTTPD | `org.nanohttpd:nanohttpd` | [BSD-3-Clause](https://raw.githubusercontent.com/NanoHttpd/nanohttpd/master/LICENSE.md) | legacy, lite, noLegal, photos, standard, xr | [link](https://github.com/NanoHttpd/nanohttpd) |
 | libVLC for Android | `org.videolan.android:libvlc-all` | [LGPL-2.1-or-later](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html) | noLegal | [link](https://code.videolan.org/videolan/libvlcjni) |
 
 ## Components under vendor terms
@@ -159,6 +162,10 @@ These components are not open source. They are distributed under their vendor te
 - **Gson** (`Apache-2.0`) - S2509: declared outright by the wear module, which previously took it transitively through converter-gson above. The broadcast descriptor is a cross-module wire contract, so its serializer may not rest on a version a Retrofit bump could change.
 - **ZXing Core** (`Apache-2.0`) - Licence inherited from the zxing-parent POM; the core artifact declares no licences block of its own.
 - **SMBJ** (`Apache-2.0`) - Apache-2.0 per the repository LICENSE_HEADER and the licences block of the 0.12.1 POM. The LGPL sometimes associated with SMB clients on Android belongs to jcifs-ng, a different library this project does not use.
+- **SZA Core Exchange** (`MIT`) - FMSAND-6053: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18).
+- **SZA Core Exchange Android** (`MIT`) - FMSAND-6053: pinned local Maven zero-permission AAR from sza-android-core (ANDROID-CORE-ENGINE rules 3 and 18).
+- **SZA Core Model** (`MIT`) - FMSAND-6053: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18).
+- **SZA Streams Catalog** (`MIT`) - FMSAND-6059: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18).
 - **Tesseract4Android** (`Apache-2.0`) - Bundles Tesseract OCR (Apache-2.0) and Leptonica (BSD-2-Clause) as native libraries.
 - **Tesseract OCR Language Models (tessdata_best 4.1.0)** (`Apache-2.0`) - Two accurate-tier models (rus, ukr .traineddata) pinned to upstream tag 4.1.0 with SHA-256 digests in OcrLanguageCatalog.kt. Downloaded unmodified directly from GitHub on user request (not bundled or rehosted). Apache-2.0 permits download and redistribution with licence attribution; upstream tag 4.1.0 carries no separate NOTICE file. Model licence is independent of the Tesseract4Android runtime licence.
 - **Tesseract OCR Language Models (tessdata_fast 4.1.0)** (`Apache-2.0`) - Five fast-tier models (eng, rus, ukr, bul, bel .traineddata) pinned to upstream tag 4.1.0 with SHA-256 digests in OcrLanguageCatalog.kt. Downloaded unmodified directly from GitHub on user request (not bundled or rehosted). Apache-2.0 permits download and redistribution with licence attribution; upstream tag 4.1.0 carries no separate NOTICE file. Model licence is independent of the Tesseract4Android runtime licence.
@@ -169,7 +176,6 @@ These components are not open source. They are distributed under their vendor te
 - **Bouncy Castle Provider** (`MIT`) - Published as the "Bouncy Castle Licence"; the text is verbatim MIT with their copyright, so scanners report NOASSERTION and the identifier is set by hand.
 - **Bouncy Castle Provider** (`MIT`) - Published as the "Bouncy Castle Licence"; the text is verbatim MIT with their copyright, so scanners report NOASSERTION and the identifier is set by hand.
 - **OpenXR Loader for Android** (`Apache-2.0`) - Loader sources carry Apache-2.0 OR MIT. The shipped native library statically links jsoncpp (MIT), jnipp (MIT) and android-jni-wrappers (BSL-1.0).
-- **NanoHTTPD** (`BSD-3-Clause`) - Licence inherited from the nanohttpd-project POM; the artifact declares no licences block of its own.
 - **libVLC for Android** (`LGPL-2.1-or-later`) - S1060: noLegal-only (sideload). Java bindings and the shipped native libvlc are LGPL-2.1-or-later; the app links dynamically and ships no modified sources.
 - **ML Kit Translation** (`ML Kit Terms of Service`) - Provider-managed on-device translation models downloaded through Google Play / ML Kit trusted SDK integrity path; ML Kit terms forbid extracting or rehosting models outside the SDK.
 

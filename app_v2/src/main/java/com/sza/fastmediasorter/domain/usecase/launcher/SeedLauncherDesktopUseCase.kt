@@ -37,7 +37,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -82,8 +81,8 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         SEEDED_FROM_EMPTY,
     }
 
-    private data class SeedInputs(
-        val profile: DeviceProfileType,
+    /** Device facts and installed targets needed to compose or preview a starter desktop. */
+    data class StarterSeedInputs(
         val starterResources: LauncherStarterSets.StarterResources,
         val routeLaunchable: Map<String, Boolean>,
         val installedPackages: Set<String>,
@@ -91,6 +90,12 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         val importedShortcuts: List<LauncherStarterSets.StarterItem>,
         val thirdPartyApps: List<String>,
         val resolvableOsShortcuts: Set<String>,
+        val taskbarPinnedPackages: Set<String> = emptySet(),
+    )
+
+    private data class SeedInputs(
+        val profile: DeviceProfileType,
+        val base: StarterSeedInputs,
     )
 
     /**
@@ -108,17 +113,31 @@ class SeedLauncherDesktopUseCase @Inject constructor(
                 SeedOutcome.ALREADY_SEEDED
             } else {
                 val wasCompletelyEmpty = !state.seededPortrait && !state.seededLandscape
+                // FMSAND-6144: seed starter taskbar pins ahead of loading desktop inputs so the
+                // deduplication filter sees the real pinned set before placing cells.
+                if (wasCompletelyEmpty) {
+                    seedStarterTaskbarPins.seedIfEmpty()
+                }
                 val inputs = loadSeedInputs()
+                // FMSAND-6142: re-read stored columns after slow input loading so a width persisted
+                // concurrently by persistColumns governs composition and never gets overwritten.
+                val latestColumns = columnsFor(desktop.state(), orientation)
+                val effectiveGrid = if (latestColumns > 0 && latestColumns != grid.safeColumns) {
+                    grid.copy(columns = latestColumns)
+                } else {
+                    grid
+                }
                 val plan = LauncherStarterSets.composeForGrid(
                     profile = inputs.profile,
-                    resources = inputs.starterResources,
-                    routeLaunchable = inputs.routeLaunchable,
-                    installedPackages = inputs.installedPackages,
-                    googleServicesAvailable = inputs.googleServicesAvailable,
-                    importedShortcuts = inputs.importedShortcuts,
-                    thirdPartyApps = inputs.thirdPartyApps,
-                    resolvableOsShortcuts = inputs.resolvableOsShortcuts,
-                    grid = grid,
+                    resources = inputs.base.starterResources,
+                    routeLaunchable = inputs.base.routeLaunchable,
+                    installedPackages = inputs.base.installedPackages,
+                    googleServicesAvailable = inputs.base.googleServicesAvailable,
+                    importedShortcuts = inputs.base.importedShortcuts,
+                    thirdPartyApps = inputs.base.thirdPartyApps,
+                    resolvableOsShortcuts = inputs.base.resolvableOsShortcuts,
+                    grid = effectiveGrid,
+                    taskbarPinnedPackages = inputs.base.taskbarPinnedPackages,
                 )
                 if (wasCompletelyEmpty) {
                     persistScreenCount(plan.screenCount)
@@ -127,16 +146,13 @@ class SeedLauncherDesktopUseCase @Inject constructor(
                 val now = System.currentTimeMillis()
                 val inserted = seedSingleOrientation(
                     orientation = orientation,
-                    columns = grid.safeColumns,
+                    columns = effectiveGrid.safeColumns,
                     items = plan.items,
                     foldedTargetsScreen0 = plan.foldedSectionTargetsScreen0,
                     ownPackage = ownPackage,
                     now = now,
                     backfillAddResourceTile = !wasCompletelyEmpty,
                 )
-                if (inserted && wasCompletelyEmpty) {
-                    seedStarterTaskbarPins.seedIfEmpty()
-                }
                 when {
                     !inserted -> SeedOutcome.ALREADY_SEEDED
                     wasCompletelyEmpty -> SeedOutcome.SEEDED_FROM_EMPTY
@@ -162,6 +178,10 @@ class SeedLauncherDesktopUseCase @Inject constructor(
             val state = desktop.state()
             if (state.seededPortrait && state.seededLandscape) return@runCatching false
 
+            val wasCompletelyEmpty = !state.seededPortrait && !state.seededLandscape
+            if (wasCompletelyEmpty) {
+                seedStarterTaskbarPins.seedIfEmpty()
+            }
             val inputs = loadSeedInputs()
 
             // S2309: read behind the same already-seeded early exit as every other probe above, so a
@@ -170,16 +190,16 @@ class SeedLauncherDesktopUseCase @Inject constructor(
 
             val items = LauncherStarterSets.itemsFor(
                 inputs.profile,
-                inputs.starterResources,
-                inputs.routeLaunchable,
-                inputs.installedPackages,
-                googleServicesAvailable = inputs.googleServicesAvailable,
-                importedShortcuts = inputs.importedShortcuts,
-                thirdPartyApps = inputs.thirdPartyApps,
-                resolvableOsShortcuts = inputs.resolvableOsShortcuts,
+                inputs.base.starterResources,
+                inputs.base.routeLaunchable,
+                inputs.base.installedPackages,
+                googleServicesAvailable = inputs.base.googleServicesAvailable,
+                importedShortcuts = inputs.base.importedShortcuts,
+                thirdPartyApps = inputs.base.thirdPartyApps,
+                resolvableOsShortcuts = inputs.base.resolvableOsShortcuts,
                 screenClass = screenClass,
+                taskbarPinnedPackages = inputs.base.taskbarPinnedPackages,
             )
-            val wasCompletelyEmpty = !state.seededPortrait && !state.seededLandscape
             if (wasCompletelyEmpty) {
                 persistScreenCount(LauncherStarterLayoutRules.ruleFor(screenClass).screenCount)
             }
@@ -193,9 +213,6 @@ class SeedLauncherDesktopUseCase @Inject constructor(
             if (!state.seededLandscape) {
                 seedOrientation(LauncherOrientation.LANDSCAPE, landscapeColumns, items, ownPackage, now)
             }
-            if (wasCompletelyEmpty) {
-                seedStarterTaskbarPins.seedIfEmpty()
-            }
             wasCompletelyEmpty
         }.onFailure { it.warnUnlessCancellation("Launcher desktop seed failed; leaving desktop empty") }
             .getOrDefault(false)
@@ -205,10 +222,17 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         // A device that becomes Home without ever opening MainActivity has not provisioned its
         // virtual resources yet; do it here (idempotent per slot) so the seed can include them.
         provisionDefaultResources()
+        val profile = profiles.getCurrentProfile().first().type
+        return SeedInputs(
+            profile = profile,
+            base = loadReadOnlyInputs(),
+        )
+    }
 
+    /** Reads starter inputs without mutating resources or desktop state, safe for live previews. */
+    suspend fun loadReadOnlyInputs(): StarterSeedInputs = withContext(ioDispatcher) {
         val allResources = resources.getAllResourcesSync()
         val resourceIds = allResources.mapTo(mutableSetOf()) { it.id }
-        val profile = profiles.getCurrentProfile().first().type
         // Only seed resource-backed cells for ids that still exist, so a stale last-used id (its
         // resource since deleted) never becomes a permanently-dead tile.
         val lastResourceId = settings.getLastUsedResourceId().takeIf { it > 0L && it in resourceIds }
@@ -242,7 +266,6 @@ class SeedLauncherDesktopUseCase @Inject constructor(
                 ).encode(),
             )
         }
-        Timber.d("FMSAND-5683: desktop seed importedShortcuts=%d", importedShortcuts.size)
         // S2015: the user's own applications for the Apps section, behind the same early exit as
         // every other probe above. The exclusion set is the whole starter table's candidate list,
         // which already contains GOOGLE_APP_PACKAGES - so whatever the Google section takes, and
@@ -253,8 +276,8 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         // pays for it. A target that does not resolve is a cell that leads nowhere (strategic §3.2).
         val resolvableOsShortcuts =
             OsShortcutCatalog.available(context).mapTo(mutableSetOf()) { it.key }
-        return SeedInputs(
-            profile = profile,
+        val taskbarPinnedPackages = seedStarterTaskbarPins.pinnedAppPackages()
+        StarterSeedInputs(
             starterResources = starterResources,
             routeLaunchable = routeLaunchable,
             installedPackages = installedPackages,
@@ -262,6 +285,7 @@ class SeedLauncherDesktopUseCase @Inject constructor(
             importedShortcuts = importedShortcuts,
             thirdPartyApps = thirdPartyApps,
             resolvableOsShortcuts = resolvableOsShortcuts,
+            taskbarPinnedPackages = taskbarPinnedPackages,
         )
     }
 
@@ -269,6 +293,12 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         when (orientation) {
             LauncherOrientation.PORTRAIT -> state.seededPortrait
             LauncherOrientation.LANDSCAPE -> state.seededLandscape
+        }
+
+    private fun columnsFor(state: LauncherDesktopState, orientation: LauncherOrientation): Int =
+        when (orientation) {
+            LauncherOrientation.PORTRAIT -> state.columnsPortrait
+            LauncherOrientation.LANDSCAPE -> state.columnsLandscape
         }
 
     /**
@@ -363,10 +393,10 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         }
         val inserted = desktop.seedIfEmpty(orientation, cells)
         if (inserted) {
-            desktop.updateColumns(orientation, columns)
-            resortAllSections(orientation, columns)
+            val persistedColumns = desktop.updateColumnsIfUnset(orientation, columns)
+            resortAllSections(orientation, persistedColumns)
             if (backfillAddResourceTile) {
-                backfillAddResourceInOrientation(orientation, columns, now)
+                backfillAddResourceInOrientation(orientation, persistedColumns, now)
             }
         }
         return inserted
@@ -425,15 +455,17 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         ownPackage: String,
         now: Long,
     ) {
-        val cells = buildPlacedCells(orientation, columns, items, ownPackage, now)
+        val latestColumns = columnsFor(desktop.state(), orientation)
+        val effectiveColumns = if (latestColumns > 0) latestColumns else columns
+        val cells = buildPlacedCells(orientation, effectiveColumns, items, ownPackage, now)
         // S2679: the width this seed laid the cells out at is recorded only when the seed actually
         // placed them. A `false` means this orientation already carries a desktop, whose width belongs
         // to the surface that rendered it. Without this the landscape width stayed 0 until the user
         // rotated the launcher once, and every placement made in between fell back to a constant far
         // narrower than the desktop the seed had just built.
         if (desktop.seedIfEmpty(orientation, cells)) {
-            desktop.updateColumns(orientation, columns)
-            resortAllSections(orientation, columns)
+            val persistedColumns = desktop.updateColumnsIfUnset(orientation, effectiveColumns)
+            resortAllSections(orientation, persistedColumns)
         }
     }
 

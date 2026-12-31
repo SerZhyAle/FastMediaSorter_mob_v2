@@ -23,7 +23,7 @@ Ce guide comporte désormais deux niveaux :
 
 ## Remarque : disponibilité des fonctionnalités selon la version
 
-Certaines fonctionnalités ne sont disponibles que dans des versions (flavors) spécifiques. Le tableau ci-dessous est dérivé de [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), qui est généré à partir du build lui-même ; la surface XR / noLegal est volontairement regroupée dans une seule colonne car elle dépend du matériel du casque et des règles de build en sideload.
+Certaines fonctionnalités ne sont disponibles que dans des versions (flavors) spécifiques. Le tableau ci-dessous est dérivé de [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md), qui est généré à partir du build lui-même ; la surface XR / noLegal est volontairement regroupée dans une seule colonne car elle dépend du matériel du casque et des règles de build en sideload.
 
 | Fonctionnalité | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
 |---------|----------|------|--------|--------|--------------|------|
@@ -1221,7 +1221,7 @@ Fast Media Sorter & Organizer fonctionne sur n'importe quel boîtier Android TV 
 
 **Ce dont vous avez besoin :**
 
-- Un boîtier Android TV avec Android 8.0+ (Standard/Lite/Photos) ou Android 6.0+ (version Legacy)
+- Un boîtier Android TV avec Android 8.0+ (Standard/Lite/Photos) ou Android 7.0+ (version Legacy)
 - Une télécommande TV avec pavé directionnel, ou un clavier Bluetooth
 - Optionnel : un NAS domestique (SMB), une clé USB, ou une carte SD avec des médias
 

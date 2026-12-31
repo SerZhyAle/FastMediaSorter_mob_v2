@@ -96,4 +96,59 @@
         <item quantity="many">%1$d скрыто лимитом размера</item>
         <item quantity="other">%1$d скрыто лимитом размера</item>
     </plurals>
+    <plurals name="duplicate_groups_summary_plural">
+        <item quantity="one">Найдена %1$d группа | %2$s</item>
+        <item quantity="few">Найдено %1$d группы | %2$s</item>
+        <item quantity="many">Найдено %1$d групп | %2$s</item>
+        <item quantity="other">Найдено %1$d группы | %2$s</item>
+    </plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">Скопировали %1$d файл в %2$s.</item>
+        <item quantity="few">Скопировали %1$d файла в %2$s.</item>
+        <item quantity="many">Скопировали %1$d файлов в %2$s.</item>
+        <item quantity="other">Скопировали %1$d файлов в %2$s.</item>
+    </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="one">Переименовали %1$d файл.</item>
+        <item quantity="few">Переименовали %1$d файла.</item>
+        <item quantity="many">Переименовали %1$d файлов.</item>
+        <item quantity="other">Переименовали %1$d файлов.</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="one">Удаляем %1$d файл..</item>
+        <item quantity="few">Удаляем %1$d файла..</item>
+        <item quantity="many">Удаляем %1$d файлов..</item>
+        <item quantity="other">Удаляем %1$d файлов..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="one">Удалить %1$d папку и всё её содержимое? Это нельзя отменить.</item>
+        <item quantity="few">Удалить %1$d папки и всё их содержимое? Это нельзя отменить.</item>
+        <item quantity="many">Удалить %1$d папок и всё их содержимое? Это нельзя отменить.</item>
+        <item quantity="other">Удалить %1$d папок и всё их содержимое? Это нельзя отменить.</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="one">Удалить %1$d файл из сети?</item>
+        <item quantity="few">Удалить %1$d файла из сети?</item>
+        <item quantity="many">Удалить %1$d файлов из сети?</item>
+        <item quantity="other">Удалить %1$d файлов из сети?</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="one">Скопировали %1$d из %2$d файла.</item>
+        <item quantity="few">Скопировали %1$d из %2$d файлов.</item>
+        <item quantity="many">Скопировали %1$d из %2$d файлов.</item>
+        <item quantity="other">Скопировали %1$d из %2$d файлов.</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="one">Переместили %1$d из %2$d файла.</item>
+        <item quantity="few">Переместили %1$d из %2$d файлов.</item>
+        <item quantity="many">Переместили %1$d из %2$d файлов.</item>
+        <item quantity="other">Переместили %1$d из %2$d файлов.</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="one">Удалили %1$d из %2$d файла.</item>
+        <item quantity="few">Удалили %1$d из %2$d файлов.</item>
+        <item quantity="many">Удалили %1$d из %2$d файлов.</item>
+        <item quantity="other">Удалили %1$d из %2$d файлов.</item>
+    </plurals>
 </resources>

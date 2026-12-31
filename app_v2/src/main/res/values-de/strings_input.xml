@@ -227,7 +227,6 @@
     <string name="touch_zone_previous">VORHERIGE</string>
     <string name="touch_zone_rename">UMBENENNEN</string>
     <string name="touch_zone_slideshow">DIASHOW</string>
-    <string name="touch_zones_help">Hilfe: Touch-Zonen anzeigen</string>
     <string name="touch_zones_legend_title">Legende der Berührungszonen:</string>
     <string name="touch_zones_overlay_zoneBack_text">ZURÜCK</string>
     <string name="touch_zones_overlay_zoneCommandPanel_text">KOMMANDOBERFLÄCHE</string>

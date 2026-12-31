@@ -52,13 +52,15 @@ class CalculatorKeypadModeManager(private val binding: ActivityCalculatorBinding
 
     /**
      * S2024: the display is autosized, so a plain setTextSize is discarded on the next measure pass -
-     * the chosen size has to become the autosize maximum instead.
+     * the chosen size has to become the autosize maximum instead. Android refuses a maximum that is not
+     * above the minimum, so the smallest size the user can choose needs a lower bound of its own.
      */
     fun applyDisplayTextSize(sizeSp: Int) {
+        val chosenSp = sizeSp.coerceAtLeast(CalculatorSettings.MIN_TEXT_SIZE_SP)
         TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
             binding.calculatorDisplay,
-            CalculatorSettings.MIN_TEXT_SIZE_SP,
-            sizeSp.coerceAtLeast(CalculatorSettings.MIN_TEXT_SIZE_SP),
+            minOf(CalculatorSettings.MIN_TEXT_SIZE_SP, chosenSp - 1),
+            chosenSp,
             1,
             TypedValue.COMPLEX_UNIT_SP,
         )

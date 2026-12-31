@@ -52,7 +52,7 @@
     <string name="player_media_files_load_failed">Die Dateiliste konnte nicht geladen werden. Bitte versuchen Sie es erneut.</string>
     <string name="player_open_link_failed">Der Link ließ sich nicht öffnen.</string>
     <string name="player_page_not_ready">Diese Seite ist noch nicht fertig. Bitte versuchen Sie es erneut.</string>
-    <string name="player_webview_unavailable">Die Leseansicht konnte nicht aufgerufen werden. Bitte versuchen Sie es erneut.</string>
+    <string name="player_webview_unavailable">Diese Seite kann nicht angezeigt werden: Android System WebView ist deaktiviert oder fehlt. Aktivieren Sie die App in den Geräteeinstellungen unter „Apps“ und versuchen Sie es erneut.</string>
     <string name="video">Video</string>
     <string name="video_aspect_ratio_label">Seitenverhältnis: %1$s</string>
     <string name="video_audio_bitrate_label">Audio-Bitrate: %1$s</string>
@@ -75,7 +75,7 @@
     <string name="playback_control_no_balance">Mono-Audio - keine Kanäle zum Ausbalancieren</string>
     <string name="playback_control_balance_value">Balance: %1$s</string>
     <string name="playback_control_balance_description">Balance %1$d Prozent links, %2$d Prozent rechts</string>
-    <string name="player_file_grid">Miniaturansicht als Raster</string>
+    <string name="player_file_grid">Dateirasteransicht</string>
     <string name="player_file_list">Dateiliste</string>
     <string name="player_file_jump">Zur Datei springen</string>
     <string name="player_file_number_hint">Dateinummer (1..%1$d)</string>
@@ -97,8 +97,13 @@
     <string name="playback_control_low_speed_mute_cancel">Ton behalten</string>
     <string name="player_video_error_title">Datei kann nicht abgespielt werden</string>
     <string name="player_video_error_decoder">Der Video-Decoder dieses Geräts konnte diese Datei nicht abspielen. Öffne sie in einem anderen Player oder springe zur nächsten Datei.</string>
-    <string name="player_video_error_unsupported">Dieses Dateiformat wird auf diesem Gerät nicht unterstützt. Öffne die Datei in einem anderen Player oder springe zur nächsten Datei.</string>
-    <string name="player_video_error_corrupt">Diese Datei scheint beschädigt zu sein oder hat ein unbekanntes Format. Öffne sie in einem anderen Player oder springe zur nächsten Datei.</string>
-    <string name="player_video_error_network_unsupported">Dieses Dateiformat wird hier nicht unterstützt. Kopiere die Datei in einen lokalen Ordner, um sie in einem anderen Player zu öffnen, oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_unsupported">Diese Art von Video wird hier nicht unterstützt.</string>
+    <string name="player_video_error_corrupt">Diese Datei scheint beschädigt zu sein. Öffne sie mit einer anderen App oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_network_unsupported">Diese Art von Video wird hier nicht unterstützt.</string>
     <string name="player_video_error_generic">Diese Datei konnte auf diesem Gerät nicht abgespielt werden. Öffne sie in einem anderen Player oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_network_io">Die Datei konnte nicht von ihrer Quelle gelesen werden. Prüfe die Verbindung oder versuche es später erneut.</string>
+    <string name="player_video_error_corrupt_remote">Diese Datei scheint beschädigt zu sein. Springe zur nächsten Datei oder öffne die Details.</string>
+    <string name="player_image_error_corrupt">Dieses Bild kann nicht angezeigt werden, die Datei ist möglicherweise beschädigt.</string>
+    <string name="player_image_error_title">Bild kann nicht angezeigt werden</string>
+    <string name="player_video_error_open_external">Mit anderer App öffnen</string>
 </resources>

@@ -191,10 +191,9 @@ class OneDriveMsalAppProvider @Inject constructor(
         loginHint: String?,
         callback: (OneDriveInteractiveOutcome) -> Unit
     ) {
-        Timber.d("FMSAND-5680: onedrive interactive loginHintPresent=%s", !loginHint.isNullOrBlank())
         val app = msalApp
         if (app == null) {
-            callback(OneDriveInteractiveOutcome.Error("MSAL initialization failed"))
+            callback(OneDriveInteractiveOutcome.Error(""))
             return
         }
         val scopesToUse = scopes.ifEmpty { OneDriveAuthCoordinator.SCOPES }
@@ -283,7 +282,7 @@ class OneDriveMsalAppProvider @Inject constructor(
                 }
 
                 override fun onError(exception: MsalException) {
-                    Timber.e(exception, "MSAL multi-account initialization failed")
+                    Timber.w(exception, "MSAL multi-account initialization failed")
                     if (continuation.isActive) continuation.resume(null)
                 }
             }
@@ -304,13 +303,13 @@ class OneDriveMsalAppProvider @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: MsalException) {
-                Timber.e(e, "MSAL initialization threw MsalException")
+                Timber.w(e, "MSAL initialization threw MsalException")
                 if (continuation.isActive) continuation.resume(null)
             } catch (e: InterruptedException) {
-                Timber.e(e, "MSAL initialization interrupted")
+                Timber.w(e, "MSAL initialization interrupted")
                 if (continuation.isActive) continuation.resume(null)
             } catch (e: IllegalStateException) {
-                Timber.e(e, "MSAL initialization threw IllegalStateException")
+                Timber.w(e, "MSAL initialization threw IllegalStateException")
                 if (continuation.isActive) continuation.resume(null)
             }
         }

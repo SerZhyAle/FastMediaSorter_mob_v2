@@ -59,7 +59,7 @@ class DeliverableDownloadWorker @AssistedInject constructor(
         try {
             downloader.download(set).collect { progress ->
                 val progressData = when (progress) {
-                    DownloadProgress.Queued -> {
+                    DownloadProgress.Queued, DownloadProgress.WaitingForNetwork -> {
                         updateNotification(set, context.getString(R.string.delivery_state_downloading), 0)
                         workDataOf("status" to "queued")
                     }
@@ -85,7 +85,7 @@ class DeliverableDownloadWorker @AssistedInject constructor(
                         workDataOf("status" to "installed")
                     }
                     is DownloadProgress.Failed -> {
-                        showFailureNotification(set)
+                        showFailureNotification(set, progress.reason)
                         workDataOf(
                             "status" to "failed",
                             "reason" to progress.reason
@@ -106,7 +106,7 @@ class DeliverableDownloadWorker @AssistedInject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "DeliverableDownloadWorker failed for $set")
-            showFailureNotification(set)
+            showFailureNotification(set, e.message)
             result = Result.failure(workDataOf("reason" to (e.message ?: "Unknown error")))
         } finally {
             notificationManager.cancel(notificationId(set))
@@ -155,12 +155,17 @@ class DeliverableDownloadWorker @AssistedInject constructor(
         notificationManager.notify(resultNotificationId(set), notification)
     }
 
-    private fun showFailureNotification(set: DeliverableSet) {
+    private fun showFailureNotification(set: DeliverableSet, reason: String?) {
+        val messageRes = if (reason == DownloadProgress.Failed.REASON_NO_SPACE) {
+            R.string.delivery_state_no_space
+        } else {
+            R.string.delivery_state_error
+        }
         val featureName = context.getString(featureNameRes(set))
         val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(NotificationIcons.STATUS_BAR)
             .setContentTitle(context.getString(R.string.download_runner_notif_title_failed, featureName))
-            .setContentText(context.getString(R.string.delivery_state_error))
+            .setContentText(context.getString(messageRes))
             .setAutoCancel(true)
             .build()
         notificationManager.notify(resultNotificationId(set), notification)

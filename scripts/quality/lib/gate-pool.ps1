@@ -23,10 +23,23 @@
     Dot-source it, then use Start-PooledGate / Invoke-GateChild / Stop-GatePool. The caller must
     define $pwsh (the interpreter to launch) before the first call.
 
+    Replay ledger: while FMS_GATE_REPLAY_LEDGER names a file (assert-release-tier-closure.ps1 opens
+    one per run), Invoke-GateChild replays a verdict recorded for the same argv instead of running
+    the child, and records every real run except exit 2 and 4. Get-GateReplayRecord /
+    Add-GateReplayRecord serve a caller with its own job (detekt); Reset-GateReplayLedger drops
+    every record after a formatter rewrote files.
+
     Exit codes: none - this file defines functions and returns nothing. Invoke-GateChild does set
     $LASTEXITCODE for its caller, and adds one code of its own to whatever the child returned:
     2 when the join exceeded $script:GatePoolJoinTimeoutSeconds and the gate was stopped unjudged.
 #>
+
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } }; function Add-FmsFileDoAppendedText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::AppendAllText($Path,$Content,$Encoding) } else { [IO.File]::AppendAllText($Path,$Content) } } }
+
+if (-not (Get-Command Get-FmsFileDoProcesses -ErrorAction SilentlyContinue)) {
+    . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+}
 
 $script:GatePool = @{}
 $script:PooledElapsedMs = $null
@@ -40,6 +53,100 @@ $script:GatePoolJoinTimeoutSeconds = 1800
 
 function Get-GatePoolKey([string[]]$Argv) { return ($Argv -join [char]1) }
 
+# FMSAND-5698: the replay ledger. The release-tier closure runs post-change.ps1 once per chunk of the
+# release diff, and a gate whose argv names no file of the chunk scans the whole tree each time -
+# release 52 measured neuroslop 4 runs 488 s, listener-symmetry 4 runs 183 s, detekt 4 runs 119 s.
+# The same argv over the same tree is the same verdict, so the closure opens a ledger for its run and
+# a later chunk replays the recorded verdict. Keying on argv keeps the set self-maintaining: a gate
+# handed the chunk's files has a different key in every chunk and always runs. Every function below
+# is a no-op unless FMS_GATE_REPLAY_LEDGER names a file, so a per-ticket closure is unchanged.
+$script:GateReplayHit = $null
+$script:GateReplayCache = $null
+
+function Test-GateReplayActive { return -not [string]::IsNullOrWhiteSpace($env:FMS_GATE_REPLAY_LEDGER) }
+
+function Get-GateReplayKeyHash([string[]]$Argv) {
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes((Get-GatePoolKey $Argv))
+    return [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+}
+
+# Parsed once per ledger state: a closure asks for every gate, and re-parsing every line per question
+# would cost more than the gates it saves on a short chunk.
+function Get-GateReplayMap {
+    $path = $env:FMS_GATE_REPLAY_LEDGER
+    $length = if (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf) { (Get-FmsFileDoItemFact -LiteralPath $path).Length } else { -1 }
+    if ($null -ne $script:GateReplayCache -and $script:GateReplayCache.Path -eq $path -and $script:GateReplayCache.Length -eq $length) {
+        return $script:GateReplayCache.Map
+    }
+    $map = @{}
+    if ($length -gt 0) {
+        foreach ($line in @(Read-FmsFileDoLines ($path))) {
+            if ([string]::IsNullOrWhiteSpace($line)) { continue }
+            try { $rec = $line | ConvertFrom-Json -ErrorAction Stop } catch { continue }
+            if ($rec.PSObject.Properties.Name -contains 'key') { $map[[string]$rec.key] = $rec }
+        }
+    }
+    $script:GateReplayCache = @{ Path = $path; Length = $length; Map = $map }
+    return $map
+}
+
+function Get-GateReplayRecord {
+    param([string[]]$Argv)
+    if (-not (Test-GateReplayActive) -or $null -eq $Argv -or $Argv.Count -eq 0) { return $null }
+    $map = Get-GateReplayMap
+    $hash = Get-GateReplayKeyHash $Argv
+    if ($map.ContainsKey($hash)) { return $map[$hash] }
+    return $null
+}
+
+function Add-GateReplayRecord {
+    param([string[]]$Argv, [int]$ExitCode, [string]$Output, [int]$ElapsedMs)
+    if (-not (Test-GateReplayActive)) { return }
+    # 2 and 4 mean "did not look" (could not verify, queued behind a build): the next chunk must look.
+    if ($ExitCode -eq 2 -or $ExitCode -eq 4) { return }
+    $record = [ordered]@{
+        key       = (Get-GateReplayKeyHash $Argv)
+        exitCode  = $ExitCode
+        elapsedMs = $ElapsedMs
+        chunk     = [string]$env:FMS_GATE_REPLAY_CHUNK
+        output    = $Output
+    }
+    try {
+        $dir = Split-Path -Parent $env:FMS_GATE_REPLAY_LEDGER
+        if ($dir) { (New-FmsFileDoItem -ItemType Directory -Force -Path ($dir)) | Out-Null }
+        (Add-FmsFileDoAppendedText ($env:FMS_GATE_REPLAY_LEDGER) ((($record | ConvertTo-Json -Compress -Depth 3) + "`n")) ([System.Text.UTF8Encoding]::new($false)))
+    }
+    catch {
+        Write-Host "gate-replay: warning - could not record a verdict ($($_.Exception.Message)); later chunks re-run the gate" -ForegroundColor DarkGray
+    }
+}
+
+# A formatter that rewrote files invalidates every verdict recorded over the tree before it.
+function Reset-GateReplayLedger {
+    if (-not (Test-GateReplayActive)) { return }
+    try { (Write-FmsFileDoText ($env:FMS_GATE_REPLAY_LEDGER) ('') ([System.Text.UTF8Encoding]::new($false))) }
+    catch {
+        Write-Host "gate-replay: warning - could not clear the ledger ($($_.Exception.Message)); replay is off for this run" -ForegroundColor DarkGray
+        $env:FMS_GATE_REPLAY_LEDGER = ''
+    }
+    $script:GateReplayCache = $null
+}
+
+function Get-GateReplaySkipNote([object]$Record) {
+    $from = if ($Record -and "$($Record.chunk)") { "chunk $($Record.chunk)" } else { 'an earlier chunk' }
+    return "replayed: $from of this release-tier closure judged the same command over the same tree"
+}
+
+# Prints a recorded verdict exactly as the gate printed it, then marks the call site as replayed.
+function Invoke-GateReplay([object]$Record) {
+    $text = [string]$Record.output
+    if (-not [string]::IsNullOrWhiteSpace($text)) { Write-Host $text.TrimEnd() }
+    Write-Host ("gate-replay: {0} (exit {1})" -f (Get-GateReplaySkipNote $Record), [int]$Record.exitCode) -ForegroundColor DarkGray
+    $script:GateReplayHit = $Record
+    $script:PooledElapsedMs = [int]$Record.elapsedMs
+    $global:LASTEXITCODE = [int]$Record.exitCode
+}
+
 # Start a gate now so its result is ready when the pipeline reaches its call site. A no-op when
 # ThreadJob is unavailable, which leaves every consumer running inline exactly as before.
 function Start-PooledGate {
@@ -51,6 +158,7 @@ function Start-PooledGate {
     if (-not $script:GatePoolEnabled) { return }
     $argv = @($args)
     if ($argv.Count -eq 0) { return }
+    if ($null -ne (Get-GateReplayRecord $argv)) { return }
     # S4488: a gate the active tier does not run is not started at all - its call site skips it, and a
     # job started for a skipped site would burn the CPU the fast tier exists to save. Read defensively:
     # batch runners that dot-source this file may never resolve a tier.
@@ -75,6 +183,12 @@ function Start-PooledGate {
 # runs the same command inline when there is not, so a gate is never skipped for want of a job.
 function Invoke-GateChild {
     $argv = @($args)
+    $script:GateReplayHit = $null
+    $replay = Get-GateReplayRecord $argv
+    if ($null -ne $replay) {
+        Invoke-GateReplay $replay
+        return
+    }
     $key = Get-GatePoolKey $argv
     $job = $script:GatePool[$key]
     if ($job) {
@@ -108,9 +222,21 @@ function Invoke-GateChild {
         # times itself instead, and the caller reads it back through Get-PooledElapsedMs.
         if ($r) { $script:PooledElapsedMs = [int]$r.ElapsedMs }
         $global:LASTEXITCODE = if ($r) { [int]$r.ExitCode } else { 1 }
+        if ($r) { Add-GateReplayRecord -Argv $argv -ExitCode ([int]$r.ExitCode) -Output ([string]$r.Output) -ElapsedMs ([int]$r.ElapsedMs) }
         return
     }
-    & $pwsh @argv
+    if (-not (Test-GateReplayActive)) {
+        & $pwsh @argv
+        return
+    }
+    # Captured only while a ledger is open: the recorded output is what a replay prints.
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $out = & $pwsh @argv 2>&1 | Out-String
+    $code = [int]$LASTEXITCODE
+    $sw.Stop()
+    if (-not [string]::IsNullOrWhiteSpace($out)) { Write-Host $out.TrimEnd() }
+    Add-GateReplayRecord -Argv $argv -ExitCode $code -Output $out -ElapsedMs ([int]$sw.Elapsed.TotalMilliseconds)
+    $global:LASTEXITCODE = $code
 }
 
 # $null unless the step just run came out of the pool. Cleared by Reset-PooledElapsedMs.
@@ -139,8 +265,8 @@ function Invoke-ClosureJobCleanup {
     try { Stop-Job -Job $Job -ErrorAction SilentlyContinue | Out-Null } catch { }
     if ($ChildProcessMarker) {
         # Thread jobs run in-process, so the child each job spawned is a direct child of $PID.
-        $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $PID" -ErrorAction SilentlyContinue |
-            Where-Object { $_.CommandLine -like "*$ChildProcessMarker*" })
+        $children = @(Get-FmsFileDoProcesses -Details |
+            Where-Object { $_.ParentProcessId -eq $PID -and $_.CommandLine -like "*$ChildProcessMarker*" })
         foreach ($child in $children) {
             try { taskkill.exe /PID $child.ProcessId /T /F 2>&1 | Out-Null } catch { }
         }

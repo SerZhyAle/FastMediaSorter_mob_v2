@@ -57,6 +57,11 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -107,7 +112,7 @@ function Stop-Run {
 }
 
 foreach ($required in @($adbWrapper, $wearBuilder)) {
-    if (-not (Test-Path -LiteralPath $required)) { Stop-Run 2 "required script not found: $required" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) { Stop-Run 2 "required script not found: $required" }
 }
 
 function Invoke-AdbVerb {
@@ -178,7 +183,7 @@ function Get-BuiltArtifact {
     )
 
     $dir = Join-Path $repoRoot $Directory
-    if (-not (Test-Path -LiteralPath $dir)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { return $null }
 
     # The file comes from the shared resolver (S1972); the AAB branch still resolves by glob inside
     # it, because AGP writes no output-metadata.json beside a bundle.
@@ -191,9 +196,9 @@ function Get-BuiltArtifact {
     $versionName = $null
     $versionCode = $null
     $metaPath = Join-Path $dir 'output-metadata.json'
-    if (Test-Path -LiteralPath $metaPath) {
+    if (Test-FmsFileDoPath -LiteralPath $metaPath) {
         try {
-            $meta = Get-Content -LiteralPath $metaPath -Raw | ConvertFrom-Json
+            $meta = Get-FmsFileDoContent -LiteralPath $metaPath -Raw | ConvertFrom-Json
             $element = @($meta.elements) | Where-Object { $_.outputFile -eq $file.Name } | Select-Object -First 1
             if ($element) {
                 $versionName = $element.versionName
@@ -236,7 +241,7 @@ if (-not $aab.versionName -and $apk.versionName) {
 }
 
 $outPath = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $repoRoot $OutDir }
-New-Item -ItemType Directory -Path $outPath -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $outPath -Force | Out-Null
 $result.outDir = $outPath
 
 # The walk drives the package named here. Without it a debug build left on the watch makes the walk
@@ -250,7 +255,7 @@ $manifest = [ordered]@{
 }
 $result.artifacts = $manifest
 $manifestPath = Join-Path $outPath 'artifact.json'
-[pscustomobject]$manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+[pscustomobject]$manifest | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $manifestPath -Encoding UTF8
 
 if (-not $Json) {
     Write-Host "wear-prerelease-prepare: judging $($apk.name) $($apk.versionName) ($($apk.versionCode)) and $($aab.name)" -ForegroundColor Cyan
@@ -319,7 +324,7 @@ $result.launchedPackage = 'com.sza.fastmediasorter'
 $power = Invoke-AdbVerb -Arguments @('shell', '-Cmd', 'dumpsys power', '-DeviceId', $id)
 if (-not (Test-WearDisplayUsable (Get-WearWakefulness $power.Output))) {
     Invoke-AdbVerb -Arguments @('key', '-Key', 'KEYCODE_WAKEUP', '-DeviceId', $id) | Out-Null
-    Start-Sleep -Milliseconds $ONBOARDING_SETTLE_MS
+    Wait-FmsFileDoDuration -Milliseconds $ONBOARDING_SETTLE_MS
     $power = Invoke-AdbVerb -Arguments @('shell', '-Cmd', 'dumpsys power', '-DeviceId', $id)
     if (-not (Test-WearDisplayUsable (Get-WearWakefulness $power.Output))) {
         Stop-Run 2 "the watch display on $id stays asleep after KEYCODE_WAKEUP - the first-run walk cannot be judged"
@@ -331,7 +336,7 @@ $scrolledSinceTap = $false
 $screen = Invoke-AdbVerb -Arguments @('shell', '-Cmd', 'wm size', '-DeviceId', $id)
 $side = if ($screen.Output -match '(\d+)x(\d+)') { [int]$Matches[1] } else { $WEAR_FALLBACK_SIDE_PX }
 for ($look = 0; $look -lt $ONBOARDING_MAX_LOOKS; $look++) {
-    Start-Sleep -Milliseconds $ONBOARDING_SETTLE_MS
+    Wait-FmsFileDoDuration -Milliseconds $ONBOARDING_SETTLE_MS
     $tap = Invoke-AdbVerb -Arguments @('tap-id', '-ResourceId', $ONBOARDING_FORWARD_ID, '-DeviceId', $id)
     if ($tap.Exit -eq 0) { $onboardingTaps++; $scrolledSinceTap = $false; continue }
     if ($tap.Exit -ne 8) { Stop-Run 1 "tap on the first-run walk failed: $($tap.Output)" }

@@ -93,6 +93,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/gate-telemetry.ps1')
@@ -106,7 +109,7 @@ $ErrorActionPreference = 'Stop'
 $script:GatePlacementByName = @{}
 try {
     $placementLib = Join-Path $PSScriptRoot 'lib/gate-placement-registry.ps1'
-    if (Test-Path -LiteralPath $placementLib) {
+    if (Test-FmsFileDoPath -LiteralPath $placementLib) {
         . $placementLib
         $placementRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
         foreach ($rec in (Get-GatePlacementRecords -Path (Get-GatePlacementRegistryPath -RepoRoot $placementRoot))) {
@@ -129,7 +132,7 @@ if ($Help) {
 }
 
 $telemetryPath = if ($Journal) { $Journal } else { Get-GateTelemetryPath }
-if (-not (Test-Path -LiteralPath $telemetryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $telemetryPath)) {
     $message = "Gate telemetry is unavailable: $telemetryPath. Run post-change.ps1 or assert-fast-gates.ps1 first."
     if ($Json) {
         [ordered]@{ status = 'unavailable'; source = $telemetryPath; reason = $message } | ConvertTo-Json -Depth 3
@@ -139,7 +142,7 @@ if (-not (Test-Path -LiteralPath $telemetryPath)) {
 }
 
 $records = @(
-    Get-Content -LiteralPath $telemetryPath | ForEach-Object {
+    Get-FmsFileDoContent -LiteralPath $telemetryPath | ForEach-Object {
         try { $_ | ConvertFrom-Json -ErrorAction Stop }
         catch { $null }
     } | Where-Object { $_ }

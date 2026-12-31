@@ -81,6 +81,11 @@ param(
     [string] $Package = 'com.sza.fastmediasorter'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -98,7 +103,7 @@ $script:runVerdict = $null
 $script:runMeasured = $null
 $script:transcribing = $false
 if ($LogDir) {
-    $null = New-Item -ItemType Directory -Force -Path $LogDir
+    $null = New-FmsFileDoItem -ItemType Directory -Force -Path $LogDir
     $stamp = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
     Start-Transcript -Path (Join-Path $LogDir "run-$stamp.log") -Force | Out-Null
     $script:transcribing = $true
@@ -113,8 +118,7 @@ function Complete-Run([int] $Code) {
             measuredUtc = $script:runMeasured
             finishedUtc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
         }
-        [System.IO.File]::WriteAllText((Join-Path $LogDir 'last-exit.json'), ($marker | ConvertTo-Json),
-            [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ((Join-Path $LogDir 'last-exit.json')) (($marker | ConvertTo-Json)) ([System.Text.UTF8Encoding]::new($false)))
     }
     if ($script:transcribing) { Stop-Transcript | Out-Null }
     exit $Code
@@ -129,13 +133,13 @@ $stateDoc = Join-Path $DocRoot 'docs\PLAY_PUBLISHING_STATE.md'
 $thresholdsDoc = Join-Path $DocRoot 'dev\PLAY_QUALITY_THRESHOLDS_2027.md'
 $configPath = Join-Path $repoRoot 'scripts\devtest\prerelease.config.psd1'
 foreach ($required in @($stateDoc, $thresholdsDoc, $configPath)) {
-    if (-not (Test-Path -LiteralPath $required)) { Stop-Run 2 "required file not found - $required" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) { Stop-Run 2 "required file not found - $required" }
 }
 
 # --- 1. read ---------------------------------------------------------------------------------------
 if ($SnapshotPath) {
-    if (-not (Test-Path -LiteralPath $SnapshotPath)) { Stop-Run 2 "snapshot not found - $SnapshotPath" }
-    $snapshotText = Get-Content -LiteralPath $SnapshotPath -Raw
+    if (-not (Test-FmsFileDoPath -LiteralPath $SnapshotPath)) { Stop-Run 2 "snapshot not found - $SnapshotPath" }
+    $snapshotText = Get-FmsFileDoContent -LiteralPath $SnapshotPath -Raw
 } else {
     $readerArgs = @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'read-play-vitals.ps1'), '-Json', '-Package', $Package)
     if ($Fixture) { $readerArgs += @('-Fixture', $Fixture) }
@@ -274,7 +278,7 @@ if ($codes.Count -eq 0) {
 }
 
 function Get-DocUpdate([string] $Path, [string] $Begin, [string] $End, [System.Collections.Generic.List[string]] $Body) {
-    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    $bytes = (Get-FmsFileDoBytes $Path)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $text = [System.Text.UTF8Encoding]::new($false).GetString($bytes, ($(if ($hasBom) { 3 } else { 0 })), $bytes.Length - ($(if ($hasBom) { 3 } else { 0 })))
     $eol = if ($text -match "`r`n") { "`r`n" } else { "`n" }
@@ -308,7 +312,7 @@ if ($Check) {
 
 foreach ($update in $stale) {
     $encoding = [System.Text.UTF8Encoding]::new($update.Bom)
-    [System.IO.File]::WriteAllText($update.Path, $update.New, $encoding)
+    (Write-FmsFileDoText ($update.Path) ($update.New) ($encoding))
     Write-Host "watch-play-vitals: rewrote the measured block in $(Split-Path $update.Path -Leaf)."
 }
 if ($stale.Count -eq 0) { Write-Host 'watch-play-vitals: both measured blocks already current, nothing written.' }

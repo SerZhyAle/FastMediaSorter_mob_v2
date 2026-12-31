@@ -2,12 +2,13 @@ package com.sza.fastmediasorter.domain.usecase.streams
 
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
-import com.sza.fastmediasorter.data.repository.M3uPlaylistParser
-import com.sza.fastmediasorter.data.repository.M3uPlaylistParser.ParsedStreamEntry
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
-import com.sza.fastmediasorter.data.util.PlaylistDuplicateKey
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.streams.catalog.M3uPlaylistParser
+import com.sza.streams.catalog.M3uPlaylistParser.ParsedStreamEntry
+import com.sza.streams.catalog.PlaylistDuplicateKey
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -15,10 +16,10 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import timber.log.Timber
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -30,9 +31,13 @@ class ImportStreamPlaylistUseCase @Inject constructor(
     private val repository: StreamSourceRepository,
     private val statsSink: StatsSink,
 ) {
-    suspend operator fun invoke(listUrl: String): ImportResult = withContext(Dispatchers.IO) {
+    /** [openFile] opens a picked file, with [listUrl] then naming it; without it the address is downloaded. */
+    suspend operator fun invoke(
+        listUrl: String,
+        openFile: (() -> InputStream?)? = null,
+    ): ImportResult = withContext(Dispatchers.IO) {
         val body = try {
-            download(listUrl)
+            if (openFile == null) download(listUrl) else readFile(openFile)
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.w(e, "Stream playlist import failed: download error for %s", listUrl)
@@ -66,7 +71,12 @@ class ImportStreamPlaylistUseCase @Inject constructor(
             Timber.i("Stream playlist import: ignored %d invalid HTTP header directive(s)", ignoredHeaders)
         }
 
-        if (entries.isEmpty()) return@withContext ImportResult.Empty
+        // The parser takes any non-comment line for an address, so a file of any other kind comes back as
+        // lines of which none can be launched. Only a list that declares itself one is merely empty.
+        if (entries.isEmpty()) {
+            val notAList = parsed.isNotEmpty() && !declaresPlaylist(body)
+            return@withContext if (notAList) ImportResult.NotPlaylist else ImportResult.Empty
+        }
 
         val now = System.currentTimeMillis()
         val sources = entries.map { entry ->
@@ -135,12 +145,17 @@ class ImportStreamPlaylistUseCase @Inject constructor(
             if (!response.isSuccessful) error("HTTP ${response.code}")
             val body = response.body ?: error("empty response body")
             describedMedia(response)?.let { error("the address serves media ($it), not a playlist") }
-            return readCapped(body)
+            // Re-wrapping keeps ResponseBody.string()'s charset and BOM handling for the capped bytes.
+            return readCapped(body.byteStream()).toResponseBody(body.contentType()).string()
         }
     }
 
-    private suspend fun readCapped(body: ResponseBody): String {
-        val stream = body.byteStream()
+    private suspend fun readFile(openFile: () -> InputStream?): String {
+        val stream = openFile() ?: error("the picked file cannot be opened")
+        return stream.use { readCapped(it) }.toResponseBody().string()
+    }
+
+    private suspend fun readCapped(stream: InputStream): ByteArray {
         val buffer = ByteArray(READ_CHUNK_BYTES)
         val out = ByteArrayOutputStream()
         while (true) {
@@ -152,8 +167,7 @@ class ImportStreamPlaylistUseCase @Inject constructor(
             }
             out.write(buffer, 0, read)
         }
-        // Re-wrapping keeps ResponseBody.string()'s charset and BOM handling for the capped bytes.
-        return out.toByteArray().toResponseBody(body.contentType()).string()
+        return out.toByteArray()
     }
 
     /**
@@ -173,6 +187,11 @@ class ImportStreamPlaylistUseCase @Inject constructor(
             isMediaFamily && PLAYLIST_TYPE_MARKERS.none { type.contains(it) }
         }
     }
+
+    private fun declaresPlaylist(body: String): Boolean =
+        body.lineSequence()
+            .map { it.trimStart(BYTE_ORDER_MARK, ' ', '\t') }
+            .any { line -> PLAYLIST_TAGS.any { line.startsWith(it, ignoreCase = true) } }
 
     private fun isJsonPlaylist(listUrl: String, body: String): Boolean {
         val path = listUrl.substringBefore('#').substringBefore('?')
@@ -194,6 +213,7 @@ class ImportStreamPlaylistUseCase @Inject constructor(
             val ignoredHeaders: Int = 0,
         ) : ImportResult
         data object Empty : ImportResult
+        data object NotPlaylist : ImportResult
         data object HlsManifest : ImportResult
         data object UnsupportedFormat : ImportResult
         data class Failure(val reason: String) : ImportResult
@@ -209,6 +229,7 @@ class ImportStreamPlaylistUseCase @Inject constructor(
         // the x-ms-* trio are the Windows Media redirector lists a station link can also return.
         private val PLAYLIST_TYPE_MARKERS = listOf("mpegurl", "scpls", "x-ms-asf", "x-ms-wax", "x-ms-wvx")
         private const val BYTE_ORDER_MARK = '\uFEFF'
+        private val PLAYLIST_TAGS = listOf("#EXTM3U", "#EXTINF")
 
         // STREAM-BANK 2.4 SB-A10 / USER-PLAYLIST 0.12 section 8 item 1: the reference reader's ceiling.
         // 16 MiB refused real 20 MiB IPTV lists; the cap still keeps a pasted media file off the heap.

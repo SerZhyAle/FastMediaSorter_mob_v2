@@ -96,7 +96,7 @@ class DeviceExchangeAccountClientTest {
         assertEquals("fms-android", enroll.string("product"))
         assertEquals("android", enroll.string("platform"))
         assertEquals(
-            listOf("pin-v1", "e2e-v1", "command-v1"),
+            listOf("pin-v1", "e2e-v1", "command-v1", "schedule-v1", "circle-v1"),
             enroll.members.getAsJsonArray("capabilities").map { it.asString },
         )
         val declared = enroll.members.getAsJsonObject("e2eKey")
@@ -109,6 +109,31 @@ class DeviceExchangeAccountClientTest {
         assertEquals(TOKEN, tokens.token(entry))
         assertFalse(tokens.values.values.any { it.contains(PASSWORD) })
         assertEquals(listOf<ExchangeTrust>(ExchangeTrust.Verified(PIN)), trusts)
+    }
+
+    @Test
+    fun `enroll without e2e key omits e2e-v1, command-v1, and schedule-v1`() = runBlocking {
+        val keylessClient = DeviceExchangeAccountClient(
+            connector = connector,
+            tokens = tokens,
+            e2eKeys = object : DeviceExchangeE2eKeyStore {
+                override suspend fun keyFor(deviceId: String) = null
+                override suspend fun existing(deviceId: String) = null
+                override suspend fun forget(deviceId: String) = Unit
+            },
+            pins = pins,
+        )
+        val asked = serveOnce {
+            DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_ENROLLED) { addProperty("deviceToken", TOKEN) }
+        }
+
+        keylessClient.enroll(entry, DeviceExchangeCredential.Password(PASSWORD), enrollment)
+
+        val enroll = checkNotNull(asked.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertEquals(
+            listOf("pin-v1"),
+            enroll.members.getAsJsonArray("capabilities").map { it.asString },
+        )
     }
 
     @Test
@@ -364,7 +389,41 @@ class DeviceExchangeAccountClientTest {
         assertEquals(DeviceExchangeEnvelope.TYPE_PASSWORD_CHANGE, change.type)
         assertEquals(PASSWORD, change.string("oldPassword"))
         assertEquals(NEW_PASSWORD, change.string("newPassword"))
+        assertNull(change.boolean(DeviceExchangeEnvelope.KEY_KEEP_DEVICES))
         assertEquals(NEW_TOKEN, tokens.token(entry))
+    }
+
+    @Test
+    fun `password change forwards keepDevices when explicitly set`() = runBlocking {
+        tokens.save(entry, TOKEN)
+        val asked = serveAfterWelcome(
+            DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_PASSWORD_CHANGED) {
+                addProperty("deviceToken", NEW_TOKEN)
+            },
+        )
+
+        client.changePassword(
+            entry,
+            DeviceExchangeCredential.Password(PASSWORD),
+            DeviceExchangeCredential.Password(NEW_PASSWORD),
+            keepDevices = true,
+        )
+
+        assertEquals(DeviceExchangeEnvelope.TYPE_HELLO, asked.poll(WAIT_SECONDS, TimeUnit.SECONDS)?.type)
+        val change = checkNotNull(asked.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertEquals(true, change.boolean(DeviceExchangeEnvelope.KEY_KEEP_DEVICES))
+        assertEquals(NEW_TOKEN, tokens.token(entry))
+    }
+
+    @Test
+    fun `circle frames refuse silently when welcome omits circle and sealed`() {
+        runBlocking { tokens.save(entry, TOKEN) }
+        serveAfterWelcome(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CIRCLE_OK))
+
+        val refused = assertThrows(DeviceExchangeRefusedException::class.java) {
+            runBlocking { client.putCircleRecord(entry, null) }
+        }
+        assertEquals(DeviceExchangeEnvelope.REASON_UNSUPPORTED, refused.reason)
     }
 
     @Test

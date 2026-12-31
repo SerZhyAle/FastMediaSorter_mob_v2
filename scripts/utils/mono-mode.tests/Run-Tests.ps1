@@ -21,10 +21,15 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'mono-mode.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
     exit 1
 }
@@ -35,8 +40,8 @@ $failures = 0
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('mono-mode-tests-' + [guid]::NewGuid().ToString('n').Substring(0, 8))
 $leaseDir = Join-Path $root 'temp\SPEC-TICKET.LEASES'
 $chatRoot = Join-Path $root 'chat'
-New-Item -ItemType Directory -Path $leaseDir -Force | Out-Null
-New-Item -ItemType Directory -Path $chatRoot -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $leaseDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $chatRoot -Force | Out-Null
 
 $previousLeaseRoot = $env:FMS_TICKET_LEASE_ROOT
 $previousChatRoot = $env:FMS_AGENT_CHAT_ROOT
@@ -65,7 +70,7 @@ function New-FixtureLease {
         lastSeenAt     = $nowMs
     }
     $path = Join-Path $leaseDir "$Id.json"
-    Set-Content -LiteralPath $path -Value ($record | ConvertTo-Json -Depth 3) -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $path -Value ($record | ConvertTo-Json -Depth 3) -Encoding UTF8
     return $path
 }
 
@@ -94,13 +99,13 @@ try {
         $lease = New-FixtureLease -Id 'S9901'
         $code = Invoke-Mono @('-Verb', 'Start', '-Stores', 'Leases', '-DryRun')
         if ($code -ne 0) { return "expected exit 0, got $code" }
-        if (-not (Test-Path -LiteralPath $lease)) { return 'the dry run removed the lease' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $lease)) { return 'the dry run removed the lease' }
     }
 
     Assert-Case 'M2 -DryRun posts nothing to the chat' {
-        $before = @(Get-ChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
+        $before = @(Get-FmsFileDoChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
         $null = Invoke-Mono @('-Verb', 'Start', '-Stores', 'Leases', '-DryRun')
-        $after = @(Get-ChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
+        $after = @(Get-FmsFileDoChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
         if ($after -ne $before) { return "chat files went from $before to $after" }
     }
 
@@ -108,13 +113,13 @@ try {
         $lease = New-FixtureLease -Id 'S9902'
         $code = Invoke-Mono @('-Verb', 'Start', '-Stores', 'Leases', '-Ticket', 'S9902')
         if ($code -ne 0) { return "expected exit 0, got $code" }
-        if (Test-Path -LiteralPath $lease) { return 'the lease survived the start' }
+        if (Test-FmsFileDoPath -LiteralPath $lease) { return 'the lease survived the start' }
     }
 
     Assert-Case 'M4 Start posts one journal note into the fixture chat' {
-        $before = @(Get-ChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
+        $before = @(Get-FmsFileDoChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
         $null = Invoke-Mono @('-Verb', 'Start', '-Stores', 'Leases', '-Note', 'MONO start - suite')
-        $after = @(Get-ChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
+        $after = @(Get-FmsFileDoChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
         if ($after -le $before) { return "no chat file was written ($before -> $after)" }
     }
 
@@ -126,7 +131,7 @@ try {
 finally {
     $env:FMS_TICKET_LEASE_ROOT = $previousLeaseRoot
     $env:FMS_AGENT_CHAT_ROOT = $previousChatRoot
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($failures -gt 0) {

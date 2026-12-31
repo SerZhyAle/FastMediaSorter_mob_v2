@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.wear.data.exchange
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
+import com.sza.core.exchange.directory.DeviceExchangeRecordCodec
 import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.data.security.e2e.E2ePeer
 import timber.log.Timber
@@ -18,6 +20,10 @@ data class WearDirectoryDevice(
     /** The device declared `e2e-v1`. */
     val sealsCapable: Boolean = false,
     val updatedAtMs: Long = 0L,
+    /** The device declared `circle-v1` (DEVICE-EXCHANGE 1.43 section 67.1). */
+    val circleCapable: Boolean = false,
+    /** Verified or candidate `circle` membership record on the directory device record, when present. */
+    val circle: DeviceExchangeCircleRecord? = null,
 ) {
     /** The device as the shared trust rules see it (27 item DG). */
     fun peer(): E2ePeer = E2ePeer(deviceId, kem, sealsCapable, updatedAtMs)
@@ -106,6 +112,7 @@ class WearExchangeDirectoryState private constructor(
         private const val KEY_PRODUCT = "product"
         private const val KEY_PRESENCE = "presence"
         private const val KEY_CAPABILITIES = "capabilities"
+        private const val KEY_CIRCLE = "circle"
         private const val KEY_UPDATED_AT = "updatedAt"
         private const val PRESENCE_ONLINE = "online"
         private const val KEY_BROADCAST_ID = "broadcastId"
@@ -141,14 +148,17 @@ class WearExchangeDirectoryState private constructor(
 
         private fun device(record: JsonObject): WearDirectoryDevice? {
             val id = record.text(KEY_DEVICE_ID) ?: return null
+            val capabilities = record.ids(KEY_CAPABILITIES)
             return WearDirectoryDevice(
                 deviceId = id,
                 name = record.text(KEY_DEVICE_NAME),
                 product = record.text(KEY_PRODUCT),
                 isOnline = record.text(KEY_PRESENCE) == PRESENCE_ONLINE,
                 kem = E2eDeviceKey.kemOf(record.get(E2eDeviceKey.KEY_E2E_KEY)),
-                sealsCapable = record.ids(KEY_CAPABILITIES).contains(E2eDeviceKey.CAPABILITY),
+                sealsCapable = capabilities.contains(E2eDeviceKey.CAPABILITY),
                 updatedAtMs = record.text(KEY_UPDATED_AT)?.let(::instantMs) ?: 0L,
+                circleCapable = capabilities.contains(WearExchangeEntry.CAPABILITY_CIRCLE_V1),
+                circle = DeviceExchangeRecordCodec.decodeCircle(record.get(KEY_CIRCLE)),
             )
         }
 

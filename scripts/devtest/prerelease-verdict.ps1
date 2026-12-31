@@ -67,7 +67,12 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -78,8 +83,8 @@ $SearchLog = Join-Path $PSScriptRoot '..\utils\search-log.ps1'
 # line that reads a shape and only on the watch.
 . (Join-Path $PSScriptRoot 'lib/clip-shape-outcome.ps1')
 
-if (-not (Test-Path $LogFile))   { if ($Json) { '{"pass":false,"error":"log file not found"}' } else { Write-Host 'log file not found' }; exit 2 }
-if (-not (Test-Path $SearchLog)) { if ($Json) { '{"pass":false,"error":"search-log.ps1 not found"}' } else { Write-Host 'search-log.ps1 not found' }; exit 2 }
+if (-not (Test-FmsFileDoPath $LogFile))   { if ($Json) { '{"pass":false,"error":"log file not found"}' } else { Write-Host 'log file not found' }; exit 2 }
+if (-not (Test-FmsFileDoPath $SearchLog)) { if ($Json) { '{"pass":false,"error":"search-log.ps1 not found"}' } else { Write-Host 'search-log.ps1 not found' }; exit 2 }
 
 # Expected, non-actionable fallback patterns (research/05) - suppressed from the FAIL count.
 $expectedFallbacks = @(
@@ -211,8 +216,8 @@ $logBreakdown = [ordered]@{ pass = [bool]$logPass; actionableErrors = $netErrors
 $perfFailures = @()
 $perfAdvisory = @()
 $perfPass = $true
-if ($MetricsFile -and (Test-Path $MetricsFile)) {
-    $records = @(Get-Content -Raw -Path $MetricsFile | ConvertFrom-Json)
+if ($MetricsFile -and (Test-FmsFileDoPath $MetricsFile)) {
+    $records = @(Get-FmsFileDoContent -Raw -Path $MetricsFile | ConvertFrom-Json)
     foreach ($r in $records) {
         # Advisory checkpoints (e.g. list-scroll on an emulator, where gfxinfo janky% is
         # structurally inflated by software rendering) are reported but never gate the verdict.
@@ -250,14 +255,20 @@ $maestroSkipped = @()
 # is listed as flaky so a retry no longer passes for a clean result.
 $maestroAdvisory = @()
 $maestroFlaky = @()
+$maestroCarried = 0
+$maestroWalkSelection = $null
 $maestroTotal = 0
 $maestroPass = $true
-if ($MaestroResults -and (Test-Path $MaestroResults)) {
-    $suite = Get-Content -Raw -Path $MaestroResults | ConvertFrom-Json
+if ($MaestroResults -and (Test-FmsFileDoPath $MaestroResults)) {
+    $suite = Get-FmsFileDoContent -Raw -Path $MaestroResults | ConvertFrom-Json
+    if ($suite.PSObject.Properties.Name -contains 'walkSelection' -and $null -ne $suite.walkSelection) {
+        $maestroWalkSelection = $suite.walkSelection
+    }
     $flows = @($suite.flows)
     $maestroTotal = $flows.Count
     foreach ($flow in $flows) {
         $fields = $flow.PSObject.Properties.Name
+        if ($fields -contains 'carried' -and $flow.carried) { $maestroCarried++ }
         if ($fields -contains 'flaky' -and $flow.flaky) { $maestroFlaky += "$($flow.flow)" }
         if ($flow.pass) { continue }
         $status = if ($fields -contains 'status') { "$($flow.status)" } else { 'fail' }
@@ -274,15 +285,17 @@ if ($MaestroResults -and (Test-Path $MaestroResults)) {
         }
     }
 }
-$maestroBreakdown = [ordered]@{ pass = [bool]$maestroPass; total = $maestroTotal; failures = $maestroFailures
-                                infra = $maestroInfra; skipped = $maestroSkipped
-                                advisoryFailures = $maestroAdvisory; flaky = $maestroFlaky }
+$maestroFresh = [Math]::Max(0, $maestroTotal - $maestroSkipped.Count - $maestroCarried)
+$maestroBreakdown = [ordered]@{ pass = [bool]$maestroPass; total = $maestroTotal; fresh = $maestroFresh; carried = $maestroCarried
+                                failures = $maestroFailures; infra = $maestroInfra; skipped = $maestroSkipped
+                                advisoryFailures = $maestroAdvisory; flaky = $maestroFlaky
+                                walkSelection = $maestroWalkSelection }
 
 # screenshot: evidence only. A present ScreensDir reports the number of captured screenshots
 # but does not contribute to PASS/FAIL.
 $screenshotCount = 0
-if ($ScreensDir -and (Test-Path $ScreensDir)) {
-    $shots = @(Get-ChildItem -Path $ScreensDir -Filter '*.png' -File -ErrorAction SilentlyContinue)
+if ($ScreensDir -and (Test-FmsFileDoPath $ScreensDir)) {
+    $shots = @(Get-FmsFileDoChildItem -Path $ScreensDir -Filter '*.png' -File -ErrorAction SilentlyContinue)
     $screenshotCount = $shots.Count
 }
 $screenshotBreakdown = [ordered]@{ count = $screenshotCount; evidenceOnly = $true }
@@ -293,11 +306,11 @@ $screenshotBreakdown = [ordered]@{ count = $screenshotCount; evidenceOnly = $tru
 $artifactBreakdown = $null
 $artifactLine = ''
 if ($ArtifactManifest) {
-    if (-not (Test-Path $ArtifactManifest)) {
+    if (-not (Test-FmsFileDoPath $ArtifactManifest)) {
         if ($Json) { '{"pass":false,"error":"artifact manifest not found"}' } else { Write-Host 'artifact manifest not found' }
         exit 2
     }
-    try { $manifest = Get-Content -Path $ArtifactManifest -Raw | ConvertFrom-Json }
+    try { $manifest = Get-FmsFileDoContent -Path $ArtifactManifest -Raw | ConvertFrom-Json }
     catch {
         if ($Json) { '{"pass":false,"error":"artifact manifest unreadable"}' } else { Write-Host 'artifact manifest unreadable' }
         exit 2
@@ -315,11 +328,11 @@ $walkBreakdown = $null
 $manualOpen = 0
 $shapeUncheckedOpen = 0
 if ($WalkResults) {
-    if (-not (Test-Path $WalkResults)) {
+    if (-not (Test-FmsFileDoPath $WalkResults)) {
         if ($Json) { '{"pass":false,"error":"walk results not found"}' } else { Write-Host 'walk results not found' }
         exit 2
     }
-    try { $walk = Get-Content -Path $WalkResults -Raw | ConvertFrom-Json }
+    try { $walk = Get-FmsFileDoContent -Path $WalkResults -Raw | ConvertFrom-Json }
     catch {
         if ($Json) { '{"pass":false,"error":"walk results unreadable"}' } else { Write-Host 'walk results unreadable' }
         exit 2
@@ -430,6 +443,22 @@ else {
     }
     if ($shapeUncheckedOpen -gt 0) {
         Write-Host ("  walk shape unchecked on {0} screen(s) (clip-check could not run, glass never judged): not a defect and not a pass" -f $shapeUncheckedOpen)
+    }
+    if ($maestroCarried -gt 0 -or $null -ne $maestroWalkSelection) {
+        $freshIds = @()
+        $carriedIds = @()
+        if ($null -ne $maestroWalkSelection) {
+            if ($maestroWalkSelection.PSObject.Properties.Name -contains 'selectedSections') {
+                $freshIds = @($maestroWalkSelection.selectedSections | ForEach-Object { $_.id })
+            }
+            if ($maestroWalkSelection.PSObject.Properties.Name -contains 'carriedSections') {
+                $carriedIds = @($maestroWalkSelection.carriedSections | ForEach-Object { $_.id })
+            }
+        }
+        $freshLabel = if ($freshIds.Count -gt 0) { $freshIds -join ', ' } else { 'none' }
+        $carriedLabel = if ($carriedIds.Count -gt 0) { $carriedIds -join ', ' } else { 'none' }
+        Write-Host ("  maestro walk scope: {0} fresh flow(s), {1} carried from last valid pass (fresh: {2}; carried: {3})" -f `
+            $maestroFresh, $maestroCarried, $freshLabel, $carriedLabel)
     }
     if ($maestroInfra.Count -gt 0) {
         Write-Host ("  maestro infra (not counted as a defect, flow not judged): {0}" -f ($maestroInfra -join ', '))

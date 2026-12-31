@@ -1,0 +1,23 @@
+# SHA-256 pins of the com.sza libraries committed in gradle/maven-repo (ANDROID-CORE-ENGINE rule 18).
+# settings.gradle.kts refuses a missing or changed file. Source: gradle/sza-core-maven-pins.json of sza-android-core.
+f9f4fc2d59d2e6da18eebf49fa422b48365671509023cfa9f0211491662a8e04  com/sza/core/core-model/26.1227.0810/core-model-26.1227.0810.jar
+8aa581f2c1c2c20a129056ad8a52858e011e82cb8eff64aa593e0c9755cc1a65  com/sza/core/core-model/26.1227.0810/core-model-26.1227.0810.module
+66157624e6946b6a6df9ee97c7744ef95566b33cd30109229f187e5bff8f4e8c  com/sza/core/core-model/26.1227.0810/core-model-26.1227.0810.pom
+44b332ba19d3d88beb122c68ad34d1f0a41cba2ebd7a3d6d98d87096f5645cf5  com/sza/core/core-exchange/26.1227.0810/core-exchange-26.1227.0810.jar
+ed93743892295c8c6911768176ad177512d82be549eaf32c6ab85e34ebfcc873  com/sza/core/core-exchange/26.1227.0810/core-exchange-26.1227.0810.module
+968c29711a2741b884f5afe3e5d68a0fdd36a005fc7bbc0ab6a99f541e9902b5  com/sza/core/core-exchange/26.1227.0810/core-exchange-26.1227.0810.pom
+83983945fcfec015e3c50d9dd7c0861b78ec4ed7907f94e06fe0aad5a58126d3  com/sza/core/core-exchange-android/26.1227.0810/core-exchange-android-26.1227.0810.aar
+854042ab9dc8c4a46da8b1fb7c0ef7e83c1c3fc33a435bd906dd3637318b726b  com/sza/core/core-exchange-android/26.1227.0810/core-exchange-android-26.1227.0810.module
+cf6a42b565b3ea8a8bfc713d58fa26153fcd64a362483134f32834d51b80533f  com/sza/core/core-exchange-android/26.1227.0810/core-exchange-android-26.1227.0810.pom
+c74c886247207f606a6a8a9d4e033974f74662562103a5ca4b6919090b07e545  com/sza/streams/streams-catalog/26.1227.2004/streams-catalog-26.1227.2004.jar
+2e2dce3d25f2b961e6bf13e296506b9e9e34e285cae54330b24583c9d6d35ce6  com/sza/streams/streams-catalog/26.1227.2004/streams-catalog-26.1227.2004.module
+27b54ebff02043f4d0b5ce292f3bda10a42b680e2cbdcf1c5b9c923bc1a5891d  com/sza/streams/streams-catalog/26.1227.2004/streams-catalog-26.1227.2004.pom
+32c60baf8c0411ab0c84b0cd6213c1c6bce1de56dbdc4ab22d77c68bff77f7d6  com/sza/sos/sos-signal/26.1227.1953/sos-signal-26.1227.1953.jar
+05fa79cad824b280ef7b24aa66551b71b3f16d0498877658408e9be6a1888fb6  com/sza/sos/sos-signal/26.1227.1953/sos-signal-26.1227.1953.module
+6af7badaee8a706db19dcc1727714a33578d669d18a4f1980f3bc6155bde8199  com/sza/sos/sos-signal/26.1227.1953/sos-signal-26.1227.1953.pom
+d4a06d376f48a318d1fef372601c5ccf54cb7af0b37df0b895a4ce07fd23aaff  com/sza/ui/wear-kit-core/26.1229.0620/wear-kit-core-26.1229.0620.aar
+126e3e70ca66c40f89af4bb328fb9e7fc422f9168401495c066a5585647e8f18  com/sza/ui/wear-kit-core/26.1229.0620/wear-kit-core-26.1229.0620.module
+fcb18a15c3455c77fbfec3b37eb192e8138c369e4901f2403cb6c1574a17ecde  com/sza/ui/wear-kit-core/26.1229.0620/wear-kit-core-26.1229.0620.pom
+2eb50e656d04ef65d476600b619346c62d295f4e9dcf6c9d28fcb8f7eb4fb5e1  com/sza/ui/wear-kit-backdrop/26.1229.0740/wear-kit-backdrop-26.1229.0740.aar
+26d0293632efc47f80f6519c1975d2760d7423c7dab76e76c930084156ec7e20  com/sza/ui/wear-kit-backdrop/26.1229.0740/wear-kit-backdrop-26.1229.0740.module
+6196a5932bbd33dcb759390e3287b4d1cea4eaa589f28dc578dd0e8966b509d9  com/sza/ui/wear-kit-backdrop/26.1229.0740/wear-kit-backdrop-26.1229.0740.pom

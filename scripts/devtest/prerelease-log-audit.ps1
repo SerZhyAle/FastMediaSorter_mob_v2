@@ -64,11 +64,14 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
-if (-not (Test-Path $LogFile)) {
+if (-not (Test-FmsFileDoPath $LogFile)) {
     if ($Json) { '{"ok":false,"exitCode":2,"error":"log file not found"}' } else { Write-Host 'log file not found' }
     exit 2
 }
@@ -77,6 +80,7 @@ if (-not (Test-Path $LogFile)) {
 # "Start proc" parsing rule for the whole repo (S1332) - the Select-String pre-filter is what
 # keeps a 137 MB sweep capture out of memory, since that function takes an array.
 . (Join-Path $PSScriptRoot 'lib/adb-log-filter.ps1')
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $startProcLines = @(
     Select-String -Path $LogFile -Pattern ('Start proc \d+:' + [regex]::Escape($Package)) -ErrorAction SilentlyContinue |
@@ -260,12 +264,12 @@ $maestroToastRegex = 'Toast received with\s+(?<text>.+?)\s*$'
 # error text must. Keys carrying an error marker define the error catalogue across all locales.
 function Get-ErrorStringPatterns([string]$resRoot) {
     $patterns = [System.Collections.Generic.List[string]]::new()
-    if (-not (Test-Path $resRoot)) { return @() }
+    if (-not (Test-FmsFileDoPath $resRoot)) { return @() }
     $seen = @{}
-    foreach ($file in (Get-ChildItem -Path $resRoot -Directory -Filter 'values*')) {
+    foreach ($file in (Get-FmsFileDoChildItem -Path $resRoot -Directory -Filter 'values*')) {
         $strings = Join-Path $file.FullName 'strings.xml'
-        if (-not (Test-Path $strings)) { continue }
-        $content = [System.IO.File]::ReadAllText($strings)
+        if (-not (Test-FmsFileDoPath $strings)) { continue }
+        $content = (Read-FmsFileDoText ($strings))
         foreach ($m in [regex]::Matches($content, '<string\s+name="(?<key>[^"]+)"[^>]*>(?<val>.*?)</string>', 'Singleline')) {
             if ($m.Groups['key'].Value -notmatch 'error|failed|failure|cannot|unable|invalid') { continue }
             $value = $m.Groups['val'].Value

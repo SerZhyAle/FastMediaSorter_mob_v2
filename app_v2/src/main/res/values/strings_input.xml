@@ -251,7 +251,6 @@
     <string name="touch_zone_previous">PREVIOUS</string>
     <string name="touch_zone_rename">RENAME</string>
     <string name="touch_zone_slideshow">SLIDESHOW</string>
-    <string name="touch_zones_help">Help: show touch zones</string>
     <string name="touch_zones_legend_title">Touch Zones Legend:</string>
     <string name="touch_zones_overlay_zoneBack_text">BACK</string>
     <string name="touch_zones_overlay_zoneCommandPanel_text">COMMAND\nPANEL</string>

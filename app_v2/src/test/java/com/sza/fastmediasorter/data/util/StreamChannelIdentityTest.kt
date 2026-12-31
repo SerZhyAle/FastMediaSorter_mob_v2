@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.util
 
+import com.sza.streams.catalog.StreamChannelIdentity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

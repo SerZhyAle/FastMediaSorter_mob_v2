@@ -27,6 +27,7 @@ import com.pedro.rtspserver.server.IpType
 import com.pedro.rtspserver.server.ServerClient
 import com.pedro.rtspserver.util.RtspServerStreamClient
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.capability.CameraDevicePresence
 import com.sza.fastmediasorter.core.network.LanAddressResolver
 import com.sza.fastmediasorter.core.notification.NotificationIds
 import com.sza.fastmediasorter.data.broadcast.BroadcastDescriptorDto
@@ -217,6 +218,12 @@ class VideoBroadcastService : Service(), ConnectChecker, ClientListener {
         if (!isStreaming.get()) return
         val port = config.rtspPort
         val lanHost = resolveLanHostOrFail() ?: return
+        // Checked before the camera library is built: a device with no camera would otherwise reach the
+        // generic catch below and be reported as a network failure.
+        if (currentMode != BroadcastMode.AUDIO_ONLY && !CameraDevicePresence.hasCameraDevice(this)) {
+            failCameraUnavailable("No camera on this device")
+            return
+        }
 
         try {
             // Always headless: the control screen attaches its preview later through BroadcastPreviewProvider,
@@ -272,6 +279,9 @@ class VideoBroadcastService : Service(), ConnectChecker, ClientListener {
                 torchAvailable = lensHasFlash(liveLensId),
             )
             Timber.d("VideoBroadcastService: RTSP streaming started at %s", endpoint)
+        } catch (e: CameraOpenException) {
+            Timber.w(e, "VideoBroadcastService: camera did not open for the RTSP session")
+            failCameraUnavailable(e.message ?: "Camera did not open")
         } catch (e: Exception) {
             Timber.e(e, "VideoBroadcastService: failed to start RTSP server")
             _state.value = BroadcastState.Failed(
@@ -281,6 +291,12 @@ class VideoBroadcastService : Service(), ConnectChecker, ClientListener {
             isStreaming.set(false)
             leaveForegroundAndStop()
         }
+    }
+
+    private fun failCameraUnavailable(detail: String) {
+        _state.value = BroadcastState.Failed(BroadcastFailure.CAMERA_UNAVAILABLE, detail)
+        isStreaming.set(false)
+        leaveForegroundAndStop()
     }
 
     /** False after it has already failed the session: the caller only has to return. */

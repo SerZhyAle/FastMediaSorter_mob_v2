@@ -45,10 +45,20 @@ data class ExchangeListedResource(
     val online: Boolean,
     /** Offline because Android paused its producer's sharing (DEVICE-EXCHANGE 26 item DC), not closed. */
     val paused: Boolean = false,
+    /** Friendly peer device name captured from the listing so attached resources persist it (FMSAND-5755). */
+    val deviceName: String? = null,
 ) {
 
     /** Why access that came through the server is not usable here (27 item DR); null when nothing is wrong. */
     val sealNotice: ExchangeMessage? get() = record.sealIssue?.message
+
+    /** True while an online peer's sealed box does not address this device yet and may still be re-sealing. */
+    val awaitingReseal: Boolean
+        get() = online && record.sealIssue == ExchangeSealIssue.SEALED_FAILED && record.sealNotAddressed
+
+    /** True iff opened in `personal` mode from a verified current-epoch `circle-v1` member. */
+    val circleVerified: Boolean
+        get() = record.circleVerified
 
     val access: ExchangeResourceAccess
         get() = when {
@@ -193,6 +203,26 @@ object ExchangeDirectoryRules {
         }
     }
 
+    /**
+     * True when [sourceKey] was read and lists nothing of the computer a row came from. A device record stays in the
+     * account until it is deleted (item AV), so this is a removed computer and not an offline one. A row attached
+     * before its [peerDeviceId] was recorded is matched by [peerName]; with neither, nothing is proven.
+     */
+    fun producerRemoved(
+        listing: ExchangeDirectoryListing,
+        sourceKey: String,
+        peerDeviceId: String?,
+        peerName: String?,
+    ): Boolean {
+        if (sourceKey !in listing.listedSources) return false
+        val known = listing.devices.filter { it.sourceKey == sourceKey }
+        return when {
+            peerDeviceId != null -> known.none { it.deviceId == peerDeviceId }
+            peerName != null -> known.none { it.device?.deviceName == peerName }
+            else -> false
+        }
+    }
+
     private fun grouped(
         source: ExchangeDirectorySource,
         ownDeviceIds: Set<String>,
@@ -211,7 +241,13 @@ object ExchangeDirectoryRules {
                 device = device,
                 resources = resources[deviceId].orEmpty().map { record ->
                     val online = isOnline(record, device)
-                    ExchangeListedResource(source.key, record, online, !online && device?.isSharePaused == true)
+                    ExchangeListedResource(
+                        sourceKey = source.key,
+                        record = record,
+                        online = online,
+                        paused = !online && device?.isSharePaused == true,
+                        deviceName = device?.deviceName?.takeIf { it.isNotBlank() },
+                    )
                 },
                 broadcasts = broadcasts[deviceId].orEmpty().map { record ->
                     ExchangeListedBroadcast(source.key, record, record.mode in playableModes)

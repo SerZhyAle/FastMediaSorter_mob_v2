@@ -88,9 +88,9 @@ class BroadcastSettingsPanelManager @Inject constructor(
             update(activity) { it.copy(broadcast = it.broadcast.copy(micGainPercent = gain)) }
         }
 
-        panel.rowEnableBroadcasting.setOnCheckedChangeListener { checked ->
-            if (!renderingFromSettings) update(activity) { it.copy(enableBroadcasting = checked) }
-        }
+        // The master enable switch belongs in Settings; showing it turned on right above
+        // "Start broadcasting" on the broadcast control screen confuses first-time users.
+        panel.rowEnableBroadcasting.isVisible = false
 
         panel.rowFeedbackGuard.setOnCheckedChangeListener { checked ->
             if (!renderingFromSettings) {
@@ -131,23 +131,20 @@ class BroadcastSettingsPanelManager @Inject constructor(
     private fun render(panel: FragmentSettingsBroadcastBinding, settings: AppSettings) {
         currentPort = settings.broadcast.port
         renderingFromSettings = true
-        panel.rowStreamTitle.isVisible = settings.enableBroadcasting
-        panel.rowLinkPassword.isVisible = settings.enableBroadcasting
+        panel.rowStreamTitle.isVisible = true
+        panel.rowLinkPassword.isVisible = true
         panel.rowLinkPassword.setValue(
             panel.root.context.getString(
                 BroadcastLinkPasswordDialogManager.labelFor(settings.broadcast.linkPasswordMode)
             )
         )
-        panel.broadcastConfigGroup.isVisible = settings.enableBroadcasting
-        panel.rowFeedbackGuard.isVisible = settings.enableBroadcasting
-        panel.rowAutoOpenShare.isVisible = settings.enableBroadcasting
+        panel.broadcastConfigGroup.isVisible = true
+        panel.rowFeedbackGuard.isVisible = true
+        panel.rowAutoOpenShare.isVisible = true
         if (panel.rowStreamTitle.text.toString() != settings.broadcast.streamTitle) {
             panel.rowStreamTitle.text = settings.broadcast.streamTitle
         }
         renderPort(panel, settings.broadcast.port)
-        if (panel.rowEnableBroadcasting.isChecked != settings.enableBroadcasting) {
-            panel.rowEnableBroadcasting.setCheckedSilently(settings.enableBroadcasting)
-        }
         if (panel.rowFeedbackGuard.isChecked != settings.broadcast.feedbackGuardEnabled) {
             panel.rowFeedbackGuard.setCheckedSilently(settings.broadcast.feedbackGuardEnabled)
         }

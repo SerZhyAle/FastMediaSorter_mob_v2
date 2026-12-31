@@ -12,14 +12,11 @@ import java.util.WeakHashMap
  * S0264 - applies a single-eye crop directly to the `TextureView` that backs `PlayerView`
  * when the underlying surface type is `texture_view`.
  *
- * Background. `ExoPlayer.setVideoEffects()` is not visually supported by Media3 1.2.1
- * when `PlayerView` uses `app:surface_type="texture_view"` - the effects pipeline only
- * outputs to a `SurfaceView`/`SurfaceHolder`. The `Crop` effect attached via
- * `StereoVideoProcessor.buildGlEffect` therefore lands in the player but never reaches
- * the on-screen pixels. See androidx/media issue #779 for the upstream confirmation.
+ * Background. A Media3 `Crop` effect set on a playing video never reached the screen: the effect pipeline is
+ * created only when `ExoPlayer.setVideoEffects()` is called before `prepare()`, and the stereo mode is known
+ * later than that.
  *
- * Workaround. We bypass the effects pipeline for the stereo crop and apply a `Matrix`
- * directly on the backing `TextureView`. The matrix scales the texture ×2 along the
+ * The crop is therefore a `Matrix` on the backing `TextureView`. The matrix scales the texture ×2 along the
  * stereo axis and translates so only one eye fills the viewport. PlayerView's own
  * letterbox / aspect handling still runs first; the matrix is applied on top.
  *

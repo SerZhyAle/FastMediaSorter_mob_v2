@@ -23,7 +23,7 @@ permalink: /docs/HOW_TO-bn.html
 
 ## নোট: ফ্লেভার অনুযায়ী ফিচারের প্রাপ্যতা
 
-কিছু ফিচার শুধু নির্দিষ্ট ফ্লেভারে পাওয়া যায়। নিচের টেবিলটি [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) থেকে নেওয়া, যেটি বিল্ড থেকেই স্বয়ংক্রিয়ভাবে তৈরি হয়; XR / noLegal কলামটি ইচ্ছাকৃতভাবে একটি একক কলাম রাখা হয়েছে, কারণ এটি হেডসেট হার্ডওয়্যার ও সাইডলোড বিল্ড নিয়মের উপর নির্ভর করে।
+কিছু ফিচার শুধু নির্দিষ্ট ফ্লেভারে পাওয়া যায়। নিচের টেবিলটি [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) থেকে নেওয়া, যেটি বিল্ড থেকেই স্বয়ংক্রিয়ভাবে তৈরি হয়; XR / noLegal কলামটি ইচ্ছাকৃতভাবে একটি একক কলাম রাখা হয়েছে, কারণ এটি হেডসেট হার্ডওয়্যার ও সাইডলোড বিল্ড নিয়মের উপর নির্ভর করে।
 
 | ফিচার | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
 |---------|----------|------|--------|--------|--------------|------|
@@ -1221,7 +1221,7 @@ Fast Media Sorter & Organizer যেকোনো Android TV বক্স বা 
 
 **যা আপনার প্রয়োজন:**
 
-- Android 8.0+ (Standard/Lite/Photos) বা Android 6.0+ (Legacy ফ্লেভার) চালিত একটি Android TV বক্স
+- Android 8.0+ (Standard/Lite/Photos) বা Android 7.0+ (Legacy ফ্লেভার) চালিত একটি Android TV বক্স
 - D-pad সহ একটি TV রিমোট, অথবা একটি ব্লুটুথ কীবোর্ড
 - ঐচ্ছিক: হোম NAS (SMB), USB ড্রাইভ, বা মিডিয়াসহ SD কার্ড
 

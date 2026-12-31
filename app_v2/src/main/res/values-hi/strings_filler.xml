@@ -34,4 +34,9 @@
     <string name="filler_estimate_calculating">%1$d%% पूरा, बचा समय: गणना हो रही है..</string>
     <string name="filler_reserve_slider_description">सिस्टम के लिए खाली रखी गई जगह</string>
     <string name="filler_confirm_reserve_lowered">यह सामान्य %1$s से कम है, इसलिए रन चलने के दौरान सिस्टम और दूसरे ऐप्स के पास कम जगह रहेगी।</string>
+    <string name="filler_volume_internal">आंतरिक शेयर किया गया स्टोरेज</string>
+    <string name="filler_location_app">%1$s पर ऐप फ़ोल्डर</string>
+    <string name="filler_confirm_message_app">%2$s पर ऐप फ़ोल्डर में लगभग %1$s अस्थायी फ़ाइलें लिखी जाएँगी और %3$s खाली रहेगा। भरना पूरा होने या रुकने पर फ़ाइलें हटा दी जाती हैं।</string>
+    <string name="filler_estimate_with_speed">%1$d%% पूरा, %2$s/से, शेष समय: %3$s</string>
+    <string name="filler_keep_open_warning">भरते समय ऐप खुला रखें। स्क्रीन से बाहर जाने पर प्रक्रिया रुक जाती है और अस्थायी फ़ाइलें हटा दी जाती हैं; अगर ऐप अचानक बंद हो जाए, तो अगली बार आप बची हुई फ़ाइलें यहाँ हटा सकते हैं।</string>
 </resources>

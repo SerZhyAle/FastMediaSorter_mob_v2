@@ -264,7 +264,7 @@
         "picker-folder-list": {
           "name": "Folder list",
           "summary": "The folders of your cloud storage, one level at a time.",
-          "details": "The toolbar shows the path you are in. Tap a row to go into that folder; each row also has its own Enter and Select buttons, and Back below the top level. If a level has no folders, a note says so.",
+          "details": "The toolbar shows the path you are in. Tap a row to go into that folder; each row also has its own Enter and Select buttons, and Back below the top level. In Google Play editions, Google Drive shows only folders created by this app and offers Create app folder to make one and add it at once. If a level has no folders, a note says so.",
           "shortcut": "Enter"
         },
         "picker-enter": {
@@ -485,7 +485,7 @@
         "picker-folder-list": {
           "name": "Список папок",
           "summary": "Папки вашего облачного хранилища, по одному уровню.",
-          "details": "На панели сверху - путь, где вы находитесь. Нажмите на строку, чтобы зайти в папку; у каждой строки есть и свои кнопки «Внутрь» и «Выбор», а ниже верхнего уровня - «Назад». Если на уровне нет папок, об этом сообщит надпись.",
+          "details": "На панели сверху - путь, где вы находитесь. Нажмите на строку, чтобы зайти в папку; у каждой строки есть и свои кнопки «Внутрь» и «Выбор», а ниже верхнего уровня - «Назад». В редакциях Google Play Google Диск показывает только папки, созданные этим приложением, и предлагает кнопку «Создать папку приложения», чтобы создать папку и сразу добавить её. Если на уровне нет папок, об этом сообщит надпись.",
           "shortcut": "Enter"
         },
         "picker-enter": {
@@ -706,7 +706,7 @@
         "picker-folder-list": {
           "name": "Список папок",
           "summary": "Папки вашого хмарного сховища, по одному рівню.",
-          "details": "На панелі згори - шлях, де ви перебуваєте. Натисніть на рядок, щоб зайти в папку; у кожного рядка є й власні кнопки «Всередину» та «Вибір», а нижче верхнього рівня - «Назад». Якщо на рівні немає папок, про це повідомить напис.",
+          "details": "На панелі згори - шлях, де ви перебуваєте. Натисніть на рядок, щоб зайти в папку; у кожного рядка є й власні кнопки «Всередину» та «Вибір», а нижче верхнього рівня - «Назад». У редакціях Google Play Google Диск показує лише папки, створені цим застосунком, і пропонує кнопку «Створити папку застосунку», щоб створити папку й одразу додати її. Якщо на рівні немає папок, про це повідомить напис.",
           "shortcut": "Enter"
         },
         "picker-enter": {

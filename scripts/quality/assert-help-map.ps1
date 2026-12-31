@@ -48,6 +48,11 @@
 .PARAMETER Quiet
     Print only the subject, the findings and the verdict line.
 
+.PARAMETER ReleaseMode
+    Release preparation: every finding is charged, so no documentation debt may ship. Also selected by
+    FMS_TIER=Release, which the release-tier closure sets. Absent: between releases, the findings are printed
+    as a debt count and the gate passes.
+
 .PARAMETER Help
     Show help documentation and usage.
 
@@ -59,8 +64,9 @@
     placement row in gate-placement.jsonl.
 
     Exit codes (CLAUDE.md Rule 7):
-      0 - the map covers every surface and every page row is complete.
-      1 - at least one finding, charged to this run.
+      0 - the map covers every surface and every page row is complete, or (between releases) the findings
+          stand as a documentation debt count.
+      1 - at least one finding, charged to this run - release mode only (-ReleaseMode or FMS_TIER=Release).
       2 - cannot verify: the map, the baseline, the enumerator or the surface sources are missing or unreadable;
           the watch sources exist and wear/help-map.json does not.
       3 - findings stand in the tree, but no declared input is in -ChangedFiles; reported, not charged.
@@ -71,11 +77,17 @@ param(
     [string[]]$ChangedFiles,
     [switch]$Gate,
     [switch]$Quiet,
+    [switch]$ReleaseMode,
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -91,7 +103,7 @@ function Stop-CannotVerify([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
@@ -99,33 +111,33 @@ $Root = (Resolve-Path -LiteralPath $Root).Path
 # The enumerator is the gate's own code, not an input of the judged tree, so it is loaded from this repository
 # even when -Root points at a fixture.
 $enumerator = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/docs/help/list-help-surfaces.ps1'
-if (-not (Test-Path -LiteralPath $enumerator -PathType Leaf)) { Stop-CannotVerify "enumerator not found: $enumerator" }
+if (-not (Test-FmsFileDoPath -LiteralPath $enumerator -PathType Leaf)) { Stop-CannotVerify "enumerator not found: $enumerator" }
 . $enumerator
 
 $helpRoot = Join-Path $Root 'app_v2/src/main/assets/help'
 $mapPath = Join-Path $helpRoot 'help-map.json'
 $baselinePath = Join-Path $Root 'scripts/quality/help-map-baseline.txt'
 $manifestPath = Join-Path $Root 'app_v2/src/main/AndroidManifest.xml'
-if (-not (Test-Path -LiteralPath $mapPath -PathType Leaf)) { Stop-CannotVerify "help map not found: $mapPath" }
-if (-not (Test-Path -LiteralPath $baselinePath -PathType Leaf)) { Stop-CannotVerify "baseline not found: $baselinePath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $mapPath -PathType Leaf)) { Stop-CannotVerify "help map not found: $mapPath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath -PathType Leaf)) { Stop-CannotVerify "baseline not found: $baselinePath" }
 
-try { $map = Get-Content -LiteralPath $mapPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify "help map is not JSON: $($_.Exception.Message)" }
+try { $map = Get-FmsFileDoContent -LiteralPath $mapPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify "help map is not JSON: $($_.Exception.Message)" }
 try { $surfaces = @(Get-HelpSurfaces -Root $Root) } catch { Stop-CannotVerify $_.Exception.Message }
 if ($surfaces.Count -eq 0) { Stop-CannotVerify 'the enumerator found no surface' }
 
-$baseline = @(Get-Content -LiteralPath $baselinePath -Encoding utf8 |
+$baseline = @(Get-FmsFileDoContent -LiteralPath $baselinePath -Encoding utf8 |
         ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
 $rows = @($map.surfaces)
 
 # A tree with no watch module (a fixture, a trimmed checkout) has no watch half to judge; a tree with the
 # watch sources and no watch map cannot be verified, because the map is the half's whole input.
 $wearMapPath = Join-Path $Root 'wear/help-map.json'
-$judgeWear = Test-Path -LiteralPath (Join-Path $Root 'wear/src/main/java') -PathType Container
+$judgeWear = Test-FmsFileDoPath -LiteralPath (Join-Path $Root 'wear/src/main/java') -PathType Container
 $wearSurfaces = @()
 $wearRows = @()
 if ($judgeWear) {
-    if (-not (Test-Path -LiteralPath $wearMapPath -PathType Leaf)) { Stop-CannotVerify "watch help map not found: $wearMapPath" }
-    try { $wearMap = Get-Content -LiteralPath $wearMapPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify "watch help map is not JSON: $($_.Exception.Message)" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $wearMapPath -PathType Leaf)) { Stop-CannotVerify "watch help map not found: $wearMapPath" }
+    try { $wearMap = Get-FmsFileDoContent -LiteralPath $wearMapPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify "watch help map is not JSON: $($_.Exception.Message)" }
     try { $wearSurfaces = @(Get-WearHelpSurfaces -Root $Root) } catch { Stop-CannotVerify $_.Exception.Message }
     if ($wearSurfaces.Count -eq 0) { Stop-CannotVerify 'the enumerator found no watch route' }
     $wearRows = @($wearMap.surfaces)
@@ -214,18 +226,18 @@ if ($judgeWear) {
 foreach ($pageHelp in $helpIds) {
     foreach ($locale in $locales) {
         $page = Join-Path $helpRoot "$locale/$pageHelp.html"
-        if (-not (Test-Path -LiteralPath $page -PathType Leaf)) { Add-Finding 'MISSING-PAGE' "$locale/$pageHelp.html (run scripts/docs/help/generate-help-pages.ps1)" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $page -PathType Leaf)) { Add-Finding 'MISSING-PAGE' "$locale/$pageHelp.html (run scripts/docs/help/generate-help-pages.ps1)" }
     }
 }
 
 $pageFiles = @()
-if (Test-Path -LiteralPath $helpRoot -PathType Container) {
-    $pageFiles = @(Get-ChildItem -LiteralPath $helpRoot -Recurse -File -Filter '*.html')
+if (Test-FmsFileDoPath -LiteralPath $helpRoot -PathType Container) {
+    $pageFiles = @(Get-FmsFileDoChildItem -LiteralPath $helpRoot -Recurse -File -Filter '*.html')
 }
 $idCache = @{}
 function Get-PageIds([string]$path) {
     if (-not $idCache.ContainsKey($path)) {
-        $text = Get-Content -LiteralPath $path -Raw -Encoding utf8
+        $text = Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding utf8
         $idCache[$path] = [System.Collections.Generic.HashSet[string]]::new([string[]]@([regex]::Matches($text, '\bid="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }))
     }
     return $idCache[$path]
@@ -240,16 +252,18 @@ foreach ($row in $rows) {
         if (-not $anchor -or -not $anchorHelp) { continue }
         foreach ($locale in $locales) {
             $page = [System.IO.Path]::GetFullPath((Join-Path $helpRoot "$locale/$anchorHelp.html"))
-            if ((Test-Path -LiteralPath $page -PathType Leaf) -and -not (Get-PageIds $page).Contains($anchor)) {
+            if ((Test-FmsFileDoPath -LiteralPath $page -PathType Leaf) -and -not (Get-PageIds $page).Contains($anchor)) {
                 Add-Finding 'MISSING-ANCHOR' "$locale/$anchorHelp.html#$anchor (row '$(Get-Field $entry 'id')'): add the element to docs/content/help/$anchorHelp.json and regenerate"
             }
         }
     }
 }
 
+# Pages link to the same few files: each target is asked about once.
+$linkTargetExists = @{}
 foreach ($file in $pageFiles) {
     $rel = [System.IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
-    $html = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+    $html = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8
     if ($html -match '(?i)<script\b') { Add-Finding 'SCRIPT' "${rel}: a page runs no script (contract rule 12)" }
     foreach ($m in [regex]::Matches($html, '(?i)<(\w+)\b[^>]*?\b(src|srcset|poster|href)\s*=\s*"(https?://[^"]*)"')) {
         $tag = $m.Groups[1].Value.ToLowerInvariant()
@@ -266,7 +280,8 @@ foreach ($file in $pageFiles) {
         $pathPart = ($target -split '[?#]', 2)[0]
         $fragment = if ($target.Contains('#')) { $target.Substring($target.IndexOf('#') + 1) } else { '' }
         $resolved = if ($pathPart) { [System.IO.Path]::GetFullPath((Join-Path $file.DirectoryName ([uri]::UnescapeDataString($pathPart)))) } else { $file.FullName }
-        if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) {
+        if (-not $linkTargetExists.ContainsKey($resolved)) { $linkTargetExists[$resolved] = Test-FmsFileDoPath -LiteralPath $resolved -PathType Leaf }
+        if (-not $linkTargetExists[$resolved]) {
             Add-Finding 'BROKEN-LINK' "${rel}: '$target' resolves to no file"
             continue
         }
@@ -291,9 +306,22 @@ foreach ($file in $pageFiles) {
     foreach ($part in ($shape | Select-Object -Unique)) { Add-Finding 'PAGE-SHAPE' "${rel}: missing $part" }
 }
 
+# Two modes over one judgement (S5824). Between releases the open documentation debt is a count that
+# passes, so an ordinary change is not refused for a page another ticket owes. Release preparation
+# (-ReleaseMode, or the closure's FMS_TIER=Release) charges every finding: no debt may ship.
+$releaseMode = [bool]$ReleaseMode -or ($env:FMS_TIER -eq 'Release')
+$modeLabel = if ($releaseMode) { 'release' } else { 'between releases' }
+
 if ($findings.Count -eq 0) {
     $wearVerdict = if ($judgeWear) { ", $($wearSurfaces.Count) watch routes" } else { '' }
     Write-Host "assert-help-map: PASS ($($surfaces.Count) surfaces, $($rows.Count) rows, $($baseline.Count) baseline, $($pageFiles.Count) pages$wearVerdict)"
+    Write-Host "assert-help-map: documentation debt 0 ($modeLabel)"
+    exit 0
+}
+
+if (-not $releaseMode) {
+    foreach ($f in $findings) { Write-Host "  DEBT $f" }
+    Write-Host "assert-help-map: documentation debt $($findings.Count) ($modeLabel, not charged)"
     exit 0
 }
 
@@ -304,8 +332,8 @@ if ($judgeWear) {
     foreach ($s in $wearSurfaces) { $inputs.Add((Join-Path $Root ([string]$s.source))) }
 }
 foreach ($dir in @($helpRoot, (Join-Path $Root 'docs/content/help'))) {
-    if (Test-Path -LiteralPath $dir -PathType Container) {
-        Get-ChildItem -LiteralPath $dir -Recurse -File | ForEach-Object { $inputs.Add($_.FullName) }
+    if (Test-FmsFileDoPath -LiteralPath $dir -PathType Container) {
+        Get-FmsFileDoChildItem -LiteralPath $dir -Recurse -File | ForEach-Object { $inputs.Add($_.FullName) }
     }
 }
 if (-not (Test-FixedInputsChargeable -ChangedFiles $ChangedFiles -InputPaths $inputs.ToArray())) {

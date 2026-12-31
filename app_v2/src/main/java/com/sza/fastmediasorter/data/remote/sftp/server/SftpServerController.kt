@@ -3,14 +3,17 @@ package com.sza.fastmediasorter.data.remote.sftp.server
 import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.sza.core.exchange.circle.CircleMode
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.network.LanAddressResolver
 import com.sza.fastmediasorter.core.util.PermissionHelper
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpDriveRendezvousPublisher
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
+import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.data.repository.settings.ExchangeGrantRepository
 import com.sza.fastmediasorter.data.repository.settings.SftpServerSettingsStore
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
@@ -28,7 +31,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -79,6 +84,9 @@ class SftpServerController @Inject constructor(
     private val tunnelManager: SftpServerTunnelManager,
     private val rendezvousPublisher: SftpDriveRendezvousPublisher,
     private val grantStore: ExchangeGrantRepository,
+    private val offeredStorageManager: OfferedStorageManager,
+    private val accountStore: DeviceExchangeAccountStore,
+    private val circleStore: DeviceExchangeCircleStore,
     @ApplicationScope private val appScope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -89,12 +97,18 @@ class SftpServerController @Inject constructor(
     private val mutex = Mutex()
     private var server: SshServer? = null
     private var rootsJob: Job? = null
+    private var volumeWatcher: StorageVolumeChangeWatcher? = null
 
-    /** One served folder: the tree URI a grant names and the node the file system serves. */
+    /** One served folder: the tree URI or canonical path a grant names and the node the file system serves. */
     private class ServedRoot(val treeUri: String, val node: SftpServerNode)
 
     @Volatile
     private var roots: List<ServedRoot> = emptyList()
+
+    @Volatile
+    private var readOnlyRules: List<SftpPathConfinement.ReadOnlyRule> = emptyList()
+
+    private val pathConfinement: SftpPathConfinement by lazy { SftpPathConfinement.forContext(context) }
 
     private val grantLogins = SftpGrantLogins()
 
@@ -193,7 +207,13 @@ class SftpServerController @Inject constructor(
     @RequiresApi(Build.VERSION_CODES.O)
     private suspend fun startLocked(): SftpServerState {
         val snapshot = settingsStore.snapshot()
-        roots = withContext(ioDispatcher) { resolveRoots(snapshot.rootUris) }
+        val personalMode = isPersonalModeActive()
+        if (personalMode) {
+            offeredStorageManager.seedPreLinkSharesIfNeeded()
+        }
+        val activeRoots = withContext(ioDispatcher) { resolveActiveRoots(snapshot.rootUris, personalMode) }
+        roots = activeRoots.first
+        readOnlyRules = activeRoots.second
         refreshGrantLogins()
         // The server launches with the configuration readiness was judged on; only the password is
         // taken from the credential read, which may have just generated it.
@@ -257,7 +277,10 @@ class SftpServerController @Inject constructor(
             host = BIND_ALL_INTERFACES
             port = config.port
             keyPairProvider = KeyPairProvider.wrap(hostKey)
-            fileSystemFactory = SftpSafFileSystemFactory { user ->
+            fileSystemFactory = SftpSafFileSystemFactory(
+                confinement = pathConfinement,
+                readOnlyRulesSupplier = { readOnlyRules },
+            ) { user ->
                 grantLogins.rootsFor(user, config.username, roots) { it.treeUri }.map { it.node }
             }
             subsystemFactories = listOf(
@@ -316,27 +339,46 @@ class SftpServerController @Inject constructor(
         }
     }
 
-    /** Keeps the served roots in step with the settings, so a folder picked now serves the next login. */
+    /**
+     * Keeps served roots in step with strict-mode settings, P10a offered entries, removable storage
+     * attach/detach events, and circle mode/epoch changes.
+     */
     @RequiresApi(Build.VERSION_CODES.O)
     private fun watchRoots() {
         rootsJob?.cancel()
+        volumeWatcher?.stop()
+        volumeWatcher = StorageVolumeChangeWatcher(context) {
+            offeredStorageManager.notifyStoragesChanged()
+        }.also(StorageVolumeChangeWatcher::start)
         rootsJob = appScope.launch(ioDispatcher) {
             var initial = true
-            settingsStore.values
-                .map { config: SftpServerConfig -> config.rootUris }
-                .distinctUntilChanged()
-                .collect { uris ->
-                    val resolved = resolveRoots(uris)
-                    // Under the mutex: a resolve still running when stopLocked cleared the roots
-                    // must not bring them back for a server that no longer runs.
-                    mutex.withLock {
-                        if (server != null) {
-                            roots = resolved
-                            if (!initial) restartTunnel()
+            val triggers = merge(
+                settingsStore.values.map { config: SftpServerConfig -> config.rootUris }.distinctUntilChanged()
+                    .map { Unit },
+                offeredStorageManager.changes.drop(1).map { Unit },
+                circleStore.stateChanges.map { Unit },
+            )
+            triggers.collect {
+                val personalMode = isPersonalModeActive()
+                if (personalMode) {
+                    offeredStorageManager.seedPreLinkSharesIfNeeded()
+                }
+                val uris = settingsStore.snapshot().rootUris
+                val (resolved, rules) = resolveActiveRoots(uris, personalMode)
+                // Under the mutex: a resolve still running when stopLocked cleared the roots
+                // must not bring them back for a server that no longer runs.
+                mutex.withLock {
+                    if (server != null) {
+                        roots = resolved
+                        readOnlyRules = rules
+                        if (!initial) {
+                            tunnelManager.requestReseal()
+                            restartTunnel()
                         }
                     }
-                    initial = false
                 }
+                initial = false
+            }
         }
     }
 
@@ -344,11 +386,14 @@ class SftpServerController @Inject constructor(
         val offlineReason = pauseReason?.let { SftpRendezvousDevice.OFFLINE_REASON_TIME_LIMIT }
         tunnelManager.stop(offlineReason)
         rendezvousPublisher.stop(offlineReason)
+        volumeWatcher?.stop()
+        volumeWatcher = null
         rootsJob?.cancel()
         rootsJob = null
         val running = server
         server = null
         roots = emptyList()
+        readOnlyRules = emptyList()
         if (running != null) {
             withContext(ioDispatcher) {
                 try {
@@ -366,6 +411,33 @@ class SftpServerController @Inject constructor(
             running == null && (current is SftpServerState.Failed || current is SftpServerState.Paused) -> current
             else -> SftpServerState.Stopped
         }
+    }
+
+    private suspend fun isPersonalModeActive(): Boolean {
+        val outgoing = accountStore.outgoing()?.takeIf { it.mayProduce }
+        if (outgoing != null) {
+            val state = circleStore.state(outgoing.deviceId)
+            if (state.mode == CircleMode.PERSONAL && state.identity != null) return true
+        }
+        return accountStore.snapshot().any { entry ->
+            entry.mayProduce && circleStore.state(entry.deviceId).let {
+                it.mode == CircleMode.PERSONAL && it.identity != null
+            }
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun resolveActiveRoots(
+        strictUris: List<String>,
+        personalMode: Boolean,
+    ): Pair<List<ServedRoot>, List<SftpPathConfinement.ReadOnlyRule>> {
+        if (!personalMode) {
+            return resolveRoots(strictUris) to emptyList()
+        }
+        val entries = offeredStorageManager.entries
+        val resolved = SftpServedRoots.resolveOffered(context, entries, pathConfinement)
+            .map { ServedRoot(it.key, it.node) }
+        return resolved to offeredStorageManager.readOnlyRules()
     }
 
     @RequiresApi(Build.VERSION_CODES.O)

@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.domain.launcher.LauncherDesktopStores
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.InstalledAppsRepository
@@ -87,15 +88,27 @@ class ResetLauncherToDefaultsUseCase @Inject constructor(
 ) {
 
     /** Returns whether the reset completed, so the caller can tell the user it did not happen. */
-    suspend operator fun invoke(densityFactor: Float): Boolean = withContext(Dispatchers.IO) {
+    suspend operator fun invoke(
+        densityFactor: Float,
+        targetProfileType: DeviceProfileType? = null,
+    ): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             // FMSAND-5678: resolved before anything is cleared, so a preset that cannot be read stops the
             // reset while the launcher is still whole.
-            val freshInstall = profilePreset.freshInstallSettingsForCurrentProfile()
+            val freshInstall = if (targetProfileType != null) {
+                profilePreset.freshInstallSettingsFor(targetProfileType)
+            } else {
+                profilePreset.freshInstallSettingsForCurrentProfile()
+            }
+            if (targetProfileType != null && targetProfileType != profilePreset.currentProfile().type) {
+                profilePreset.switchToManualProfileAndApply(targetProfileType).getOrThrow()
+            }
             // FMSAND-5683: capture launch frequency before clearing stats so an unpinned user receives
             // starter pins completed with their most-launched apps from recent weeks.
             val launchStatsBeforeClear = installedApps.observeLaunchStats().first()
-            Timber.d("FMSAND-5683: launcher reset stats=%d", launchStatsBeforeClear.size)
+            // Ahead of the desktop delete: the launcher re-seeds on the delete and measures the grid
+            // beside the taskbar these settings place, so the old profile's edge must already be gone.
+            restoreLauncherSettings(densityFactor, freshInstall)
             // FMSAND-5678: ahead of the desktop delete - the delete is what sends the launcher into its
             // re-seed, and a re-seeded header reads its fold state the moment it is drawn.
             desktopStores.sectionVisibility.clearAll()
@@ -118,7 +131,6 @@ class ResetLauncherToDefaultsUseCase @Inject constructor(
             // S2859: the Add-resource tile flag joins them, so the re-seeded desktop gets the tile.
             shortcutSyncBaseline.clearResourcesAddTileBackfilled()
 
-            restoreLauncherSettings(densityFactor, freshInstall)
             storeLauncherWallpaperUseCase.clear()
             true
         }.getOrElse { error ->

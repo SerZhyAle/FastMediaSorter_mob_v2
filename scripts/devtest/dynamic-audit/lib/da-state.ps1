@@ -36,6 +36,11 @@
     between backup and restore makes those credentials unreadable, which the stand reports, not hides.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 function Get-DaTrackedSettingKeys {
     <#
     .SYNOPSIS
@@ -73,7 +78,7 @@ function Initialize-DaPrivateDir {
         Directory to protect.
     #>
     param([Parameter(Mandatory)][string]$Path)
-    if (-not (Test-Path -LiteralPath $Path)) { New-Item -ItemType Directory -Path $Path -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { New-FmsFileDoItem -ItemType Directory -Path $Path -Force | Out-Null }
     $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
     $icacls = Join-Path $env:SystemRoot 'System32\icacls.exe'
     $r = Invoke-DaProcess -FilePath $icacls -ArgumentList @($Path, '/inheritance:r', '/grant:r', "${user}:(OI)(CI)F") -TimeoutMs 60000
@@ -201,7 +206,7 @@ function Get-DaArchiveKey {
     param([Parameter(Mandatory)][string]$KeyFile, [switch]$Create)
     $entropy = [System.Text.Encoding]::UTF8.GetBytes('S4166-dynamic-audit-archive')
     $scope = [System.Security.Cryptography.DataProtectionScope]::CurrentUser
-    if (-not (Test-Path -LiteralPath $KeyFile)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $KeyFile)) {
         if (-not $Create) { throw "archive key file missing: $KeyFile" }
         $fresh = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(64)
         $wrapped = [System.Security.Cryptography.ProtectedData]::Protect($fresh, $entropy, $scope)
@@ -209,7 +214,7 @@ function Get-DaArchiveKey {
         try { $fs.Write($wrapped, 0, $wrapped.Length); $fs.Flush($true) } finally { $fs.Dispose() }
         return $fresh
     }
-    $wrappedBytes = [System.IO.File]::ReadAllBytes($KeyFile)
+    $wrappedBytes = (Get-FmsFileDoBytes $KeyFile)
     return [System.Security.Cryptography.ProtectedData]::Unprotect($wrappedBytes, $entropy, $scope)
 }
 
@@ -419,7 +424,7 @@ function Save-DaComponentArchive {
     $plainSha = Get-DaFileSha256 -Path $plain
     $enc = Join-Path $RunDir "$Id.tar.enc"
     Protect-DaArchive -InFile $plain -OutFile $enc -KeyFile (Join-Path $RunDir 'key.dpapi')
-    Remove-Item -LiteralPath $plain -Force
+    Remove-FmsFileDoItem -Path $plain -Permanent
     return [ordered]@{
         id         = $Id
         devicePath = $DevicePath
@@ -445,14 +450,14 @@ function New-DaBackup {
     #>
     param([Parameter(Mandatory)][string]$Serial, [Parameter(Mandatory)][string]$Package, [string]$RunId)
     $codes = Get-DaExitCode
-    if (Test-Path -LiteralPath (Get-DaRestorePendingPath)) {
+    if (Test-FmsFileDoPath -LiteralPath (Get-DaRestorePendingPath)) {
         return [pscustomobject]@{ Code = $codes.Refused; Reason = 'a restore is pending; run -Verb Recover before a new backup'; ManifestPath = $null; RunId = $null }
     }
     if (-not $RunId) { $RunId = New-DaRunId }
     $paths = Get-DaPaths
     Initialize-DaPrivateDir -Path $paths.Private
     $runDir = Join-Path $paths.Private $RunId
-    New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
     $dev = Get-DaDevicePaths -Package $Package
 
     $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'am', 'force-stop', $Package)
@@ -518,15 +523,15 @@ function Test-DaBackup {
     $checked = 0
     foreach ($c in @($manifest.components | Where-Object { $_.present -and $_.archive })) {
         $enc = Join-Path $runDir $c.archive.file
-        if (-not (Test-Path -LiteralPath $enc)) { $problems.Add("$($c.id): archive missing"); continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $enc)) { $problems.Add("$($c.id): archive missing"); continue }
         if ((Get-DaFileSha256 -Path $enc) -ne $c.archive.encryptedSha256) { $problems.Add("$($c.id): encrypted archive hash differs"); continue }
         $plain = Join-Path $runDir "$($c.id).verify.tar"
         $trial = Join-Path $runDir "trial-$($c.id)"
         try {
             Unprotect-DaArchive -InFile $enc -OutFile $plain -KeyFile $keyFile
             if ((Get-DaFileSha256 -Path $plain) -ne $c.archive.plainSha256) { $problems.Add("$($c.id): plain archive hash differs"); continue }
-            if (Test-Path -LiteralPath $trial) { Remove-Item -LiteralPath $trial -Recurse -Force }
-            New-Item -ItemType Directory -Path $trial -Force | Out-Null
+            if (Test-FmsFileDoPath -LiteralPath $trial) { Remove-FmsFileDoItem -Path $trial -Permanent }
+            New-FmsFileDoItem -ItemType Directory -Path $trial -Force | Out-Null
             $x = Expand-DaTar -TarPath $plain -Destination $trial
             if ($x.Errors.Count) { $problems.Add("$($c.id): trial extraction: $($x.Errors -join '; ')"); continue }
             $diff = Compare-DaTreeHash -Reference @($c.files) -Difference $x.Files
@@ -538,8 +543,8 @@ function Test-DaBackup {
         }
         catch { $problems.Add("$($c.id): $($_.Exception.Message)") }
         finally {
-            if (Test-Path -LiteralPath $plain) { Remove-Item -LiteralPath $plain -Force }
-            if (Test-Path -LiteralPath $trial) { Remove-Item -LiteralPath $trial -Recurse -Force }
+            if (Test-FmsFileDoPath -LiteralPath $plain) { Remove-FmsFileDoItem -Path $plain -Permanent }
+            if (Test-FmsFileDoPath -LiteralPath $trial) { Remove-FmsFileDoItem -Path $trial -Permanent }
         }
     }
     if ($problems.Count) {
@@ -565,7 +570,7 @@ function Assert-DaBackupVerified {
     $codes = Get-DaExitCode
     $refused = { param($why) [pscustomobject]@{ Code = $codes.Refused; Reason = $why; ManifestPath = $null } }
     $pendingPath = Get-DaRestorePendingPath
-    if (Test-Path -LiteralPath $pendingPath) {
+    if (Test-FmsFileDoPath -LiteralPath $pendingPath) {
         $p = Read-DaJson -Path $pendingPath
         return (& $refused "a restore is pending (run $($p.runId), $($p.reason)); run -Verb Recover first")
     }
@@ -580,10 +585,10 @@ function Assert-DaBackupVerified {
     $runDir = Split-Path -Parent ([string]$ptr.manifestPath)
     foreach ($c in @($manifest.components | Where-Object { $_.present -and $_.archive })) {
         $enc = Join-Path $runDir $c.archive.file
-        if (-not (Test-Path -LiteralPath $enc)) { return (& $refused "backup $($manifest.runId) archive $($c.archive.file) is missing") }
+        if (-not (Test-FmsFileDoPath -LiteralPath $enc)) { return (& $refused "backup $($manifest.runId) archive $($c.archive.file) is missing") }
         if ((Get-DaFileSha256 -Path $enc) -ne $c.archive.encryptedSha256) { return (& $refused "backup $($manifest.runId) archive $($c.archive.file) changed since verification") }
     }
-    if (@($manifest.components | Where-Object { $_.present -and $_.archive }).Count -and -not (Test-Path -LiteralPath (Join-Path $runDir 'key.dpapi'))) {
+    if (@($manifest.components | Where-Object { $_.present -and $_.archive }).Count -and -not (Test-FmsFileDoPath -LiteralPath (Join-Path $runDir 'key.dpapi'))) {
         return (& $refused "backup $($manifest.runId) key file is missing")
     }
     return [pscustomobject]@{ Code = $codes.Ok; Reason = "verified backup $($manifest.runId), no restore pending"; ManifestPath = [string]$ptr.manifestPath }
@@ -695,7 +700,7 @@ function Restore-DaBackup {
     $avd = Get-DaAvdName -Serial $Serial
     if ([string]$manifest.device.avd -ne $avd) { return [pscustomobject]@{ Code = $codes.Refused; Reason = "backup $($manifest.runId) belongs to AVD $($manifest.device.avd), target is $avd"; Steps = @() } }
     $pendingPath = Get-DaRestorePendingPath
-    if (-not (Test-Path -LiteralPath $pendingPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $pendingPath)) {
         Write-DaJson -Path $pendingPath -Durable -InputObject ([ordered]@{
                 schemaVersion = 1; runId = $manifest.runId; reason = 'restore started'; manifestPath = $ManifestPath
                 serial = $Serial; avd = $avd; package = $manifest.package.name
@@ -732,7 +737,7 @@ function Restore-DaBackup {
             if ($x.ExitCode -ne 0) { throw "extract into $($c.devicePath) failed: $($x.Stderr)" }
             "restored $($c.fileCount) files"
         }
-        finally { if (Test-Path -LiteralPath $plain) { Remove-Item -LiteralPath $plain -Force } }
+        finally { if (Test-FmsFileDoPath -LiteralPath $plain) { Remove-FmsFileDoItem -Path $plain -Permanent } }
     }
     & $step 'external-data' {
         $c = $comp['external']
@@ -749,7 +754,7 @@ function Restore-DaBackup {
             if ($x.ExitCode -ne 0) { throw "extract into $($c.devicePath) failed: $($x.Stderr)" }
             "restored $($c.fileCount) files"
         }
-        finally { if (Test-Path -LiteralPath $plain) { Remove-Item -LiteralPath $plain -Force } }
+        finally { if (Test-FmsFileDoPath -LiteralPath $plain) { Remove-FmsFileDoItem -Path $plain -Permanent } }
     }
     & $step 'stand-objects' {
         $c = $comp['stand-objects']
@@ -810,7 +815,7 @@ function Restore-DaBackup {
     $manifest.restores = @(@($manifest.restores) + $entry)
     Write-DaJson -Path $ManifestPath -InputObject $manifest -Durable
     if ($ok) {
-        Remove-Item -LiteralPath $pendingPath -Force
+        Remove-FmsFileDoItem -Path $pendingPath -Permanent
         return [pscustomobject]@{ Code = $codes.Ok; Reason = "restored backup $($manifest.runId); device state equals the manifest; checkpoint cleared"; Steps = $steps.ToArray() }
     }
     $failed = ($steps | Where-Object { -not $_.ok } | ForEach-Object { "$($_.step): $($_.detail)" }) -join ' | '

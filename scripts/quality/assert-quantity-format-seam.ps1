@@ -48,8 +48,13 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $baselinePath = Join-Path $PSScriptRoot 'quantity-format-seam-baseline.txt'
@@ -87,15 +92,15 @@ $patternMirror = @{
     )
 }
 
-$missingRoots = @($sourceRoots | Where-Object { -not (Test-Path (Join-Path $repoRoot $_)) })
+$missingRoots = @($sourceRoots | Where-Object { -not (Test-FmsFileDoPath (Join-Path $repoRoot $_)) })
 if ($missingRoots.Count -gt 0) {
     Write-Host "assert-quantity-format-seam: COULD NOT VERIFY - missing source root(s): $($missingRoots -join ', ')"
     exit 2
 }
 
 $baseline = @()
-if (Test-Path $baselinePath) {
-    $baseline = @(Get-Content $baselinePath |
+if (Test-FmsFileDoPath $baselinePath) {
+    $baseline = @(Get-FmsFileDoContent $baselinePath |
         Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') } |
         ForEach-Object { ($_ -split '\s*\|\s*')[0].Trim() })
 }
@@ -132,11 +137,11 @@ $kotlinRegex = [regex]::new(($kotlinPatterns -join '|'))
 
 foreach ($root in $sourceRoots) {
     $absoluteRoot = Join-Path $repoRoot $root
-    foreach ($file in Get-ChildItem -Path $absoluteRoot -Filter '*.kt' -Recurse -File) {
+    foreach ($file in Get-FmsFileDoChildItem -Path $absoluteRoot -Filter '*.kt' -Recurse -File) {
         $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
         if (Test-Baselined -RelativePath $relative) { continue }
         $lineNumber = 0
-        foreach ($line in Get-Content $file.FullName) {
+        foreach ($line in Get-FmsFileDoContent $file.FullName) {
             $lineNumber++
             $match = $kotlinRegex.Match($line)
             if ($match.Success) {
@@ -145,10 +150,10 @@ foreach ($root in $sourceRoots) {
         }
     }
 
-    foreach ($file in Get-ChildItem -Path $absoluteRoot -Filter '*.xml' -Recurse -File) {
+    foreach ($file in Get-FmsFileDoChildItem -Path $absoluteRoot -Filter '*.xml' -Recurse -File) {
         $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
         if (Test-Baselined -RelativePath $relative) { continue }
-        $text = Get-Content -Raw $file.FullName
+        $text = Get-FmsFileDoContent -Raw $file.FullName
         if ($text -match 'format12Hour' -and $text -match 'format24Hour') {
             Add-Finding -RelativePath $relative -LineNumber 1 -Detail 'declares both format12Hour and format24Hour - the DEVICE decides the clock length'
         }
@@ -156,12 +161,12 @@ foreach ($root in $sourceRoots) {
 }
 
 # The unit belongs to the seam's lexemes, so a value string ending in one is a second place deciding it.
-$stringsFiles = Get-ChildItem -Path (Join-Path $repoRoot 'app_v2/src/main/res') -Filter 'strings.xml' -Recurse -File
+$stringsFiles = Get-FmsFileDoChildItem -Path (Join-Path $repoRoot 'app_v2/src/main/res') -Filter 'strings.xml' -Recurse -File
 foreach ($file in $stringsFiles) {
     $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
     if (Test-Baselined -RelativePath $relative) { continue }
     $lineNumber = 0
-    foreach ($line in Get-Content $file.FullName) {
+    foreach ($line in Get-FmsFileDoContent $file.FullName) {
         $lineNumber++
         if ($line -notmatch '<string\s+name="([^"]+)"') { continue }
         $key = $Matches[1]
@@ -175,7 +180,7 @@ foreach ($file in $stringsFiles) {
 function Get-PatternLiterals {
     param([string]$AbsolutePath)
     $literals = [ordered]@{}
-    foreach ($line in Get-Content $AbsolutePath) {
+    foreach ($line in Get-FmsFileDoContent $AbsolutePath) {
         foreach ($name in $patternMirror.Names) {
             if ($line -match "$name\s*(?::\s*String)?\s*=\s*`"([^`"]*)`"") {
                 $literals[$name] = $Matches[1]
@@ -192,7 +197,7 @@ $watchPatternFile = Join-Path $repoRoot $patternMirror.Watch
 $mirrorInScope = -not $scopePaths -or
     ($scopePaths -contains $patternMirror.Phone) -or
     ($scopePaths -contains $patternMirror.Watch)
-if ($mirrorInScope -and (Test-Path $phonePatternFile) -and (Test-Path $watchPatternFile)) {
+if ($mirrorInScope -and (Test-FmsFileDoPath $phonePatternFile) -and (Test-FmsFileDoPath $watchPatternFile)) {
     $phonePatterns = Get-PatternLiterals -AbsolutePath $phonePatternFile
     $watchPatterns = Get-PatternLiterals -AbsolutePath $watchPatternFile
     foreach ($name in $patternMirror.Names) {

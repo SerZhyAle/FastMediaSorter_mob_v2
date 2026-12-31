@@ -74,6 +74,22 @@ data class RemoteControllerVerbUpdate(
     val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
 }
 
+/** Pending per-command updates for one carrier's local new-device default template (REMOTE-CONTROL 0.26 rule 9). */
+data class RemoteNewDeviceTemplateUpdate(
+    val transport: RemoteTransport,
+    val changes: Map<String, RemoteAccessLevel>,
+)
+
+/** A trusted controller carrying `e2e-v1` and a pinned `e2eKey` inside one carrier scope. */
+data class RemoteTrustedController(
+    val deviceId: String,
+    val deviceName: String,
+    val e2eKey: String,
+    val transport: RemoteTransport,
+) {
+    val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
+}
+
 /** `remote.confirm` of a manifest verb: `device` asks on the target whatever the class mode says. */
 enum class RemoteConfirm(val wire: String) {
     GRANT("grant"),
@@ -89,6 +105,14 @@ data class RemoteCommandRequest(
     val issuedAtMillis: Long,
     val ttlSeconds: Int,
     val transport: RemoteTransport = RemoteTransport.SERVER,
+    /** The asker's program name from this device's own directory record, never from the request (rule 4). */
+    val senderProduct: String? = null,
+    /** True when the target device runs in REMOTE-CONTROL 0.29 `personal` access mode. */
+    val personalMode: Boolean = false,
+    /** True only when the box sender holds a verified current-epoch `circle-v1` tag for this scope (P9). */
+    val circleVerified: Boolean = false,
+    /** True when the box sender is revoked, key-changed, or carries an unverified `circle-v1` record. */
+    val circleRejected: Boolean = false,
 ) {
     val controllerKey: RemoteControllerKey get() = RemoteControllerKey(fromDeviceId, transport)
 }
@@ -163,6 +187,8 @@ data class RemoteControllerGrant(
     val classes: Map<RemoteRiskClass, RemoteConsentMode> = mapOf(RemoteRiskClass.SAFE to RemoteConsentMode.ALWAYS),
     val verbs: Map<String, RemoteAccessLevel> = emptyMap(),
     val transport: RemoteTransport = RemoteTransport.SERVER,
+    /** Ephemeral in-memory marker for a verified `personal` circle member (never persisted to `grants_v3`). */
+    val personalCircleMember: Boolean = false,
 ) {
     val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
 
@@ -209,5 +235,10 @@ data class RemoteCommandLogEntry(
     companion object {
         const val STATUS_SEALED_FAILED = "sealed-failed"
         const val REASON_PROMPT_NOT_SHOWN = "prompt-not-shown"
+        const val VERB_NEW_DEVICE_INHERITED = "new-devices"
+        const val REASON_INHERITED_SAFE = "new-device-inherited-safe"
+        const val REASON_INHERITED_ALL = "new-device-inherited-all"
+        const val REASON_INHERITED_CUSTOM = "new-device-inherited-custom"
+        const val REASON_LOCAL_ONLY_REFUSED = "local-only-refused"
     }
 }

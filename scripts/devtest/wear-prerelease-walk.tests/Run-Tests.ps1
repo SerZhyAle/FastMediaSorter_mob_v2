@@ -27,8 +27,14 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+# The walk's functions, taken out of the script below, list files through this library too.
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -42,37 +48,37 @@ $packageLib = Join-Path $repoRoot 'scripts/devtest/lib/wear-walk-package.ps1'
 $walk =Join-Path $repoRoot 'scripts/devtest/wear-prerelease-walk.ps1'
 $fixtures = Join-Path $PSScriptRoot 'fixtures'
 
-if (-not (Test-Path -LiteralPath $lib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $lib)) {
     Write-Host "FAIL | library not found: $lib" -ForegroundColor Red
     exit 1
 }
 . $lib
 
-if (-not (Test-Path -LiteralPath $shapeLib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $shapeLib)) {
     Write-Host "FAIL | library not found: $shapeLib" -ForegroundColor Red
     exit 1
 }
 . $shapeLib
 
-if (-not (Test-Path -LiteralPath $positionLib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $positionLib)) {
     Write-Host "FAIL | library not found: $positionLib" -ForegroundColor Red
     exit 1
 }
 . $positionLib
 
-if (-not (Test-Path -LiteralPath $foreignLib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $foreignLib)) {
     Write-Host "FAIL | library not found: $foreignLib" -ForegroundColor Red
     exit 1
 }
 . $foreignLib
 
-if (-not (Test-Path -LiteralPath $batteryLib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $batteryLib)) {
     Write-Host "FAIL | library not found: $batteryLib" -ForegroundColor Red
     exit 1
 }
 . $batteryLib
 
-if (-not (Test-Path -LiteralPath $packageLib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $packageLib)) {
     Write-Host "FAIL | library not found: $packageLib" -ForegroundColor Red
     exit 1
 }
@@ -95,7 +101,7 @@ function Assert-Equal {
 
 function Read-Fixture {
     param([string]$Name)
-    return (Get-Content -LiteralPath (Join-Path $fixtures $Name) -Raw)
+    return (Get-FmsFileDoContent -LiteralPath (Join-Path $fixtures $Name) -Raw)
 }
 
 # --- the parser reads what is there, and nothing that is not ------------------------------------
@@ -137,7 +143,7 @@ Assert-Equal -Label 'an absent value is NOT usable' `
 
 # --- the walk wires the precondition to exit 2, not to a list of failed screens ------------------
 
-$walkText = Get-Content -LiteralPath $walk -Raw
+$walkText = Get-FmsFileDoContent -LiteralPath $walk -Raw
 
 Assert-Equal -Label 'the walk sources the wakefulness library' `
     -Expected $true -Actual ($walkText -match 'wear-wakefulness\.ps1')
@@ -211,7 +217,7 @@ Assert-Equal -Label 'the entry loop asks the resolver for its BACK count' `
 Assert-Equal -Label 'a screen declaring backBurst gets its first BACK sent as that many presses' `
     -Expected $true -Actual ($walkText -match '\$b -eq 0 -and \$screen\.backBurst\) \{ \$backArgs \+= @\(''-Repeat''')
 
-$declaredScreens = (Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'wear-prerelease-screens.json') -Raw | ConvertFrom-Json).screens
+$declaredScreens = (Get-FmsFileDoContent -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'wear-prerelease-screens.json') -Raw | ConvertFrom-Json).screens
 $waterFlashlight = @($declaredScreens | Where-Object { $_.id -eq 'apps-water-flashlight' })[0]
 Assert-Equal -Label 'the water flashlight leaves by a burst of three, then one key for the Apps list' `
     -Expected '3/2' -Actual "$($waterFlashlight.backBurst)/$($waterFlashlight.backAfter)"
@@ -223,15 +229,15 @@ Assert-Equal -Label 'a flavor map without the installed flavor stops the run, ne
     -Expected $true -Actual ($walkText -match "Stop-Run 2 .*backAfter as a flavor map with no")
 
 Assert-Equal -Label 'the declared list carries the measured stopwatch depth per flavor' `
-    -Expected $true -Actual ((Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'wear-prerelease-screens.json') -Raw) -match '"backAfter": \{ "noLegal": 1, "standard": 2 \}')
+    -Expected $true -Actual ((Get-FmsFileDoContent -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'wear-prerelease-screens.json') -Raw) -match '"backAfter": \{ "noLegal": 1, "standard": 2 \}')
 
 Assert-Equal -Label 'walk.json is written after the verdict stamps exitCode and ok' `
     -Expected $true `
-    -Actual ($walkText.IndexOf('$result.exitCode = $verdict') -lt $walkText.IndexOf("Set-Content -LiteralPath `$walkPath"))
+    -Actual ($walkText.IndexOf('$result.exitCode = $verdict') -lt $walkText.IndexOf("Set-FmsFileDoContent -LiteralPath `$walkPath"))
 
 $verdictScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'prerelease-verdict.ps1'
 Assert-Equal -Label 'the verdict script is where the tests expect it' `
-    -Expected $true -Actual (Test-Path -LiteralPath $verdictScript)
+    -Expected $true -Actual (Test-FmsFileDoPath -LiteralPath $verdictScript)
 
 # The one case run end to end rather than matched: a walk whose every screen passed except one that
 # was never reached must not report PASS. Read as a product failure it sent two rebuilds after a
@@ -243,10 +249,10 @@ $verdictTemp = Join-Path ([System.IO.Path]::GetTempPath()) ("s2767-walk-" + [gui
         @{ id = 'broadcast'; outcome = 'unreachable'; detail = 'could not reach the screen' }
     )
     coverage = @{ walked = 2; excluded = 0; entries = 2 }
-} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $verdictTemp -Encoding UTF8
+} | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $verdictTemp -Encoding UTF8
 
 $verdictLog = Join-Path ([System.IO.Path]::GetTempPath()) ("s2767-log-" + [guid]::NewGuid().ToString('N') + '.log')
-Set-Content -LiteralPath $verdictLog -Value 'no findings in this capture' -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath $verdictLog -Value 'no findings in this capture' -Encoding UTF8
 
 try {
     # -LogFile is mandatory: the verdict never answers about a walk alone, so the walk half is
@@ -268,8 +274,8 @@ try {
         -Expected 0 -Actual $verdictJson.breakdown.walk.failed
 }
 finally {
-    Remove-Item -LiteralPath $verdictTemp -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $verdictLog -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $verdictTemp -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $verdictLog -Permanent -IgnoreErrors
 }
 
 # --- S2782: a shape finding and a shape nobody could check are different answers -----------------
@@ -371,16 +377,16 @@ function Invoke-VerdictOnScreens {
     $logFile  = Join-Path ([System.IO.Path]::GetTempPath()) ("s2782-log-" + [guid]::NewGuid().ToString('N') + '.log')
     try {
         @{ screens = $Screens; coverage = @{ walked = $Screens.Count; excluded = 0; entries = $Screens.Count } } |
-            ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $walkFile -Encoding UTF8
-        Set-Content -LiteralPath $logFile -Value 'no findings in this capture' -Encoding UTF8
+            ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $walkFile -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $logFile -Value 'no findings in this capture' -Encoding UTF8
 
         $out = & pwsh -NoProfile -File $verdictScript -LogFile $logFile -WalkResults $walkFile -Json 2>&1
         try { return ($out | Where-Object { $_ -match '^\s*\{' } | Select-Object -First 1) | ConvertFrom-Json }
         catch { return $null }
     }
     finally {
-        Remove-Item -LiteralPath $walkFile -Force -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $logFile -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $walkFile -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $logFile -Permanent -IgnoreErrors
     }
 }
 
@@ -530,7 +536,7 @@ Assert-Equal -Label 'threshold 0 disables the recovery, reproducing a pre-S2779 
 
 # The library is pure. A position model that reached for the device could not be driven from here,
 # and the three fixes this script already carries are each pinned by a case that touches no watch.
-$positionText = Get-Content -LiteralPath $positionLib -Raw
+$positionText = Get-FmsFileDoContent -LiteralPath $positionLib -Raw
 
 Assert-Equal -Label 'the position library calls no adb verb' `
     -Expected $false -Actual ($positionText -match 'Invoke-AdbVerb')
@@ -667,7 +673,7 @@ Assert-Equal -Label 'empty battery input parses as nothing' `
 # --- S2794: the walk is wired to both preconditions ------------------------------------------------
 
 # Re-read the walk text because the earlier assertions loaded it before S2794 touched the script.
-$walkText = Get-Content -LiteralPath $walk -Raw
+$walkText = Get-FmsFileDoContent -LiteralPath $walk -Raw
 
 Assert-Equal -Label 'the walk sources the foreign-window library' `
     -Expected $true -Actual ($walkText -match 'wear-foreign-window\.ps1')
@@ -767,7 +773,7 @@ $hintTokens = @(Get-WalkCompanionHintTokens -WearRoot (Join-Path $repoRoot 'wear
 $wearStrings = {
     param([string]$Locale)
     $folder = if ($Locale) { "values-$Locale" } else { 'values' }
-    $xml = [xml](Get-Content -LiteralPath (Join-Path $repoRoot "wear/src/main/res/$folder/strings.xml") -Raw)
+    $xml = [xml](Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot "wear/src/main/res/$folder/strings.xml") -Raw)
     return $xml.SelectSingleNode("/resources/string[@name='wear_companion_hint_connect']").InnerText
 }
 $englishHint = & $wearStrings ''
@@ -893,22 +899,22 @@ function Invoke-FakeWalk {
     )
 
     $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("s4210-walk-" + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     $previousDir = $env:FAKE_ADB_DIR
     try {
         $adb = Join-Path $dir 'fake-adb.ps1'
-        Set-Content -LiteralPath $adb -Value $fakeAdb -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $adb -Value $fakeAdb -Encoding UTF8
         $list = Join-Path $dir 'screens.json'
-        $fakeScreenList | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $list -Encoding UTF8
+        $fakeScreenList | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $list -Encoding UTF8
         [ordered]@{ start = 'home'; versionName = '2.61.0141.503-DEBUG'; packages = @($Packages); front = $Front; screens = $Screens } |
-            ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $dir 'scenario.json') -Encoding UTF8
+            ConvertTo-Json -Depth 8 | Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'scenario.json') -Encoding UTF8
 
         $deviceReady = Join-Path $dir 'fixture-readiness.ps1'
         @"
 param([string]$([char]36)Module, [switch]$([char]36)ClaimFree, [switch]$([char]36)Json)
 '{"ready":true,"selectedDevice":"fixture-watch","newLeaseKeys":[]}'
 exit 0
-"@ | Set-Content -LiteralPath $deviceReady -Encoding utf8
+"@ | Set-FmsFileDoContent -LiteralPath $deviceReady -Encoding utf8
 
         $env:FAKE_ADB_DIR = $dir
         $out = & pwsh -NoProfile -File $walk -AdbWrapper $adb -DeviceReady $deviceReady -ScreenList $list -OutDir (Join-Path $dir 'out') `
@@ -916,13 +922,13 @@ exit 0
         $exit = $LASTEXITCODE
         $parsed = $null
         try { $parsed = ($out | Where-Object { "$_" -match '^\s*\{' } | Select-Object -Last 1) | ConvertFrom-Json } catch { $parsed = $null }
-        $calls = @(Get-Content -LiteralPath (Join-Path $dir 'calls.log') -ErrorAction SilentlyContinue)
-        $packageCalls = @(Get-Content -LiteralPath (Join-Path $dir 'packages.log') -ErrorAction SilentlyContinue)
+        $calls = @(Get-FmsFileDoContent -LiteralPath (Join-Path $dir 'calls.log') -ErrorAction SilentlyContinue)
+        $packageCalls = @(Get-FmsFileDoContent -LiteralPath (Join-Path $dir 'packages.log') -ErrorAction SilentlyContinue)
         return [pscustomobject]@{ Exit = $exit; Result = $parsed; Calls = $calls; PackageCalls = $packageCalls }
     }
     finally {
         $env:FAKE_ADB_DIR = $previousDir
-        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $dir -Permanent -IgnoreErrors
     }
 }
 

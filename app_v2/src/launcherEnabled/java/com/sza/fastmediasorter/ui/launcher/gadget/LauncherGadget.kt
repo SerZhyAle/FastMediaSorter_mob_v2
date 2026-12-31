@@ -88,6 +88,9 @@ interface LauncherGadget {
  */
 interface LauncherGadgetHost {
     fun run(command: LauncherCellCommand)
+
+    /** Lets a sensor gadget prompt for its runtime permission without holding an Activity reference. */
+    fun requestSensorPermission(gadgetKey: String, onResult: () -> Unit) = Unit
 }
 
 /**

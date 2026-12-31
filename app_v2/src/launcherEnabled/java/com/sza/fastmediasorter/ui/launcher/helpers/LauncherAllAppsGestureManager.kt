@@ -33,7 +33,8 @@ class LauncherAllAppsGestureManager(
     },
     // S2728: a host whose surface carries a horizontally scrolling child answers false there, so the
     // child's own scroll is not also read as a desktop swipe. Vertical swipes stay unaffected.
-    private val isHorizontalSwipeAllowedAtStart: (MotionEvent) -> Boolean = { true },
+    // Null falls back to [isGestureStartAllowed] so existing callers keep full-surface-only gating.
+    private val isHorizontalSwipeAllowedAtStart: ((MotionEvent) -> Boolean)? = null,
 ) {
 
     enum class DesktopSwipeDirection {
@@ -43,15 +44,25 @@ class LauncherAllAppsGestureManager(
         RIGHT,
     }
 
+    /** Optional per-direction gate so horizontal-only surfaces yield when no page or action exists. */
+    var isHorizontalDirectionAvailable: (DesktopSwipeDirection) -> Boolean = { true }
+
     private val configuration = ViewConfiguration.get(container.context)
 
     private val viewportBounds = Rect()
 
     private var gestureStartedOnEligibleSurface = false
+    private var verticalAndDoubleTapAllowedForGesture = false
 
     // Decided at ACTION_DOWN and held for the gesture: by the time the fling is classified the finger has
     // usually left the strip it started in, so the start point is the only trustworthy answer.
     private var horizontalSwipeAllowedForGesture = true
+    private var startedOnHorizontalOnlySurface = false
+    private var horizontalDragClaimed = false
+    private var horizontalSwipeDispatched = false
+    private var downX = 0f
+    private var downY = 0f
+    private var downRawX = 0f
 
     private var secondTapDownX = 0f
     private var secondTapDownY = 0f
@@ -76,18 +87,125 @@ class LauncherAllAppsGestureManager(
         }
     )
 
-    /** Receives the Activity's raw event stream without changing normal child dispatch. */
-    fun onTouchEvent(event: MotionEvent) {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            gestureStartedOnEligibleSurface =
-                isTouchWithinGestureArea(event) && isGestureStartAllowed(event)
-            horizontalSwipeAllowedForGesture = isHorizontalSwipeAllowedAtStart(event)
+    /**
+     * Receives the Activity's raw event stream. Returns true when a horizontal desktop drag has been
+     * claimed or a horizontal swipe dispatched so the host cancels child dispatch (preventing slow
+     * drags from triggering long-press menus or gadget flings).
+     */
+    fun onTouchEvent(event: MotionEvent): Boolean = when (event.actionMasked) {
+        MotionEvent.ACTION_DOWN -> handleDown(event)
+        MotionEvent.ACTION_POINTER_DOWN -> {
+            if (!horizontalDragClaimed) {
+                gestureStartedOnEligibleSurface = false
+            }
+            horizontalDragClaimed
         }
-        if (!gestureStartedOnEligibleSurface) return
+        MotionEvent.ACTION_MOVE -> handleMove(event)
+        MotionEvent.ACTION_UP -> handleUp(event)
+        MotionEvent.ACTION_CANCEL -> {
+            if (gestureStartedOnEligibleSurface) {
+                detector.onTouchEvent(event)
+            }
+            resetGestureState()
+            false
+        }
+        else -> {
+            if (gestureStartedOnEligibleSurface) {
+                detector.onTouchEvent(event)
+            }
+            horizontalDragClaimed
+        }
+    }
+
+    private fun handleDown(event: MotionEvent): Boolean {
+        val inArea = isTouchWithinGestureArea(event)
+        val fullAllowed = inArea && isGestureStartAllowed(event)
+        val horizontalAllowed = inArea && (isHorizontalSwipeAllowedAtStart?.invoke(event) ?: fullAllowed)
+        gestureStartedOnEligibleSurface = fullAllowed || horizontalAllowed
+        verticalAndDoubleTapAllowedForGesture = fullAllowed
+        horizontalSwipeAllowedForGesture = horizontalAllowed
+        startedOnHorizontalOnlySurface = !fullAllowed && horizontalAllowed
+        horizontalDragClaimed = false
+        horizontalSwipeDispatched = false
+        downX = event.x
+        downY = event.y
+        downRawX = event.rawX
+        if (gestureStartedOnEligibleSurface) {
+            detector.onTouchEvent(event)
+        }
+        return false
+    }
+
+    private fun handleMove(event: MotionEvent): Boolean {
+        if (!gestureStartedOnEligibleSurface) return false
         detector.onTouchEvent(event)
-        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
-            gestureStartedOnEligibleSurface = false
+        return when {
+            !isEnabled() -> false
+            horizontalDragClaimed -> true
+            horizontalSwipeAllowedForGesture -> evaluateHorizontalMove(event)
+            else -> false
         }
+    }
+
+    private fun evaluateHorizontalMove(event: MotionEvent): Boolean {
+        val dx = event.x - downX
+        val dy = event.y - downY
+        return when {
+            abs(dy) > configuration.scaledTouchSlop && abs(dy) >= abs(dx) -> {
+                horizontalSwipeAllowedForGesture = false
+                false
+            }
+            isDominantHorizontalMove(dx, dy) && isHorizontalCandidateAdmitted(horizontalDirectionFor(dx)) -> {
+                horizontalDragClaimed = true
+                true
+            }
+            else -> false
+        }
+    }
+
+    private fun handleUp(event: MotionEvent): Boolean {
+        if (!gestureStartedOnEligibleSurface) return false
+        val wasClaimed = horizontalDragClaimed
+        detector.onTouchEvent(event)
+        if (wasClaimed && !horizontalSwipeDispatched && isEnabled()) {
+            maybeDispatchSlowHorizontalSwipe(event)
+        }
+        val consumed = wasClaimed || horizontalSwipeDispatched
+        resetGestureState()
+        return consumed
+    }
+
+    private fun maybeDispatchSlowHorizontalSwipe(event: MotionEvent) {
+        val dx = event.x - downX
+        val dy = event.y - downY
+        val minDistance = maxOf(
+            configuration.scaledPagingTouchSlop * SLOW_SWIPE_SLOP_MULTIPLIER,
+            viewport.width * SLOW_SWIPE_VIEWPORT_FRACTION,
+        )
+        if (abs(dx) < minDistance || abs(dx) <= abs(dy) * HORIZONTAL_DOMINANCE_RATIO) return
+        val direction = horizontalDirectionFor(dx)
+        if (isHorizontalCandidateAdmitted(direction)) {
+            horizontalSwipeDispatched = true
+            onSwipe(direction, startedOnRightHalf(downRawX))
+        }
+    }
+
+    private fun isDominantHorizontalMove(dx: Float, dy: Float): Boolean =
+        abs(dx) > configuration.scaledPagingTouchSlop && abs(dx) > abs(dy) * HORIZONTAL_DOMINANCE_RATIO
+
+    private fun horizontalDirectionFor(dx: Float): DesktopSwipeDirection =
+        if (dx < 0f) DesktopSwipeDirection.LEFT else DesktopSwipeDirection.RIGHT
+
+    private fun isHorizontalCandidateAdmitted(direction: DesktopSwipeDirection): Boolean =
+        !startedOnHorizontalOnlySurface || isHorizontalDirectionAvailable(direction)
+
+    private fun resetGestureState() {
+        gestureStartedOnEligibleSurface = false
+        verticalAndDoubleTapAllowedForGesture = false
+        horizontalSwipeAllowedForGesture = true
+        startedOnHorizontalOnlySurface = false
+        horizontalDragClaimed = false
+        horizontalSwipeDispatched = false
     }
 
     private fun handleFling(
@@ -101,7 +219,10 @@ class LauncherAllAppsGestureManager(
         ?.takeIf(::isEligibleAtViewportBoundary)
         ?.takeIf(::isAxisAdmitted)
         ?.also { direction ->
-            onSwipe(direction, startedOnRightHalf(e1))
+            if (direction == DesktopSwipeDirection.LEFT || direction == DesktopSwipeDirection.RIGHT) {
+                horizontalSwipeDispatched = true
+            }
+            onSwipe(direction, startedOnRightHalf(e1.rawX))
         } != null
 
     /**
@@ -133,7 +254,7 @@ class LauncherAllAppsGestureManager(
 
     private fun handleDoubleTap(): Boolean {
         val callback = onDoubleTap
-        if (callback == null || !isEnabled()) return false
+        if (callback == null || !isEnabled() || !verticalAndDoubleTapAllowedForGesture) return false
         callback()
         return true
     }
@@ -142,8 +263,8 @@ class LauncherAllAppsGestureManager(
         gestureArea.getGlobalVisibleRect(viewportBounds) &&
             viewportBounds.contains(event.rawX.toInt(), event.rawY.toInt())
 
-    private fun startedOnRightHalf(event: MotionEvent): Boolean =
-        gestureArea.getGlobalVisibleRect(viewportBounds) && event.rawX >= viewportBounds.centerX()
+    private fun startedOnRightHalf(rawX: Float): Boolean =
+        gestureArea.getGlobalVisibleRect(viewportBounds) && rawX >= viewportBounds.centerX()
 
     private fun classifyDirection(
         e1: MotionEvent,
@@ -153,12 +274,15 @@ class LauncherAllAppsGestureManager(
     ): DesktopSwipeDirection? {
         val distanceX = e2.x - e1.x
         val distanceY = e2.y - e1.y
-        return if (abs(distanceY) > abs(distanceX)) {
-            verticalDirection(distanceY, velocityY)
-        } else if (abs(distanceX) > abs(distanceY)) {
-            horizontalDirection(distanceX, velocityX)
+        val clearlyHorizontal = if (startedOnHorizontalOnlySurface) {
+            abs(distanceX) > abs(distanceY) * HORIZONTAL_DOMINANCE_RATIO
         } else {
-            null
+            abs(distanceX) > abs(distanceY)
+        }
+        return when {
+            abs(distanceY) > abs(distanceX) -> verticalDirection(distanceY, velocityY)
+            clearlyHorizontal -> horizontalDirection(distanceX, velocityX)
+            else -> null
         }
     }
 
@@ -190,9 +314,15 @@ class LauncherAllAppsGestureManager(
     private fun isAxisAdmitted(direction: DesktopSwipeDirection): Boolean = when (direction) {
         DesktopSwipeDirection.LEFT,
         DesktopSwipeDirection.RIGHT,
-        -> horizontalSwipeAllowedForGesture
+        -> horizontalSwipeAllowedForGesture && isHorizontalCandidateAdmitted(direction)
         DesktopSwipeDirection.UP,
         DesktopSwipeDirection.DOWN,
-        -> true
+        -> verticalAndDoubleTapAllowedForGesture
+    }
+
+    private companion object {
+        const val HORIZONTAL_DOMINANCE_RATIO = 1.5f
+        const val SLOW_SWIPE_SLOP_MULTIPLIER = 2f
+        const val SLOW_SWIPE_VIEWPORT_FRACTION = 0.15f
     }
 }

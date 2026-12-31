@@ -188,6 +188,19 @@ object SafHelper {
         }
     }
 
+    /**
+     * Extracts a user-facing file name from a local path, network path, or SAF content URI.
+     * Falls back to [formatDisplayPath] when no trailing file name segment is present.
+     */
+    fun formatDisplayFileName(rawPath: String): String {
+        val displayPath = formatDisplayPath(rawPath).trimEnd('/')
+        val candidate = displayPath.substringAfterLast('/').substringAfterLast(':').trim()
+        return candidate.ifBlank { displayPath }
+    }
+
+    /** Decoded document id of a SAF tree or document URI: the only place such a URI names its folders. */
+    fun documentIdOf(contentUri: String): String? = extractSafDocumentId(contentUri)?.let(::decodePercent)
+
     private fun formatVolumeDocumentId(decodedId: String): String {
         val colonIndex = decodedId.indexOf(':')
         val volume = decodedId.substring(0, colonIndex)

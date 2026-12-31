@@ -52,6 +52,7 @@ class AppFillerStorageTest {
         assertNotNull(storage.defaultLocation())
         val place = requireNotNull(storage.place())
         assertEquals(storage.defaultLocation(), place.target.location)
+        assertTrue(place.isAppFolder)
         assertTrue(storage.validate(place.target))
     }
 

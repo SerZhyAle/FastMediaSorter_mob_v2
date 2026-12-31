@@ -309,8 +309,8 @@ class ScreenVideoRecordingService : Service() {
         withContext(Dispatchers.Main) {
             val saved = savedCapture
             if (saved != null) {
-                stateController.notifySaved(saved.location, saved.displayName)
-                toast(getString(R.string.screen_recording_saved, saved.displayName))
+                val shownInApp = stateController.notifySaved(saved.location, saved.displayName)
+                if (!shownInApp) toast(getString(R.string.screen_recording_saved, saved.displayName))
             } else {
                 toast(getString(R.string.screen_recording_error), Toast.LENGTH_LONG)
             }

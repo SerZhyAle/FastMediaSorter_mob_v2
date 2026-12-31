@@ -52,7 +52,7 @@
     <string name="player_media_files_load_failed">تعذر تحميل قائمة الملفات. حاول مرة أخرى.</string>
     <string name="player_open_link_failed">لم أتمكن من فتح هذا الرابط.</string>
     <string name="player_page_not_ready">هذه الصفحة غير جاهزة بعد. حاول مرة أخرى.</string>
-    <string name="player_webview_unavailable">تعذر الوصول إلى وضع القراءة. حاول مرة أخرى.</string>
+    <string name="player_webview_unavailable">تعذّر عرض هذه الصفحة: تطبيق Android System WebView متوقف أو غير موجود. شغّله من إعدادات الجهاز ضمن التطبيقات، ثم حاول مرة أخرى.</string>
     <string name="video">فيديو</string>
     <string name="video_aspect_ratio_label">نسبة العرض إلى الارتفاع: %1$s</string>
     <string name="video_audio_bitrate_label">معدل نقل البيانات الصوتي: %1$s</string>
@@ -75,7 +75,7 @@
     <string name="playback_control_no_balance">صوت أحادي - لا توجد قنوات للتوازن</string>
     <string name="playback_control_balance_value">التوازن: %1$s</string>
     <string name="playback_control_balance_description">التوازن %1$d بالمائة يسار، %2$d بالمائة يمين</string>
-    <string name="player_file_grid">عرض شبكة المصغّرات</string>
+    <string name="player_file_grid">عرض الملفات كشبكة</string>
     <string name="player_file_list">عرض قائمة الملفات</string>
     <string name="player_file_jump">الانتقال إلى ملف</string>
     <string name="player_file_number_hint">رقم الملف (1..%1$d)</string>
@@ -97,8 +97,13 @@
     <string name="playback_control_low_speed_mute_cancel">إبقاء الصوت</string>
     <string name="player_video_error_title">يتعذّر تشغيل هذا الملف</string>
     <string name="player_video_error_decoder">تعذّر على مفكّك ترميز الفيديو في هذا الجهاز تشغيل هذا الملف. افتحه في مشغّل آخر أو انتقل إلى الملف التالي.</string>
-    <string name="player_video_error_unsupported">صيغة هذا الملف غير مدعومة على هذا الجهاز. افتحه في مشغّل آخر أو انتقل إلى الملف التالي.</string>
-    <string name="player_video_error_corrupt">يبدو أن هذا الملف تالف أو أن صيغته غير معروفة. افتحه في مشغّل آخر أو انتقل إلى الملف التالي.</string>
-    <string name="player_video_error_network_unsupported">صيغة هذا الملف غير مدعومة هنا. انسخه إلى مجلد محلي لفتحه في مشغّل آخر، أو انتقل إلى الملف التالي.</string>
+    <string name="player_video_error_unsupported">هذا النوع من الفيديو غير مدعوم هنا.</string>
+    <string name="player_video_error_corrupt">يبدو أن هذا الملف تالف. افتحه بتطبيق آخر أو انتقل إلى الملف التالي.</string>
+    <string name="player_video_error_network_unsupported">هذا النوع من الفيديو غير مدعوم هنا.</string>
     <string name="player_video_error_generic">تعذّر تشغيل هذا الملف على هذا الجهاز. افتحه في مشغّل آخر أو انتقل إلى الملف التالي.</string>
+    <string name="player_video_error_network_io">تعذرت قراءة هذا الملف من مصدره. تحقق من الاتصال أو حاول لاحقًا.</string>
+    <string name="player_video_error_corrupt_remote">يبدو أن هذا الملف تالف. انتقل إلى الملف التالي أو افتح التفاصيل.</string>
+    <string name="player_image_error_corrupt">لا يمكن عرض هذه الصورة، فقد يكون الملف تالفًا.</string>
+    <string name="player_image_error_title">تعذر عرض هذه الصورة</string>
+    <string name="player_video_error_open_external">فتح بتطبيق آخر</string>
 </resources>

@@ -32,14 +32,21 @@ object LauncherStarterFitEngine {
     private const val NARROW_GRID_MAX_COLUMNS = 4
     private const val COMPACT_WIDE_MAX_COLUMNS = 6
     private const val CLOCK_SPAN_H = 2
+    private const val CLOCK_SINGLE_ROW_SPAN_H = 1
     private const val CLOCK_MIN_SPAN_W = 2
     private const val CLOCK_WIDE_MIN_SPAN_W = 4
     private const val TWO_THIRDS_NUM = 2
     private const val TWO_THIRDS_DEN = 3
 
     private const val DEFAULT_WIDE_SPAN = 2
+    private const val SINGLE_SPAN = 1
     private const val TOP_SIDE_SPAN_H = 1
-    private const val MAX_TOP_SIDE_GADGET_SPAN_W = 4
+    private const val SINGLE_ROW_MAX_SIDE_SPAN = 4
+    private const val SINGLE_ROW_SPLIT_DIVISOR = 3
+    private const val SINGLE_ROW_FIVE_COLS = 5
+    private const val SINGLE_ROW_FOUR_COLS = 4
+    private const val COMPACT_LANDSCAPE_MAX_ROWS = 5
+    private const val COMPACT_LANDSCAPE_MIN_COLS = 6
 
     private const val TRANSLATOR_SPAN_W = 4
     private const val TRANSLATOR_SPAN_H = 3
@@ -51,6 +58,11 @@ object LauncherStarterFitEngine {
     private const val MIN_OPEN_SECTIONS = 1
     private const val SCREEN_ZERO = 0
     private const val SCREEN_ONE = 1
+
+    private val SINGLE_ROW_TOP_PROFILES = setOf(
+        DeviceProfileType.TV_MEDIA_BOX,
+        DeviceProfileType.CAR_HEAD_UNIT,
+    )
 
     // Large-screen device classes keep every section open. All other profiles are handheld ones,
     // including the hand-picked player, photo-frame and reader profiles a phone can carry, so they
@@ -70,25 +82,27 @@ object LauncherStarterFitEngine {
         LauncherCellCommand.SECTION_SETTINGS,
     )
 
+    /**
+     * FMSAND-6144: true when clock, search and weather share row 0 at 1-row height so media and
+     * navigation tiles fit above the fold on TV, car and short landscape screens.
+     */
+    internal fun usesSingleRowTop(profile: DeviceProfileType, grid: LauncherMeasuredGrid): Boolean =
+        profile in SINGLE_ROW_TOP_PROFILES ||
+            (grid.safeVisibleRows <= COMPACT_LANDSCAPE_MAX_ROWS && grid.safeColumns >= COMPACT_LANDSCAPE_MIN_COLS)
+
     /** Scales a gadget's starter footprint to [grid] without narrowing below readable minimums. */
-    fun sizeForGrid(item: StarterItem, grid: LauncherMeasuredGrid): StarterItem {
+    fun sizeForGrid(
+        item: StarterItem,
+        grid: LauncherMeasuredGrid,
+        profile: DeviceProfileType = DeviceProfileType.PERSONAL_SMARTPHONE,
+    ): StarterItem {
         if (item.kind != LauncherCellKind.GADGET) return item
         val cols = grid.safeColumns
-        return when (item.target.substringBefore(':')) {
-            LauncherGadgetSeedPolicy.KEY_CLOCK -> item.copy(
-                spanW = clockSpanW(cols),
-                spanH = CLOCK_SPAN_H,
-            )
-
+        val key = item.target.substringBefore(':')
+        return when (key) {
+            LauncherGadgetSeedPolicy.KEY_CLOCK,
             LauncherGadgetSeedPolicy.KEY_SEARCH,
-            LauncherGadgetSeedPolicy.KEY_WEATHER -> {
-                val sideW = if (cols <= COMPACT_WIDE_MAX_COLUMNS) {
-                    DEFAULT_WIDE_SPAN
-                } else {
-                    (cols - clockSpanW(cols)).coerceIn(DEFAULT_WIDE_SPAN, MAX_TOP_SIDE_GADGET_SPAN_W)
-                }
-                item.copy(spanW = sideW.coerceAtMost(cols), spanH = TOP_SIDE_SPAN_H)
-            }
+            LauncherGadgetSeedPolicy.KEY_WEATHER -> sizeTopGadget(item, key, cols, profile, grid)
 
             LauncherGadgetSeedPolicy.KEY_TRANSLATOR -> item.copy(
                 spanW = TRANSLATOR_SPAN_W,
@@ -106,6 +120,64 @@ object LauncherStarterFitEngine {
 
             else -> item
         }
+    }
+
+    private fun sizeTopGadget(
+        item: StarterItem,
+        key: String,
+        cols: Int,
+        profile: DeviceProfileType,
+        grid: LauncherMeasuredGrid,
+    ): StarterItem = when {
+        usesSingleRowTop(profile, grid) -> sizeSingleRowTopGadget(item, key, cols, profile)
+        cols <= NARROW_GRID_MAX_COLUMNS -> when (key) {
+            LauncherGadgetSeedPolicy.KEY_CLOCK -> item.copy(spanW = cols, spanH = CLOCK_SINGLE_ROW_SPAN_H)
+            LauncherGadgetSeedPolicy.KEY_SEARCH ->
+                item.copy(spanW = DEFAULT_WIDE_SPAN.coerceAtMost(cols), spanH = TOP_SIDE_SPAN_H)
+            else -> item.copy(
+                spanW = (cols - DEFAULT_WIDE_SPAN).coerceIn(SINGLE_SPAN, DEFAULT_WIDE_SPAN),
+                spanH = TOP_SIDE_SPAN_H,
+            )
+        }
+        key == LauncherGadgetSeedPolicy.KEY_CLOCK -> item.copy(spanW = clockSpanW(cols), spanH = CLOCK_SPAN_H)
+        else -> item.copy(
+            spanW = (cols - clockSpanW(cols)).coerceAtLeast(SINGLE_SPAN),
+            spanH = TOP_SIDE_SPAN_H,
+        )
+    }
+
+    private fun sizeSingleRowTopGadget(
+        item: StarterItem,
+        key: String,
+        cols: Int,
+        profile: DeviceProfileType,
+    ): StarterItem {
+        if (profile == DeviceProfileType.AUDIO_PLAYER) {
+            val clockW = clockSpanW(cols)
+            val spanW = if (key == LauncherGadgetSeedPolicy.KEY_CLOCK) {
+                clockW
+            } else {
+                (cols - clockW).coerceAtLeast(SINGLE_SPAN)
+            }
+            return item.copy(spanW = spanW, spanH = CLOCK_SINGLE_ROW_SPAN_H)
+        }
+        val (clockW, searchW, weatherW) = when {
+            cols <= SINGLE_ROW_FOUR_COLS - 1 -> Triple(DEFAULT_WIDE_SPAN, SINGLE_SPAN, DEFAULT_WIDE_SPAN)
+            cols == SINGLE_ROW_FOUR_COLS -> Triple(DEFAULT_WIDE_SPAN, SINGLE_SPAN, SINGLE_SPAN)
+            cols == SINGLE_ROW_FIVE_COLS -> Triple(DEFAULT_WIDE_SPAN, DEFAULT_WIDE_SPAN, SINGLE_SPAN)
+            else -> {
+                val weather = (cols / SINGLE_ROW_SPLIT_DIVISOR).coerceIn(DEFAULT_WIDE_SPAN, SINGLE_ROW_MAX_SIDE_SPAN)
+                val search = ((cols - weather) / 2).coerceIn(DEFAULT_WIDE_SPAN, SINGLE_ROW_MAX_SIDE_SPAN)
+                val clock = (cols - search - weather).coerceAtLeast(DEFAULT_WIDE_SPAN)
+                Triple(clock, search, weather)
+            }
+        }
+        val spanW = when (key) {
+            LauncherGadgetSeedPolicy.KEY_CLOCK -> clockW
+            LauncherGadgetSeedPolicy.KEY_SEARCH -> searchW
+            else -> weatherW
+        }
+        return item.copy(spanW = spanW.coerceAtMost(cols), spanH = CLOCK_SINGLE_ROW_SPAN_H)
     }
 
     /** Clock width: full row on <=4 cols, two-thirds on 5-6 cols, half on >=7 cols. */
@@ -130,13 +202,13 @@ object LauncherStarterFitEngine {
         screenCount: Int,
     ): FittedStarterPlan {
         val cols = grid.safeColumns
-        val sizedTop = topItems.map { sizeForGrid(it, grid).copy(screenIndex = SCREEN_ZERO) }
+        val sizedTop = topItems.map { sizeForGrid(it, grid, profile).copy(screenIndex = SCREEN_ZERO) }
         val topRows = measuredRows(sizedTop, cols)
 
         val measuredScreen0 = screen0Sections
             .filter { it.items.isNotEmpty() }
             .map { slot ->
-                val sizedItems = slot.items.map { sizeForGrid(it, grid).copy(screenIndex = SCREEN_ZERO) }
+                val sizedItems = slot.items.map { sizeForGrid(it, grid, profile).copy(screenIndex = SCREEN_ZERO) }
                 val block = listOf(sectionHeader(slot.sectionKey, SCREEN_ZERO)) + sizedItems
                 MeasuredSection(SectionSlot(slot.sectionKey, sizedItems), measuredRows(block, cols))
             }
@@ -152,7 +224,7 @@ object LauncherStarterFitEngine {
         val screen1Emitted = screen1Sections
             .filter { it.items.isNotEmpty() }
             .flatMap { slot ->
-                val sizedItems = slot.items.map { sizeForGrid(it, grid).copy(screenIndex = SCREEN_ONE) }
+                val sizedItems = slot.items.map { sizeForGrid(it, grid, profile).copy(screenIndex = SCREEN_ONE) }
                 listOf(sectionHeader(slot.sectionKey, SCREEN_ONE)) + sizedItems
             }
 
@@ -175,9 +247,12 @@ object LauncherStarterFitEngine {
         grid: LauncherMeasuredGrid,
         availableRows: Int,
     ): Set<String> {
+        fun usedRows(foldedSet: Set<String>): Int =
+            grid.drawerRows(foldedSet.size) + sections.filter { it.slot.sectionKey !in foldedSet }.sumOf { it.rows }
+
         val fitsWithoutFolding = profile in ALWAYS_OPEN_PROFILES ||
             sections.size <= MIN_OPEN_SECTIONS ||
-            sections.sumOf { it.rows } <= availableRows
+            usedRows(emptySet()) <= availableRows
         if (fitsWithoutFolding) return emptySet()
 
         val presentKeys = sections.mapTo(mutableSetOf()) { it.slot.sectionKey }
@@ -189,8 +264,14 @@ object LauncherStarterFitEngine {
             }
             if (!fits && remainingOpenCount >= MIN_OPEN_SECTIONS) {
                 folded.add(candidate)
-                val openRows = sections.filter { it.slot.sectionKey !in folded }.sumOf { it.rows }
-                fits = grid.drawerRows(folded.size) + openRows <= availableRows
+                fits = usedRows(folded) <= availableRows
+            }
+        }
+        // FMSAND-6144: reopen sections in reverse fold priority while whole rows still fit so wide
+        // phones and foldables never leave empty bands beneath folded drawers.
+        for (candidate in FOLD_PRIORITY.asReversed()) {
+            if (candidate in folded && usedRows(folded - candidate) <= availableRows) {
+                folded.remove(candidate)
             }
         }
         return folded

@@ -35,7 +35,7 @@
     <string name="audio_replaygain_track_label">ری پلے گین (ٹریک): %1$.2f dB</string>
     <string name="audio_sample_rate_label">نمونہ کی شرح: %1$d ہرٹز</string>
     <string name="audio_size_limit">آڈیو فائل سائز کی حد</string>
-    <string name="audio_size_limits">آڈیو سائز کی حدیں (KB)</string>
+    <string name="audio_size_limits">آڈیو کے سائز کی حد (MB)</string>
     <string name="audio_title_label">عنوان: %1$s</string>
     <string name="audio_track">آڈیو ٹریک</string>
 </resources>

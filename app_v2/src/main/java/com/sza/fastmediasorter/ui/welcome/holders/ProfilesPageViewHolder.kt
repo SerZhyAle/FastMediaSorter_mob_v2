@@ -1,10 +1,12 @@
 package com.sza.fastmediasorter.ui.welcome.holders
 
 import android.content.res.Configuration
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.compat.DesktopPlatformProbe
 import com.sza.fastmediasorter.core.launcher.HomeRoleOfferability
 import com.sza.fastmediasorter.data.model.DeviceProfileType
@@ -13,6 +15,16 @@ import com.sza.fastmediasorter.domain.launcher.LauncherPrimaryWindow
 import com.sza.fastmediasorter.ui.profile.DeviceProfileTileAdapter
 import com.sza.fastmediasorter.ui.welcome.WelcomePage
 import com.sza.fastmediasorter.ui.welcome.WelcomePrimaryWindowChoiceAdapter
+
+private const val PROFILE_GRID_SCREEN_SHARE = 4
+
+/**
+ * The profile grid's floor. It grows with the font, or the primary-window block, whose height also grows,
+ * squeezes the grid to half a tile; it never takes more than a quarter of the screen.
+ */
+internal fun profileGridMinHeightPx(basePx: Int, fontScale: Float, screenHeightPx: Int): Int =
+    (basePx * fontScale.coerceAtLeast(1f)).toInt()
+        .coerceAtMost(maxOf(basePx, screenHeightPx / PROFILE_GRID_SCREEN_SHARE))
 
 /**
  * Device-profile and primary-window onboarding page (S0399 / S3024).
@@ -53,6 +65,7 @@ class ProfilesPageViewHolder(
         hasRecommendedValue = false
         autoScrolled = false
 
+        reserveProfileGridHeight()
         renderGrid(page.recommendedProfileType, page.selectedProfileType)
         renderPrimaryWindowChoices(page.selectedPrimaryWindow, page.recommendedPrimaryWindow)
     }
@@ -77,6 +90,20 @@ class ProfilesPageViewHolder(
             }
         }
         updatePrimaryWindowSelection(selectedPrimaryWindow, recommendedPrimaryWindow)
+    }
+
+    /** Portrait only: there the grid and the primary-window block share one column's height. */
+    private fun reserveProfileGridHeight() {
+        val resources = binding.root.resources
+        val config = resources.configuration
+        if (config.orientation != Configuration.ORIENTATION_PORTRAIT) return
+        val params = binding.rvProfiles.layoutParams as ConstraintLayout.LayoutParams
+        params.matchConstraintMinHeight = profileGridMinHeightPx(
+            basePx = resources.getDimensionPixelSize(R.dimen.welcome_profiles_grid_min_height),
+            fontScale = config.fontScale,
+            screenHeightPx = resources.displayMetrics.heightPixels,
+        )
+        binding.rvProfiles.layoutParams = params
     }
 
     private fun renderPrimaryWindowChoices(
@@ -164,7 +191,6 @@ class ProfilesPageViewHolder(
             selected = initialSelected,
             onClick = { type -> onProfileSelected?.invoke(type) },
             onReselect = { type -> onProfileConfirmed?.invoke(type) },
-            showFullDescriptions = tabletLandscape,
         )
         tileAdapter = adapter
 

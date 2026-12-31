@@ -84,8 +84,13 @@ param(
     [int]$MinLetterRun = 3
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'locale-set.ps1')
@@ -160,7 +165,7 @@ foreach ($set in $SourceSet) {
     $script:currentSet = $set
     $resDir = Join-Path $repoRoot "$Module/src/$set/res"
     $valuesDir = Join-Path $resDir 'values'
-    if (-not (Test-Path -LiteralPath $valuesDir)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $valuesDir)) {
         Write-Host "locale-bulk-export: source set '$set' has no res/values - skipped ($valuesDir)"
         continue
     }
@@ -168,13 +173,13 @@ foreach ($set in $SourceSet) {
     $sourceFiles = @()
     if ($SourceFile) {
         $one = Join-Path $valuesDir $SourceFile
-        if (-not (Test-Path -LiteralPath $one)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $one)) {
             Write-Host "locale-bulk-export: source set '$set' has no $SourceFile - skipped"
             continue
         }
         $sourceFiles = @(Get-Item -LiteralPath $one)
     } else {
-        $sourceFiles = @(Get-ChildItem -LiteralPath $valuesDir -Filter 'strings*.xml' | Sort-Object Name)
+        $sourceFiles = @(Get-FmsFileDoChildItem -LiteralPath $valuesDir -Filter 'strings*.xml' -File | Sort-Object Name)
     }
 
     $before = $lines.Count
@@ -182,14 +187,14 @@ foreach ($set in $SourceSet) {
         $translated = @{}
         if (-not $All) {
             $refPath = Join-Path (Join-Path $resDir $refDir) $file.Name
-            if (Test-Path -LiteralPath $refPath) {
-                foreach ($have in $elementRx.Matches((Get-Content -LiteralPath $refPath -Raw -Encoding UTF8))) {
+            if (Test-FmsFileDoPath -LiteralPath $refPath) {
+                foreach ($have in $elementRx.Matches((Get-FmsFileDoContent -LiteralPath $refPath -Raw -Encoding UTF8))) {
                     $translated[$have.Groups[2].Value] = $true
                 }
             }
         }
 
-        foreach ($element in $elementRx.Matches((Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8))) {
+        foreach ($element in $elementRx.Matches((Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding UTF8))) {
             $kind = $element.Groups[1].Value
             $key = $element.Groups[2].Value
             if ($element.Groups[3].Value -match 'translatable\s*=\s*"false"') { continue }
@@ -221,12 +226,12 @@ if ($perSet.Count -eq 0) {
     exit 1
 }
 
-if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $OutDir)) { New-FmsFileDoItem -ItemType Directory -Path $OutDir -Force | Out-Null }
 $textPath = Join-Path $OutDir 'all_texts_en.txt'
 $indexPath = Join-Path $OutDir 'all_texts_index.jsonl'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
-[System.IO.File]::WriteAllText($textPath, (($lines -join "`n") + "`n"), $utf8)
-[System.IO.File]::WriteAllText($indexPath, (($index -join "`n") + "`n"), $utf8)
+(Write-FmsFileDoText ($textPath) ((($lines -join "`n") + "`n")) ($utf8))
+(Write-FmsFileDoText ($indexPath) ((($index -join "`n") + "`n")) ($utf8))
 
 $scope = if ($All) { 'whole corpus' } else { "missing in $ReferenceLocale" }
 $setBreakdown = (($perSet.Keys | ForEach-Object { "$_ $($perSet[$_])" }) -join ', ')

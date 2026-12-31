@@ -1,7 +1,7 @@
 package com.sza.fastmediasorter.wear.ui.apps.sos
 
 import android.os.SystemClock
-import com.sza.fastmediasorter.wear.domain.model.SosMorseCadence
+import com.sza.sos.signal.SosMorseCadence
 import javax.inject.Inject
 import javax.inject.Singleton
 

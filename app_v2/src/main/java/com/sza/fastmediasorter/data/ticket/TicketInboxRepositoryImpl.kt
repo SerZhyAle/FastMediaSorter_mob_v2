@@ -109,7 +109,8 @@ class TicketInboxRepositoryImpl @Inject constructor(
             var blocked = 0
             if (pending.isNotEmpty()) {
                 // S4573: a resource-folder packet needs no Drive sign-in, so only check when one goes to Drive.
-                val signedIn = pending.any { it.entry.destination == TicketDestination.Drive } && try {
+                val driveAsked = inbox.isReachable && pending.any { it.entry.destination == TicketDestination.Drive }
+                val signedIn = driveAsked && try {
                     inbox.ensureSignedIn().also { if (it) driveSignedOutNoted = false }
                 } catch (e: Exception) {
                     e.rethrowIfCancellation()
@@ -117,17 +118,17 @@ class TicketInboxRepositoryImpl @Inject constructor(
                     false
                 }
                 val unreachableFolders = mutableMapOf<Long, String>()
+                var driveUnreachable: String? = null
                 pending.forEach { packet ->
-                    val outcome = deliverPacket(packet, signedIn, unreachableFolders)
+                    val outcome = deliverPacket(packet, signedIn, unreachableFolders, driveUnreachable)
+                    driveUnreachable = outcome.driveUnreachable
                     if (outcome.delivered) delivered++
                     if (outcome.blocked) blocked++
                 }
             } else {
                 storeMutex.withLock { publish() }
             }
-            val awaitingVerdict = entries.value.count {
-                it.state == TicketOutboxState.SENT || it.state == TicketOutboxState.RECEIVED
-            }
+            val awaitingVerdict = entries.value.count { it.isAwaitingVerdict }
             TicketDeliveryReport(
                 delivered = delivered,
                 waiting = pending.size - delivered,
@@ -141,15 +142,29 @@ class TicketInboxRepositoryImpl @Inject constructor(
         packet: StagedTicketPacket,
         driveSignedIn: Boolean,
         unreachableFolders: MutableMap<Long, String>,
+        driveUnreachable: String?,
     ): PacketDeliveryOutcome {
         val effectiveAccount = if (packet.entry.destination == TicketDestination.ExchangeDirect) {
             packet.entry.exchangeAccountIdentity ?: exchangeInbox.currentAccountIdentity()
         } else {
             null
         }
+        var updatedDriveUnreachable = driveUnreachable
         activeUpload.value = TicketUploadProgress(packet.entry.packetId, 0L, packet.manifest.totalSizeBytes)
         val failure = try {
-            uploadFailure(packet, driveSignedIn, unreachableFolders, effectiveAccount)
+            if (packet.entry.destination == TicketDestination.Drive && driveUnreachable != null) {
+                driveUnreachable
+            } else {
+                uploadFailure(
+                    packet = packet,
+                    driveSignedIn = driveSignedIn,
+                    unreachableFolders = unreachableFolders,
+                    accountIdentity = effectiveAccount,
+                    onDriveUnreachable = { reason ->
+                        if (updatedDriveUnreachable == null) updatedDriveUnreachable = reason
+                    },
+                )
+            }
         } finally {
             activeUpload.value = null
         }
@@ -176,6 +191,7 @@ class TicketInboxRepositoryImpl @Inject constructor(
         return PacketDeliveryOutcome(
             delivered = failure == null,
             blocked = failure != null && failure in TicketOutboxEntry.USER_BLOCKED_FAILURES,
+            driveUnreachable = updatedDriveUnreachable,
         )
     }
 
@@ -190,7 +206,7 @@ class TicketInboxRepositoryImpl @Inject constructor(
             var deferredFailure: Throwable? = null
             var logFailure = true
             val outcome = runCatching<Unit> {
-                val viaDrive = sent.filter { it.entry.destination == TicketDestination.Drive }
+                val viaDrive = readableDrivePackets(sent)
                 sent.forEach { packet ->
                     when (val destination = packet.entry.destination) {
                         is TicketDestination.Folder -> {
@@ -247,7 +263,7 @@ class TicketInboxRepositoryImpl @Inject constructor(
     override suspend fun loadProjects(destination: TicketDestination): List<TicketProject>? = withContext(io) {
         runCatching {
             when (destination) {
-                TicketDestination.Drive -> if (inbox.ensureSignedIn()) {
+                TicketDestination.Drive -> if (inbox.isReachable && inbox.ensureSignedIn()) {
                     driveSignedOutNoted = false
                     inbox.readProjects()
                 } else {
@@ -269,7 +285,28 @@ class TicketInboxRepositoryImpl @Inject constructor(
         publish()
     }
 
+    override suspend fun discardAll(packetIds: List<String>) = withStoreLock {
+        packetIds.forEach { store.delete(it) }
+        publish()
+    }
+
     override suspend fun refreshOutbox() = withStoreLock { publish() }
+
+    /**
+     * FMSAND-5828: the sent Drive packets whose answer this edition can read. Where the inbox is out of reach,
+     * what an earlier edition sent is marked once, so nothing keeps polling for an answer that cannot arrive.
+     */
+    private suspend fun readableDrivePackets(sent: List<StagedTicketPacket>): List<StagedTicketPacket> {
+        val viaDrive = sent.filter { it.entry.destination == TicketDestination.Drive }
+        if (viaDrive.isEmpty() || inbox.isReachable) return viaDrive
+        storeMutex.withLock {
+            viaDrive.filter { it.entry.isAwaitingVerdict && it.folder.isDirectory }.forEach { packet ->
+                val marked = packet.entry.copy(failure = TicketOutboxEntry.DRIVE_ROUTE_UNAVAILABLE_FAILURE)
+                store.update(packet, marked)
+            }
+        }
+        return emptyList()
+    }
 
     private suspend fun applyVerdict(packet: StagedTicketPacket, verdict: TicketInboxVerdict) {
         val next = when (verdict) {
@@ -298,14 +335,15 @@ class TicketInboxRepositoryImpl @Inject constructor(
         driveSignedIn: Boolean,
         unreachableFolders: MutableMap<Long, String>,
         accountIdentity: String?,
+        onDriveUnreachable: (String) -> Unit,
     ): String? {
         return when (val destination = packet.entry.destination) {
-            TicketDestination.Drive ->
-                if (driveSignedIn) {
-                    attemptUpload { inbox.upload(packet.folder, packet.manifest) }
-                } else {
-                    TicketOutboxEntry.NOT_SIGNED_IN_FAILURE
-                }
+            TicketDestination.Drive -> when {
+                !inbox.isReachable -> TicketOutboxEntry.DRIVE_ROUTE_UNAVAILABLE_FAILURE
+                driveSignedIn ->
+                    attemptUpload(onUnreachable = onDriveUnreachable) { inbox.upload(packet.folder, packet.manifest) }
+                else -> TicketOutboxEntry.NOT_SIGNED_IN_FAILURE
+            }
             is TicketDestination.Folder ->
                 unreachableFolders[destination.resourceId] ?: attemptUpload(
                     onUnreachable = { reason -> unreachableFolders.putIfAbsent(destination.resourceId, reason) }
@@ -355,5 +393,9 @@ class TicketInboxRepositoryImpl @Inject constructor(
     private suspend fun <T> withStoreLock(block: suspend () -> T): T =
         withContext(io) { storeMutex.withLock { block() } }
 
-    private data class PacketDeliveryOutcome(val delivered: Boolean, val blocked: Boolean)
+    private data class PacketDeliveryOutcome(
+        val delivered: Boolean,
+        val blocked: Boolean,
+        val driveUnreachable: String? = null,
+    )
 }

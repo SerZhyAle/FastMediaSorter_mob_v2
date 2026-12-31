@@ -15,22 +15,16 @@
 # new optional [string] param opens another positional slot. Hence PositionalBinding = $false
 # rather than a point-check on -FeatId: it cannot rot as the param block grows.
 #
-# What this runner touches (it is NOT hermetic - unlike scripts/guard.tests):
-#   * dev/CHANGELOG.md and docs/ALL_FEATURES.jsonl: the happy-path cases genuinely write to
-#     both, and the finally block undoes exactly those writes - dev-log rows by the probe
-#     target in their target column, inventory records by id through all_features/remove.ps1.
-#     Neither file is ever snapshotted and copied back whole (S1521): both are appended by
-#     every parallel session (S1437), so a whole-file restore silently reverts a sibling's
-#     row. Cleanup keys off the probe markers rather than this run's own writes, so a run
-#     also clears residue left by a predecessor killed before its finally block - but only
-#     residue OLDER than $staleProbeAfter, because the marker does not distinguish a dead
-#     predecessor from a live second instance, and deleting a live one's rows is what S3022
-#     reproduced as the captured 'B2 delta=0'. Every rewrite of the changelog here is held
-#     under the canon writer's mutex (scripts/utils/devlog-mutex.ps1), which is the only
-#     thing serialising that file against the closures of every other session.
-#   * The subject ticket's `updated` timestamp moves, because the happy-path cases run a real
-#     status write. Every case passes -Status <the ticket's CURRENT status> -StatusOnly, so no
-#     lifecycle transition ever happens and the suite is idempotent across repeated runs.
+# What this runner touches (hermetic since FMSAND-6121):
+#   * A throwaway sandbox under temp/scratch/S1063-close-and-log-<runId> selected via
+#     SZA_PROJECT_ROOT, holding its own .sza-profile.json, docs/ALL_FEATURES.schema.json,
+#     docs/FLAVOR_MATRIX.md, PLAN/spec-catalog.jsonl (an Approved record for $SubjectId),
+#     dev/CHANGELOG.md and docs/ALL_FEATURES.jsonl. The live journal, changelog and feature
+#     inventory are never read or mutated, so an archived live ticket (TASK-FLOW 0.52
+#     archive-reason gate) or concurrent sessions cannot affect the verdict.
+#   * The harness close-and-log.ps1 and select.ps1 are resolved from the SAME harness root
+#     before SZA_PROJECT_ROOT is overridden, and invoked directly rather than through the
+#     forwarders (which pin SZA_PROJECT_ROOT back to the repo root, S2520).
 #   * -SkipCatalogSync everywhere: no scan/render, nothing under dev/CATALOG is touched.
 #
 # Usage:  pwsh -NoProfile -File scripts/spec_catalog/close-and-log.tests/Run-Tests.ps1
@@ -48,29 +42,59 @@ param(
     [string]$SubjectId = 'S1063'
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
-$facade = Join-Path $repoRoot 'scripts/spec_catalog/close-and-log.ps1'
-$selectPs1 = Join-Path $repoRoot 'scripts/spec_catalog/select.ps1'
-$changelog = Join-Path $repoRoot 'dev/CHANGELOG.md'
-$features = Join-Path $repoRoot 'docs/ALL_FEATURES.jsonl'
+# Resolve harness scripts before overriding SZA_PROJECT_ROOT (forwarders overwrite it, S2520).
+. (Join-Path $repoRoot 'scripts/spec_catalog/_status-sets.ps1')
+$facade = Get-SzaHarnessScript 'spec_catalog/close-and-log.ps1'
+$selectPs1 = Join-Path (Split-Path $facade -Parent) 'select.ps1'
+$runId = [Guid]::NewGuid().ToString().Substring(0,8)
+$sandboxRoot = Join-Path $repoRoot "temp/scratch/S1063-close-and-log-$runId"
+$changelog = Join-Path $sandboxRoot 'dev/CHANGELOG.md'
+$features = Join-Path $sandboxRoot 'docs/ALL_FEATURES.jsonl'
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
-# S3022: every whole-file rewrite of the changelog below runs under the canon writer's own mutex.
-# Without it the exclusive WriteAllLines collides with a live closure's Add-Content and kills its
-# dev-log step, and the read-filter-write around it drops that closure's row with no error anywhere.
-. (Join-Path $repoRoot 'scripts/utils/devlog-mutex.ps1')
+try {
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'PLAN') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'dev') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'docs') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'temp') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $sandboxRoot '.sza-profile.json') -Force
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/ALL_FEATURES.schema.json') -Destination (Join-Path $sandboxRoot 'docs/ALL_FEATURES.schema.json') -Force
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/FLAVOR_MATRIX.md') -Destination (Join-Path $sandboxRoot 'docs/FLAVOR_MATRIX.md') -Force
+    [IO.File]::WriteAllText((Join-Path $sandboxRoot 'CLAUDE.md'), "# sandbox`n", $utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $sandboxRoot "PLAN/${SubjectId}_sandbox.md"), "# $SubjectId`n`n**Status:** Approved`n`n## 1. Goal`n`nsandbox`n", $utf8NoBom)
+    $seedRecord = [ordered]@{
+        id       = $SubjectId
+        name     = 'bugfix-close-and-log-funcop-id-mapping'
+        status   = 'Approved'
+        priority = 50
+        tier     = 2
+        file     = "PLAN/${SubjectId}_sandbox.md"
+        created  = '2026-07-15'
+        updated  = '2026-07-15 10:00'
+    } | ConvertTo-Json -Compress
+    [IO.File]::WriteAllText((Join-Path $sandboxRoot 'PLAN/spec-catalog.jsonl'), "$seedRecord`n", $utf8NoBom)
+    [IO.File]::WriteAllText($changelog, "# CHANGELOG`n`n| Timestamp | Branch | File | Target | Description |`n| --- | --- | --- | --- | --- |`n", $utf8NoBom)
+    [IO.File]::WriteAllText($features, '', $utf8NoBom)
+} catch {
+    Write-Error "close-and-log tests: COULD NOT PREPARE SANDBOX - $($_.Exception.Message)" -ErrorAction Continue
+    exit 2
+}
 
-# S3022: how old a foreign probe row must be before the residue sweep may drop it. One run measures
-# 35.6 s alone and 49.1 s against a concurrent writer, so ten minutes is an order of magnitude above
-# any live instance while still clearing what a killed predecessor left behind hours ago.
-$staleProbeAfter = [TimeSpan]::FromMinutes(10)
-$rowTimestampPattern = '^\|\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s*\|'
+$prevProjectRoot = $env:SZA_PROJECT_ROOT
+$env:SZA_PROJECT_ROOT = $sandboxRoot
+
+# S3022: sandboxed suite writes its own changelog, so no cross-process mutex is needed.
 
 $script:pass = 0
 $script:fail = 0
@@ -90,88 +114,34 @@ function Get-SpecField([string]$field) {
     return $json.$field
 }
 
-# S3022: the ids of every inventory record belonging to the subject ticket. J3 used to count the
-# WHOLE file, which is the same arithmetic B2 was wrongly accused of and the same file shape: every
-# parallel session appends to docs/ALL_FEATURES.jsonl, and a second live instance of this suite
-# writing its own case D or I record read as "inventory grew" (measured 2026-09-12, two instances,
-# the second failing on nothing of its own). Filtering by the subject id drops every stranger's
-# record, and filtering out the known probe ids drops a sibling INSTANCE's, leaving only a record
-# this call could have invented.
 function Get-SubjectRecordIds {
-    if (-not (Test-Path $features)) { return @() }
+    if (-not (Test-FmsFileDoPath $features)) { return @() }
     $needle = '"spec":"' + $SubjectId + '"'
     $ids = @()
-    foreach ($line in [System.IO.File]::ReadAllLines($features)) {
+    foreach ($line in @(Read-FmsFileDoLines ($features))) {
         if ($line.Contains($needle) -and $line -match '"id":"([^"]+)"') { $ids += $Matches[1] }
     }
     return $ids
 }
 
 function Get-ProbeLineCount([string]$path) {
-    if (Test-Path $path) { return @(Get-Content -LiteralPath $path | Where-Object { $_ -match $probeRowPattern }).Count }
+    if (Test-FmsFileDoPath $path) { return @(Get-FmsFileDoContent -LiteralPath $path | Where-Object { $_ -match $probeRowPattern }).Count }
     return 0
-}
-
-# S3022: this suite is not safe to run twice at once, and no scoping can make it so. The five
-# rejected-call cases (A3, E3, F3, G3, H3) prove "nothing was mutated" by reading the subject
-# ticket's `updated` stamp before and after, while the happy-path cases of a SECOND instance write
-# that same ticket for real - measured 2026-09-12, an instance failing E3 on a write its own
-# rejected call never made. The subject is one catalog record shared by both runs, so the fix is to
-# not overlap rather than to weaken the assertion. Per checkout, like the changelog mutex, and it
-# dies with its holder so a killed run cannot wedge the next one.
-$suiteMutexHash = [System.BitConverter]::ToString(
-    [System.Security.Cryptography.MD5]::HashData([System.Text.Encoding]::UTF8.GetBytes($repoRoot.ToLowerInvariant()))
-).Replace('-', '')
-$suiteMutex = New-Object System.Threading.Mutex($false, "Global\FMS-CloseAndLogTests-$suiteMutexHash")
-$suiteMutexHeld = $false
-try { $suiteMutexHeld = $suiteMutex.WaitOne([TimeSpan]::FromMinutes(10)) }
-catch [System.Threading.AbandonedMutexException] { $suiteMutexHeld = $true }
-if (-not $suiteMutexHeld) {
-    # Ten minutes is more than a dozen runs (35.6 s alone, 49.1 s contended), so a timeout means
-    # something is wedged rather than busy. That is an environment this suite cannot judge in, not
-    # a failure of the facade it tests.
-    Write-Host "close-and-log tests: COULD NOT VERIFY - another instance held the suite lock for 10 minutes" -ForegroundColor Yellow
-    $suiteMutex.Dispose()
-    exit 2
 }
 
 # Echo the ticket's own status back at it: a write that cannot transition anything.
 $subjectStatus = Get-SpecField 'status'
-if (-not $subjectStatus) { Write-Host "Cannot resolve status of $SubjectId" -ForegroundColor Red; exit 1 }
-Write-Host "subject: $SubjectId (status '$subjectStatus', echoed back via -StatusOnly)" -ForegroundColor DarkGray
+if (-not $subjectStatus) {
+    if ($null -eq $prevProjectRoot) { Remove-Item Env:SZA_PROJECT_ROOT -ErrorAction SilentlyContinue } else { $env:SZA_PROJECT_ROOT = $prevProjectRoot }
+    Remove-Item -LiteralPath $sandboxRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Host "Cannot resolve status of $SubjectId" -ForegroundColor Red
+    exit 1
+}
+Write-Host "subject: $SubjectId (status '$subjectStatus', sandboxed via SZA_PROJECT_ROOT)" -ForegroundColor DarkGray
 
-# Everything this run can write carries one of two markers, and cleanup keys off exactly
-# those: dev-log rows by $probeTarget in their target column, inventory records by id.
-$runId = [Guid]::NewGuid().ToString().Substring(0,8)
+# Everything this run writes carries the probe marker.
 $probeTarget = "s1063-tests-$runId"
 $probeRowPattern = '\|\s*`' + [regex]::Escape($probeTarget) + '`\s*\|'
-$anyProbeRowPattern = '\|\s*`s1063-tests.*`\s*\|'
-
-# S3022: the sweep that clears a killed predecessor's residue used to drop every row matching
-# 's1063-tests.*' - the '.*' spans the run id, so it matched a LIVE second instance's rows too, and
-# deleting those between their append and their read-back is what produced the captured
-# 'B2 delta=0'. Age is what separates the two: a predecessor's residue is old, a live instance's
-# rows are seconds old. A row whose timestamp will not parse is kept rather than guessed at - it
-# cannot reach any assertion here, since every one of them counts THIS run's marker only.
-function Test-StaleProbeRow([string]$row) {
-    if ($row -notmatch $anyProbeRowPattern) { return $false }
-    if ($row -notmatch $rowTimestampPattern) { return $false }
-    $stamp = [datetime]::MinValue
-    if (-not [datetime]::TryParseExact($Matches[1], 'yyyy-MM-dd HH:mm:ss', $null, 'None', [ref]$stamp)) { return $false }
-    return ((Get-Date) - $stamp) -gt $staleProbeAfter
-}
-
-if (Test-Path $changelog) {
-    Enter-DevLogWriteLock -RepoRoot $repoRoot
-    try {
-        $rows = [System.IO.File]::ReadAllLines($changelog)
-        $keptRows = @($rows | Where-Object { -not (Test-StaleProbeRow $_) })
-        if ($rows.Count -ne $keptRows.Count) {
-            [System.IO.File]::WriteAllLines($changelog, $keptRows, (New-Object System.Text.UTF8Encoding($false)))
-        }
-    }
-    finally { Exit-DevLogWriteLock }
-}
 
 # The ids the happy-path cases produce. B and I let close-and-log.ps1 derive one from
 # -FeatArea + -FeatName; D states one outright. A change to that derivation fails I2 before
@@ -187,9 +157,9 @@ function New-DevLogJson([string]$file, [string]$desc) {
 }
 
 function Test-ProbeRecord([string]$recordId) {
-    if (-not (Test-Path $features)) { return $false }
+    if (-not (Test-FmsFileDoPath $features)) { return $false }
     $needle = '"id":"' + $recordId + '"'
-    foreach ($line in (Get-Content -LiteralPath $features -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $features -Encoding UTF8)) {
         if ($line.Contains($needle)) { return $true }
     }
     return $false
@@ -223,11 +193,11 @@ try {
     $clBefore = Get-ProbeLineCount $changelog
     $outB = & $pwshExe -NoProfile -File $facade -Id $SubjectId -Status $subjectStatus -StatusOnly -SkipCatalogSync `
         -DevLogs "[$j1,$j2]" -FuncOp ADD -FuncDesc "sandbox capability two" `
-        -FeatArea "Diagnostics" -FeatName "Sandbox capability two" -FeatFlavors "standard" 2>&1 | Out-String
+        -FeatArea "Diagnostics" -FeatName "Sandbox capability two" -FeatFlavors "standard" -FeatGate "edition:standard" 2>&1 | Out-String
     $exitB = $LASTEXITCODE
     Assert-That "B1 exit 0" ($exitB -eq 0) "exit=$exitB out=$($outB.Trim())"
     Assert-That "B2 both dev-logs written" ((Get-ProbeLineCount $changelog) -eq ($clBefore + 2)) "delta=$((Get-ProbeLineCount $changelog) - $clBefore)"
-    $recB = @(Get-Content -LiteralPath $features | Where-Object { $_ -match "`"spec`":`"$SubjectId`"" })
+    $recB = @(Get-FmsFileDoContent -LiteralPath $features | Where-Object { $_ -match "`"spec`":`"$SubjectId`"" })
     Assert-That "B3 capability recorded" ($recB.Count -ge 1) "records=$($recB.Count)"
 
     # --- C: single-element -DevLogs (the shape that always survived -File). ---
@@ -243,10 +213,10 @@ try {
     Write-Host "D: valid kebab -FeatId is honoured" -ForegroundColor Yellow
     $outD = & $pwshExe -NoProfile -File $facade -Id $SubjectId -Status $subjectStatus -StatusOnly -SkipCatalogSync `
         -FuncOp FIX -FuncDesc "sandbox explicit id" -FeatId "diagnostics.sandbox_probe" `
-        -FeatArea "Diagnostics" -FeatName "Sandbox probe" -FeatFlavors "standard" 2>&1 | Out-String
+        -FeatArea "Diagnostics" -FeatName "Sandbox probe" -FeatFlavors "standard" -FeatGate "edition:standard" 2>&1 | Out-String
     $exitD = $LASTEXITCODE
     Assert-That "D1 exit 0" ($exitD -eq 0) "exit=$exitD out=$($outD.Trim())"
-    $recD = @(Get-Content -LiteralPath $features | Where-Object { $_ -match '"id":"diagnostics\.sandbox_probe"' })
+    $recD = @(Get-FmsFileDoContent -LiteralPath $features | Where-Object { $_ -match '"id":"diagnostics\.sandbox_probe"' })
     Assert-That "D2 explicit id used verbatim" ($recD.Count -eq 1) "records=$($recD.Count)"
 
     # --- E: a malformed -FeatId dies in pre-flight, not three mutations later. ---
@@ -309,10 +279,10 @@ try {
     'Substring(0,80) derivation would visibly slice it mid-word and land in the name field.'
     $outI = & $pwshExe -NoProfile -File $facade -Id $SubjectId -Status $subjectStatus -StatusOnly -SkipCatalogSync `
         -FuncOp ADD -FuncDesc $longDesc `
-        -FeatArea "Diagnostics" -FeatName "Stated name wins" -FeatFlavors "standard,legacy,vr" 2>&1 | Out-String
+        -FeatArea "Diagnostics" -FeatName "Stated name wins" -FeatFlavors "standard,legacy,vr" -FeatGate "edition:standard,legacy,vr" 2>&1 | Out-String
     $exitI = $LASTEXITCODE
     Assert-That "I1 exit 0" ($exitI -eq 0) "exit=$exitI out=$($outI.Trim())"
-    $recI = @(Get-Content -LiteralPath $features | Where-Object { $_ -match '"id":"diagnostics\.stated-name-wins"' })
+    $recI = @(Get-FmsFileDoContent -LiteralPath $features | Where-Object { $_ -match '"id":"diagnostics\.stated-name-wins"' })
     Assert-That "I2 id derived from area + stated name" ($recI.Count -eq 1) "records=$($recI.Count)"
     if ($recI.Count -eq 1) {
         $objI = $recI[0] | ConvertFrom-Json
@@ -337,58 +307,9 @@ try {
     Assert-That "J3 no capability recorded" ($strayNew.Count -eq 0) "invented record(s): $($strayNew -join ', ')"
 }
 finally {
-    # Per record, never the whole file (S1521): both files are appended by every parallel
-    # session (S1437), so copying a snapshot back would revert whatever a sibling wrote while
-    # this suite ran. Read and write sit back to back so the window is one operation wide
-    # instead of one run long, and the file is only rewritten when there is a row to drop.
-    $rowsRemoved = 0
-    if (Test-Path $changelog) {
-        # S3022: the lock spans the read AND the write. Holding it for the write alone leaves the
-        # same lost update with a smaller window - a row a sibling appends after this snapshot is
-        # taken is gone the moment the snapshot is written back.
-        Enter-DevLogWriteLock -RepoRoot $repoRoot
-        try {
-            $rows = [System.IO.File]::ReadAllLines($changelog)
-            $keptRows = @($rows | Where-Object { $_ -notmatch $probeRowPattern })
-            $rowsRemoved = $rows.Count - $keptRows.Count
-            if ($rowsRemoved -gt 0) {
-                [System.IO.File]::WriteAllLines($changelog, $keptRows, (New-Object System.Text.UTF8Encoding($false)))
-            }
-        }
-        finally { Exit-DevLogWriteLock }
-    }
-
-    $removePs1 = Join-Path $repoRoot 'scripts/all_features/remove.ps1'
-    $recordsBefore = @($probeFeatureIds | Where-Object { Test-ProbeRecord $_ })
-    foreach ($fid in $recordsBefore) {
-        try { & $pwshExe -NoProfile -File $removePs1 -Id $fid -Confirm -Quiet | Out-Null }
-        catch { Write-Host "  cleanup: remove.ps1 threw for '$fid' - $_" -ForegroundColor DarkYellow }
-    }
-    $recordsLeft = @($recordsBefore | Where-Object { Test-ProbeRecord $_ })
-
-    # The whole-file restore was the only thing that hid a failed cleanup, and it announced
-    # success either way. A surviving probe sits in the inventory that feeds the release
-    # notes, so it has to be loud and carry the command that clears it.
-    $residue = @()
-    if (Test-Path $changelog) {
-        $left = @([System.IO.File]::ReadAllLines($changelog) | Where-Object { $_ -match $probeRowPattern })
-        if ($left.Count -gt 0) {
-            $residue += "$($left.Count) dev-log row(s) with target '$probeTarget' left in dev/CHANGELOG.md - delete them by hand"
-        }
-    }
-    foreach ($fid in $recordsLeft) {
-        $residue += "inventory record '$fid' survived - pwsh -NoProfile -File scripts/all_features/remove.ps1 -Id $fid -Confirm"
-    }
-    foreach ($line in $residue) { Write-Host "  PROBE RESIDUE  $line" -ForegroundColor Red }
-    if ($residue.Count -gt 0) { $script:fail++ }
-
-    $recordsGone = $recordsBefore.Count - $recordsLeft.Count
-    Write-Host "probes removed per record: $rowsRemoved dev-log row(s), $recordsGone inventory record(s)" -ForegroundColor DarkGray
-
-    # Released only after cleanup: a waiting instance must not start its own prologue while this
-    # run's probe rows and inventory records are still in the files it is about to read.
-    if ($suiteMutexHeld) { try { $suiteMutex.ReleaseMutex() } catch { } }
-    $suiteMutex.Dispose()
+    if ($null -eq $prevProjectRoot) { Remove-Item Env:SZA_PROJECT_ROOT -ErrorAction SilentlyContinue }
+    else { $env:SZA_PROJECT_ROOT = $prevProjectRoot }
+    Remove-Item -LiteralPath $sandboxRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host ""

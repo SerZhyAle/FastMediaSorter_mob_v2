@@ -2,33 +2,23 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import android.content.Context
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
-import com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler
-import com.sza.fastmediasorter.data.cloud.CloudResult
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
-import com.sza.fastmediasorter.data.network.FtpFileOperationHandler
-import com.sza.fastmediasorter.data.network.SftpFileOperationHandler
-import com.sza.fastmediasorter.data.network.SmbClient
-import com.sza.fastmediasorter.data.network.SmbFileOperationHandler
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
 import com.sza.fastmediasorter.data.network.model.SmbResult
-import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
-import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
-import dagger.Lazy
+import com.sza.fastmediasorter.ui.player.standalone.StandaloneFileOpHandlers
+import com.sza.fastmediasorter.ui.player.standalone.StandaloneNetworkClients
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import kotlin.LazyThreadSafetyMode
 
 /**
@@ -40,51 +30,46 @@ import kotlin.LazyThreadSafetyMode
  */
 class NetworkFileManager(
     private val context: Context,
-    private val smbClient: Lazy<SmbClient>,
-    private val sftpClient: Lazy<SftpClient>,
-    private val ftpClient: Lazy<FtpClient>,
-    private val googleDriveClient: Lazy<GoogleDriveRestClient>,
-    private val dropboxClient: Lazy<DropboxClient>,
-    private val oneDriveClient: Lazy<OneDriveRestClient>,
-    private val credentialsRepository: Lazy<NetworkCredentialsRepository>,
-    private val smbFileOperationHandler: Lazy<SmbFileOperationHandler>,
-    private val sftpFileOperationHandler: Lazy<SftpFileOperationHandler>,
-    private val ftpFileOperationHandler: Lazy<FtpFileOperationHandler>,
-    private val cloudFileOperationHandler: Lazy<CloudFileOperationHandler>,
-    private val unifiedCache: Lazy<UnifiedFileCache>,
+    private val clients: StandaloneNetworkClients,
+    private val handlers: StandaloneFileOpHandlers,
     private val callback: NetworkFileCallback
 ) {
-    private val resolvedSmbClient by lazy(LazyThreadSafetyMode.NONE) { smbClient.get() }
-    private val resolvedSftpClient by lazy(LazyThreadSafetyMode.NONE) { sftpClient.get() }
-    private val resolvedFtpClient by lazy(LazyThreadSafetyMode.NONE) { ftpClient.get() }
-    private val resolvedGoogleDriveClient by lazy(LazyThreadSafetyMode.NONE) { googleDriveClient.get() }
-    private val resolvedDropboxClient by lazy(LazyThreadSafetyMode.NONE) { dropboxClient.get() }
-    private val resolvedOneDriveClient by lazy(LazyThreadSafetyMode.NONE) { oneDriveClient.get() }
-    private val resolvedCredentialsRepository by lazy(LazyThreadSafetyMode.NONE) { credentialsRepository.get() }
-    private val resolvedSmbFileOperationHandler by lazy(LazyThreadSafetyMode.NONE) { smbFileOperationHandler.get() }
-    private val resolvedSftpFileOperationHandler by lazy(LazyThreadSafetyMode.NONE) { sftpFileOperationHandler.get() }
-    private val resolvedFtpFileOperationHandler by lazy(LazyThreadSafetyMode.NONE) { ftpFileOperationHandler.get() }
-    private val resolvedCloudFileOperationHandler by lazy(LazyThreadSafetyMode.NONE) { cloudFileOperationHandler.get() }
-    private val resolvedUnifiedCache by lazy(LazyThreadSafetyMode.NONE) { unifiedCache.get() }
+    private val resolvedSmbClient by lazy(LazyThreadSafetyMode.NONE) { clients.smbClient.get() }
+    private val resolvedSftpClient by lazy(LazyThreadSafetyMode.NONE) { clients.sftpClient.get() }
+    private val resolvedFtpClient by lazy(LazyThreadSafetyMode.NONE) { clients.ftpClient.get() }
+    private val resolvedCredentialsRepository by lazy(LazyThreadSafetyMode.NONE) { clients.credentialsRepository.get() }
+    private val resolvedSmbFileOperationHandler by lazy(LazyThreadSafetyMode.NONE) {
+        handlers.smbFileOperationHandler.get()
+    }
+    private val resolvedSftpFileOperationHandler by lazy(LazyThreadSafetyMode.NONE) {
+        handlers.sftpFileOperationHandler.get()
+    }
+    private val resolvedFtpFileOperationHandler by lazy(LazyThreadSafetyMode.NONE) {
+        handlers.ftpFileOperationHandler.get()
+    }
+    private val resolvedCloudFileOperationHandler by lazy(LazyThreadSafetyMode.NONE) {
+        handlers.cloudFileOperationHandler.get()
+    }
+    private val resolvedUnifiedCache by lazy(LazyThreadSafetyMode.NONE) { handlers.unifiedCache.get() }
 
-    
     interface NetworkFileCallback {
         fun getCurrentResource(): MediaResource?
         fun showError(message: String)
     }
-    
+
     // Track temp file for network edits (uploaded on save)
     private var currentEditingFile: MediaFile? = null
     private var currentEditingTempFile: File? = null
-    
+
     /**
      * Prepare file for reading. Returns File object (local or downloaded temp file).
      * Throws Exception if download fails.
      */
     suspend fun prepareFileForRead(mediaFile: MediaFile): File {
-        // Local files - return directly
-        if (mediaFile.path.startsWith("/")) {
-            val f = File(mediaFile.path)
+        // Local files and file:// URIs - return directly
+        val localPath = resolveLocalPath(mediaFile.path)
+        if (localPath != null) {
+            val f = File(localPath)
             if (f.exists()) return f
 
             // Fallback 1: MediaStore contentUri - available for media files on API 29+.
@@ -101,8 +86,8 @@ class NetworkFileManager(
             try {
                 return copyFileToTemp(f, mediaFile.name)
             } catch (e: java.io.IOException) {
-                Timber.w(e, "NetworkFileManager: direct stream fallback failed for ${mediaFile.path}")
-                throw java.io.FileNotFoundException("Local file not found: ${mediaFile.path}")
+                Timber.w(e, "NetworkFileManager: direct stream fallback failed for $localPath")
+                throw java.io.FileNotFoundException("Local file not found: $localPath")
             }
         }
 
@@ -145,14 +130,14 @@ class NetworkFileManager(
 
     private suspend fun copyContentUriToTemp(mediaFile: MediaFile): File =
         copyUriToTemp(mediaFile.path, mediaFile.name)
-    
+
     /**
      * Prepare file for writing. Returns temp file for network files (will be uploaded after edit).
      * Returns null if resource is read-only.
      */
     suspend fun prepareFileForWrite(mediaFile: MediaFile): File? {
         val resource = callback.getCurrentResource()
-        
+
         // S1019: shared write-policy resolver - matches the UI affordance so an offered edit is not
         // blocked here for a network resource the user marked writable.
         if (resource == null || !resource.allowsWriteOperations()) {
@@ -162,41 +147,61 @@ class NetworkFileManager(
             }
             return null
         }
-        
-        // Local files - return directly if writable
-        if (mediaFile.path.startsWith("/")) {
-            val f = File(mediaFile.path)
+
+        // Local files and file:// URIs - return directly if writable
+        val localPath = resolveLocalPath(mediaFile.path)
+        if (localPath != null) {
+            val f = File(localPath)
             if (f.exists() && f.canWrite()) return f
-            Timber.w("prepareFileForWrite: Local file not writable: ${mediaFile.path}")
+            Timber.w("prepareFileForWrite: Local file not writable: $localPath")
             return null
         }
-        
+
         // Network files - download and mark for upload
         return downloadNetworkFileForWrite(mediaFile)
     }
-    
+
+    fun isRemotePath(path: String): Boolean = REMOTE_SCHEMES.any { path.startsWith(it) }
+
+    private fun isFlatCloudPath(path: String): Boolean =
+        path.startsWith(CLOUD_SCHEME) && '/' !in path.removePrefix(CLOUD_SCHEME).substringAfter('/')
+
     /**
      * Upload edited temp file back to network location
      */
     suspend fun uploadEditedFile(mediaFile: MediaFile, tempFile: File): Boolean {
         return withContext(Dispatchers.IO) {
+            val networkPath = mediaFile.path
+            // A flat cloud path (and any Dropbox path) addresses the file itself: it is updated in place,
+            // since there is no parent folder to upload into.
+            if (isFlatCloudPath(networkPath) || networkPath.startsWith(DROPBOX_PREFIX)) {
+                return@withContext try {
+                    resolvedCloudFileOperationHandler.overwriteFile(networkPath, tempFile, mediaFile.name)
+                } catch (e: IOException) {
+                    Timber.e(e, "Failed to overwrite the cloud file")
+                    false
+                }
+            }
+            // The handlers name the upload after the source file, and the cache copy carries a hash name.
+            val stagingDir = File(context.cacheDir, "text_upload_${System.nanoTime()}")
             try {
+                stagingDir.mkdirs()
+                val namedCopy = tempFile.copyTo(File(stagingDir, networkPath.substringAfterLast("/")))
                 // Extract parent directory from network path
-                val networkPath = mediaFile.path
                 val parentPath = networkPath.substringBeforeLast("/")
-                
+
                 // Create dummy destination folder for FileOperation
                 val destinationFolder = object : File(parentPath) {
                     override fun getAbsolutePath(): String = parentPath
                     override fun getPath(): String = parentPath
                 }
-                
+
                 val copyOperation = FileOperation.Copy(
-                    sources = listOf(tempFile),
+                    sources = listOf(namedCopy),
                     destination = destinationFolder,
                     overwrite = true
                 )
-                
+
                 val result = when {
                     networkPath.startsWith("smb://") -> resolvedSmbFileOperationHandler.executeCopy(copyOperation)
                     networkPath.startsWith("sftp://") -> resolvedSftpFileOperationHandler.executeCopy(copyOperation)
@@ -207,7 +212,7 @@ class NetworkFileManager(
                         FileOperationResult.Failure("Unsupported protocol")
                     }
                 }
-                
+
                 when (result) {
                     is FileOperationResult.Success -> {
                         Timber.d("Successfully uploaded edited file to $networkPath")
@@ -221,10 +226,12 @@ class NetworkFileManager(
             } catch (e: Exception) {
                 e.errorUnlessCancellation("Failed to upload edited file")
                 false
+            } finally {
+                stagingDir.deleteRecursively()
             }
         }
     }
-    
+
     /**
      * Clear editing temp file tracking
      */
@@ -233,9 +240,9 @@ class NetworkFileManager(
         currentEditingTempFile?.delete()
         currentEditingTempFile = null
     }
-    
+
     // ========== Private Helper Methods ==========
-    
+
     private suspend fun downloadNetworkFileForRead(mediaFile: MediaFile): File {
         return withContext(Dispatchers.IO) {
             // Check UnifiedFileCache first (reuses files from player/metadata extraction)
@@ -244,13 +251,13 @@ class NetworkFileManager(
                 Timber.d("NetworkFileManager: Reusing cached file for viewing: ${mediaFile.name} (${mediaFile.size / 1024 / 1024} MB)")
                 return@withContext cachedFile
             }
-            
+
             // Legacy check: For PDFs, check old pdf_thumbnails cache (for backward compatibility)
             if (mediaFile.type == com.sza.fastmediasorter.domain.model.MediaType.PDF) {
                 val pdfCacheDir = File(context.cacheDir, "pdf_thumbnails")
                 val cacheKey = "${mediaFile.path.hashCode()}_${mediaFile.size}"
                 val cachedPdfFile = File(pdfCacheDir, "$cacheKey.pdf")
-                
+
                 // Reuse cached PDF if exists and size matches (validation)
                 if (cachedPdfFile.exists() && cachedPdfFile.length() == mediaFile.size) {
                     Timber.d("NetworkFileManager: Migrating PDF from old cache to UnifiedFileCache: ${cachedPdfFile.absolutePath}")
@@ -262,21 +269,24 @@ class NetworkFileManager(
                     cachedPdfFile.delete()
                 }
             }
-            
-            // Not in cache - download using UnifiedFileCache path
-            val cacheFile = resolvedUnifiedCache.getCacheFile(mediaFile.path, mediaFile.size)
-            
+
+            // Not in cache - download to a staging file and promote atomically on completion
+            val stagingFile = resolvedUnifiedCache.createStagingFile(mediaFile.path, mediaFile.size)
+            var committed = false
+
             val path = mediaFile.path
             try {
                 when {
-                    path.startsWith("smb://") -> downloadSmbFileForRead(path, cacheFile)
-                    path.startsWith("sftp://") -> downloadSftpFileForRead(path, cacheFile)
-                    path.startsWith("ftp://") -> downloadFtpFileForRead(path, cacheFile)
-                    path.startsWith("cloud://") -> downloadCloudFileForRead(path, cacheFile)
+                    path.startsWith("smb://") -> downloadSmbFileForRead(path, stagingFile)
+                    path.startsWith("sftp://") -> downloadSftpFileForRead(path, stagingFile)
+                    path.startsWith("ftp://") -> downloadFtpFileForRead(path, stagingFile)
+                    path.startsWith("cloud://") -> downloadCloudFileForRead(path, stagingFile)
                     else -> throw IllegalArgumentException("Unsupported protocol: $path")
                 }
-                
-                if (cacheFile.exists()) {
+
+                if (stagingFile.exists()) {
+                    val cacheFile = resolvedUnifiedCache.commitStagingFile(mediaFile.path, mediaFile.size, stagingFile)
+                    committed = true
                     Timber.d("NetworkFileManager: Downloaded and cached file: ${mediaFile.name} (${cacheFile.length() / 1024 / 1024} MB)")
                     cacheFile
                 } else {
@@ -288,25 +298,29 @@ class NetworkFileManager(
             } catch (e: Exception) {
                 e.errorUnlessCancellation("Error downloading network file")
                 throw e
+            } finally {
+                if (!committed) {
+                    stagingFile.delete()
+                }
             }
         }
     }
-    
+
     private suspend fun downloadNetworkFileForWrite(mediaFile: MediaFile): File {
         // Download file first
         val tempFile = downloadNetworkFileForRead(mediaFile)
-        
+
         // Track for upload after editing
         currentEditingFile = mediaFile
         currentEditingTempFile = tempFile
-        
+
         return tempFile
     }
-    
+
     private suspend fun downloadSmbFileForRead(path: String, tempFile: File) {
         val resource = callback.getCurrentResource() ?: throw IllegalStateException("Resource not found")
         if (resource.credentialsId == null) throw IllegalStateException("Credentials not found")
-        
+
         val credentials = resolvedCredentialsRepository.getByCredentialId(resource.credentialsId) ?: throw IllegalStateException("Credentials not found in DB")
         // Encode # before parsing to prevent it being treated as fragment identifier
         val encodedPath = path.replace("#", "%23")
@@ -314,10 +328,10 @@ class NetworkFileManager(
         val host = uri.host ?: throw IllegalArgumentException("Invalid host")
         val pathSegments = uri.pathSegments
         if (pathSegments == null || pathSegments.size < 2) throw IllegalArgumentException("Invalid path")
-        
+
         val shareName = pathSegments[0]
         val filePath = "/" + pathSegments.drop(1).joinToString("/")
-        
+
         tempFile.outputStream().use { outputStream ->
             val result = resolvedSmbClient.downloadFile(
                 SmbConnectionInfo(
@@ -337,11 +351,11 @@ class NetworkFileManager(
             }
         }
     }
-    
+
     private suspend fun downloadSftpFileForRead(path: String, tempFile: File) {
         val resource = callback.getCurrentResource() ?: throw IllegalStateException("Resource not found")
         if (resource.credentialsId == null) throw IllegalStateException("Credentials not found")
-        
+
         val credentials = resolvedCredentialsRepository.getByCredentialId(resource.credentialsId) ?: throw IllegalStateException("Credentials not found in DB")
         // Encode # before parsing to prevent it being treated as fragment identifier
         val encodedPath = path.replace("#", "%23")
@@ -349,7 +363,7 @@ class NetworkFileManager(
         val host = uri.host ?: throw IllegalArgumentException("Invalid host")
         val port = if (uri.port > 0) uri.port else 22
         val sftpPath = uri.path ?: throw IllegalArgumentException("Invalid path")
-        
+
         tempFile.outputStream().use { outputStream ->
             val connectionInfo = SftpClient.SftpConnectionInfo(
                 host = host,
@@ -363,11 +377,11 @@ class NetworkFileManager(
             }
         }
     }
-    
+
     private suspend fun downloadFtpFileForRead(path: String, tempFile: File) {
         val resource = callback.getCurrentResource() ?: throw IllegalStateException("Resource not found")
         if (resource.credentialsId == null) throw IllegalStateException("Credentials not found")
-        
+
         val credentials = resolvedCredentialsRepository.getByCredentialId(resource.credentialsId) ?: throw IllegalStateException("Credentials not found in DB")
         // Encode # before parsing to prevent it being treated as fragment identifier
         val encodedPath = path.replace("#", "%23")
@@ -375,7 +389,7 @@ class NetworkFileManager(
         val host = uri.host ?: throw IllegalArgumentException("Invalid host")
         val port = if (uri.port > 0) uri.port else 21
         val ftpPath = uri.path ?: throw IllegalArgumentException("Invalid path")
-        
+
         resolvedFtpClient.connect(host, port, credentials.username, credentials.password)
         try {
             tempFile.outputStream().use { outputStream ->
@@ -388,28 +402,42 @@ class NetworkFileManager(
             resolvedFtpClient.disconnect()
         }
     }
-    
+
     private suspend fun downloadCloudFileForRead(path: String, tempFile: File) {
-        // Parse cloud URI: cloud://google_drive/{fileId} or cloud://dropbox/{path} or cloud://onedrive/{itemId}
-        // Encode # before parsing to prevent it being treated as fragment identifier
-        val encodedPath = path.replace("#", "%23")
-        val uri = android.net.Uri.parse(encodedPath)
-        val provider = uri.host?.lowercase() ?: throw IllegalArgumentException("Invalid cloud provider")
-        val fileIdOrPath = uri.path?.removePrefix("/") ?: throw IllegalArgumentException("Invalid cloud path")
-        
-        Timber.d("downloadCloudFile: provider=$provider, fileId=$fileIdOrPath")
-        
-        tempFile.outputStream().use { outputStream ->
-            val result = when (provider) {
-                "google_drive", "googledrive" -> resolvedGoogleDriveClient.downloadFile(fileIdOrPath, outputStream)
-                "dropbox" -> resolvedDropboxClient.downloadFile(fileIdOrPath, outputStream)
-                "onedrive" -> resolvedOneDriveClient.downloadFile(fileIdOrPath, outputStream)
-                else -> throw IllegalArgumentException("Unknown cloud provider: $provider")
-            }
-            
-            if (result !is CloudResult.Success) {
-                val error = (result as? CloudResult.Error)?.message ?: "Unknown cloud error"
-                throw java.io.IOException("Cloud Download failed: $error")
+        resolvedCloudFileOperationHandler.downloadForRead(path, tempFile)
+    }
+
+    internal companion object {
+        private const val FILE_SCHEME_PREFIX = "file://"
+        private const val CLOUD_SCHEME = "cloud://"
+        private const val DROPBOX_PREFIX = "cloud://dropbox"
+        private val REMOTE_SCHEMES = listOf("smb://", "sftp://", "ftp://", CLOUD_SCHEME)
+
+        /**
+         * Resolves a local path or `file://` URI string to a filesystem path, or returns null
+         * for non-local schemes (content://, http://, smb://, etc.).
+         *
+         * Uses [java.net.URI] so callers and tests run on the JVM without Android framework stubs.
+         */
+        internal fun resolveLocalPath(rawPath: String): String? = when {
+            rawPath.startsWith("/") -> rawPath
+            !rawPath.startsWith(FILE_SCHEME_PREFIX, ignoreCase = true) -> null
+            else -> try {
+                val uri = java.net.URI(rawPath)
+                val authority = uri.rawAuthority
+                val isLocalAuthority = authority.isNullOrEmpty() || authority.equals("localhost", ignoreCase = true)
+                if (uri.scheme.equals("file", ignoreCase = true) && isLocalAuthority) {
+                    uri.path?.takeIf { it.startsWith("/") }
+                } else {
+                    null
+                }
+            } catch (e: java.net.URISyntaxException) {
+                Timber.w(e, "NetworkFileManager: invalid file:// URI syntax: $rawPath")
+                // Fallback for unencoded spaces or brackets delivered by legacy ACTION_VIEW intents.
+                rawPath.substring(FILE_SCHEME_PREFIX.length)
+                    .substringBefore('?')
+                    .substringBefore('#')
+                    .takeIf { it.startsWith("/") }
             }
         }
     }

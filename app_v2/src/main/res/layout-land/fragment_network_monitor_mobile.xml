@@ -87,6 +87,7 @@
         </LinearLayout>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/mobileSimsCard"
             style="@style/Widget.FastMediaSorter.NetworkMonitor.Card">
 
             <LinearLayout style="@style/Widget.FastMediaSorter.NetworkMonitor.CardContent">

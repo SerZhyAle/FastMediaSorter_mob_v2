@@ -5,6 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:contentDescription="@string/widget_stream_launch_label"
+    android:background="@drawable/widget_plate_translucent"
     android:padding="@dimen/padding_tiny"
     android:gravity="center">
 

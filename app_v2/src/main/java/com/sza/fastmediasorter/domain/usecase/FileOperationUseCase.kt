@@ -26,7 +26,9 @@ import com.sza.fastmediasorter.domain.stats.FileOpAction
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsMediaType
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.domain.transfer.DateNotPreservedReason
 import com.sza.fastmediasorter.domain.transfer.TransferProgressReporter
+import com.sza.fastmediasorter.domain.transfer.WatchSourceCopyOperation
 import com.sza.fastmediasorter.domain.transfer.WearWatchFileOperation
 import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CoroutineDispatcher
@@ -68,7 +70,10 @@ sealed class FileOperationResult {
         val copiedFilePaths: List<String> = emptyList(), // Paths of destination files for undo
         val skippedCount: Int = 0,
         val skippedPaths: List<String> = emptyList(),
-        val softDeleteFallbackPaths: List<String> = emptyList()
+        val softDeleteFallbackPaths: List<String> = emptyList(),
+        val dateNotPreservedReasons: Set<DateNotPreservedReason> = emptySet(),
+        // Put into Android's own trash, where this app's Undo cannot reach them.
+        val systemTrashPaths: List<String> = emptyList(),
     ) : FileOperationResult()
     data class PartialSuccess(
         val processedCount: Int,
@@ -80,7 +85,9 @@ sealed class FileOperationResult {
         val softDeleteFallbackPaths: List<String> = emptyList(),
         // S4037: first exception behind `errors`; transfer errors are flattened to strings, so this is the
         // only way a surface can recognise a typed host-key mismatch and offer the re-pin action.
-        val firstThrowable: Throwable? = null
+        val firstThrowable: Throwable? = null,
+        val dateNotPreservedReasons: Set<DateNotPreservedReason> = emptySet(),
+        val systemTrashPaths: List<String> = emptyList(),
     ) : FileOperationResult()
     data class Failure(
         val error: String,
@@ -100,13 +107,17 @@ sealed class FileOperationResult {
      * User consent required; [pendingIntent] asks for it.
      *
      * [grantOnly] is true for the API 29 recoverable consent, which grants access and changes
-     * nothing, so the caller has to run the operation again. A createDeleteRequest consent
-     * (Android 11+) deletes the files itself.
+     * nothing, so the caller has to run the operation again. A createDeleteRequest or
+     * createTrashRequest consent (Android 11+) removes the files itself.
      */
     data class PermissionRequired(
         val pendingIntent: PendingIntent,
         val fileUris: List<Uri>,
         val grantOnly: Boolean = false,
+        // Copies a move already made for the guarded sources; a "no" removes them.
+        val copies: List<String> = emptyList(),
+        // A "yes" puts the files into Android's trash instead of deleting them.
+        val toSystemTrash: Boolean = false,
     ) : FileOperationResult()
 }
 
@@ -169,6 +180,7 @@ class FileOperationUseCase @Inject constructor(
     )
     private val renameOp = LocalRenameFileOperation(context) { path -> scanNewFile(path) }
     private val wearOp = WearWatchFileOperation(context, wearFileTransferRepository)
+    private val watchSourceCopyOp = WatchSourceCopyOperation(context, wearFileTransferRepository)
 
     /**
      * Soft-delete undo for Browse and the player: moves [originalPath] back from the trash snapshot of
@@ -314,7 +326,7 @@ class FileOperationUseCase @Inject constructor(
 
             // Execute operation in separate coroutine to allow progress updates
             val resultDeferred = launch(ioDispatcher) {
-                val result = executeInternal(operation, progressCallback)
+                val result = executeFetchingFromWatch(operation, progressCallback)
                 send(FileOperationProgress.Completed(result))
             }
 
@@ -322,6 +334,19 @@ class FileOperationUseCase @Inject constructor(
             resultDeferred.join()
             transferProgressReporter.clear(progressOperationId)
         }
+    }
+
+    /**
+     * Decided before [executeInternal] picks a transport: the scheme of a watch source would otherwise win
+     * or lose against the scheme of the destination, and no transport can read a file off the watch.
+     */
+    private suspend fun executeFetchingFromWatch(
+        operation: FileOperation,
+        progressCallback: ByteProgressCallback?
+    ): FileOperationResult = if (watchSourceCopyOp.handles(operation)) {
+        watchSourceCopyOp.execute(operation, progressCallback) { copy, progress -> executeInternal(copy, progress) }
+    } else {
+        executeInternal(operation, progressCallback)
     }
 
     /**
@@ -519,7 +544,13 @@ class FileOperationUseCase @Inject constructor(
                     "failed" to result.failedCount,
                     "skipped" to result.skippedCount
                 )
-                is FileOperationResult.Failure -> StructuredLogger.e("FAILURE", "error" to result.error)
+                // A refused rename (taken name) is the user's input, not a defect. At error level the debug
+                // error bar also takes the snackbar slot the player's own message needs.
+                is FileOperationResult.Failure -> if (operation is FileOperation.Rename) {
+                    StructuredLogger.w("FAILURE", "error" to result.error)
+                } else {
+                    StructuredLogger.e("FAILURE", "error" to result.error)
+                }
                 is FileOperationResult.AuthenticationRequired -> StructuredLogger.w(
                     "AUTH REQUIRED",
                     "provider" to result.provider
@@ -535,7 +566,12 @@ class FileOperationUseCase @Inject constructor(
         } catch (e: BatchDeletePermissionRequiredException) {
             // Handle batch delete permission specially
             StructuredLogger.i("Batch delete permission required")
-            return FileOperationResult.PermissionRequired(e.pendingIntent, e.uris)
+            return FileOperationResult.PermissionRequired(
+                e.pendingIntent,
+                e.uris,
+                copies = e.copies,
+                toSystemTrash = e.toSystemTrash,
+            )
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             e.recoverableSecurityActionIntent()?.let { actionIntent ->
@@ -558,7 +594,7 @@ class FileOperationUseCase @Inject constructor(
         operation: FileOperation,
         progressCallback: ByteProgressCallback? = null
     ): FileOperationResult = withContext(ioDispatcher + CorrelationContext.asContextElement("file-operation-sync")) {
-        executeInternal(operation, progressCallback)
+        executeFetchingFromWatch(operation, progressCallback)
     }
 
     /**
@@ -671,7 +707,9 @@ class FileOperationUseCase @Inject constructor(
      */
     class BatchDeletePermissionRequiredException(
         val pendingIntent: PendingIntent,
-        val uris: List<Uri>
+        val uris: List<Uri>,
+        val copies: List<String> = emptyList(),
+        val toSystemTrash: Boolean = false,
     ) : Exception("Batch delete permission required")
 
     private companion object {

@@ -44,7 +44,7 @@
     "noLegal": 26,
     "lite": 26,
     "photos": 26,
-    "legacy": 23,
+    "legacy": 24,
     "vr": 29,
     "xr": 26,
     "foss": 23
@@ -589,6 +589,14 @@
       "mounted": [
         "noLegal",
         "xr"
+      ],
+      "conditional": []
+    },
+    "driveFullScope": {
+      "gate": "SRC_DRIVE_FULL_SCOPE",
+      "mounted": [
+        "noLegal",
+        "vr"
       ],
       "conditional": []
     },

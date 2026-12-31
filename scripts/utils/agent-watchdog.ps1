@@ -73,6 +73,9 @@ param(
     [switch] $WhatIf
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -85,10 +88,11 @@ if ($IntervalSeconds -lt 15 -or $SampleSeconds -lt 2 -or $StallMinutes -lt 2) {
 }
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'a.ps1'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot 'a.ps1'))) {
     [Console]::Error.WriteLine("agent-watchdog: cannot resolve the repository root from $PSScriptRoot.")
     exit 2
 }
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 # `pwsh -File` hands every argument through as one literal token, so `-Instances a,b` arrives as a
 # single element named "a,b" and the supervisor would keep starting a runner by that name forever.
@@ -100,7 +104,7 @@ $Instances = @($Instances |
 
 $tempDir = Join-Path $repoRoot 'temp'
 $logDir = Join-Path $tempDir 'scratch/watchdog'
-$null = New-Item -ItemType Directory -Force -Path $logDir
+$null = New-FmsFileDoItem -ItemType Directory -Force -Path $logDir
 $logFile = Join-Path $logDir 'watchdog.log'
 $stopFile = Join-Path $tempDir 'STOP-AGENT-WATCHDOG'
 
@@ -112,14 +116,14 @@ function Write-WatchdogLine {
     # logging through it made every reaper return its log lines alongside its count, and the caller's
     # `$acted += ..` then tried to add an object array to an int. Caught by the first live dry run.
     [Console]::Out.WriteLine($line)
-    Add-Content -LiteralPath $logFile -Value $line -Encoding utf8
+    Add-FmsFileDoText -Path $logFile -Value $line
 }
 
 # Every process below this one, breadth first. A gradle build is a wrapper, a launcher JVM and one
 # or more workers, and judging the wrapper alone reports "idle" for a tree that is compiling hard.
 function Get-DescendantIds {
     param([int] $RootId)
-    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, CommandLine)
+    $all = @(Get-FmsFileDoProcesses -Details)
     $byParent = @{}
     foreach ($p in $all) {
         $key = [int]$p.ParentProcessId
@@ -144,17 +148,11 @@ function Get-DescendantIds {
 function Measure-CpuDelta {
     param([int[]] $Ids, [int] $Seconds)
     $before = @{}
-    foreach ($id in $Ids) {
-        $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-        if ($p) { $before[$id] = $p.CPU }
-    }
+    foreach ($p in @(Get-FmsFileDoProcesses -Details | Where-Object { $_.ProcessId -in $Ids })) { $before[$p.ProcessId] = $p.CpuSeconds }
     if ($before.Count -eq 0) { return 0.0 }
-    Start-Sleep -Seconds $Seconds
+    Wait-FmsFileDoDuration -Seconds $Seconds
     $delta = 0.0
-    foreach ($id in $before.Keys) {
-        $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-        if ($p -and $null -ne $p.CPU) { $delta += ($p.CPU - $before[$id]) }
-    }
+    foreach ($p in @(Get-FmsFileDoProcesses -Details | Where-Object { $before.ContainsKey($_.ProcessId) })) { $delta += ($p.CpuSeconds - $before[$p.ProcessId]) }
     return [math]::Round($delta, 2)
 }
 
@@ -170,12 +168,13 @@ function Test-IsBuildMachinery {
 
 function Stop-Candidate {
     param([int] $Id, [string] $Why)
-    $p = Get-Process -Id $Id -ErrorAction SilentlyContinue
+    $p = Get-FmsFileDoProcesses -ProcessId $Id | Select-Object -First 1
     if (-not $p) { return $false }
-    if ($WhatIf) { Write-WatchdogLine "WOULD KILL $Id ($($p.ProcessName)) - $Why"; return $false }
+    $image = $p.Name -replace '\.exe$', ''
+    if ($WhatIf) { Write-WatchdogLine "WOULD KILL $Id ($image) - $Why"; return $false }
     try {
-        Stop-Process -Id $Id -Force -ErrorAction Stop
-        Write-WatchdogLine "KILLED $Id ($($p.ProcessName)) - $Why"
+        Stop-FmsFileDoProcess -ProcessId $Id -Name $image
+        Write-WatchdogLine "KILLED $Id ($image) - $Why"
         return $true
     } catch {
         Write-WatchdogLine "FAILED to kill $Id - $($_.Exception.Message)"
@@ -194,7 +193,7 @@ function Stop-Candidate {
 # build costs a ticket's work.
 function Test-AnyGradleDaemonBusy {
     param([int] $Seconds, [double] $BusyFloor)
-    $daemons = @(Get-CimInstance Win32_Process -Filter "Name='java.exe'" -Property ProcessId, CommandLine |
+    $daemons = @(Get-FmsFileDoProcesses -Name 'java.exe' -Details |
         Where-Object { $_.CommandLine -match 'GradleDaemon|gradle-launcher' -and $_.CommandLine -notmatch '-Xmx64m' })
     if ($daemons.Count -eq 0) { return $false }
     $delta = Measure-CpuDelta -Ids @($daemons.ProcessId) -Seconds $Seconds
@@ -205,13 +204,13 @@ function Invoke-StalledHolderReaper {
     $reaped = 0
     foreach ($domain in 'BUILD.PHONE.LOCK', 'BUILD.WEAR.LOCK') {
         $lockPath = Join-Path $tempDir $domain
-        if (-not (Test-Path -LiteralPath $lockPath)) { continue }
-        try { $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json } catch { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $lockPath)) { continue }
+        try { $lock = Get-FmsFileDoContent -LiteralPath $lockPath -Raw | ConvertFrom-Json } catch { continue }
         if (-not $lock.pid) { continue }
-        $holder = Get-Process -Id $lock.pid -ErrorAction SilentlyContinue
-        if (-not $holder) { continue }
+        $holder = Get-FmsFileDoProcesses -ProcessId ([int]$lock.pid) | Select-Object -First 1
+        if (-not $holder -or $null -eq $holder.CreationDate) { continue }
 
-        $ageMin = [int]((Get-Date) - $holder.StartTime).TotalMinutes
+        $ageMin = [int]((Get-Date) - $holder.CreationDate).TotalMinutes
         if ($ageMin -lt $StallMinutes) { continue }
 
         $tree = Get-DescendantIds -RootId ([int]$lock.pid)
@@ -225,7 +224,7 @@ function Invoke-StalledHolderReaper {
 
         Write-WatchdogLine "STALL $domain held $ageMin min by pid $($lock.pid), tree of $($tree.Count) burned ${delta}s CPU in ${SampleSeconds}s, no gradle daemon busy - reaping"
         foreach ($id in ($tree | Sort-Object -Descending)) {
-            $info = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+            $info = Get-FmsFileDoProcesses -ProcessId $id -Details | Select-Object -First 1
             if ($id -eq $lock.pid -or ($info -and (Test-IsBuildMachinery $info.CommandLine))) {
                 if (Stop-Candidate -Id $id -Why "stalled $domain tree, ${delta}s CPU in ${SampleSeconds}s over $ageMin min") { $reaped++ }
             }
@@ -236,13 +235,12 @@ function Invoke-StalledHolderReaper {
 
 function Invoke-OrphanAndRunawayReaper {
     $reaped = 0
-    $procs = @(Get-CimInstance Win32_Process -Filter "Name='java.exe'" -Property ProcessId, ParentProcessId, CommandLine)
+    $procs = @(Get-FmsFileDoProcesses -Name 'java.exe' -Details)
     foreach ($p in $procs) {
         if (-not (Test-IsBuildMachinery $p.CommandLine)) { continue }
-        $live = Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue
-        if (-not $live) { continue }
-        $parentAlive = [bool](Get-Process -Id $p.ParentProcessId -ErrorAction SilentlyContinue)
-        $ageMin = [int]((Get-Date) - $live.StartTime).TotalMinutes
+        if ($null -eq $p.CreationDate) { continue }
+        $parentAlive = Test-FmsFileDoProcessAlive -ProcessId $p.ParentProcessId
+        $ageMin = [int]((Get-Date) - $p.CreationDate).TotalMinutes
 
         # A gradle DAEMON is orphaned by design - it detaches and outlives its client on purpose, so
         # "no parent" says nothing about it. Only the launcher client and forked workers are judged.
@@ -276,14 +274,14 @@ function Invoke-OrphanAndRunawayReaper {
 
 function Invoke-DeadTicketReaper {
     $reaped = 0
-    $queueDirs = @(Get-ChildItem -LiteralPath $tempDir -Directory -Filter '*.QUEUE' -ErrorAction SilentlyContinue)
+    $queueDirs = @(Get-FmsFileDoChildItem -LiteralPath $tempDir -Directory -Filter '*.QUEUE' -ErrorAction SilentlyContinue)
     foreach ($dir in $queueDirs) {
-        foreach ($file in @(Get-ChildItem -LiteralPath $dir.FullName -File -ErrorAction SilentlyContinue)) {
-            try { $ticket = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
+        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir.FullName -File -ErrorAction SilentlyContinue)) {
+            try { $ticket = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
             if (-not $ticket.pid) { continue }
-            if (Get-Process -Id $ticket.pid -ErrorAction SilentlyContinue) { continue }
+            if (Test-FmsFileDoProcessAlive -ProcessId ([int]$ticket.pid)) { continue }
             if ($WhatIf) { Write-WatchdogLine "WOULD DROP $($dir.Name)/$($file.Name) - pid $($ticket.pid) gone"; continue }
-            Remove-Item -LiteralPath $file.FullName -Force
+            Remove-FmsFileDoItem -Path $file.FullName -Permanent
             Write-WatchdogLine "DROPPED $($dir.Name)/$($file.Name) - enqueuing pid $($ticket.pid) no longer exists"
             $reaped++
         }
@@ -310,9 +308,9 @@ function Get-InstanceModelPolicy {
 
     $default = 'tiered'
     $profilePath = Join-Path $repoRoot '.sza-profile.json'
-    if (-not (Test-Path -LiteralPath $profilePath)) { return $default }
+    if (-not (Test-FmsFileDoPath -LiteralPath $profilePath)) { return $default }
     try {
-        $map = (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).runner.instances
+        $map = (Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json).runner.instances
     } catch {
         # A profile that does not parse is a repository-wide failure other scripts report loudly;
         # the watchdog's job is to keep the queue draining, so it falls back rather than exiting.
@@ -329,7 +327,7 @@ function Get-InstanceModelPolicy {
 function Invoke-RunnerSupervisor {
     $started = 0
     foreach ($instance in $Instances) {
-        $running = @(Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" -Property ProcessId, CommandLine |
+        $running = @(Get-FmsFileDoProcesses -Name 'pwsh.exe' -Details |
             Where-Object { $_.CommandLine -match 'run-spec-queue' -and $_.CommandLine -match "-Instance\s+$instance\b" })
         if ($running.Count -gt 0) { continue }
         $policy = Get-InstanceModelPolicy -Instance $instance
@@ -357,7 +355,7 @@ Write-WatchdogLine "stop file: $stopFile"
 $pass = 0
 while ($true) {
     $pass++
-    if (Test-Path -LiteralPath $stopFile) {
+    if (Test-FmsFileDoPath -LiteralPath $stopFile) {
         Write-WatchdogLine 'stop file present - exiting'
         break
     }
@@ -377,7 +375,7 @@ while ($true) {
     if ($acted -gt 0) { Write-WatchdogLine "pass $pass - $acted action(s)" }
 
     if ($MaxPasses -gt 0 -and $pass -ge $MaxPasses) { break }
-    Start-Sleep -Seconds $IntervalSeconds
+    Wait-FmsFileDoDuration -Seconds $IntervalSeconds
 }
 
 exit 0

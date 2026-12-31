@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.20 10:40</sub>
+<sub class="doc-stamp">26.12.21 21:30</sub>
 
 # Search Engine Registration - Operator Runbook
 
@@ -8,37 +8,35 @@ Site under registration: `https://fastmediasorter.sza.od.ua/`
 
 ---
 
-## 0. The one constraint that shapes everything
+## 0. Custom domain and legacy GitHub Pages redirect
 
-The site is a **GitHub Pages project site**: it lives in a subdirectory of `serzhyale.github.io`, not on its own domain.
+The site is hosted on GitHub Pages under its own custom domain: `https://fastmediasorter.sza.od.ua/` (`_config.yml` sets `url: "https://fastmediasorter.sza.od.ua"`, `baseurl: ""`, and `.sza-profile.json` sets `site.baseUrl` to the same host).
 
-- **DNS verification is impossible.** The `github.io` DNS zone belongs to GitHub, so a Search Console domain property cannot exist for this site.
-- **The host root is not this repository's.** `https://serzhyale.github.io/` is served by the user-site repository, which also owns the host-root `robots.txt`. A crawler reads `robots.txt` only at the host root, so this repository's own `robots.txt` is never read.
-- **No custom domain.** No CNAME is added to the user-site repository.
-
-Host-root work - the host-root `robots.txt` with its `Sitemap:` lines, the host-root Search Console property, the Bing import and Yandex host verification - belongs to the sza.od.ua hub's promotion ticket, not to this repository.
+- **Host-root ownership:** this repository owns `https://fastmediasorter.sza.od.ua/robots.txt`, `sitemap.xml`, and the IndexNow key file at the root of the custom domain.
+- **Legacy address redirect:** GitHub Pages responds with `HTTP 301` from `https://serzhyale.github.io/FastMediaSorter_mob_v2/*` to `https://fastmediasorter.sza.od.ua/*`. Search Console alerts for "Page with redirect" on the old `serzhyale.github.io/FastMediaSorter_mob_v2/` property are expected and intentional; all indexing and sitemap work belongs on the `https://fastmediasorter.sza.od.ua/` property.
+- **Intentional forwarders:** moved legacy pages (`meta name="fms-forwarder"`, `noindex`, `rel="canonical"` pointing to the new URL) are excluded from `sitemap.xml` and may appear in Search Console as "Alternate page with proper canonical tag" or "Excluded by noindex" - both are expected.
 
 ---
 
 ## 1. What this repository holds
 
-- The Google verification meta tag in the head of all 13 landing pages (`index.html` and its 12 locale pages). It verifies the URL-prefix property for `/FastMediaSorter_mob_v2/`. Removing it un-verifies the property, so it stays.
-- `sitemap.xml`, generated from `docs/DOCUMENT_REGISTRY.jsonl` by `scripts/document_registry/generate.ps1`. It is never edited by hand.
+- The Google verification meta tag in the head of all 13 landing pages (`index.html` and its 12 locale pages). Removing it un-verifies the URL-prefix property, so it stays.
+- `robots.txt` at the repository root pointing to `https://fastmediasorter.sza.od.ua/sitemap.xml`.
+- `sitemap.xml`, generated from `dev/DOCUMENT_REGISTRY.jsonl` by `scripts/document_registry/generate.ps1` (using `site.baseUrl` from `.sza-profile.json`). It is never edited by hand.
 - The IndexNow key file at the repository root (section 4).
 
-No Bing or Yandex verification code is placed in the landing pages: Bing imports the Google property, and Yandex verifies hosts, not paths.
+No Bing or Yandex verification code is placed in the landing pages: Bing imports the Google property, and Yandex verifies the domain host separately.
 
 ---
 
 ## 2. Google Search Console - the product property
 
-The URL-prefix property for `https://serzhyale.github.io/FastMediaSorter_mob_v2/` is verified by the meta tag.
+Use the `https://fastmediasorter.sza.od.ua/` property (URL-prefix verified by the meta tag, or domain property for `sza.od.ua`). Do not treat "Page with redirect" on the retired `https://serzhyale.github.io/FastMediaSorter_mob_v2/` property as an error.
 
-1. Open [Google Search Console](https://search.google.com/search-console) with the Google account that owns the verification, and pick the URL-prefix property for the full path.
-2. **Sitemaps:** submit `sitemap.xml` and check it reports "Success" with a discovered-URL count. If it stays on "Couldn't fetch" while a URL Inspection live test of the same address passes, submit `sitemap-pages.xml`, which the deploy workflow publishes as a copy of `sitemap.xml`.
+1. Open [Google Search Console](https://search.google.com/search-console) with the Google account that owns the verification, and pick the `https://fastmediasorter.sza.od.ua/` property.
+2. **Sitemaps:** submit `sitemap.xml` (`https://fastmediasorter.sza.od.ua/sitemap.xml`) and check it reports "Success" with a discovered-URL count. If it stays on "Couldn't fetch" while a URL Inspection live test of the same address passes, submit `sitemap-pages.xml`, which the deploy workflow publishes as a copy of `sitemap.xml`.
 3. **URL Inspection:** inspect the landing page and request indexing; do the same for `index-ru.html` and `index-uk.html`, which are separate URLs.
-4. A few days later read **Pages** (the indexing report). A "Not indexed" reason other than "Excluded by noindex" is worth fixing; the `nolegal*` pages are `noindex` on purpose.
-5. Once the hub's host-root property exists, submit this product's `sitemap.xml` there as well. Submitting it to both properties is harmless.
+4. A few days later read **Pages** (the indexing report). "Excluded by noindex" (`nolegal*` and forwarders) and "Alternate page with proper canonical tag" (legacy forwarders) are intentional; any other reason on canonical pages is worth fixing.
 
 ---
 

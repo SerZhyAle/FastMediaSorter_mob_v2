@@ -27,13 +27,16 @@
 [CmdletBinding()]
 param([switch]$Gate)
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'docs-hub-shell'; files = 'documentation/index*.html,documentation/overview*.html,documentation/design-system/index.html' })
 
 $shell = Join-Path $PSScriptRoot '../docs/update-docs-shell.ps1'
-if (-not (Test-Path -LiteralPath $shell)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $shell)) {
     Write-Host "assert-docs-hub-shell: COULD NOT VERIFY - $shell is missing." -ForegroundColor Red
     exit 2
 }

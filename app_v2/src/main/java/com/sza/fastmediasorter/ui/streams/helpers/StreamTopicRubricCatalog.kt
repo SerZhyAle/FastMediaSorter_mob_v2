@@ -15,7 +15,7 @@ import com.sza.fastmediasorter.R
  * The catalog id stays the untranslated English rubric, because that is what ships in the CSV and what
  * [com.sza.fastmediasorter.ui.streams.StreamsViewModel.StreamsFilter] matches on; only the label shown
  * to the user is localized. Catalog import folds every topic through
- * [com.sza.fastmediasorter.domain.streams.facets.StreamTopicFolding], so under the STREAM-BANK 2.4 topic
+ * [com.sza.streams.catalog.facets.StreamTopicFolding], so under the STREAM-BANK 2.4 topic
  * law an id this build does not know reaches this catalog as `General`, never as raw text. A value that
  * bypasses the import - a hand-added channel - still falls back to its raw text in [label].
  */

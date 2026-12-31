@@ -358,7 +358,90 @@ class ExchangeReceiverControlStreamsTest {
         advanceUntilIdle()
         run.cancel()
 
-        assertEquals(EXPECTED_BACKOFF_OPEN_TIMES_MS, openTimes)
+        val pauses = openTimes.zipWithNext { earlier, later -> later - earlier }
+        assertEquals(EXPECTED_BACKOFF_STEPS_MS.size, pauses.size)
+        // Each pause carries a random jitter, so only its band around the schedule step is fixed.
+        pauses.zip(EXPECTED_BACKOFF_STEPS_MS).forEach { (pause, step) ->
+            val band = step * JITTER_LOW_PERCENT / PERCENT..step * JITTER_HIGH_PERCENT / PERCENT
+            assertTrue("pauses $pauses, expected steps $EXPECTED_BACKOFF_STEPS_MS", pause in band)
+        }
+    }
+
+    @Test
+    fun `tunnelOwner skips opening a competing receiver control stream`() = runBlocking {
+        val client = mockk<DeviceExchangeAccountClient>()
+        val streams = ExchangeReceiverControlStreams(
+            client = client,
+            ioDispatcher = Dispatchers.IO,
+            tunnelOwner = { id, devId -> id == entry.identity && devId == entry.deviceId },
+        )
+
+        val run = launch(Dispatchers.IO) { streams.run(MutableStateFlow(listOf(entry))) }
+        delay(OFFLINE_SETTLE_MS)
+        coVerify(exactly = 0) { client.openAuthenticated(any(), any()) }
+        run.cancelAndJoin()
+    }
+
+    @Test
+    fun `relinquish closes active stream without sending bye`() = runBlocking {
+        val closed = CountDownLatch(1)
+        val session = blockingSession(emptyList(), closed)
+        val client = mockk<DeviceExchangeAccountClient>()
+        coEvery { client.openAuthenticated(entry, any()) } returns session
+        val streams = ExchangeReceiverControlStreams(client, Dispatchers.IO)
+
+        val welcome = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeout(TIMEOUT_MS) {
+                streams.events.first { it.envelope.type == DeviceExchangeEnvelope.TYPE_WELCOME }
+            }
+        }
+        val run = launch(Dispatchers.IO) { streams.run(MutableStateFlow(listOf(entry))) }
+        try {
+            assertEquals(DeviceExchangeEnvelope.TYPE_WELCOME, welcome.await().envelope.type)
+            streams.relinquish(entry.identity, entry.deviceId)
+            assertTrue(closed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+            verify(exactly = 0) { session.send(match { it.type == DeviceExchangeEnvelope.TYPE_BYE }) }
+        } finally {
+            run.cancelAndJoin()
+        }
+    }
+
+    @Test
+    fun `reserveLend closes own stream without bye and cancelLend allows reconnect`() = runBlocking {
+        val firstClosed = CountDownLatch(1)
+        val secondClosed = CountDownLatch(1)
+        val firstSession = blockingSession(emptyList(), firstClosed)
+        val secondSession = blockingSession(emptyList(), secondClosed)
+        val attempt = AtomicInteger(0)
+        val client = mockk<DeviceExchangeAccountClient>()
+        coEvery { client.openAuthenticated(entry, any()) } answers {
+            if (attempt.getAndIncrement() == 0) firstSession else secondSession
+        }
+        val streams = ExchangeReceiverControlStreams(client, Dispatchers.IO)
+
+        val firstWelcome = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeout(TIMEOUT_MS) {
+                streams.events.first { it.envelope.type == DeviceExchangeEnvelope.TYPE_WELCOME }
+            }
+        }
+        val run = launch(Dispatchers.IO) { streams.run(MutableStateFlow(listOf(entry))) }
+        try {
+            assertEquals(DeviceExchangeEnvelope.TYPE_WELCOME, firstWelcome.await().envelope.type)
+            streams.reserveLend(entry.identity)
+            assertTrue(firstClosed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+            verify(exactly = 0) { firstSession.send(match { it.type == DeviceExchangeEnvelope.TYPE_BYE }) }
+
+            val secondWelcome = async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeout(TIMEOUT_MS) {
+                    streams.events.first { it.envelope.type == DeviceExchangeEnvelope.TYPE_WELCOME }
+                }
+            }
+            streams.cancelLend(entry.identity)
+            assertEquals(DeviceExchangeEnvelope.TYPE_WELCOME, secondWelcome.await().envelope.type)
+        } finally {
+            run.cancelAndJoin()
+            secondClosed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        }
     }
 
     // Hands out [envelopes], then blocks the read the way a socket does until the session is closed.
@@ -385,6 +468,11 @@ class ExchangeReceiverControlStreamsTest {
         const val OFFLINE_SETTLE_MS = 150L
         const val STABLE_SESSION_ATTEMPT = 3
         const val STABLE_RESET_CHECK_ATTEMPT = 4
-        val EXPECTED_BACKOFF_OPEN_TIMES_MS = listOf(0L, 2_000L, 6_000L, 14_000L, 16_000L)
+        const val JITTER_LOW_PERCENT = 80L
+        const val JITTER_HIGH_PERCENT = 120L
+        const val PERCENT = 100L
+
+        // DEVICE-EXCHANGE section 65: three growing steps, then the stable session starts the schedule over.
+        val EXPECTED_BACKOFF_STEPS_MS = listOf(1_000L, 2_000L, 4_000L, 1_000L)
     }
 }

@@ -391,6 +391,15 @@ private fun RequestScreenshotRow(viewModel: WearSyncViewModel) {
         ) {
             Text(stringResource(R.string.wear_screenshot_request))
         }
+        // A disabled button alone reads as broken; the only thing that disables it is the pending ask.
+        if (requesting) {
+            Text(
+                text = stringResource(R.string.wear_screenshot_waiting),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = SPACING_SMALL)
+            )
+        }
         val line = outcome
         if (line != null && !requesting) {
             Text(
@@ -557,16 +566,25 @@ private fun WatchVersionCaption(watchAppVersionName: String?) {
         )
         else -> stringResource(R.string.wear_settings_watch_version, watchAppVersionName)
     }
-    Text(
-        text = caption,
-        style = MaterialTheme.typography.bodySmall,
-        color = if (mismatched) {
-            MaterialTheme.colorScheme.error
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        modifier = Modifier.testTag("wearWatchVersion")
-    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = caption,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (mismatched) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.testTag("wearWatchVersion")
+        )
+        if (mismatched) {
+            Text(
+                text = stringResource(R.string.wear_settings_watch_version_mismatch_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 /**

@@ -20,7 +20,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-site-facts.ps1')).Path
 $passed = 0
@@ -66,7 +71,7 @@ function New-Fixture {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s4100-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
     foreach ($dir in 'docs/flavors', 'docs/content/recipes', 'docs/content/recipes-ru', 'documentation/area', 'assets', 'app_v2') {
-        New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
     }
     $files = [ordered]@{
         'docs/flavors/flavor-matrix.json'      = $matrixText
@@ -80,9 +85,9 @@ function New-Fixture {
         'documentation/area/recipe-ru.html'    = "<html><body>$($badgeRow -f 'Standard и noLegal', '')</body></html>"
     }
     foreach ($name in $files.Keys) {
-        Set-Content -LiteralPath (Join-Path $root $name) -Value $files[$name] -Encoding utf8 -NoNewline
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root $name) -Value $files[$name] -Encoding utf8 -NoNewline
     }
-    Copy-Item -LiteralPath $GradleFile -Destination (Join-Path $root 'app_v2/build.gradle.kts')
+    Copy-FmsFileDoItem -Source $GradleFile -Destination (Join-Path $root 'app_v2/build.gradle.kts') -Replace -Permanent
     return $root
 }
 
@@ -111,14 +116,14 @@ function Invoke-Case {
 }
 
 function Add-Text([string]$Root, [string]$Relative, [string]$Text) {
-    Set-Content -LiteralPath (Join-Path $Root $Relative) -Value $Text -Encoding utf8 -NoNewline
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Root $Relative) -Value $Text -Encoding utf8 -NoNewline
 }
 
 function Edit-Text([string]$Root, [string]$Relative, [string]$Old, [string]$New) {
     $path = Join-Path $Root $Relative
-    $text = [IO.File]::ReadAllText($path)
+    $text = (Read-FmsFileDoText ($path))
     if (-not $text.Contains($Old)) { throw "fixture edit: '$Old' not found in $Relative" }
-    [IO.File]::WriteAllText($path, $text.Replace($Old, $New))
+    (Write-FmsFileDoText ($path) ($text.Replace($Old, $New)))
 }
 
 try {
@@ -287,12 +292,12 @@ try {
     } 0 'PASS' 'availability'
 
     Invoke-Case 'a missing module build file cannot verify' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'app_v2/build.gradle.kts')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'app_v2/build.gradle.kts') -Permanent
     } 2 'COULD NOT VERIFY' 'availability'
 
     # cannot verify
     Invoke-Case 'missing matrix cannot verify' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'docs/flavors/flavor-matrix.json')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'docs/flavors/flavor-matrix.json') -Permanent
     } 2 'COULD NOT VERIFY'
 
     Invoke-Case 'unreadable declaration cannot verify' {
@@ -304,7 +309,7 @@ try {
     } 2 'COULD NOT VERIFY'
 }
 finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-site-facts tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

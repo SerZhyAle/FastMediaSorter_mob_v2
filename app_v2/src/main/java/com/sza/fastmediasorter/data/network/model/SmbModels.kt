@@ -20,7 +20,10 @@ data class SmbFileInfo(
     val path: String,
     val isDirectory: Boolean,
     val size: Long,
-    val lastModified: Long
+    val lastModified: Long,
+    val isReadOnly: Boolean = false,
+    val isHidden: Boolean = false,
+    val isSystem: Boolean = false
 )
 
 /**

@@ -80,4 +80,8 @@
     <string name="media_exchange_portal_link">设备间的媒体交换</string>
     <string name="media_exchange_portal_open">打开媒体交换门户</string>
     <string name="broadcast_portal_help">设备间广播的工作原理</string>
+    <string name="drive_app_folder_info">在 Google Drive 中，本应用只能看到它自己创建的文件夹和文件。请在此创建一个文件夹，然后在应用中把文件复制进去。</string>
+    <string name="drive_app_folder_create">创建应用文件夹</string>
+    <string name="drive_app_folder_default_name">FastMediaSorter 媒体</string>
+    <string name="drive_app_folder_notice">本应用现在只能打开它自己创建的 Google Drive 文件夹，因此此文件夹看起来是空的。应用并未删除您的文件。要继续在此使用 Google Drive，请创建一个应用文件夹并将文件复制进去。</string>
 </resources>

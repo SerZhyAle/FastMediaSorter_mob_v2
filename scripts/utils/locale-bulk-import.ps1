@@ -69,6 +69,9 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -76,7 +79,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'locale-set.ps1')
 . (Join-Path $repoRoot 'scripts/quality/lib/house-text-style.ps1')
 
-if (-not (Test-Path -LiteralPath $TextPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $TextPath)) {
     Write-Error "locale-bulk-import: translated file not found: $TextPath" -ErrorAction Continue
     exit 1
 }
@@ -87,12 +90,12 @@ $exportDir = Join-Path $repoRoot 'temp/S1420/box'
 $boxDir = Split-Path -Parent (Resolve-Path -LiteralPath $TextPath)
 if (-not $IndexPath) {
     $IndexPath = Join-Path $boxDir 'all_texts_index.jsonl'
-    if (-not (Test-Path -LiteralPath $IndexPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $IndexPath)) {
         $IndexPath = Join-Path $exportDir 'all_texts_index.jsonl'
         $boxDir = $exportDir
     }
 }
-if (-not (Test-Path -LiteralPath $IndexPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $IndexPath)) {
     Write-Error "locale-bulk-import: sidecar not found beside $TextPath nor in $exportDir - re-run locale-bulk-export.ps1 to rebuild it." -ErrorAction Continue
     exit 1
 }
@@ -122,7 +125,7 @@ if (-not $localeDir -or $localeDir -eq 'values') {
 }
 
 $records = @()
-foreach ($jsonLine in [System.IO.File]::ReadAllLines($IndexPath, [System.Text.UTF8Encoding]::new($false))) {
+foreach ($jsonLine in @(Read-FmsFileDoLines ($IndexPath) ([System.Text.UTF8Encoding]::new($false)))) {
     if ([string]::IsNullOrWhiteSpace($jsonLine)) { continue }
     $records += ($jsonLine | ConvertFrom-Json)
 }
@@ -133,7 +136,7 @@ if ($records.Count -eq 0) {
 
 # A trailing newline is normal and yields one empty tail element; anything beyond that is a real
 # line-count difference and must not be trimmed away.
-$translated = @([System.IO.File]::ReadAllText($TextPath) -split "`r?`n")
+$translated = @((Read-FmsFileDoText ($TextPath)) -split "`r?`n")
 if ($translated.Count -gt 0 -and $translated[-1] -eq '') { $translated = $translated[0..($translated.Count - 2)] }
 if ($translated.Count -gt 0) { $translated[0] = $translated[0].TrimStart([char]0xFEFF) }
 
@@ -199,7 +202,7 @@ for ($i = 0; $i -lt $records.Count; $i++) {
 
 # Maps are build artifacts, so they stay under temp/ even when the translated file came from elsewhere.
 $mapDir = Join-Path $exportDir "maps/$Locale"
-if (-not (Test-Path -LiteralPath $mapDir)) { New-Item -ItemType Directory -Path $mapDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $mapDir)) { New-FmsFileDoItem -ItemType Directory -Path $mapDir -Force | Out-Null }
 
 Write-Host "locale-bulk-import: $Locale <- $TextPath | lines $($records.Count) | accepted $accepted | rejected $($rejected.Count) | normalized $($normalized.Count)"
 foreach ($reason in $rejected) { Write-Host "  rejected: $reason" }
@@ -213,9 +216,9 @@ $utf8 = [System.Text.UTF8Encoding]::new($false)
 foreach ($mapKey in $maps.Keys) {
     $set, $sourceFile = $mapKey -split '\|', 2
     $setDir = Join-Path $mapDir $set
-    if (-not (Test-Path -LiteralPath $setDir)) { New-Item -ItemType Directory -Path $setDir -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $setDir)) { New-FmsFileDoItem -ItemType Directory -Path $setDir -Force | Out-Null }
     $mapPath = Join-Path $setDir ([System.IO.Path]::GetFileNameWithoutExtension($sourceFile) + '.json')
-    [System.IO.File]::WriteAllText($mapPath, ($maps[$mapKey] | ConvertTo-Json -Depth 5), $utf8)
+    (Write-FmsFileDoText ($mapPath) (($maps[$mapKey] | ConvertTo-Json -Depth 5)) ($utf8))
     if ($DryRun) {
         Write-Host "  map: $mapPath ($($maps[$mapKey].Count) keys) - -DryRun, not seeded"
         continue

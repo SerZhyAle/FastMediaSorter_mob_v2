@@ -14,7 +14,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-install-trust.ps1')).Path
 $passed = 0
@@ -64,15 +69,15 @@ function New-Fixture {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s3451-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
     foreach ($dir in 'docs', 'skip', 'app_v2/src/main', 'gradle') {
-        New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
     }
-    Set-Content -LiteralPath (Join-Path $root 'install-trust.psd1') -Value $declarationText -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $root 'docs/TRUST.md') -Value $trustPage -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $root 'docs/PRIVACY.md') -Value "# Privacy`n`n- **No servers**: none.`n" -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $root 'docs/DOWNLOADS.md') -Value "Get it: https://example.invalid/releases/latest - [why the warning](TRUST.md)`n" -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $root 'skip/post.md') -Value "https://example.invalid/releases/latest`n" -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $root 'app_v2/src/main/AndroidManifest.xml') -Value "<manifest>`n    <uses-permission android:name=`"android.permission.INTERNET`" />`n</manifest>`n" -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $root 'gradle/libs.versions.toml') -Value "[libraries]`nglide = { group = `"com.github.bumptech.glide`", name = `"glide`" }`n" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'install-trust.psd1') -Value $declarationText -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs/TRUST.md') -Value $trustPage -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs/PRIVACY.md') -Value "# Privacy`n`n- **No servers**: none.`n" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs/DOWNLOADS.md') -Value "Get it: https://example.invalid/releases/latest - [why the warning](TRUST.md)`n" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'skip/post.md') -Value "https://example.invalid/releases/latest`n" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'app_v2/src/main/AndroidManifest.xml') -Value "<manifest>`n    <uses-permission android:name=`"android.permission.INTERNET`" />`n</manifest>`n" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'gradle/libs.versions.toml') -Value "[libraries]`nglide = { group = `"com.github.bumptech.glide`", name = `"glide`" }`n" -Encoding utf8
     return $root
 }
 
@@ -103,60 +108,60 @@ try {
     Invoke-Case 'clean tree passes' $null 0 'PASS'
 
     Invoke-Case 'undeclared page handing out the APK fails' {
-        param($r) Set-Content -LiteralPath (Join-Path $r 'docs/NEW_PAGE.md') -Value "Download: https://example.invalid/releases/latest`n" -Encoding utf8
+        param($r) Set-FmsFileDoContent -LiteralPath (Join-Path $r 'docs/NEW_PAGE.md') -Value "Download: https://example.invalid/releases/latest`n" -Encoding utf8
     } 1 '[UNDECLARED] docs/NEW_PAGE.md'
 
     Invoke-Case 'root-level page handing out the APK fails' {
-        param($r) Set-Content -LiteralPath (Join-Path $r 'landing.html') -Value '<a href="https://example.invalid/releases/latest">APK</a>' -Encoding utf8
+        param($r) Set-FmsFileDoContent -LiteralPath (Join-Path $r 'landing.html') -Value '<a href="https://example.invalid/releases/latest">APK</a>' -Encoding utf8
     } 1 '[UNDECLARED] landing.html'
 
     Invoke-Case 'declared surface without its link fails' {
-        param($r) Set-Content -LiteralPath (Join-Path $r 'docs/DOWNLOADS.md') -Value "Get it: https://example.invalid/releases/latest`n" -Encoding utf8
+        param($r) Set-FmsFileDoContent -LiteralPath (Join-Path $r 'docs/DOWNLOADS.md') -Value "Get it: https://example.invalid/releases/latest`n" -Encoding utf8
     } 1 '[SURFACE] docs/DOWNLOADS.md'
 
     Invoke-Case 'declared surface deleted fails' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'docs/DOWNLOADS.md')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'docs/DOWNLOADS.md') -Permanent
     } 1 '[SURFACE] docs/DOWNLOADS.md is declared'
 
     Invoke-Case 'sections out of order fail' {
         param($r)
         $p = Join-Path $r 'docs/TRUST.md'
-        $t = (Get-Content -LiteralPath $p -Raw) -replace '## Why it appears', '## PLACEHOLDER' -replace '## What to tap', '## Why it appears' -replace '## PLACEHOLDER', '## What to tap'
-        Set-Content -LiteralPath $p -Value $t -Encoding utf8
+        $t = (Get-FmsFileDoContent -LiteralPath $p -Raw) -replace '## Why it appears', '## PLACEHOLDER' -replace '## What to tap', '## Why it appears' -replace '## PLACEHOLDER', '## What to tap'
+        Set-FmsFileDoContent -LiteralPath $p -Value $t -Encoding utf8
     } 1 '[ORDER]'
 
     Invoke-Case 'deleted trust page fails' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'docs/TRUST.md')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'docs/TRUST.md') -Permanent
     } 1 '[ORDER] docs/TRUST.md (en) is missing'
 
     Invoke-Case 'claim absent from the privacy policy fails' {
-        param($r) Set-Content -LiteralPath (Join-Path $r 'docs/PRIVACY.md') -Value "# Privacy`n`nWe run a server.`n" -Encoding utf8
+        param($r) Set-FmsFileDoContent -LiteralPath (Join-Path $r 'docs/PRIVACY.md') -Value "# Privacy`n`nWe run a server.`n" -Encoding utf8
     } 1 "[CLAIM] docs/PRIVACY.md: counterpart 'No servers'"
 
     Invoke-Case 'never-does section without the privacy link fails' {
         param($r)
         $p = Join-Path $r 'docs/TRUST.md'
-        Set-Content -LiteralPath $p -Value ((Get-Content -LiteralPath $p -Raw) -replace '\(PRIVACY\.md\)', '') -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $p -Value ((Get-FmsFileDoContent -LiteralPath $p -Raw) -replace '\(PRIVACY\.md\)', '') -Encoding utf8
     } 1 'does not link PRIVACY.md'
 
     Invoke-Case 'advertising id in a manifest fails' {
-        param($r) Set-Content -LiteralPath (Join-Path $r 'app_v2/src/main/AndroidManifest.xml') -Value "<manifest>`n    <uses-permission android:name=`"com.google.android.gms.permission.AD_ID`" />`n</manifest>`n" -Encoding utf8
+        param($r) Set-FmsFileDoContent -LiteralPath (Join-Path $r 'app_v2/src/main/AndroidManifest.xml') -Value "<manifest>`n    <uses-permission android:name=`"com.google.android.gms.permission.AD_ID`" />`n</manifest>`n" -Encoding utf8
     } 1 '[CODE] app_v2/src/main/AndroidManifest.xml declares'
 
     Invoke-Case 'advertising id removed with tools:node passes' {
-        param($r) Set-Content -LiteralPath (Join-Path $r 'app_v2/src/main/AndroidManifest.xml') -Value "<manifest>`n    <uses-permission android:name=`"com.google.android.gms.permission.AD_ID`" tools:node=`"remove`" />`n</manifest>`n" -Encoding utf8
+        param($r) Set-FmsFileDoContent -LiteralPath (Join-Path $r 'app_v2/src/main/AndroidManifest.xml') -Value "<manifest>`n    <uses-permission android:name=`"com.google.android.gms.permission.AD_ID`" tools:node=`"remove`" />`n</manifest>`n" -Encoding utf8
     } 0 'PASS'
 
     Invoke-Case 'analytics artifact in the dependency set fails' {
-        param($r) Add-Content -LiteralPath (Join-Path $r 'gradle/libs.versions.toml') -Value 'fa = { group = "com.google.firebase", name = "firebase-analytics" }' -Encoding utf8
+        param($r) Add-FmsFileDoContent -LiteralPath (Join-Path $r 'gradle/libs.versions.toml') -Value 'fa = { group = "com.google.firebase", name = "firebase-analytics" }' -Encoding utf8
     } 1 "[CODE] gradle/libs.versions.toml names 'firebase-analytics'"
 
     Invoke-Case 'unreadable declaration cannot verify' {
-        param($r) Set-Content -LiteralPath (Join-Path $r 'install-trust.psd1') -Value '@{ Pages = ' -Encoding utf8
+        param($r) Set-FmsFileDoContent -LiteralPath (Join-Path $r 'install-trust.psd1') -Value '@{ Pages = ' -Encoding utf8
     } 2 'COULD NOT VERIFY'
 }
 finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-install-trust tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

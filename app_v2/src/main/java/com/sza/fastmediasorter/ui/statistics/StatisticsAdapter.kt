@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -18,6 +19,8 @@ import com.sza.fastmediasorter.databinding.ViewStatsEmptyBinding
 import com.sza.fastmediasorter.domain.stats.StatsMediaType
 import com.sza.fastmediasorter.ui.common.MediaTypeColorCatalog
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+import kotlin.math.ceil
+import kotlin.math.min
 
 /**
  * Multi-view-type list renderer for the statistics dashboard (S0473 Phase 04).
@@ -66,8 +69,19 @@ class StatisticsAdapter(
             is StatisticsListItem.SummaryCard -> (holder as CardViewHolder).bind(item)
             is StatisticsListItem.Distribution -> (holder as DistributionViewHolder).bind(item)
             is StatisticsListItem.SectionHeader -> (holder as HeaderViewHolder).bind(item)
-            is StatisticsListItem.MetricRow -> (holder as RowViewHolder).bind(item)
+            is StatisticsListItem.MetricRow -> (holder as RowViewHolder).bind(item, currentList)
             is StatisticsListItem.EmptyState -> Unit // static text, set in layout
+        }
+    }
+
+    // Expanding a section can bring in a longer caption, so rows already on screen must be re-measured.
+    override fun onCurrentListChanged(
+        previousList: MutableList<StatisticsListItem>,
+        currentList: MutableList<StatisticsListItem>,
+    ) {
+        if (metricLabelIds(previousList) != metricLabelIds(currentList)) {
+            // A payload keeps the same holders, so D-pad focus survives the re-measure.
+            notifyItemRangeChanged(0, currentList.size, PAYLOAD_LABEL_COLUMN)
         }
     }
 
@@ -106,7 +120,8 @@ class StatisticsAdapter(
     private class RowViewHolder(
         private val binding: ItemStatsMetricRowBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
-        fun bind(item: StatisticsListItem.MetricRow) {
+        fun bind(item: StatisticsListItem.MetricRow, items: List<StatisticsListItem>) {
+            alignLabelColumn(binding.tvMetricLabel, metricLabelIds(items))
             binding.ivMetricIcon.setImageResource(item.iconRes)
             binding.tvMetricLabel.setText(item.labelRes)
             binding.tvMetricValue.text = formatValue(binding.root, item.value, item.format, item.textValue)
@@ -130,6 +145,7 @@ class StatisticsAdapter(
             val inflater = LayoutInflater.from(context)
             binding.barContainer.removeAllViews()
             binding.legendContainer.removeAllViews()
+            val legendLabelIds = item.slices.map { labelFor(it.type) }
             for (slice in item.slices) {
                 val color = ContextCompat.getColor(context, MediaTypeColorCatalog.colorFor(slice.type))
 
@@ -147,6 +163,7 @@ class StatisticsAdapter(
                 val legend = ItemStatsDistributionLegendBinding.inflate(inflater, binding.legendContainer, false)
                 legend.viewLegendSwatch.backgroundTintList = ColorStateList.valueOf(color)
                 legend.tvLegendLabel.setText(labelFor(slice.type))
+                alignLabelColumn(legend.tvLegendLabel, legendLabelIds)
                 legend.tvLegendValue.text = context.getString(
                     R.string.statistics_distribution_value_format,
                     slice.percent,
@@ -174,7 +191,19 @@ class StatisticsAdapter(
         private const val TYPE_ROW = 3
         private const val TYPE_EMPTY = 4
 
+        private const val PAYLOAD_LABEL_COLUMN = "label_column"
         private const val HORIZONTAL_GAP_PX = 4
+        private const val LABEL_COLUMN_MAX_SCREEN_SHARE = 0.5f
+
+        private fun metricLabelIds(items: List<StatisticsListItem>): List<Int> =
+            items.filterIsInstance<StatisticsListItem.MetricRow>().map { it.labelRes }
+
+        // S2328: values line up in one column sized by the longest caption, never by the row width.
+        private fun alignLabelColumn(label: TextView, labelIds: List<Int>) {
+            val longest = labelIds.maxOfOrNull { label.paint.measureText(label.context.getString(it)) } ?: return
+            val cap = label.resources.displayMetrics.widthPixels * LABEL_COLUMN_MAX_SCREEN_SHARE
+            label.width = ceil(min(longest, cap)).toInt()
+        }
 
         private fun formatValue(
             view: View,

@@ -58,7 +58,7 @@
     <string name="player_previous_symbol">◀</string>
     <string name="player_volume_down_symbol">−</string>
     <string name="player_volume_up_symbol">+</string>
-    <string name="player_webview_unavailable">Не вдалося отримати доступ до області читання. Спробуйте ще раз.</string>
+    <string name="player_webview_unavailable">Не вдається показати сторінку: програму Android System WebView вимкнено або її немає. Увімкніть її в налаштуваннях пристрою, у розділі «Застосунки», і спробуйте ще раз.</string>
     <string name="video">Відео</string>
     <string name="video_aspect_ratio_label">Співвідношення сторін: %1$s</string>
     <string name="video_audio_bitrate_label">Аудіо бітрейт: %1$s</string>
@@ -88,7 +88,7 @@
     <string name="playback_control_no_balance">Моно-звук - каналів для балансу немає</string>
     <string name="playback_control_balance_value">Баланс: %1$s</string>
     <string name="playback_control_balance_description">Баланс %1$d відсотків лівий, %2$d відсотків правий</string>
-    <string name="player_file_grid">Сітка мініатюр</string>
+    <string name="player_file_grid">Сітка файлів</string>
     <string name="player_file_list">Список файлів</string>
     <string name="player_file_jump">Перейти до файлу</string>
     <string name="player_file_number_hint">Номер файлу (1..%1$d)</string>
@@ -111,8 +111,13 @@
     <string name="playback_control_low_speed_mute_cancel">Залишити звук</string>
     <string name="player_video_error_title">Не вдається відтворити файл</string>
     <string name="player_video_error_decoder">Декодер пристрою не зміг відтворити цей файл. Відкрийте його в іншому плеєрі або перейдіть до наступного файлу.</string>
-    <string name="player_video_error_unsupported">Формат цього файлу не підтримується на пристрої. Відкрийте його в іншому плеєрі або перейдіть до наступного файлу.</string>
-    <string name="player_video_error_corrupt">Файл пошкоджено або його формат не розпізнано. Відкрийте його в іншому плеєрі або перейдіть до наступного файлу.</string>
-    <string name="player_video_error_network_unsupported">Формат цього файлу тут не підтримується. Скопіюйте його до локальної папки, щоб відкрити в іншому плеєрі, або перейдіть до наступного файлу.</string>
+    <string name="player_video_error_unsupported">Цей тип відео тут не підтримується.</string>
+    <string name="player_video_error_corrupt">Схоже, цей файл пошкоджено. Відкрийте його в іншій програмі або перейдіть до наступного файлу.</string>
+    <string name="player_video_error_network_unsupported">Цей тип відео тут не підтримується.</string>
     <string name="player_video_error_generic">Не вдалося відтворити цей файл на пристрої. Відкрийте його в іншому плеєрі або перейдіть до наступного файлу.</string>
+    <string name="player_video_error_network_io">Не вдалося прочитати цей файл із джерела. Перевірте з\'єднання або спробуйте пізніше.</string>
+    <string name="player_video_error_corrupt_remote">Схоже, цей файл пошкоджено. Перейдіть до наступного файлу або відкрийте деталі.</string>
+    <string name="player_image_error_corrupt">Це зображення не вдалося показати, можливо, файл пошкоджено.</string>
+    <string name="player_image_error_title">Не вдається показати зображення</string>
+    <string name="player_video_error_open_external">Відкрити в іншій програмі</string>
 </resources>

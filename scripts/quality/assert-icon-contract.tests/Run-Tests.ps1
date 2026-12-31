@@ -14,7 +14,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-icon-contract.ps1')).Path
 $passed = 0
@@ -32,8 +37,8 @@ $vocabulary = @(
 $declaration = '{"private":[{"pattern":"ico_*","why":"fixture"}],"glyphs":{},"labels":{},"terms":{},"exceptions":[]}'
 
 function Write-Text([string] $Path, [string] $Text) {
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
-    [System.IO.File]::WriteAllText($Path, $Text, $utf8)
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+    (Write-FmsFileDoText ($Path) ($Text) ($utf8))
 }
 
 function Get-Strings([hashtable] $Map) {
@@ -218,11 +223,11 @@ try {
 
     $f = New-Fixture
     $empty = Join-Path (Split-Path -Parent $f.Repo) 'no-catalog'
-    New-Item -ItemType Directory -Force -Path $empty | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $empty | Out-Null
     Assert-Case 'no vocabulary under the catalog root cannot verify' (Invoke-GateRun $f @('-Gate') $empty) 2 'COULD NOT VERIFY'
 }
 finally {
-    foreach ($p in $fixtures) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-icon-contract tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

@@ -95,8 +95,13 @@ param(
     [string] $BaselineFile = ''
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 
@@ -158,15 +163,15 @@ if (-not $CatalogRoot) {
     Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @('no catalog root: pass -CatalogRoot or set FMS_CONTRACTS_ROOT (CLAUDE.md names the location)')
 }
 $vocabPath = Join-Path $CatalogRoot 'iconography/vocabulary.jsonl'
-if (-not (Test-Path -LiteralPath $vocabPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $vocabPath)) {
     Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @("no vocabulary at $vocabPath")
 }
 $mapPath = Join-Path $RepoRoot $mapRel
-if (-not (Test-Path -LiteralPath $mapPath)) { Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @("no declaration at $mapRel") }
+if (-not (Test-FmsFileDoPath -LiteralPath $mapPath)) { Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @("no declaration at $mapRel") }
 
 try {
-    $vocab = @(Get-Content -LiteralPath $vocabPath -Encoding utf8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
-    $decl = Get-Content -LiteralPath $mapPath -Raw -Encoding utf8 | ConvertFrom-Json
+    $vocab = @(Get-FmsFileDoContent -LiteralPath $vocabPath -Encoding utf8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
+    $decl = Get-FmsFileDoContent -LiteralPath $mapPath -Raw -Encoding utf8 | ConvertFrom-Json
 }
 catch {
     Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @("unreadable input: $($_.Exception.Message)")
@@ -332,18 +337,18 @@ function Add-Finding([string] $Key, [string[]] $DependsOn, [string] $Site) {
 
 foreach ($m in $modules) {
     $srcRoot = Join-Path $RepoRoot "$m/src"
-    if (-not (Test-Path -LiteralPath $srcRoot)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot)) { continue }
 
     # strings of the module's main source set, per locale
     $strings = @{ en = @{}; ru = @{}; uk = @{} }
     $stringFiles = [System.Collections.Generic.List[string]]::new()
     foreach ($pair in @(@('en', 'values'), @('ru', 'values-ru'), @('uk', 'values-uk'))) {
         $dir = Join-Path $srcRoot "main/res/$($pair[1])"
-        if (-not (Test-Path -LiteralPath $dir)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $dir -Filter 'strings*.xml' -File) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { continue }
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'strings*.xml' -File) {
             $stringFiles.Add((ConvertTo-RelPath $f.FullName))
             $doc = New-Object System.Xml.XmlDocument
-            $doc.LoadXml([System.IO.File]::ReadAllText($f.FullName).TrimStart([char]0xFEFF))
+            $doc.LoadXml((Read-FmsFileDoText ($f.FullName)).TrimStart([char]0xFEFF))
             foreach ($s in $doc.DocumentElement.SelectNodes('string')) { $strings[$pair[0]][$s.GetAttribute('name')] = $s.InnerText }
         }
     }
@@ -379,10 +384,10 @@ foreach ($m in $modules) {
     # reference index and label-glyph sites
     $refFiles = @{}
     $composeRefFiles = @{}
-    $files = Get-ChildItem -LiteralPath $srcRoot -Recurse -File -Include *.kt, *.xml, *.java |
+    $files = Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -File -Include *.kt, *.xml, *.java |
         Where-Object { ($_.FullName -replace '\\', '/') -notmatch '/(build|test|androidTest)/' }
     foreach ($f in $files) {
-        $text = [System.IO.File]::ReadAllText($f.FullName)
+        $text = (Read-FmsFileDoText ($f.FullName))
         $hasDrawable = $text -match '(@drawable/|R\.drawable\.)ic'
         $hasCompose = ($f.Extension -eq '.kt') -and $composeGlyphRegex.IsMatch($text)
         if (-not $hasDrawable -and -not $hasCompose) { continue }
@@ -478,17 +483,15 @@ foreach ($m in $modules) {
 
     # unmapped: every referenced ic*/ico* drawable the module actually carries
     $carried = @{}
-    foreach ($ss in Get-ChildItem -LiteralPath $srcRoot -Directory) {
-        $res = Join-Path $ss.FullName 'res'
-        if (-not (Test-Path -LiteralPath $res)) { continue }
-        foreach ($dir in Get-ChildItem -LiteralPath $res -Directory | Where-Object { $_.Name -match '^drawable' }) {
-            foreach ($f in Get-ChildItem -LiteralPath $dir.FullName -File) {
-                $n = [IO.Path]::GetFileNameWithoutExtension($f.Name)
-                if ($n -notlike 'ic*') { continue }
-                if (-not $carried.ContainsKey($n)) { $carried[$n] = [System.Collections.Generic.List[string]]::new() }
-                $carried[$n].Add((ConvertTo-RelPath $f.FullName))
-            }
-        }
+    $resDirs = @(Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory | ForEach-Object { Join-Path $_.FullName 'res' } |
+            Where-Object { Test-FmsFileDoPath -LiteralPath $_ })
+    $drawableDirs = @(if ($resDirs.Count) { Get-FmsFileDoChildItem -LiteralPath $resDirs -Directory -Filter 'drawable*' | ForEach-Object FullName })
+    $drawables = @(if ($drawableDirs.Count) { Get-FmsFileDoChildItem -LiteralPath $drawableDirs -File })
+    foreach ($f in $drawables) {
+        $n = [IO.Path]::GetFileNameWithoutExtension($f.Name)
+        if ($n -notlike 'ic*') { continue }
+        if (-not $carried.ContainsKey($n)) { $carried[$n] = [System.Collections.Generic.List[string]]::new() }
+        $carried[$n].Add((ConvertTo-RelPath $f.FullName))
     }
     foreach ($n in ($carried.Keys | Sort-Object)) {
         if (-not $refFiles.ContainsKey($n)) { continue }
@@ -516,8 +519,8 @@ function Test-DocDrawable([string] $Source, [string] $Drawable, [string] $Depend
 }
 
 $docMapPath = Join-Path $RepoRoot $docMapRel
-if (Test-Path -LiteralPath $docMapPath) {
-    $dm = Get-Content -LiteralPath $docMapPath -Raw -Encoding utf8 | ConvertFrom-Json
+if (Test-FmsFileDoPath -LiteralPath $docMapPath) {
+    $dm = Get-FmsFileDoContent -LiteralPath $docMapPath -Raw -Encoding utf8 | ConvertFrom-Json
     foreach ($p in $dm.PSObject.Properties) {
         if ($p.Name -like '_*') { continue }
         $entries = @()
@@ -538,8 +541,8 @@ if (Test-Path -LiteralPath $docMapPath) {
 }
 
 $termbasePath = Join-Path $RepoRoot $termbaseRel
-if (Test-Path -LiteralPath $termbasePath) {
-    foreach ($line in Get-Content -LiteralPath $termbasePath -Encoding utf8) {
+if (Test-FmsFileDoPath -LiteralPath $termbasePath) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $termbasePath -Encoding utf8) {
         if (-not $line.Trim()) { continue }
         $t = $line | ConvertFrom-Json
         if (-not $t.PSObject.Properties['reference_visual'] -or -not $t.reference_visual) { continue }
@@ -568,8 +571,8 @@ if ($List) {
 }
 
 $baseline = @()
-if (Test-Path -LiteralPath $BaselineFile) {
-    $baseline = @(Get-Content -LiteralPath $BaselineFile -Encoding utf8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+if (Test-FmsFileDoPath -LiteralPath $BaselineFile) {
+    $baseline = @(Get-FmsFileDoContent -LiteralPath $BaselineFile -Encoding utf8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
 }
 $baseSet = [System.Collections.Generic.HashSet[string]]::new([string[]]$baseline)
 $curSet = [System.Collections.Generic.HashSet[string]]::new([string[]]$current)
@@ -580,7 +583,7 @@ if ($UpdateBaseline) {
     if ($staleExceptions.Count -gt 0) {
         Stop-Verdict 1 'assert-icon-contract: FAIL - remove stale exceptions before updating the baseline' $staleExceptions
     }
-    if ((Test-Path -LiteralPath $BaselineFile) -and $new.Count -gt 0) {
+    if ((Test-FmsFileDoPath -LiteralPath $BaselineFile) -and $new.Count -gt 0) {
         $refused = $new
         $carriedDims = @($baseline | ForEach-Object { ($_ -split '\|')[0] } | Sort-Object -Unique)
         # A comma list, because one change can open several dimensions and each would refuse the other's keys.
@@ -603,8 +606,8 @@ if ($UpdateBaseline) {
             '# Written by assert-icon-contract.ps1 -UpdateBaseline. A fix removes its line; a new key is fixed, mapped in',
             '# docs/icons/icon-contract-map.json, or answered by a vocabulary amendment - never added here by hand.'
         )
-        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($BaselineFile)))
-        [System.IO.File]::WriteAllLines($BaselineFile, [string[]]($header + $current), [System.Text.UTF8Encoding]::new($false))
+        [void](New-FmsFileDoItem -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($BaselineFile))))
+        (Write-FmsFileDoLines ($BaselineFile) ([string[]]($header + $current)) ([System.Text.UTF8Encoding]::new($false)))
     }
     finally { if ($scope) { Exit-CodeLockScope -Scope $scope } }
     Stop-Verdict 0 "assert-icon-contract: BASELINE WRITTEN ($($baseline.Count) -> $($current.Count))"

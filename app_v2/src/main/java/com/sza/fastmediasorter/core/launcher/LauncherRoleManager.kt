@@ -37,13 +37,19 @@ class LauncherRoleManager @Inject constructor(
         val roleRequestPending: Boolean,
         val homeRoleHeld: Boolean,
         val modeEnabled: Boolean,
+        val supportsDirectRoleRequest: Boolean = true,
     )
 
     /** Reads the complete durable state as one snapshot for a background screen refresh. */
     fun readState(): LauncherModeState {
         val roleRequestPending = isRoleRequestPending()
         val homeRoleHeld = isHomeRoleHeld()
-        return LauncherModeState(roleRequestPending, homeRoleHeld, isModeEnabled())
+        return LauncherModeState(
+            roleRequestPending = roleRequestPending,
+            homeRoleHeld = homeRoleHeld,
+            modeEnabled = isModeEnabled(),
+            supportsDirectRoleRequest = supportsDirectRoleRequest(),
+        )
     }
 
     fun isHomeRoleOfferable(): Boolean = HomeRoleOfferability.isOfferable(context)
@@ -190,6 +196,17 @@ class LauncherRoleManager @Inject constructor(
         }
         runCatching { activity.startActivity(target) }
             .onFailure { Timber.w(it, "Launcher mode: failed to open home settings") }
+    }
+
+    /**
+     * True when the system can present a direct ROLE_HOME request dialog (API 29+ non-TV devices).
+     * Below API 29 there is no role dialog, so keeping the HOME component enabled on background
+     * refresh is what lets the system "Always / Just once" chooser appear on the next Home press.
+     */
+    private fun supportsDirectRoleRequest(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || isTvDevice()) return false
+        return context.getSystemService(RoleManager::class.java)
+            ?.isRoleAvailable(RoleManager.ROLE_HOME) == true
     }
 
     private fun createRoleRequestIntent(): Intent? {

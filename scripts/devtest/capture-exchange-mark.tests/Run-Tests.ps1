@@ -23,8 +23,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $scriptPath = Join-Path $repoRoot 'scripts/devtest/capture-exchange-mark.ps1'
@@ -42,21 +47,21 @@ function Assert-Case([string]$Name, [bool]$Condition) {
 function New-TempDir {
     $d = Join-Path ([System.IO.Path]::GetTempPath()) ('s5519-exm-' + [guid]::NewGuid().ToString('N'))
     $tempRoots.Add($d)
-    $null = New-Item -ItemType Directory -Path $d -Force
+    $null = New-FmsFileDoItem -ItemType Directory -Path $d -Force
     return $d
 }
 
 try {
-    # AST check: parses cleanly and covers all 9 declared places in docs/EXCHANGE_MARK_PLACES.md
+    # AST check: parses cleanly and covers all 10 declared places in docs/EXCHANGE_MARK_PLACES.md
     $tokens = $null; $errs = $null
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errs)
     Assert-Case 'capture-exchange-mark.ps1 parses with zero errors' ($errs.Count -eq 0)
     $fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-DeclaredExchangePlaces' }, $true)
     . ([scriptblock]::Create($fn.Extent.Text))
     $declared = @(Get-DeclaredExchangePlaces -DocPath $placesDoc)
-    $rawText = [System.IO.File]::ReadAllText($scriptPath)
-    $allMapped = ($declared.Count -eq 9) -and (@($declared | Where-Object { $rawText -notmatch "'$([regex]::Escape($_))'\s*=" }).Count -eq 0)
-    Assert-Case 'all 9 declared places in docs/EXCHANGE_MARK_PLACES.md have recipes' $allMapped
+    $rawText = (Read-FmsFileDoText ($scriptPath))
+    $allMapped = ($declared.Count -eq 10) -and (@($declared | Where-Object { $rawText -notmatch "'$([regex]::Escape($_))'\s*=" }).Count -eq 0)
+    Assert-Case 'all 10 declared places in docs/EXCHANGE_MARK_PLACES.md have recipes' $allMapped
 
     $work = New-TempDir
     $stubPath = Join-Path $work 'fake-adb.ps1'
@@ -115,7 +120,7 @@ switch ($Verb) {
     default { Write-Output '{"ok":true,"data":{}}'; exit 0 }
 }
 '@
-    [System.IO.File]::WriteAllText($stubPath, $stubBody, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($stubPath) ($stubBody) ([System.Text.UTF8Encoding]::new($false)))
     $env:FMS_EXM_STATE = $stateFile
     $env:FMS_EXM_LOG = $logFile
 
@@ -125,18 +130,18 @@ switch ($Verb) {
 
     $manifestPath = Join-Path $outDir 'manifest.json'
     $reportPath = Join-Path $outDir 'report.md'
-    Assert-Case 'manifest.json and report.md are written' ((Test-Path -LiteralPath $manifestPath) -and (Test-Path -LiteralPath $reportPath))
+    Assert-Case 'manifest.json and report.md are written' ((Test-FmsFileDoPath -LiteralPath $manifestPath) -and (Test-FmsFileDoPath -LiteralPath $reportPath))
 
-    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    $manifest = Get-FmsFileDoContent -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     Assert-Case '2 reachable x 2 themes = 4 captured, 1 state-dependent x 2 = 2' ($manifest.captured -eq 4 -and $manifest.stateDependent -eq 2 -and $manifest.failed -eq 0)
     Assert-Case 'light and dark PNGs exist for settings-rows and help-settings-general' (
-        (Test-Path -LiteralPath (Join-Path $outDir 'settings-rows-light.png')) -and
-        (Test-Path -LiteralPath (Join-Path $outDir 'settings-rows-dark.png')) -and
-        (Test-Path -LiteralPath (Join-Path $outDir 'help-settings-general-light.png')) -and
-        (Test-Path -LiteralPath (Join-Path $outDir 'help-settings-general-dark.png'))
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $outDir 'settings-rows-light.png')) -and
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $outDir 'settings-rows-dark.png')) -and
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $outDir 'help-settings-general-light.png')) -and
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $outDir 'help-settings-general-dark.png'))
     )
 
-    $calls = Get-Content -LiteralPath $logFile -Raw
+    $calls = Get-FmsFileDoContent -LiteralPath $logFile -Raw
     Assert-Case 'device night mode and rotation restored in finally' ($calls -match 'cmd uimode night no' -and $calls -match 'settings put system accelerometer_rotation 1')
 
     # StrictStateDependent exits 1 on a single state-dependent place
@@ -145,14 +150,14 @@ switch ($Verb) {
 
     # Doc with unmapped place exits 2 before touching device
     $badDoc = Join-Path $work 'BAD_PLACES.md'
-    [System.IO.File]::WriteAllText($badDoc, "# Test`n- ``unmapped-place`` - unknown`n", [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($badDoc) ("# Test`n- ``unmapped-place`` - unknown`n") ([System.Text.UTF8Encoding]::new($false)))
     $null = & pwsh -NoProfile -File $scriptPath -DeviceId 'emulator-5554' -OutDir (Join-Path $work 'out-bad') -PlacesDoc $badDoc -AdbWrapper $stubPath 2>&1
     Assert-Case 'unmapped place in places doc exits 2' ($LASTEXITCODE -eq 2)
 }
 finally {
     Remove-Item Env:FMS_EXM_STATE -ErrorAction SilentlyContinue
     Remove-Item Env:FMS_EXM_LOG -ErrorAction SilentlyContinue
-    foreach ($d in $tempRoots) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $tempRoots -Permanent -IgnoreErrors
 }
 
 Write-Host "capture-exchange-mark tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

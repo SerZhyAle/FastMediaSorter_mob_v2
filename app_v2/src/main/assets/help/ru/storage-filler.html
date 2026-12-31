@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Справка - Заполнение накопителя</title>
+<link rel="stylesheet" href="../help.css">
+</head>
+<body class="help">
+<main class="container">
+<nav class="help-crumbs" aria-label="Оглавление справки">
+<a href="index.html">Оглавление справки</a><span class="sep" aria-hidden="true">/</span><span>Заполнение накопителя</span>
+</nav>
+<header class="hero">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
+<h1>Заполнение накопителя</h1>
+</div>
+</header>
+<h2>Для чего этот экран</h2>
+<p class="lead">Заполнение накопителя записывает временные файлы со случайными данными, пока не заполнит свободное место локального накопителя, а затем удаляет их. Ваши собственные файлы не затрагиваются. Инструмент нужен, чтобы перезаписать свободное место после удаления личных файлов или проверить реальный объём и скорость записи карты памяти.</p>
+<h2>Порядок действий</h2>
+<ol class="order">
+<li>Проверьте выбранную папку <a class="ref" href="#location">1</a> и измеренное свободное место <span class="nb"><a class="ref" href="#free-space">3</a>.</span> По умолчанию используется папка приложения во внутреннем общем накопителе, поэтому можно начать сразу без выбора папки.</li>
+<li>Нажмите «Выбрать папку» <span class="nb"><a class="ref" href="#choose-folder">2</a>,</span> если хотите заполнить карту памяти или другую локальную папку. Сетевые и облачные папки не поддерживаются.</li>
+<li>Сдвиньте ползунок резерва <span class="nb"><a class="ref" href="#reserve">4</a>,</span> чтобы выбрать, сколько места оставить свободным для Android и других приложений на время заполнения. Подписи под ползунком показывают минимальный и максимальный резерв.</li>
+<li>Нажмите «Начать заполнение» <a class="ref" href="#start">5</a> и подтвердите запуск. Не закрывайте приложение во время заполнения: на экране видны записанный объём, скорость и оставшееся время.</li>
+<li>Чтобы остановиться раньше, нажмите «Остановить и удалить файлы» <a class="ref" href="#stop">6</a> или уйдите с экрана. Запись сразу остановится, а временные файлы этого запуска будут удалены.</li>
+<li>Если приложение закрылось аварийно или накопитель отключился до завершения очистки, подключите накопитель и нажмите «Удалить оставшиеся файлы» <a class="ref" href="#retry-cleanup">7</a> при следующем открытии.</li>
+</ol>
+<h2>Элементы</h2>
+<div class="elements">
+<h3>Папка и свободное место</h3>
+<details class="el" id="location">
+<summary><span class="mk">1</span><span><span class="name">Целевая папка</span><span class="one">Показывает папку и накопитель, куда будут записываться временные файлы.</span></span></summary>
+<div class="full">
+<p>По умолчанию это папка приложения во внутреннем общем накопителе. Если выбрать папку на карте памяти или USB-накопителе, здесь отобразятся её имя и имя носителя.</p>
+</div>
+</details>
+<details class="el" id="choose-folder">
+<summary><span class="mk">2</span><span><span class="name">Выбрать папку</span><span class="one">Открывает системный выбор папки во встроенной памяти или на карте памяти.</span></span></summary>
+<div class="full">
+<p>Поддерживаются только подключённые локальные накопители. При выборе сетевого или облачного расположения появится предупреждение, а кнопка запуска останется недоступной.</p>
+</div>
+</details>
+<details class="el" id="free-space">
+<summary><span class="mk">3</span><span><span class="name">Свободное место</span><span class="one">Свободное место, измеренное на выбранном накопителе.</span></span></summary>
+<div class="full">
+<p>Планируемый объём записи равен этому свободному месту за вычетом резерва для системы.</p>
+</div>
+</details>
+<details class="el" id="reserve">
+<summary><span class="mk">4</span><span><span class="name">Место, остающееся свободным для системы</span><span class="one">Задаёт объём места, который остаётся свободным для системы во время заполнения.</span></span></summary>
+<div class="full">
+<p>По умолчанию остаётся 1,0 ГБ, чтобы Android и другие приложения работали стабильно. Резерв можно снизить до 10 МБ; диалог подтверждения предупредит о сниженном резерве, а после завершения запуска значение вернётся к обычному.</p>
+</div>
+</details>
+<h3>Запуск и остановка</h3>
+<details class="el" id="start">
+<summary><span class="mk">5</span><span><span class="name">Начать заполнение</span><span class="one">Запрашивает подтверждение и начинает запись временных файлов.</span></span></summary>
+<div class="full">
+<p>Диалог подтверждения показывает планируемый объём записи, папку, носитель и оставляемый резерв. После завершения заполнения временные файлы удаляются автоматически.</p>
+</div>
+</details>
+<details class="el" id="stop">
+<summary><span class="mk">6</span><span><span class="name">Остановить и удалить файлы</span><span class="one">Останавливает текущее заполнение и удаляет уже записанные временные файлы.</span></span></summary>
+<div class="full">
+<p>Выход с экрана также останавливает запись и удаляет временные файлы. Не закрывайте приложение до завершения очистки, чтобы на накопителе не осталось временных файлов.</p>
+</div>
+</details>
+<details class="el" id="retry-cleanup">
+<summary><span class="mk">7</span><span><span class="name">Удалить оставшиеся файлы</span><span class="one">Удаляет временные файлы, оставшиеся после прерванного запуска.</span></span></summary>
+<div class="full">
+<p>Появляется только тогда, когда прошлый запуск не смог завершить очистку, например после аварийного закрытия приложения или отключения карты памяти. Удаляются только файлы, созданные самой программой; ваши файлы не затрагиваются.</p>
+</div>
+</details>
+</div>
+<h2>Связанное</h2>
+<ul class="related">
+<li><a href="main.html"><b>Список ресурсов</b><span class="pill">Экран</span></a></li>
+<li><a href="settings-operations.html"><b>Настройки: Управление</b><span class="pill">Экран</span></a></li>
+<li><a href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/programs/built-in-mini-apps-ru.html"><b>Built-in Programs - Switching Them On, the Lights, the Mirror and the SOS Signal</b><span class="pill gold">Руководство</span></a></li>
+<li><a href="index.html"><b>Оглавление справки</b></a></li>
+</ul>
+<footer class="help-foot">
+<span>Fast Media Sorter &amp; Organizer</span>
+<a href="index.html">Оглавление справки</a>
+<a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Задать вопрос или сообщить о проблеме</a>
+</footer>
+</main>
+</body>
+</html>

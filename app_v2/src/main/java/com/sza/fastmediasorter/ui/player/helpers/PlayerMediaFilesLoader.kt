@@ -27,7 +27,9 @@ import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetMediaFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.IsShareTargetEnabledUseCase
-import com.sza.fastmediasorter.domain.usecase.SizeFilter
+import com.sza.fastmediasorter.domain.usecase.MediaScannerFactory
+import com.sza.fastmediasorter.domain.usecase.ResolveScanFilterUseCase
+import com.sza.fastmediasorter.domain.usecase.ScanFilter
 import com.sza.fastmediasorter.domain.usecase.streams.GetStreamSourceByUrlUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamSourcesUseCase
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
@@ -146,6 +148,21 @@ internal fun describeMediaFileForLog(file: MediaFile): String =
         ?: runCatching { file.name }.getOrNull()
         ?: "<unknown>"
 
+internal enum class EmptyPlayerReason {
+    EMPTY,
+    SIZE_FILTERED,
+    TYPE_GATED,
+}
+
+internal fun classifyEmptyPlayerReason(
+    sizeSuppressedCount: Int,
+    typeSuppressedCount: Int,
+): EmptyPlayerReason = when {
+    sizeSuppressedCount > 0 -> EmptyPlayerReason.SIZE_FILTERED
+    typeSuppressedCount > 0 -> EmptyPlayerReason.TYPE_GATED
+    else -> EmptyPlayerReason.EMPTY
+}
+
 /**
  * Resolves the initial `showCommandPanel` state for a fresh player session.
  * Honors an explicit fullscreen launch (`EXTRA_ENTER_FULLSCREEN`) and the global
@@ -183,6 +200,8 @@ class PlayerMediaFilesLoader(
     private val enterFullscreenOnLaunch: Boolean = false,
     private val getResourcesUseCase: GetResourcesUseCase,
     private val getMediaFilesUseCase: GetMediaFilesUseCase,
+    private val resolveScanFilterUseCase: ResolveScanFilterUseCase,
+    private val mediaScannerFactory: MediaScannerFactory,
     private val settingsRepository: SettingsRepository,
     private val favoritesUseCase: FavoritesUseCase,
     private val googleDriveClient: GoogleDriveRestClient,
@@ -265,6 +284,7 @@ class PlayerMediaFilesLoader(
                             slideshowMusicResourceId = settings.slideshowMusicResourceId,
                             enableSlideshowBackgroundMusic = settings.enableSlideshowBackgroundMusic,
                             playToEndInSlideshow = settings.playToEndInSlideshow,
+                            skipVideosInSlideshow = settings.skipVideosInSlideshow,
                             enablePhotosDuringAudio = settings.enablePhotosDuringAudio,
                             audioBackgroundPhotosResourceId = settings.audioBackgroundPhotosResourceId,
                             enablePersistentAudioPlayback = settings.enablePersistentAudioPlayback,
@@ -507,14 +527,17 @@ class PlayerMediaFilesLoader(
                 }
 
                 val settings = settingsRepository.getSettings().first()
-                val sizeFilter = SizeFilter(
-                    imageSizeMin = settings.imageSizeMin,
-                    imageSizeMax = settings.imageSizeMax,
-                    videoSizeMin = settings.videoSizeMin,
-                    videoSizeMax = settings.videoSizeMax,
-                    audioSizeMin = settings.audioSizeMin,
-                    audioSizeMax = settings.audioSizeMax
-                )
+                val scanFilter = resolveScanFilterUseCase(resource, settings)
+                val sizeFilter = scanFilter.sizeFilter
+                val showHiddenFiles = settings.showHiddenFiles || resource.showHiddenFiles
+                val resourceForScan = if (
+                    resource.id != SyntheticResourceIds.FAVORITES &&
+                    scanFilter.mediaTypes != resource.supportedMediaTypes
+                ) {
+                    resource.copy(supportedMediaTypes = scanFilter.mediaTypes)
+                } else {
+                    resource
+                }
 
                 // Load from cache (instant) - BrowseActivity already loaded and cached the list.
                 val cachedFiles = MediaFilesCacheManager.getCachedList(resource.id)
@@ -546,6 +569,19 @@ class PlayerMediaFilesLoader(
                     effectiveInitialPath == null ||
                     (cachedFiles != null && cachedFiles.any { normalizePath(it.path) == effectiveInitialPath })
 
+                val currentFolderPath = if (
+                    cachedFiles != null && cachedFiles.isNotEmpty() &&
+                    !cacheHasOnlyDirectories && cacheMatchesInitialFile
+                ) {
+                    null
+                } else {
+                    resolvePlayerFolderScope(
+                        resourcePath = resource.path,
+                        initialFilePath = initialFilePath,
+                        currentFilePath = stateFlow.value.currentFile?.path,
+                    )
+                }
+
                 val allFiles = if (cachedFiles != null && cachedFiles.isNotEmpty() && !cacheHasOnlyDirectories && cacheMatchesInitialFile) {
                     cachedFiles
                 } else {
@@ -561,20 +597,15 @@ class PlayerMediaFilesLoader(
                         Timber.w("Cache miss! Loading files via UseCase (slow path)")
                     }
 
-                    val currentFolderPath = resolvePlayerFolderScope(
-                        resourcePath = resource.path,
-                        initialFilePath = initialFilePath,
-                        currentFilePath = stateFlow.value.currentFile?.path,
-                    )
-
                     Timber.d("PlayerViewModel: Loading files from currentFolderPath=$currentFolderPath")
 
                     getMediaFilesUseCase(
-                        resource = resource,
+                        resource = resourceForScan,
                         sortMode = resource.sortMode,
                         sizeFilter = sizeFilter,
                         useChunkedLoading = false,
                         maxFiles = Int.MAX_VALUE,
+                        showHiddenFiles = showHiddenFiles,
                         onProgress = null,
                         currentPath = currentFolderPath,
                         isSubfolderMode = currentFolderPath != null
@@ -588,31 +619,88 @@ class PlayerMediaFilesLoader(
 
                 // Match Browse behavior: resource-level allFiles overrides supportedMediaTypes filtering.
                 // Player must not re-apply type filter when resource is configured to show all files.
+                val effectiveTypes = if (resource.id == SyntheticResourceIds.FAVORITES) {
+                    resource.supportedMediaTypes
+                } else {
+                    scanFilter.mediaTypes
+                }
                 val typeFilteredFiles = if (resource.allFiles) {
                     val filtered = allFiles.filter { isPlayerBrowsableFile(it) }
                     Timber.d("PlayerViewModel: resource.allFiles=true, keeping all player-supported types: ${allFiles.size} → ${filtered.size}")
                     filtered
-                } else if (resource.supportedMediaTypes.size < 7) {
+                } else if (effectiveTypes.size < 7) {
                     val filtered = allFiles.filter { file ->
-                        isPlayerBrowsableFile(file) && resource.supportedMediaTypes.contains(file.type)
+                        isPlayerBrowsableFile(file) && effectiveTypes.contains(file.type)
                     }
-                    Timber.d("Filtered files by supportedMediaTypes ${resource.supportedMediaTypes}: ${allFiles.size} → ${filtered.size}")
+                    Timber.d(
+                        "Filtered files by supportedMediaTypes %s: %d -> %d",
+                        effectiveTypes,
+                        allFiles.size,
+                        filtered.size,
+                    )
                     filtered
                 } else {
                     val filtered = allFiles.filter { isPlayerBrowsableFile(it) }
-                    Timber.d("All types supported (${resource.supportedMediaTypes.size}), filtered non-playable entries: ${allFiles.size} → ${filtered.size}")
+                    Timber.d(
+                        "All types supported (%d), filtered non-playable entries: %d -> %d",
+                        effectiveTypes.size,
+                        allFiles.size,
+                        filtered.size,
+                    )
                     filtered
                 }
 
                 // S5314: preserve Browse's active search/session filter scope inside Player without
                 // mutating the shared unfiltered MediaFilesCacheManager list.
-                val files = activeFileFilter?.takeUnless { it.isEmpty() }?.let { filter ->
+                val listedFiles = activeFileFilter?.takeUnless { it.isEmpty() }?.let { filter ->
                     val narrowed = typeFilteredFiles.filter(filter::matches)
                     Timber.d(
                         "PlayerViewModel: applied browse filter $filter: ${typeFilteredFiles.size} -> ${narrowed.size}"
                     )
                     narrowed
                 } ?: typeFilteredFiles
+
+                // Invariant: the player opens the tapped file or says why, never a neighbour.
+                // A reload while the tapped file is still on screen counts too, or it would jump away.
+                val tappedMissing = normalizedInitialPath != null &&
+                    (normalizedCurrentPath == null || normalizedCurrentPath == normalizedInitialPath) &&
+                    listedFiles.none { normalizePath(it.path) == normalizedInitialPath }
+                val files = if (tappedMissing) {
+                    val tappedFolder =
+                        resolvePlayerFolderScope(resource.path, initialFilePath, currentFilePath)
+                    val tapped = allFiles.firstOrNull { normalizePath(it.path) == normalizedInitialPath }
+                        ?: getMediaFilesUseCase(
+                            resource = resourceForScan,
+                            sortMode = resource.sortMode,
+                            sizeFilter = resolveScanFilterUseCase.withoutSizeBounds(scanFilter).sizeFilter,
+                            useChunkedLoading = false,
+                            maxFiles = Int.MAX_VALUE,
+                            showHiddenFiles = showHiddenFiles,
+                            onProgress = null,
+                            currentPath = tappedFolder,
+                            isSubfolderMode = tappedFolder != null
+                        ).first().firstOrNull { normalizePath(it.path) == normalizedInitialPath }
+                    val playable = tapped?.takeIf(::isPlayerBrowsableFile)
+                    if (playable == null && normalizedCurrentPath != null) {
+                        // The file on screen was deleted or moved: the reload goes on to its neighbour.
+                        listedFiles
+                    } else if (playable == null) {
+                        Timber.w("Tapped file cannot be opened: $initialFilePath")
+                        if (tapped == null && resource.rememberFileList) {
+                            MediaFilesCacheManager.removeFile(resource.id, initialFilePath.orEmpty())
+                            cachedFileListRepository.deleteFile(resource.id, initialFilePath.orEmpty())
+                        }
+                        sendEvent(
+                            PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.error_file_not_found))
+                        )
+                        sendEvent(PlayerViewModel.PlayerEvent.FinishActivity)
+                        return@launch
+                    } else {
+                        listOf(playable)
+                    }
+                } else {
+                    listedFiles
+                }
 
                 val initialFileExistsInUnfiltered = normalizedInitialPath?.let { normalizedTarget ->
                     allFiles.any { file -> !file.isDirectory && normalizePath(file.path) == normalizedTarget }
@@ -649,7 +737,21 @@ class PlayerMediaFilesLoader(
                 }
 
                 if (filesWithFavorites.isEmpty()) {
-                    sendEvent(PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.no_media_files_found)))
+                    val errorMessage = resolveEmptyListErrorMessage(
+                        context = context,
+                        resource = resource,
+                        scanFilter = scanFilter,
+                        resolveScanFilterUseCase = resolveScanFilterUseCase,
+                        mediaScannerFactory = mediaScannerFactory,
+                        currentFolderPath = resolvePlayerFolderScope(
+                            resourcePath = resource.path,
+                            initialFilePath = initialFilePath,
+                            currentFilePath = currentFilePath,
+                        ),
+                        showHiddenFiles = showHiddenFiles,
+                        hasActiveBrowseFilter = activeFileFilter?.takeUnless { it.isEmpty() } != null,
+                    )
+                    sendEvent(PlayerViewModel.PlayerEvent.ShowError(errorMessage))
                     sendEvent(PlayerViewModel.PlayerEvent.FinishActivity)
                 } else {
                     // Priority order for determining index:
@@ -673,21 +775,8 @@ class PlayerMediaFilesLoader(
                         }
                     } else if (normalizedInitialPath != null) {
                         val foundIndex = filesWithFavorites.indexOfFirst { normalizePath(it.path) == normalizedInitialPath }
-                        if (foundIndex >= 0) {
-                            foundIndex
-                        } else {
-                            Timber.w("File not found by path: $initialFilePath, falling back to index $currentIndexBeforeReload")
-                            if (resource.rememberFileList && !initialFileExistsInUnfiltered) {
-                                val missingName = initialFilePath.substringAfterLast('/').ifBlank { initialFilePath }
-                                // Auto-clean stale file reference (no blocking dialog)
-                                MediaFilesCacheManager.removeFile(resource.id, initialFilePath)
-                                cachedFileListRepository.deleteFile(resource.id, initialFilePath)
-                                sendEvent(PlayerViewModel.PlayerEvent.ShowMissingFileInfo(missingName))
-                            } else if (resource.rememberFileList && initialFileExistsInUnfiltered) {
-                                Timber.w("Initial file exists in source list but was filtered out by supportedMediaTypes, skipping missing file dialog")
-                            }
-                            currentIndexBeforeReload.coerceIn(0, filesWithFavorites.size - 1)
-                        }
+                        // The tapped file is in the list by construction (see tappedMissing above).
+                        foundIndex.coerceAtLeast(0)
                     } else {
                         initialIndex.coerceIn(0, filesWithFavorites.size - 1)
                     }
@@ -833,3 +922,82 @@ class PlayerMediaFilesLoader(
         target.putAll(LocalFileProbe.canonicalPaths(missing))
     }
 }
+
+@Suppress("LongParameterList")
+private suspend fun resolveEmptyListErrorMessage(
+    context: Context,
+    resource: MediaResource,
+    scanFilter: ScanFilter,
+    resolveScanFilterUseCase: ResolveScanFilterUseCase,
+    mediaScannerFactory: MediaScannerFactory,
+    currentFolderPath: String?,
+    showHiddenFiles: Boolean,
+    hasActiveBrowseFilter: Boolean,
+): String {
+    val canProbe = !hasActiveBrowseFilter &&
+        resource.id != SyntheticResourceIds.FAVORITES &&
+        resource.type == ResourceType.LOCAL
+    if (!canProbe) return context.getString(R.string.no_media_files_found)
+
+    val effectivePath = currentFolderPath ?: resource.path
+    val effectiveScanSubdirectories = if (currentFolderPath != null) false else resource.scanSubdirectories
+    val unbounded = resolveScanFilterUseCase.withoutSizeBounds(scanFilter)
+    val sizeSuppressed = if (unbounded.sizeFilter == scanFilter.sizeFilter) {
+        0
+    } else {
+        probeSuppressedCount(
+            mediaScannerFactory = mediaScannerFactory,
+            resource = resource,
+            widened = unbounded,
+            effectivePath = effectivePath,
+            scanSubdirectories = effectiveScanSubdirectories,
+            showHiddenFiles = showHiddenFiles,
+            probeName = "size-filter",
+        )
+    }
+    val ungated = resolveScanFilterUseCase.withoutGlobalTypeGate(resource, scanFilter)
+    val typeSuppressed = if (sizeSuppressed > 0 || ungated.mediaTypes == scanFilter.mediaTypes) {
+        0
+    } else {
+        probeSuppressedCount(
+            mediaScannerFactory = mediaScannerFactory,
+            resource = resource,
+            widened = ungated,
+            effectivePath = effectivePath,
+            scanSubdirectories = effectiveScanSubdirectories,
+            showHiddenFiles = showHiddenFiles,
+            probeName = "type-gate",
+        )
+    }
+    return when (classifyEmptyPlayerReason(sizeSuppressed, typeSuppressed)) {
+        EmptyPlayerReason.SIZE_FILTERED ->
+            "${context.getString(R.string.browse_empty_filtered_out, sizeSuppressed)}\n" +
+                context.getString(R.string.browse_empty_filtered_out_hint)
+        EmptyPlayerReason.TYPE_GATED ->
+            "${context.getString(R.string.browse_empty_type_gated, typeSuppressed)}\n" +
+                context.getString(R.string.browse_empty_type_gated_hint)
+        EmptyPlayerReason.EMPTY -> context.getString(R.string.no_media_files_found)
+    }
+}
+
+@Suppress("LongParameterList")
+private suspend fun probeSuppressedCount(
+    mediaScannerFactory: MediaScannerFactory,
+    resource: MediaResource,
+    widened: ScanFilter,
+    effectivePath: String,
+    scanSubdirectories: Boolean,
+    showHiddenFiles: Boolean,
+    probeName: String,
+): Int = runCatching {
+    mediaScannerFactory.getScanner(resource.type).getFileCount(
+        path = effectivePath,
+        supportedTypes = widened.mediaTypes,
+        sizeFilter = widened.sizeFilter,
+        credentialsId = resource.credentialsId,
+        scanSubdirectories = scanSubdirectories,
+        showHiddenFiles = showHiddenFiles,
+    )
+}.onFailure { error ->
+    error.warnUnlessCancellation("PlayerMediaFilesLoader: %s probe failed", probeName)
+}.getOrDefault(0)

@@ -32,9 +32,10 @@ object DeviceCapabilities {
     /**
      * Minimum total device RAM for OCR. ML Kit itself needs ~50-100 MB of working set;
      * the 3 GB floor excludes truly low-end devices where any extra subsystem competes
-     * with the foreground UI for memory.
+     * with the foreground UI for memory. A phone sold with 3 GB reports about 2.7 to 2.9 of them,
+     * because the kernel keeps its share, so the measured floor sits below the advertised one.
      */
-    const val MIN_OCR_RAM_GB = 3.0
+    const val MIN_OCR_RAM_GB = 2.5
 
     private const val BYTES_PER_GB = 1024.0 * 1024.0 * 1024.0
 

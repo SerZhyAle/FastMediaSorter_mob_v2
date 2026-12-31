@@ -74,8 +74,6 @@
     <string name="delete_failed">تعذر حذف الملفات.</string>
     <string name="delete_folder_confirm">هل تريد حذف المجلد \"%1$s\" وجميع محتوياته؟ لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="delete_folder_trash_confirm">حذف المجلد \"%1$s\" وكل محتوياته؟ سيُنقل إلى سلة المحذوفات بدلًا من محوه نهائيًا.</string>
-    <string name="delete_n_files_from_network_title">هل تريد حذف %d ملفًا من الشبكة؟</string>
-    <string name="delete_n_folders_confirm">هل تريد حذف مجلدات %1$d وجميع محتوياتها؟ لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="delete_old_files">حذف الملفات القديمة</string>
     <string name="delete_permanently">حذف نهائياً</string>
     <string name="delete_permission_denied">لا يوجد إذن لحذف هذا الملف</string>
@@ -84,7 +82,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">سلة المهملات غير متاحة لبعض الملفات - لقد تم حذفها نهائياً.</string>
     <string name="deleted_n_file_s">تم حذف الملف (الملفات) %1$d</string>
     <string name="deleted_n_files">تم حذف الملفات رقم %1$d.</string>
-    <string name="deleted_n_of_m_files">تم حذف %1$d من أصل %2$d ملفًا.</string>
     <string name="file_already_exists">الملف موجود بالفعل: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (تم تخطيه - موجود بالفعل في %2$s)</string>
     <string name="file_already_exists_skip">%1$s (تم التخطي - الملف موجود بالفعل)</string>
@@ -158,4 +155,22 @@
     <string name="addresource_connection_auth_failed">لم يقبل الخادم تسجيل الدخول. تحقق من اسم المستخدم وكلمة المرور أو المفتاح.</string>
     <string name="addresource_connection_unreachable">تعذّر الوصول إلى الخادم. تحقق من العنوان والمنفذ ومن أن الخادم يعمل.</string>
     <string name="addresource_connection_host_not_found">لم يُعثر على اسم الخادم. تحقق من كتابة العنوان.</string>
+    <string name="file_info_type_image">صورة</string>
+    <string name="file_info_type_video">فيديو</string>
+    <string name="file_info_type_audio">صوت</string>
+    <string name="file_info_type_text">نص</string>
+    <string name="file_info_type_archive">أرشيف</string>
+    <string name="file_info_type_disk_image">صورة قرص</string>
+    <string name="file_info_type_binary">ملف آخر</string>
+    <string name="file_info_type_office">مستند مكتبي</string>
+    <string name="file_info_type_program">برنامج</string>
+    <string name="addresource_connection_refused">رفض الخادم الاتصال. تحقّق من رقم المنفذ ومن أن خدمة الملفات تعمل هناك.</string>
+    <string name="sftp_test_success_password">نجح اتصال SFTP بـ %1$s:%2$d. تم تسجيل الدخول بكلمة مرور.</string>
+    <string name="sftp_test_success_key">نجح اتصال SFTP بـ %1$s:%2$d. تم تسجيل الدخول بمفتاح خاص.</string>
+    <string name="ftp_test_success">نجح اتصال FTP بـ %1$s:%2$d (الوضع السلبي).</string>
+    <string name="import_fav_preview_new">مفضلة جديدة للإضافة: %1$d</string>
+    <string name="import_fav_preview_existing">موجودة في المفضلة: %1$d</string>
+    <string name="import_fav_preview_more">و%1$d أخرى..</string>
+    <string name="delete_moved_to_system_trash">تم النقل إلى سلة مهملات Android - يمكن الاستعادة خلال 30 يومًا من تطبيق الملفات أو المعرض.</string>
+    <string name="move_source_not_deleted">تعذّر حذف الملف الأصلي، لذلك لم يتم نقل الملف.</string>
 </resources>

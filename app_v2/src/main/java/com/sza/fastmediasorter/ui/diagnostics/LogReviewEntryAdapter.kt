@@ -44,6 +44,7 @@ class LogReviewEntryAdapter(
             val state = when (entry.state) {
                 LogEntryState.INCLUDED -> null
                 LogEntryState.TRUNCATED -> context.getString(R.string.log_review_entry_shortened)
+                LogEntryState.OMITTED -> context.getString(R.string.log_review_entry_omitted)
                 LogEntryState.UNREADABLE -> context.getString(R.string.log_review_entry_unreadable)
             }
             val choice = when {

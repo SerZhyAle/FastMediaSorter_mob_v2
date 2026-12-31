@@ -30,6 +30,11 @@
     A caller that dot-sources it and passes an unreadable path gets a terminating error.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 # The runner that satisfies each placement class, in the order a gate's real placement is decided.
 # per-ticket comes first because a gate wired into the closure IS per-ticket whatever else lists it.
 # fast-batch comes LAST on purpose: membership in the hand-typed batch is what a gate falls back to
@@ -72,12 +77,12 @@ function Get-GateReferenceNames {
     param([Parameter(Mandatory)][string]$Path)
 
     $names = [System.Collections.Generic.HashSet[string]]::new()
-    if (-not (Test-Path -LiteralPath $Path)) { return , $names }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return , $names }
 
     if ($Path -like '*.md') {
         # A command driver is prose around shell lines; only a line that actually invokes pwsh is
         # an invocation, so a gate merely named in a sentence does not count as wired.
-        foreach ($line in (Get-Content -LiteralPath $Path)) {
+        foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
             if ($line -notmatch 'pwsh') { continue }
             foreach ($m in [regex]::Matches($line, 'assert-[A-Za-z0-9-]+\.ps1')) { [void]$names.Add($m.Value) }
         }
@@ -120,7 +125,7 @@ function Get-GateReferenceNamesWithLibs {
         [Parameter(Mandatory)][string]$RepoRoot
     )
 
-    if (-not (Test-Path -LiteralPath $Path)) { return , [System.Collections.Generic.HashSet[string]]::new() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return , [System.Collections.Generic.HashSet[string]]::new() }
 
     $tokens = $null; $errors = $null
     $runnerAst = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$tokens, [ref]$errors)
@@ -136,7 +141,7 @@ function Get-GateReferenceNamesWithLibs {
         $libPath = if ($lib -match '^([A-Za-z]:|[\\/])') { $lib }
             elseif ($lib -match '^scripts[\\/]') { Join-Path $RepoRoot $lib }
             else { Join-Path $runnerDir $lib }
-        if (Test-Path -LiteralPath $libPath) {
+        if (Test-FmsFileDoPath -LiteralPath $libPath) {
             $lTokens = $null; $lErrors = $null
             $allAsts.Add([System.Management.Automation.Language.Parser]::ParseFile($libPath, [ref]$lTokens, [ref]$lErrors))
         }
@@ -264,8 +269,8 @@ function Get-GatePlacementMembership {
     # The build scripts invoke a couple of gates directly rather than through any runner.
     if (-not $SourceOverride) {
         $buildersDir = Join-Path $RepoRoot 'scripts/builders'
-        if (Test-Path -LiteralPath $buildersDir) {
-            foreach ($f in (Get-ChildItem -LiteralPath $buildersDir -Filter '*.ps1' -File)) {
+        if (Test-FmsFileDoPath -LiteralPath $buildersDir) {
+            foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $buildersDir -Filter '*.ps1' -File)) {
                 foreach ($n in (Get-GateReferenceNames $f.FullName)) { [void]$map['build'].Add($n) }
             }
         }
@@ -305,9 +310,9 @@ function Get-GateStageParents {
 
     $parents = @{}
     $dir = Join-Path $RepoRoot 'scripts/quality'
-    if (-not (Test-Path -LiteralPath $dir)) { return $parents }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { return $parents }
 
-    foreach ($f in (Get-ChildItem -LiteralPath $dir -Filter 'assert-*.ps1' -File -Depth 1 | Sort-Object Name)) {
+    foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'assert-*.ps1' -File -Depth 1 | Sort-Object Name)) {
         if ($script:GatePlacementRunnerFiles -contains $f.Name) { continue }
         foreach ($n in (Get-GateReferenceNames $f.FullName)) {
             if ($n -ne $f.Name -and -not $parents.ContainsKey($n)) { $parents[$n] = $f.Name }
@@ -323,11 +328,11 @@ function Get-GateStageParents {
 function Get-GatePlacementRecords {
     param([Parameter(Mandatory)][string]$Path)
 
-    if (-not (Test-Path -LiteralPath $Path)) { throw "gate-placement registry not found: $Path" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { throw "gate-placement registry not found: $Path" }
 
     $records = [System.Collections.Generic.List[object]]::new()
     $n = 0
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         $n++
         if (-not $line.Trim()) { continue }
         try { $rec = $line | ConvertFrom-Json }
@@ -351,10 +356,10 @@ function Get-GatePlacementRecords {
 function Get-GatePlacementJournalStatuses {
     param([Parameter(Mandatory)][string]$Path)
 
-    if (-not (Test-Path -LiteralPath $Path)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $null }
 
     $map = @{}
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         if (-not $line.Trim()) { continue }
         try { $rec = $line | ConvertFrom-Json } catch { return $null }
         if (-not $rec.id) { continue }
@@ -402,7 +407,7 @@ function Get-WorkflowPathFilters {
     $inOn = $false
     $currentEvent = $null
     $inPaths = $false
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         if ($line -match '^on:\s*(\S.*)?$') {
             $inOn = $true
             if ($Matches[1]) {

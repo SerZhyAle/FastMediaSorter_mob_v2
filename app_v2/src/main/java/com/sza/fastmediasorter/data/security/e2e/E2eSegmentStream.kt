@@ -16,6 +16,9 @@ class E2eSegmentException(message: String) : IOException(message)
 object E2eSegmentStream {
 
     const val SEGMENT_SIZE = 65536
+
+    /** Fixed sealed stride for every non-final segment (64 KiB clear + 16-byte GCM tag, item JC). */
+    const val SEALED_SEGMENT_SIZE = SEGMENT_SIZE + E2eAead.TAG_LENGTH
     private const val INDEX_LENGTH = 11
     private const val VALUE_KEY_LENGTH = 32
     private const val LAST_FLAG: Byte = 0x01
@@ -119,14 +122,37 @@ object E2eSegmentStream {
         valueKey: ByteArray,
         allowEmpty: Boolean = false,
         checkActive: () -> Unit = {},
+    ): Long = openFromSegment(
+        input = input,
+        output = output,
+        valueKey = valueKey,
+        allowEmpty = allowEmpty,
+        startSegmentIndex = 0L,
+        onSegmentWritten = { _, _ -> },
+        checkActive = checkActive,
+    )
+
+    /**
+     * Opens [input] to [output] starting at sealed segment border [startSegmentIndex] (`k * SEALED_SEGMENT_SIZE`)
+     * so segment nonce continuation matches `DEVICE-EXCHANGE` 1.45 item JD.
+     */
+    fun openFromSegment(
+        input: InputStream,
+        output: OutputStream,
+        valueKey: ByteArray,
+        allowEmpty: Boolean = false,
+        startSegmentIndex: Long = 0L,
+        onSegmentWritten: (nextSegmentIndex: Long, clearBytesWritten: Long) -> Unit = { _, _ -> },
+        checkActive: () -> Unit = {},
     ): Long {
+        require(startSegmentIndex >= 0L) { "startSegmentIndex cannot be negative" }
         val source = PushbackInputStream(input, 1)
-        var index = 0L
+        var index = startSegmentIndex
         var total = 0L
         var done = false
         while (!done) {
             checkActive()
-            val sealed = readSegment(source, SEGMENT_SIZE + E2eAead.TAG_LENGTH)
+            val sealed = readSegment(source, SEALED_SEGMENT_SIZE)
             done = if (sealed.size >= E2eAead.TAG_LENGTH) atEnd(source) else false
             if (isShortSegment(sealed.size, index, done, allowEmpty)) {
                 throw E2eSegmentException("segment $index is missing or short")
@@ -136,6 +162,9 @@ object E2eSegmentStream {
             output.write(clear)
             total += clear.size
             index++
+            if (!done && sealed.size == SEALED_SEGMENT_SIZE && clear.size == SEGMENT_SIZE) {
+                onSegmentWritten(index, total)
+            }
         }
         return total
     }

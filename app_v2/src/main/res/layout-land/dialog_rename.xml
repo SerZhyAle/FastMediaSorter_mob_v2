@@ -1,125 +1,105 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- S5414: in the right column the name field and the file list scroll above a pinned Cancel/Apply row,
-     so a large font or the soft keyboard shrinks the list instead of pushing the buttons off the window.
-     wrap_content + weight, not 0dp + weight: see the portrait layout for the AT_MOST reason. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- S5414: the name field and the file list scroll, so a large font or the soft keyboard shrinks the list
+     instead of pushing the buttons off the window. RenameColumnsLayout arranges the four children: title
+     and source line beside the field with the buttons under it, and, when the keyboard leaves no room for
+     a whole field above the buttons, the buttons under the title. The child order is its contract.
+     Vertical space is kept tight (small padding and gap, dense field). -->
+<com.sza.fastmediasorter.ui.common.widget.RenameColumnsLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:padding="@dimen/padding_large"
-    android:baselineAligned="false">
+    android:minWidth="@dimen/dialog_rename_title_column_min_width"
+    android:paddingStart="@dimen/padding_large"
+    android:paddingTop="@dimen/padding_small"
+    android:paddingEnd="@dimen/padding_large"
+    android:paddingBottom="@dimen/padding_small">
 
-    <!-- Title and File Count (Left Side) -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:paddingStart="0dp"
-        android:paddingEnd="@dimen/padding_large"
-        android:gravity="center_vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingBottom="@dimen/padding_normal">
-
-            <TextView
-                android:id="@+id/tvDialogTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/renaming_files"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
-                android:textAlignment="viewStart" />
-
-            <include layout="@layout/view_dialog_help_button" />
-
-        </LinearLayout>
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/tvFileCount"
-            android:layout_width="match_parent"
+            android:id="@+id/tvDialogTitle"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-            android:textAlignment="viewStart"
-            android:paddingBottom="@dimen/padding_small" />
+            android:text="@string/rename"
+            android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+            android:textAlignment="viewStart" />
+
+        <include layout="@layout/view_dialog_help_button" />
+
     </LinearLayout>
 
-    <!-- Input and Buttons (Right Side) -->
-    <LinearLayout
-        android:layout_width="0dp"
+    <TextView
+        android:id="@+id/tvFileCount"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="2"
-        android:orientation="vertical">
+        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+        android:textAlignment="viewStart"
+        android:paddingBottom="@dimen/padding_small" />
 
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_weight="1">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilFileName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/file_name"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etFileName"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:singleLine="true"
-                        android:inputType="text"
-                        android:imeOptions="flagNoExtractUi" />
-
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvFileNames"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_medium"
-                    android:maxHeight="150dp"
-                    android:nestedScrollingEnabled="true"
-                    android:visibility="gone" />
-
-            </LinearLayout>
-
-        </ScrollView>
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_medium"
-            android:orientation="horizontal"
-            android:gravity="end">
+            android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCancel"
-                android:layout_width="wrap_content"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilFileName"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/cancel"
-                style="@style/Widget.FastMediaSorter.Button.DialogCancel" />
+                android:hint="@string/file_name"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnApply"
-                android:layout_width="wrap_content"
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etFileName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:inputType="text"
+                    android:imeOptions="flagNoExtractUi" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvFileNames"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/dialog_action_button_gap"
-                android:text="@string/apply"
-                style="@style/Widget.FastMediaSorter.Button.DialogConfirm" />
+                android:layout_marginTop="@dimen/margin_medium"
+                android:maxHeight="150dp"
+                android:nestedScrollingEnabled="true"
+                android:visibility="gone" />
 
         </LinearLayout>
+
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/cancel"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnApply"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/dialog_action_button_gap"
+            android:text="@string/apply"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm" />
+
     </LinearLayout>
 
-</LinearLayout>
+</com.sza.fastmediasorter.ui.common.widget.RenameColumnsLayout>

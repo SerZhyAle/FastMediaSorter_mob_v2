@@ -269,6 +269,25 @@
       }
     },
     {
+      "url": "https://serzhyale.github.io/internal_IP_manager/",
+      "name": "IP Manager",
+      "caption": {
+        "en": "Windows local network device manager",
+        "ru": "Управление устройствами локальной сети для Windows",
+        "uk": "Керування пристроями локальної мережі для Windows",
+        "zh-hans": "Windows 局域网设备管理工具",
+        "hi": "Windows लोकल नेटवर्क डिवाइस मैनेजर",
+        "es": "Gestor de dispositivos de red local para Windows",
+        "fr": "Gestionnaire d’appareils réseau local pour Windows",
+        "ar": "مدير أجهزة الشبكة المحلية لنظام Windows",
+        "bn": "Windows-এর স্থানীয় নেটওয়ার্ক ডিভাইস ম্যানেজার",
+        "pt": "Gerenciador de dispositivos de rede local para Windows",
+        "ur": "Windows کے لیے مقامی نیٹ ورک ڈیوائس مینیجر",
+        "de": "Lokaler Netzwerkgeräte-Manager für Windows",
+        "it": "Gestore dispositivi di rete locale per Windows"
+      }
+    },
+    {
       "url": "https://sza.od.ua",
       "name": "SZA",
       "caption": {

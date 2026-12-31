@@ -70,7 +70,12 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -99,11 +104,11 @@ if (-not $outPath.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase)) 
     Stop-Compress 1 "the output root must live under temp/, got: $OutDir"
 }
 
-if (-not (Test-Path -LiteralPath $corpusPath -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $corpusPath -PathType Container)) {
     Stop-Compress 2 "no corpus at $CorpusDir"
 }
 
-$frames = @(Get-ChildItem -LiteralPath $corpusPath -Filter '*.png' -File -ErrorAction SilentlyContinue |
+$frames = @(Get-FmsFileDoChildItem -LiteralPath $corpusPath -Filter '*.png' -File -ErrorAction SilentlyContinue |
     Sort-Object Name)
 if ($frames.Count -eq 0) {
     Stop-Compress 2 "the corpus at $CorpusDir holds no frame"
@@ -112,11 +117,11 @@ if ($frames.Count -eq 0) {
 # --- the journal, which is what makes a frame attributable ---------------------------------------
 
 $journalPath = Join-Path $corpusPath 'sweep-journal.json'
-if (-not (Test-Path -LiteralPath $journalPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $journalPath)) {
     Stop-Compress 1 "the corpus has frames but no sweep-journal.json - nothing could be attributed"
 }
 try {
-    $journal = Get-Content -LiteralPath $journalPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $journal = Get-FmsFileDoContent -LiteralPath $journalPath -Raw -Encoding UTF8 | ConvertFrom-Json
 } catch {
     Stop-Compress 1 "sweep-journal.json could not be parsed: $($_.Exception.Message)"
 }
@@ -165,7 +170,7 @@ function Write-CompressedFrame {
         $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
         $graphics.DrawImage($src, 0, 0, $width, $height)
         $dst.Save($Destination, $jpegCodec, $encoderParams)
-        return (Get-Item -LiteralPath $Destination).Length
+        return (Get-FmsFileDoItemFact -LiteralPath $Destination).Length
     } catch {
         return $null
     } finally {
@@ -175,7 +180,7 @@ function Write-CompressedFrame {
     }
 }
 
-if (-not (Test-Path -LiteralPath $outPath)) { New-Item -ItemType Directory -Path $outPath -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $outPath)) { New-FmsFileDoItem -ItemType Directory -Path $outPath -Force | Out-Null }
 
 $kept = [System.Collections.Generic.List[object]]::new()
 $dropped = [System.Collections.Generic.List[object]]::new()
@@ -244,7 +249,7 @@ $manifestPath = Join-Path $outPath 'sweep-manifest.json'
     outBytes     = $outBytes
     kept         = @($kept)
     dropped      = @($dropped)
-} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+} | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $manifestPath -Encoding UTF8
 
 $byReason = ($dropped | Group-Object dropReason | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Count)" }) -join ', '
 if (-not $byReason) { $byReason = 'none' }

@@ -1,7 +1,9 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
+import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +83,7 @@ class BrowseStateSyncManager(
             }
 
             val typesChanged = currentResource.supportedMediaTypes != updatedResource.supportedMediaTypes
+            val allFilesChanged = currentResource.allFiles != updatedResource.allFiles
             val subfoldersChanged = currentResource.scanSubdirectories != updatedResource.scanSubdirectories
             // S1315: a resource edited from Main is opened with a plain startActivity, so no result
             // ever reaches Browse and this resume-time comparison is the only thing that notices the
@@ -92,13 +95,31 @@ class BrowseStateSyncManager(
                 currentResource.showHiddenFiles != updatedResource.showHiddenFiles
             val listOptionsChanged = subfoldersChanged || showAsItemsChanged || hiddenVisibilityChanged
 
-            if (typesChanged || listOptionsChanged) {
+            if (typesChanged || allFilesChanged || listOptionsChanged) {
                 Timber.d("BrowseStateSyncManager.checkAndReloadIfResourceChanged: settings changed, reloading")
-                Timber.d("  supportedMediaTypes: ${currentResource.supportedMediaTypes} -> ${updatedResource.supportedMediaTypes}")
-                Timber.d("  scanSubdirectories: ${currentResource.scanSubdirectories} -> ${updatedResource.scanSubdirectories}")
+                Timber.d(
+                    "  supportedMediaTypes: ${currentResource.supportedMediaTypes} -> " +
+                        "${updatedResource.supportedMediaTypes}, allFiles: ${currentResource.allFiles} -> " +
+                        "${updatedResource.allFiles}"
+                )
+                Timber.d(
+                    "  scanSubdirectories: ${currentResource.scanSubdirectories} -> " +
+                        "${updatedResource.scanSubdirectories}"
+                )
 
                 MediaFilesCacheManager.clearCache(resourceId)
-                updateState { it.copy(resource = updatedResource) }
+                updateState { state ->
+                    // Drop or refresh a resource-default filter when media scope changes, while
+                    // preserving any filter the user explicitly applied in this session.
+                    val nextFilter = if (
+                        (typesChanged || allFilesChanged) && !isActiveUserFilter(state.filter, currentResource)
+                    ) {
+                        defaultResourceFilter(updatedResource)
+                    } else {
+                        state.filter
+                    }
+                    state.copy(resource = updatedResource, filter = nextFilter)
+                }
                 reloadFiles(true)
             } else {
                 // S0242 Phase 03 - Reconciler already ran before this check fires; no
@@ -108,7 +129,15 @@ class BrowseStateSyncManager(
         }
     }
 
+    private fun defaultResourceFilter(resource: MediaResource): FileFilter? =
+        if (!resource.allFiles && resource.supportedMediaTypes.size < PARTIAL_MEDIA_TYPES_THRESHOLD) {
+            FileFilter(mediaTypes = resource.supportedMediaTypes)
+        } else {
+            null
+        }
+
     private companion object {
         const val FAVORITES_RESOURCE_ID = -100L
+        const val PARTIAL_MEDIA_TYPES_THRESHOLD = 7
     }
 }

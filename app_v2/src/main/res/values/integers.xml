@@ -10,6 +10,9 @@
     <integer name="grid_column_count_landscape">3</integer>
     <!-- S1549: the mini player title wraps to a second line only where there is vertical room. -->
     <integer name="streams_mini_title_max_lines">2</integer>
+    <!-- LinearLayout orientation of the player error actions: 1 = stacked. Side by side only where both
+         labels stay readable at the largest font (values-w720dp). -->
+    <integer name="player_video_error_actions_orientation">1</integer>
     <integer name="resource_grid_column_count">2</integer>
     <integer name="destinations_column_count">1</integer>
     <!-- S0999/S2390: column count for the "Send file to.." toggle list. Portrait & landscape = 2.
@@ -26,7 +29,9 @@
     <integer name="input_max_length_tiny">2</integer>
     <integer name="input_max_length_small">4</integer>
     <integer name="input_max_length_medium">5</integer>
-    <integer name="input_max_length_filesize">7</integer>
+    <!-- Must hold any stored limit: the default 100 GB video limit is 104857600 KB, and a field that cuts
+         it writes the shorter number back when the screen is left. -->
+    <integer name="input_max_length_filesize">12</integer>
 
     <!-- Grid layout dimensions -->
     <integer name="grid_columns_small">3</integer>

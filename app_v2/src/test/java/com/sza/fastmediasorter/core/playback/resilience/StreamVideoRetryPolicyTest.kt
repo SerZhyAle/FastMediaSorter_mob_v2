@@ -1,6 +1,10 @@
 package com.sza.fastmediasorter.core.playback.resilience
 
 import com.sza.fastmediasorter.core.playback.RadioStreamBufferConfig
+import com.sza.streams.catalog.StreamFailureClass
+import com.sza.streams.catalog.StreamVideoFailure
+import com.sza.streams.catalog.StreamVideoRetryDecision
+import com.sza.streams.catalog.StreamVideoRetryPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -186,6 +190,48 @@ class StreamVideoRetryPolicyTest {
         }
     }
 
+    @Test
+    fun `FMSAND-5839 - an eligible decoder failure retries in software once and then surfaces`() {
+        val policy = StreamVideoRetryPolicy()
+
+        assertEquals(StreamVideoRetryDecision.SoftwareDecoder, policy.onFailure(decoderFailure()))
+        assertEquals(SURFACE, policy.onFailure(decoderFailure()))
+    }
+
+    @Test
+    fun `FMSAND-5839 - a ready state does not refill the software retry`() {
+        val policy = StreamVideoRetryPolicy()
+        policy.onFailure(decoderFailure())
+
+        policy.onReady()
+
+        assertEquals(SURFACE, policy.onFailure(decoderFailure()))
+    }
+
+    @Test
+    fun `FMSAND-5839 - the software retry spends neither other budget`() {
+        val policy = StreamVideoRetryPolicy()
+
+        policy.onFailure(decoderFailure())
+
+        assertEquals(retry(DOUBLING_DELAY_1_MS, FIRST), policy.onFailure(transient()))
+        assertEquals(reAnchor(LINEAR_DELAY_1_MS, FIRST), policy.onFailure(behindLiveWindow()))
+    }
+
+    @Test
+    fun `FMSAND-5839 - a decoder failure without a software decoder surfaces at once`() {
+        val policy = StreamVideoRetryPolicy()
+
+        assertEquals(SURFACE, policy.onFailure(decoderFailure(canRetryInSoftware = false)))
+    }
+
+    private fun decoderFailure(canRetryInSoftware: Boolean = true): StreamVideoFailure = StreamVideoFailure(
+        failureClass = StreamFailureClass.NOT_RETRYABLE,
+        errorCode = DECODING_FAILED_ERROR_CODE,
+        isRtsp = false,
+        canRetryInSoftware = canRetryInSoftware,
+    )
+
     private fun behindLiveWindow(isRtsp: Boolean = false): StreamVideoFailure = failure(
         failureClass = StreamFailureClass.BEHIND_LIVE_WINDOW,
         errorCode = StreamFailureClass.ERROR_CODE_BEHIND_LIVE_WINDOW,
@@ -239,6 +285,8 @@ class StreamVideoRetryPolicyTest {
         const val DOUBLING_DELAY_1_MS = 2_000L
         const val DOUBLING_DELAY_2_MS = 4_000L
         const val DOUBLING_DELAY_3_MS = 8_000L
+
+        const val DECODING_FAILED_ERROR_CODE = 4003
 
         const val FIRST = 1
         const val SECOND = 2

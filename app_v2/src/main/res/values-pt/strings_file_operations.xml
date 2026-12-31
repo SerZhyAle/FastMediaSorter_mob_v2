@@ -74,8 +74,6 @@
     <string name="delete_failed">Não foi possível excluir os arquivos.</string>
     <string name="delete_folder_confirm">Apagar a pasta \"%1$s\" e todo o seu conteúdo? Esta ação é irreversível.</string>
     <string name="delete_folder_trash_confirm">Excluir a pasta \"%1$s\" e todo o seu conteúdo? Ela vai para a lixeira em vez de ser apagada.</string>
-    <string name="delete_n_files_from_network_title">Excluir %d arquivos da rede?</string>
-    <string name="delete_n_folders_confirm">Excluir as pastas %1$d e todo o seu conteúdo? Esta ação é irreversível.</string>
     <string name="delete_old_files">Apague os arquivos antigos</string>
     <string name="delete_permanently">Excluir permanentemente</string>
     <string name="delete_permission_denied">Não é possível excluir este arquivo.</string>
@@ -84,7 +82,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">A Lixeira está indisponível para alguns arquivos - eles foram excluídos permanentemente.</string>
     <string name="deleted_n_file_s">Arquivo(s) %1$d excluído(s)</string>
     <string name="deleted_n_files">Arquivos %1$d excluídos.</string>
-    <string name="deleted_n_of_m_files">Foram excluídos %1$d de %2$d arquivos.</string>
     <string name="file_already_exists">O arquivo já existe: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (ignorado - já existe em %2$s)</string>
     <string name="file_already_exists_skip">%1$s (ignorado - o arquivo já existe)</string>
@@ -158,4 +155,22 @@
     <string name="addresource_connection_auth_failed">O servidor não aceitou o login. Verifique o nome de usuário e a senha ou a chave.</string>
     <string name="addresource_connection_unreachable">Servidor inacessível. Verifique o endereço e a porta e se o servidor está ligado.</string>
     <string name="addresource_connection_host_not_found">Nome do servidor não encontrado. Verifique como o endereço está escrito.</string>
+    <string name="file_info_type_image">Imagem</string>
+    <string name="file_info_type_video">Vídeo</string>
+    <string name="file_info_type_audio">Áudio</string>
+    <string name="file_info_type_text">Texto</string>
+    <string name="file_info_type_archive">Arquivo compactado</string>
+    <string name="file_info_type_disk_image">Imagem de disco</string>
+    <string name="file_info_type_binary">Outro arquivo</string>
+    <string name="file_info_type_office">Documento do Office</string>
+    <string name="file_info_type_program">Programa</string>
+    <string name="addresource_connection_refused">O servidor recusou a conexão. Verifique o número da porta e se o serviço de arquivos está em execução lá.</string>
+    <string name="sftp_test_success_password">Conexão SFTP com %1$s:%2$d bem-sucedida. Login feito com senha.</string>
+    <string name="sftp_test_success_key">Conexão SFTP com %1$s:%2$d bem-sucedida. Login feito com chave privada.</string>
+    <string name="ftp_test_success">Conexão FTP com %1$s:%2$d bem-sucedida (modo passivo).</string>
+    <string name="import_fav_preview_new">Novos favoritos a adicionar: %1$d</string>
+    <string name="import_fav_preview_existing">Já estão nos favoritos: %1$d</string>
+    <string name="import_fav_preview_more">E mais %1$d..</string>
+    <string name="delete_moved_to_system_trash">Movido para a lixeira do Android - restaure em até 30 dias no app Arquivos ou Galeria.</string>
+    <string name="move_source_not_deleted">Não foi possível excluir o original, por isso o arquivo não foi movido.</string>
 </resources>

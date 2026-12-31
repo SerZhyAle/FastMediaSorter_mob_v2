@@ -4,6 +4,8 @@ import com.sza.fastmediasorter.domain.delivery.ArtworkManifest
 import com.sza.fastmediasorter.domain.delivery.ArtworkManifestSet
 import com.sza.fastmediasorter.domain.delivery.ArtworkManifestSource
 import com.sza.fastmediasorter.domain.delivery.DeliverableSet
+import com.sza.streams.catalog.ArtworkManifestParser
+import com.sza.streams.catalog.ArtworkSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -11,8 +13,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONException
-import org.json.JSONObject
 import timber.log.Timber
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -39,6 +39,7 @@ class ArtworkManifestClient @Inject constructor(
     @Named("linkDownload") private val httpClient: OkHttpClient,
 ) : ArtworkManifestSource {
 
+    private val parser = ArtworkManifestParser()
     private val mutex = Mutex()
 
     // Guarded by [mutex]. Tagged with the generation read BEFORE the fetch began: an invalidation that
@@ -107,47 +108,25 @@ class ArtworkManifestClient @Inject constructor(
     }
 
     /** `internal` so the failure paths can be unit-tested without standing up an HTTP server. */
-    internal fun parse(body: String): ArtworkManifest? = try {
-        val root = JSONObject(body)
-        val schema = root.optInt("schemaVersion", -1)
-        if (schema != ArtworkManifest.SUPPORTED_SCHEMA_VERSION) {
-            Timber.i("Artwork manifest: unsupported schemaVersion %d - ignored", schema)
-            null
-        } else {
-            val sets = root.optJSONObject("sets")
-            ArtworkManifest(
-                schemaVersion = schema,
-                generatedAt = root.optString("generatedAt"),
-                sets = buildMap {
-                    setEntry(sets, ArtworkManifest.SET_CHANNEL_PREVIEW)
-                        ?.let { put(DeliverableSet.CHANNEL_PREVIEW_ATLAS, it) }
-                    setEntry(sets, ArtworkManifest.SET_STREAM_LOGO)
-                        ?.let { put(DeliverableSet.STREAM_LOGO_ATLAS, it) }
-                },
-            )
+    internal fun parse(body: String): ArtworkManifest? {
+        val parsed = parser.parse(body)
+        if (parsed == null) {
+            // Malformed or of a schema this build does not know: a verdict, not an error - nothing new to offer.
+            Timber.i("Artwork manifest not understood - treating as no update")
+            return null
         }
-    } catch (e: JSONException) {
-        // The only failure this parse can produce, and it is a verdict: a body we cannot read means
-        // there is nothing new to offer.
-        Timber.i(e, "Artwork manifest malformed - treating as no update")
-        null
+        return ArtworkManifest(
+            schemaVersion = parsed.schemaVersion,
+            generatedAt = parsed.generatedAt,
+            sets = parsed.sets.entries.associate { (set, entry) ->
+                deliverableOf(set) to ArtworkManifestSet(stamp = entry.stamp, totalBytes = entry.totalBytes)
+            },
+        )
     }
 
-    private fun setEntry(sets: JSONObject?, name: String): ArtworkManifestSet? {
-        val entry = sets?.optJSONObject(name)
-        val stamp = entry?.optString("stamp").orEmpty()
-        // A set without a stamp is dropped rather than defaulted: an empty stamp would compare equal
-        // to an empty installed stamp and report "current" for a payload we know nothing about.
-        return if (stamp.isBlank()) null else ArtworkManifestSet(stamp = stamp, totalBytes = totalBytes(entry))
-    }
-
-    private fun totalBytes(entry: JSONObject?): Long {
-        val files = entry?.optJSONArray("files") ?: return 0L
-        var total = 0L
-        for (index in 0 until files.length()) {
-            total += files.optJSONObject(index)?.optLong("size") ?: 0L
-        }
-        return total
+    private fun deliverableOf(set: ArtworkSet): DeliverableSet = when (set) {
+        ArtworkSet.CHANNEL_PREVIEW -> DeliverableSet.CHANNEL_PREVIEW_ATLAS
+        ArtworkSet.STREAM_LOGO -> DeliverableSet.STREAM_LOGO_ATLAS
     }
 
     private companion object {

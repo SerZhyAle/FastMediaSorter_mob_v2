@@ -22,7 +22,7 @@
     <string name="image_resolution_label">রেজোলিউশন: %1$dx%2$d</string>
     <string name="image_scroll_too_fast">অনুগ্রহ করে একটু ধীরে চলুন।</string>
     <string name="image_size_limit">ছবির আকারের সীমা</string>
-    <string name="image_size_limits">ছবির আকারের সীমা (এমবি)</string>
+    <string name="image_size_limits">ছবির আকারের সীমা (কেবি)</string>
     <string name="images">ছবি</string>
     <string name="images_i">ছবি (I)</string>
     <string name="gif_animations">জিআইএফ অ্যানিমেশন</string>

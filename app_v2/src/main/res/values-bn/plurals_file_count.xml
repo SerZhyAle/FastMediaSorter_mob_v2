@@ -8,4 +8,37 @@
     <plurals name="delete_n_files_confirm_plural"><item quantity="one">%1$d টি ফাইল মুছে ফেলবেন? এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।</item><item quantity="other">%1$d টি ফাইল মুছে ফেলবেন? এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।</item></plurals>
     <plurals name="copied_n_files_plural"><item quantity="one">%1$d টি ফাইল কপি করা হয়েছে।</item><item quantity="other">%1$d টি ফাইল কপি করা হয়েছে।</item></plurals>
     <plurals name="deleted_n_files_plural"><item quantity="one">%1$d টি ফাইল মুছে ফেলা হয়েছে।</item><item quantity="other">%1$d টি ফাইল মুছে ফেলা হয়েছে।</item></plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">%2$s-এ %1$d-টি ফাইল কপি করা হয়েছে।</item>
+        <item quantity="other">%2$s-এ %1$d-টি ফাইল কপি করা হয়েছে।</item>
+    </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="one">%1$d ফাইলের নাম পরিবর্তন করা হয়েছে।</item>
+        <item quantity="other">%1$d ফাইলের নাম পরিবর্তন করা হয়েছে।</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="one">%1$d ফাইল মোছা হচ্ছে..</item>
+        <item quantity="other">%1$d ফাইল মোছা হচ্ছে..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="one">%1$d টি ফোল্ডার এবং এর ভেতরের সবকিছু মুছে ফেলবেন? এটি আর পূর্বাবস্থায় ফেরানো যাবে না।</item>
+        <item quantity="other">%1$d টি ফোল্ডার এবং সেগুলোর ভেতরের সবকিছু মুছে ফেলবেন? এটি আর পূর্বাবস্থায় ফেরানো যাবে না।</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="one">নেটওয়ার্ক থেকে %1$d টি ফাইল মুছে ফেলবেন?</item>
+        <item quantity="other">নেটওয়ার্ক থেকে %1$d টি ফাইল মুছে ফেলবেন?</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="one">%2$d এর মধ্যে %1$d ফাইল কপি করা হয়েছে।</item>
+        <item quantity="other">%2$d এর মধ্যে %1$d ফাইল কপি করা হয়েছে।</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="one">%2$d এর মধ্যে %1$d ফাইল সরানো হয়েছে।</item>
+        <item quantity="other">%2$d এর মধ্যে %1$d ফাইল সরানো হয়েছে।</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="one">%2$d টি ফাইলের মধ্যে %1$d টি মুছে ফেলা হয়েছে।</item>
+        <item quantity="other">%2$d টি ফাইলের মধ্যে %1$d টি মুছে ফেলা হয়েছে।</item>
+    </plurals>
 </resources>

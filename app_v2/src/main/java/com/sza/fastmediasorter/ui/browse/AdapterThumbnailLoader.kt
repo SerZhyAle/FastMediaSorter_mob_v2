@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.di.memoryPressureDecodeFormatResolver
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
+import com.sza.fastmediasorter.domain.transfer.WatchFilePath
 import com.sza.fastmediasorter.ui.common.widget.MediaItemThumbnailBinder.Companion.CACHED_THUMBNAIL_SIZE
 import com.sza.fastmediasorter.util.BinaryFileThumbnailGenerator
 import com.sza.fastmediasorter.util.ExtensionThumbnailGenerator
@@ -178,8 +179,10 @@ class AdapterThumbnailLoader(
             return newKey
         }
 
-        // TEXT and Office documents: extension bitmap
-        if (file.type == MediaType.TEXT || file.type == MediaType.OFFICE_DOCUMENT) {
+        // TEXT and Office documents: extension bitmap. A watch file too: a picture of it would have to be
+        // fetched whole over Bluetooth for every visible row.
+        val isOnWatch = WatchFilePath.isWatchFile(file.path)
+        if (file.type == MediaType.TEXT || file.type == MediaType.OFFICE_DOCUMENT || isOnWatch) {
             val ext = file.name.substringAfterLast('.', "").uppercase()
             imageView.setImageBitmap(createExtensionBitmap(ext))
             applyPlaceholderStyle(imageView)

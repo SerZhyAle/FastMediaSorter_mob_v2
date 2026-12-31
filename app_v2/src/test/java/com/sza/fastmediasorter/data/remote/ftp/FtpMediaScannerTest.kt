@@ -17,6 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.util.Calendar
 
 class FtpMediaScannerTest {
@@ -124,6 +125,48 @@ class FtpMediaScannerTest {
         assertFalse(third.hasMore)
         coVerify(exactly = 1) { ftpClient.listFilesWithMetadata("folder", recursive = false) }
         coVerify(exactly = 0) { ftpClient.listFilesWithMetadataPaged(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `an unreachable server fails both listings instead of answering with an empty folder`() = runTest {
+        val credentials = mockk<NetworkCredentialsEntity>(relaxed = true)
+        every { credentials.username } returns "user"
+        every { credentials.password } returns "pass"
+        coEvery { credentialsRepository.getByCredentialId("cred-4") } returns credentials
+        coEvery { ftpClient.connect("host", 21, "user", "pass") } returns
+            Result.failure(IOException("Connection refused"))
+
+        val listing = runCatching {
+            scanner.listDirectoryContents(
+                path = "ftp://host/folder",
+                supportedTypes = setOf(MediaType.IMAGE),
+                credentialsId = "cred-4",
+            )
+        }
+        val flatScan = runCatching {
+            scanner.scanFolder(
+                path = "ftp://host/folder",
+                supportedTypes = setOf(MediaType.IMAGE),
+                credentialsId = "cred-4",
+            )
+        }
+
+        assertTrue(listing.exceptionOrNull() is IOException)
+        assertTrue(flatScan.exceptionOrNull() is IOException)
+
+        val count = runCatching {
+            scanner.getFileCount(
+                path = "ftp://host/folder",
+                supportedTypes = setOf(MediaType.IMAGE),
+                credentialsId = "cred-4",
+            )
+        }
+        val firstPage = runCatching { pageOf(offset = 0, limit = 2, credentialsId = "cred-4") }
+        val laterPage = runCatching { pageOf(offset = 2, limit = 2, credentialsId = "cred-4") }
+
+        assertTrue(count.exceptionOrNull() is IOException)
+        assertTrue(firstPage.exceptionOrNull() is IOException)
+        assertTrue(laterPage.exceptionOrNull() is IOException)
     }
 
     private suspend fun pageOf(offset: Int, limit: Int, credentialsId: String) = scanner.scanFolderPaged(

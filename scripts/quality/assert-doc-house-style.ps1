@@ -49,7 +49,12 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'lib/house-text-style.ps1')
 
@@ -74,7 +79,7 @@ function Get-Relative {
 function Find-DashFindings {
     param([string] $Path)
     $findings = New-Object System.Collections.Generic.List[object]
-    $lines = [IO.File]::ReadAllLines($Path)
+    $lines = @(Read-FmsFileDoLines ($Path))
     $inFence = $false
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $line = $lines[$i]
@@ -116,7 +121,7 @@ if ($normChanged.Count -gt 0) {
     $scope = 'changed set'
     foreach ($rel in $normChanged) {
         $full = if ([IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $RepoRoot $rel }
-        if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
             if (-not $Quiet) { Write-Host "  skipped (not found): $rel" -ForegroundColor DarkGray }
             continue
         }
@@ -129,11 +134,11 @@ if ($normChanged.Count -gt 0) {
 }
 else {
     $docsRoot = Join-Path $RepoRoot 'docs'
-    if (-not (Test-Path -LiteralPath $docsRoot -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $docsRoot -PathType Container)) {
         Write-Host "assert-doc-house-style: COULD NOT VERIFY - docs directory missing: $docsRoot" -ForegroundColor Yellow
         exit 2
     }
-    foreach ($f in (Get-ChildItem -LiteralPath $docsRoot -Recurse -File -Filter *.md)) { $judged.Add($f.FullName) }
+    foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $docsRoot -Recurse -File -Filter *.md)) { $judged.Add($f.FullName) }
 }
 
 $all = New-Object System.Collections.Generic.List[object]

@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.ui.scheduledops
 
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.view.Menu
 import android.view.MenuItem
@@ -22,12 +24,20 @@ class ScheduledOperationsActivity : BaseActivity<ActivityScheduledOperationsBind
     companion object {
         const val EXTRA_SOURCE_RESOURCE_ID = "extra_source_resource_id"
         const val EXTRA_PRESELECT_AUTO_SORT = "extra_preselect_auto_sort"
+        const val EXTRA_REMOTE_ENTRY_IDENTITY = "extra_remote_entry_identity"
+        const val EXTRA_REMOTE_DEVICE_ID = "extra_remote_device_id"
+
+        fun createRemoteIntent(context: Context, entryIdentity: String, deviceId: String): Intent =
+            Intent(context, ScheduledOperationsActivity::class.java)
+                .putExtra(EXTRA_REMOTE_ENTRY_IDENTITY, entryIdentity)
+                .putExtra(EXTRA_REMOTE_DEVICE_ID, deviceId)
     }
 
     @Inject
     lateinit var mediaCapabilities: MediaCapabilities
 
     private val scheduledViewModel: ScheduledOperationsViewModel by viewModels()
+    private val remoteScheduledViewModel: RemoteScheduledOperationsViewModel by viewModels()
     private lateinit var screenManager: ScheduledOperationsScreenManager
 
     // A recreated activity gets its pending result at ON_START, before the deferred setupViews()
@@ -87,6 +97,7 @@ class ScheduledOperationsActivity : BaseActivity<ActivityScheduledOperationsBind
             binding = binding,
             mediaCapabilities = mediaCapabilities,
             scheduledViewModel = scheduledViewModel,
+            remoteScheduledViewModel = remoteScheduledViewModel,
             notificationsPermissionLauncher = notificationsPermissionLauncher,
             folderPickerLauncher = folderPickerLauncher,
             imagePickerLauncher = imagePickerLauncher,

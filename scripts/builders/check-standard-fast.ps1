@@ -39,7 +39,10 @@
              to block instead where there is no 120 s ceiling.
 #>
 param(
-    [ValidateSet("Code", "Resources", "CodeAndResources", "Unit", "AndroidTest", "ConnectedAndroidTest", "Assemble")]
+    # FMSAND-5698: CodeAndUnitTests compiles main and unit-test Kotlin in one task
+    # (compile<Variant><BuildType>UnitTestKotlin depends on the main compile) and runs no test - the
+    # unattended compile check's mode, because unit tests stopped compiling unnoticed twice in a row.
+    [ValidateSet("Code", "CodeAndUnitTests", "Resources", "CodeAndResources", "Unit", "AndroidTest", "ConnectedAndroidTest", "Assemble")]
     [string]$Mode = "CodeAndResources",
     # S0826: per-flavor fast compile check. Standard is the default; NoLegal needs its own
     # path because it bundles Python via Chaquopy (see flag handling below).
@@ -103,7 +106,12 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } } }
+
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 # S2612: decides whether a foreground-scale check refuses a busy build domain instead of blocking
@@ -253,8 +261,8 @@ elseif ($PSBoundParameters.ContainsKey('DeviceId') -and $DeviceId) {
 $projectRoot = Resolve-Path "$PSScriptRoot\..\.."
 Set-Location $projectRoot
 $tempDir = Join-Path $projectRoot "temp"
-if (-not (Test-Path -Path $tempDir)) {
-    New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -Path $tempDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null
 }
 $logTimestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $tempLogPath = Join-Path $tempDir "check_fast_${Module}_${Mode}_$logTimestamp.log"
@@ -328,7 +336,7 @@ if ($queueVerdict.ShouldRefuse) {
         "Blocking Domain: $($queueVerdict.BlockingDomain)",
         "Outcome: refused - queued behind another session (exit 4, S2612)",
         ""
-    ) + $queueReport | Set-Content -LiteralPath $tempLogPath -Encoding utf8
+    ) + $queueReport | Set-FmsFileDoContent -LiteralPath $tempLogPath -Encoding utf8
 
     # Printed LAST, immediately before the exit, so the reason a caller sees is adjacent to the code
     # it exits with - assert-exit-contract.ps1 reads that adjacency, and it is right to: a refusal
@@ -355,7 +363,7 @@ $logHeader = @(
     "Device: $(if ($targetDevice) { $targetDevice } else { 'n/a - this mode reaches no device' })",
     "========================================"
 )
-[System.IO.File]::WriteAllLines($tempLogPath, [string[]]$logHeader)
+(Write-FmsFileDoLines ($tempLogPath) ([string[]]$logHeader))
 
 # S2361: check if sibling build domain locks are currently active (e.g. Build.Phone while running wear)
 $allBuildDomains = @(Get-AgentLockDomainTable | Where-Object { $_.Type -eq 'Build' } | ForEach-Object { $_.Domain })
@@ -370,7 +378,7 @@ foreach ($domain in $allBuildDomains) {
 if ($siblingHolders.Count -gt 0) {
     $notice = "[S2361 Notice] Active sibling build lock(s) detected: $($siblingHolders -join '; '). Gradle root project execution may queue behind them."
     Write-Host $notice -ForegroundColor DarkYellow
-    [System.IO.File]::AppendAllLines($tempLogPath, [string[]]@($notice))
+    Add-FmsFileDoText -Path $tempLogPath -Value ([string[]]@($notice))
 }
 
 # S2090: both app modules carry a flavor dimension, so their task names get the segment. Before this,
@@ -412,6 +420,7 @@ if ($Mode -ne 'Code') {
 function Get-GradleTaskList {
     switch ($Mode) {
         "Code" { return @(":${Module}:compile${variant}${BuildType}Kotlin") }
+        "CodeAndUnitTests" { return @(":${Module}:compile${variant}${BuildType}UnitTestKotlin") }
         "Resources" { return @(":${Module}:process${variant}${BuildType}Resources") }
         "CodeAndResources" { return @(":${Module}:compile${variant}${BuildType}Kotlin", ":${Module}:process${variant}${BuildType}Resources") }
         "Unit" { return @(":${Module}:test${variant}${BuildType}UnitTest") }
@@ -601,8 +610,8 @@ if ($Mode -eq "Unit" -and -not $Tests) {
     # leaving old XML reports on disk makes assert-test-suite-complete evaluate a stale/partial
     # set and misreport compilation errors as a truncated test suite.
     $unitTestReportDir = Join-Path $projectRoot "$Module\build\test-results\test${variant}${BuildType}UnitTest"
-    if (Test-Path -LiteralPath $unitTestReportDir) {
-        Remove-Item -LiteralPath $unitTestReportDir -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-FmsFileDoPath -LiteralPath $unitTestReportDir) {
+        Remove-FmsFileDoItem -Path $unitTestReportDir -Permanent -IgnoreErrors
     }
 }
 
@@ -615,8 +624,8 @@ if ($Mode -eq "Unit" -and -not $Tests) {
 # act for 25 minutes. Best-effort on purpose - a filesystem refusal must not change this run's verdict.
 try {
     $runRegistryDir = Join-Path $projectRoot 'temp\GRADLE-RUN'
-    if (-not (Test-Path -LiteralPath $runRegistryDir)) {
-        $null = New-Item -ItemType Directory -Path $runRegistryDir -Force
+    if (-not (Test-FmsFileDoPath -LiteralPath $runRegistryDir)) {
+        $null = New-FmsFileDoItem -ItemType Directory -Path $runRegistryDir -Force
     }
     # Named by the wrapper pid so two concurrent wrappers never contend for one record.
     $script:runRegistryPath = Join-Path $runRegistryDir "run-$PID.json"
@@ -629,7 +638,7 @@ try {
         buildType  = $BuildType
         startedAt  = (Get-Date).ToString('o')
         logPath    = $tempLogPath
-    } | ConvertTo-Json | Set-Content -LiteralPath $script:runRegistryPath -Encoding UTF8
+    } | ConvertTo-Json | Set-FmsFileDoContent -LiteralPath $script:runRegistryPath -Encoding UTF8
 }
 catch {
     Write-Host "Could not register this gradle run: $($_.Exception.Message)" -ForegroundColor DarkYellow
@@ -655,7 +664,7 @@ if ($Mode -eq "Unit" -and -not $Tests) {
     $gateExit = $LASTEXITCODE
     if ($gateExit -eq 1 -and -not $run.WorkerDeath) {
         Write-Host "`nFast check failed - the unit run did not cover the whole suite." -ForegroundColor Red
-        [System.IO.File]::AppendAllLines($tempLogPath, [string[]]@("Fast check failed - unit run truncated."))
+        Add-FmsFileDoText -Path $tempLogPath -Value ([string[]]@("Fast check failed - unit run truncated."))
         $script:verdictLine = 'check-standard-fast: FAIL (unit run truncated)'
         exit 1
     }
@@ -673,7 +682,7 @@ if ($run.WorkerDeath) {
     $msg = "check-standard-fast: the Gradle test worker died on both attempts - this run produced NO " +
     "verdict. Nothing was proven about the tests; do not read it as a failure. Usual cause is host " +
     "load (concurrent Gradle daemons or emulators). Re-run on a quiet host; see PLAN/S1463."
-    [System.IO.File]::AppendAllLines($tempLogPath, [string[]]@($msg))
+    Add-FmsFileDoText -Path $tempLogPath -Value ([string[]]@($msg))
     Write-Error $msg -ErrorAction Continue
     $script:verdictLine = 'check-standard-fast: COULD NOT VERIFY (test worker died)'
     exit 2
@@ -685,8 +694,8 @@ if ($gradleExit -ne 0) {
     # dying on the first resource task. Gradle's own message names a file and no cause, so the reader
     # attributes it to their own change. Re-probe before the digest and, if the jar really is held,
     # replace the verdict rather than dressing up a failure that says nothing about the code.
-    if ($Mode -ne 'Code' -and (Test-Path -LiteralPath $tempLogPath)) {
-        $runLog = Get-Content -LiteralPath $tempLogPath -Raw -ErrorAction SilentlyContinue
+    if ($Mode -ne 'Code' -and (Test-FmsFileDoPath -LiteralPath $tempLogPath)) {
+        $runLog = Get-FmsFileDoContent -LiteralPath $tempLogPath -Raw -ErrorAction SilentlyContinue
         if ($runLog -and $runLog -match "Couldn't delete" -and $runLog -match 'R\.jar') {
             $stillHeld = @(Get-BuildOutputRJarPath -ProjectRoot $projectRoot -Module $Module `
                     -VariantDir (Get-BuildOutputVariantDir -Variant $variant -BuildType $BuildType) |
@@ -699,7 +708,7 @@ if ($gradleExit -ne 0) {
         }
     }
     Write-Host "`nFast check failed." -ForegroundColor Red
-    [System.IO.File]::AppendAllLines($tempLogPath, [string[]]@("Fast check failed with exit code $gradleExit."))
+    Add-FmsFileDoText -Path $tempLogPath -Value ([string[]]@("Fast check failed with exit code $gradleExit."))
     # S2743: harvest the FAILING reports before this exit, while the build domain is still held. The
     # green harvest below never runs on this path, so until now a red suite kept its evidence only in
     # the shared build/test-results directory, which the next session's run wipes on entry (S2465).
@@ -717,12 +726,12 @@ if ($gradleExit -ne 0) {
             $failMsg = $failHarvest.Message
         }
         Write-Host $failMsg -ForegroundColor Yellow
-        [System.IO.File]::AppendAllLines($tempLogPath, [string[]]@($failMsg))
+        Add-FmsFileDoText -Path $tempLogPath -Value ([string[]]@($failMsg))
     }
     # S1786: auto-emit structured failure digest from the current run's log
     $bfdScript = Join-Path $PSScriptRoot "build-failure-digest.ps1"
-    if (Test-Path $bfdScript) {
-        if (Test-Path $tempLogPath) {
+    if (Test-FmsFileDoPath $bfdScript) {
+        if (Test-FmsFileDoPath $tempLogPath) {
             Write-Host "`n--- Build Failure Digest ---" -ForegroundColor Yellow
             & $bfdScript -LogPath $tempLogPath
         }
@@ -763,7 +772,7 @@ if ($Tests -and $Mode -eq "Unit" -and $script:unitTaskDir) {
             # in a colour that does not read as a result. Neither changes the exit code: the check
             # answered its question about the code, and where the reports went is a different one.
             Write-Host $harvest.Message -ForegroundColor DarkYellow
-            [System.IO.File]::AppendAllLines($tempLogPath, [string[]]@($harvest.Message))
+            Add-FmsFileDoText -Path $tempLogPath -Value ([string[]]@($harvest.Message))
         }
     }
 }
@@ -778,7 +787,7 @@ if ($Mode -in @('Unit', 'ConnectedAndroidTest')) {
     $testReports = if ($Mode -eq 'Unit' -and -not $Tests) {
         # The whole-suite run wiped this directory before gradle started (S2465), so every report in
         # it is this run's, including one the build cache restored with its original write time.
-        @(Get-ChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\test-results\$($script:unitTaskDir)") `
+        @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\test-results\$($script:unitTaskDir)") `
                 -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
     }
     elseif ($Mode -eq 'Unit') {
@@ -786,7 +795,7 @@ if ($Mode -in @('Unit', 'ConnectedAndroidTest')) {
                 -TaskDir $script:unitTaskDir -Since $script:gradleStartedAt)
     }
     else {
-        @(Get-ChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\outputs\androidTest-results\connected") `
+        @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\outputs\androidTest-results\connected") `
                 -Filter 'TEST-*.xml' -File -Recurse -ErrorAction SilentlyContinue |
                 Where-Object { $_.LastWriteTime -ge $script:gradleStartedAt })
     }
@@ -811,7 +820,7 @@ if ($Mode -in @('Unit', 'ConnectedAndroidTest')) {
 }
 $verdictWord = if ($verdictExit -eq 0) { 'PASS' } else { 'COULD NOT VERIFY' }
 $script:verdictLine = "check-standard-fast: $verdictWord ($verdictScope)"
-[System.IO.File]::AppendAllLines($tempLogPath, [string[]]@($script:verdictLine))
+Add-FmsFileDoText -Path $tempLogPath -Value ([string[]]@($script:verdictLine))
 if ($verdictExit -ne 0) {
     Write-Host "check-standard-fast: the test run proved less than it was asked to - see the counts." -ForegroundColor Yellow
     exit 2
@@ -843,7 +852,7 @@ finally {
     }
 
     if ($script:runRegistryPath) {
-        Remove-Item -LiteralPath $script:runRegistryPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $script:runRegistryPath -Permanent -IgnoreErrors
     }
 
     # Release exactly the domain taken above - a bare Build here would free the other module's

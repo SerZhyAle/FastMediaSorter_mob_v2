@@ -53,6 +53,9 @@ param(
     [string] $Package = 'com.sza.fastmediasorter'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -65,7 +68,7 @@ $pwshExe = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
 . (Join-Path $PSScriptRoot 'lib\marked-region.ps1')
 
 foreach ($required in @($docPath, $tracksReader, $serveReader)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         $msg = "refresh-play-publishing-state: required file not found - $required"
         Write-Error $msg -ErrorAction Continue
         exit 2
@@ -110,8 +113,8 @@ if (-not $serve.Ok -and -not $tracks.Ok) {
     exit 2
 }
 
-$newLine = if ((Get-Content -LiteralPath $docPath -Raw) -match "`r`n") { "`r`n" } else { "`n" }
-$content = Get-Content -LiteralPath $docPath -Raw
+$newLine = if ((Get-FmsFileDoContent -LiteralPath $docPath -Raw) -match "`r`n") { "`r`n" } else { "`n" }
+$content = Get-FmsFileDoContent -LiteralPath $docPath -Raw
 
 function Build-ServeBlock {
     param($Reader)
@@ -169,9 +172,10 @@ function Build-TracksBlock {
             $rows += "| ``$($track.track)`` | - | - | no release | $Stamp |"
             continue
         }
+        # Ranked by the highest code, not the first: a phone release also lists its Android 7 bundle, ten times smaller.
         $ordered = $releases | Sort-Object `
             @{ Expression = { Get-ReleaseStatusRank -Status $_.status } }, `
-            @{ Expression = { [int64] (@($_.versionCodes)[0]) }; Descending = $true }
+            @{ Expression = { [int64] (@($_.versionCodes) | ForEach-Object { [int64] $_ } | Measure-Object -Maximum).Maximum }; Descending = $true }
         foreach ($release in $ordered) {
             $version = Get-VersionName -RawName $release.name
             # A release may carry several version codes; all of them are what the track holds.
@@ -227,7 +231,7 @@ if ($Check) {
     Write-Host 'refresh-play-publishing-state: -Check - measured blocks are current.'
 } else {
     if ($wouldChange) {
-        [System.IO.File]::WriteAllText($docPath, $updatedContent, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($docPath) ($updatedContent) ([System.Text.UTF8Encoding]::new($false)))
         Write-Host "refresh-play-publishing-state: rewrote $($refreshed -join ', ') in docs/PLAY_PUBLISHING_STATE.md."
     } else {
         Write-Host 'refresh-play-publishing-state: measured blocks already current, nothing written.'

@@ -50,6 +50,9 @@ param(
     [switch] $Check
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/site-addresses.ps1')
 . (Join-Path $PSScriptRoot 'lib/released-addresses.ps1')
@@ -59,7 +62,7 @@ if ([string]::IsNullOrWhiteSpace($Release)) {
     exit 2
 }
 foreach ($dir in $SiteRoot, $RecordRoot) {
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) {
         Write-Host "record-released-addresses: tree not found: $dir" -ForegroundColor Red
         exit 2
     }
@@ -103,7 +106,7 @@ $lines = foreach ($address in (ConvertTo-OrdinalSortedArray ([string[]]@($existi
     ConvertTo-ReleasedRecordLine -Address $address -Release $existing[$address].Release -Anchors $existing[$address].Anchors
 }
 $text = (($lines -join "`n") + "`n")
-$current = if (Test-Path -LiteralPath $recordPath) { [IO.File]::ReadAllText($recordPath) } else { '' }
+$current = if (Test-FmsFileDoPath -LiteralPath $recordPath) { (Read-FmsFileDoText ($recordPath)) } else { '' }
 
 if ($Check) {
     if ($text -ceq $current) {
@@ -114,6 +117,6 @@ if ($Check) {
     exit 1
 }
 
-if ($text -cne $current) { [IO.File]::WriteAllText($recordPath, $text, [Text.UTF8Encoding]::new($false)) }
+if ($text -cne $current) { (Write-FmsFileDoText ($recordPath) ($text) ([Text.UTF8Encoding]::new($false))) }
 Write-Host "record-released-addresses: $($existing.Count) page(s); added $addedPages page(s) and $addedAnchors anchor(s) for $Release."
 exit 0

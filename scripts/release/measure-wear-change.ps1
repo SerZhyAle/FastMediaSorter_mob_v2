@@ -49,6 +49,9 @@ param(
     [switch] $Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -95,7 +98,7 @@ foreach ($line in @($numstat)) {
 }
 foreach ($path in @($untracked)) {
     if ([string]::IsNullOrWhiteSpace($path)) { continue }
-    $count = @(Get-Content -LiteralPath (Join-Path $RepoRoot $path)).Count
+    $count = @(Get-FmsFileDoContent -LiteralPath (Join-Path $RepoRoot $path)).Count
     $files.Add([pscustomobject]@{ Path = $path; Added = $count; Deleted = 0 })
 }
 

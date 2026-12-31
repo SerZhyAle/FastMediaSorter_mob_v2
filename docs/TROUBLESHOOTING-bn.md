@@ -12,7 +12,7 @@ permalink: /docs/TROUBLESHOOTING-bn.html
 
 # সমস্যা সমাধান গাইড
 
-Fast Media Sorter & Organizer v2-এর জন্য বর্তমান সমস্যা সমাধান গাইড। সমস্যাটি যদি নির্বাচিত বিল্ড পাথের (Standard, Lite, Photos, Legacy, বা XR / noLegal) উপর নির্ভর করে, তাহলে [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md)-এর ক্যানোনিকাল ফ্লেভার ম্যাট্রিক্স ব্যবহার করুন।
+Fast Media Sorter & Organizer v2-এর জন্য বর্তমান সমস্যা সমাধান গাইড। সমস্যাটি যদি নির্বাচিত বিল্ড পাথের (Standard, Lite, Photos, Legacy, বা XR / noLegal) উপর নির্ভর করে, তাহলে [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)-এর ক্যানোনিকাল ফ্লেভার ম্যাট্রিক্স ব্যবহার করুন।
 
 ---
 
@@ -345,7 +345,7 @@ ICY মেটাডেটার জন্য এমন একটি Icecast/Shou
 
 - ⚠️ **কোনো RAW ছবি সমর্থন নেই** (CR2, NEF, ARW)
 - ⚠️ **নেটওয়ার্ক undo অনুপলব্ধ** (ফাইল hard-deleted হয়)
-- ⚠️ **Lite ছাড়া প্রতিটি ফ্লেভারে ক্লাউড স্টোরেজ নির্মিত**; একটি নির্দিষ্ট বিল্ড কোন প্রোভাইডার অফার করে তা এখনও ডিভাইস প্ল্যাটফর্মের উপর নির্ভর করতে পারে, এবং [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) হলো প্রতি-ফ্লেভার গ্রিড
+- ⚠️ **Lite ছাড়া প্রতিটি ফ্লেভারে ক্লাউড স্টোরেজ নির্মিত**; একটি নির্দিষ্ট বিল্ড কোন প্রোভাইডার অফার করে তা এখনও ডিভাইস প্ল্যাটফর্মের উপর নির্ভর করতে পারে, এবং [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) হলো প্রতি-ফ্লেভার গ্রিড
 - ⚠️ **কোনো মাল্টি-ডিভাইস সিঙ্ক নেই** (favorites লোকাল)
 
 ---

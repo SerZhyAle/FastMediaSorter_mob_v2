@@ -22,7 +22,10 @@ object LauncherOpenAllAppsRequest {
         val hostIntent = if (context.packageManager.resolveActivityCompat(homeIntent) != null) {
             homeIntent
         } else {
+            // Not singleTask like the home activity: without the flag a desktop below another screen is
+            // left there and a second one is stacked on top.
             Intent(context, LauncherStartWindowActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         }
         return hostIntent.putExtra(EXTRA_OPEN_ALL_APPS, true)
     }

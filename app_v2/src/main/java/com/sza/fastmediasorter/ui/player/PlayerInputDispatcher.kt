@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.player
 
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -49,7 +50,25 @@ internal class PlayerInputDispatcher(private val activity: PlayerActivity) {
         // BT keyboard / remote keys fall through to super -> onKeyDown -> keyboardHandler.
         val action = activity.gamepadInputManager.handleKeyEvent(event, InputSurface.PLAYER)
         if (action is GamepadAction.PlayerAction && routePlayerGamepadAction(action)) return true
+        // Consume unbound gamepad buttons (except B, which keeps platform Back fallback) so
+        // Android's InputManager cannot synthesize fallback keys such as KEYCODE_DEL for X.
+        if (shouldConsumeUnboundGamepadButton(event)) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                swallowNextKeyUpCode = event.keyCode
+            }
+            return true
+        }
         return superHandler(event)
+    }
+
+    private fun shouldConsumeUnboundGamepadButton(event: KeyEvent): Boolean {
+        val isGamepadSource = (event.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+            (event.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+        return isGamepadSource &&
+            KeyEvent.isGamepadButton(event.keyCode) &&
+            event.keyCode != KeyEvent.KEYCODE_BUTTON_B &&
+            !activity.keyboardHandler.textInputFocused() &&
+            !activity.keyboardHandler.callback.hasModalInput()
     }
 
     /** Dismisses a visible touch-zone hint on confirm/back and traps D-pad focus underneath it. */

@@ -66,6 +66,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -88,20 +91,20 @@ $standardFile = Resolve-InputPath $StandardManifest `
 $noLegalFile = Resolve-InputPath $NoLegalManifest `
     'wear/build/intermediates/merged_manifests/noLegalDebug/processNoLegalDebugManifest/AndroidManifest.xml'
 
-if (-not (Test-Path -LiteralPath $policyFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $policyFile)) {
     Write-Host "assert-wear-store-boundary: COULD NOT VERIFY - policy not found at $policyFile" -ForegroundColor Yellow
     exit 2
 }
 
 try {
-    $policy = Get-Content -LiteralPath $policyFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $policy = Get-FmsFileDoContent -LiteralPath $policyFile -Raw -Encoding UTF8 | ConvertFrom-Json
 } catch {
     Write-Host "assert-wear-store-boundary: COULD NOT VERIFY - policy is not valid JSON: $($_.Exception.Message)" -ForegroundColor Yellow
     exit 2
 }
 
 foreach ($pair in @(@{ n = 'standard'; p = $standardFile }, @{ n = 'noLegal'; p = $noLegalFile })) {
-    if (Test-Path -LiteralPath $pair.p) { continue }
+    if (Test-FmsFileDoPath -LiteralPath $pair.p) { continue }
     if ($RequireArtifacts) {
         Write-Host "assert-wear-store-boundary: COULD NOT VERIFY - $($pair.n) merged manifest not found at $($pair.p)" -ForegroundColor Yellow
         Write-Host "  Build it first: .\a.ps1 fw, or gradlew :wear:processStandardDebugManifest :wear:processNoLegalDebugManifest" -ForegroundColor Yellow
@@ -116,7 +119,7 @@ foreach ($pair in @(@{ n = 'standard'; p = $standardFile }, @{ n = 'noLegal'; p 
 # cannot tell apart from a live declaration.
 function Read-ManifestFacts {
     param([string]$Path)
-    [xml]$doc = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    [xml]$doc = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding UTF8
     $ns = 'http://schemas.android.com/apk/res/android'
     # DocumentElement, not $doc.manifest: a manifest whose first node is a comment - which every
     # flavor manifest in this module has - makes the adapted property return the comment instead of

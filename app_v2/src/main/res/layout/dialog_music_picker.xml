@@ -27,4 +27,13 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="@dimen/text_size_small"
         android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/buttonMusicPickerGrant"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:minHeight="@dimen/touch_target_min_height"
+        android:text="@string/grant_permission"
+        android:visibility="gone" />
 </LinearLayout>

@@ -58,4 +58,20 @@ class PlayerRouteTest {
         assertEquals(WearRoutes.imageViewer(fileId), playerRouteFor(fileId, "image/jpeg"))
         assertEquals(WearRoutes.videoPlayer(fileId), playerRouteFor(fileId, "video/mp4"))
     }
+
+    @Test
+    fun `wav is refused as unsupported`() {
+        assertEquals(
+            WearRoutes.unsupportedFile(WearDocumentFormat.OTHER),
+            playerRouteFor(fileId, "audio/wav")
+        )
+        assertEquals(
+            WearRoutes.unsupportedFile(WearDocumentFormat.OTHER),
+            playerRouteFor(fileId, "audio/x-wav")
+        )
+        assertEquals(
+            WearRoutes.unsupportedFile(WearDocumentFormat.OTHER),
+            playerRouteFor(fileId, mimeType = "audio/*", fileName = "clip.wav")
+        )
+    }
 }

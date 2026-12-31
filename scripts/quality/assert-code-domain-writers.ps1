@@ -55,8 +55,13 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -65,11 +70,11 @@ $manifestPath = Join-Path $PSScriptRoot 'code-domain-writers.manifest.txt'
 $baselineFile = Join-Path $PSScriptRoot 'code-domain-writers-baseline.txt'
 $helperRel = 'scripts/utils/code-lock-scope.ps1'
 
-if (-not (Test-Path -LiteralPath $manifestPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) {
     Write-Error "assert-code-domain-writers: COULD NOT VERIFY - the registry $manifestPath is missing." -ErrorAction Continue
     exit 2
 }
-if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $helperRel))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $helperRel))) {
     Write-Error "assert-code-domain-writers: COULD NOT VERIFY - the helper $helperRel is missing, so no script could adopt it." -ErrorAction Continue
     exit 2
 }
@@ -78,7 +83,7 @@ Write-Host "assert-code-domain-writers: registry $((Resolve-Path -LiteralPath $m
 
 # --- dimension 1: every registered writer still adopts the helper --------------------------
 $entries = [System.Collections.Generic.List[object]]::new()
-foreach ($line in (Get-Content -LiteralPath $manifestPath)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $manifestPath)) {
     $trimmed = $line.Trim()
     if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
     $parts = $trimmed -split '\|'
@@ -93,11 +98,11 @@ $failures = [System.Collections.Generic.List[string]]::new()
 
 foreach ($entry in $entries) {
     $full = Join-Path $repoRoot $entry.Path
-    if (-not (Test-Path -LiteralPath $full)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
         $failures.Add("$($entry.Path): named in the registry but not on disk - renamed or deleted without updating the registry.")
         continue
     }
-    $text = Get-Content -LiteralPath $full -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $full -Raw
 
     if ($text -notmatch [regex]::Escape('code-lock-scope.ps1')) {
         $failures.Add("$($entry.Path): does not dot-source $helperRel - it writes a Code.* path with no domain taken.")
@@ -130,14 +135,14 @@ foreach ($f in $failures) { Write-Host "  FAIL $f" -ForegroundColor Red }
 # Deliberately narrow. It recognises only a write whose target is a string literal naming a
 # Code.* prefix in the same file, which is the shape a newly written generator most often has
 # before it grows a path variable. Everything else is the manifest's job.
-$writeCmdlet = 'Set-Content|Out-File|Add-Content|\[System\.IO\.File\]::Write|\[IO\.File\]::Write|Remove-Item'
+$writeCmdlet = 'Set-Content|Out-File|Add-Content|\[System\.IO\.File\]::Write|\[IO\.File\]::Write|Remove-Item|Remove-FmsFileDoItem|Invoke-FmsFileDoReplaceText|(?:Set|Add)-FmsFileDoContent|Write-FmsFileDo(?:Text|Lines|Bytes)|Add-FmsFileDo(?:Appended)?Text'
 $codePrefix = "['`"](docs/|scripts/|app_v2/|wear/|config/|fastlane/|maestro/|delivery/|play/|store_assets/)"
 
 $registered = @{}
 foreach ($entry in $entries) { $registered[$entry.Path.ToLowerInvariant()] = $true }
 
 $unregistered = [System.Collections.Generic.List[string]]::new()
-foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $repoRoot 'scripts') -Recurse -Filter '*.ps1' -File)) {
+foreach ($file in (Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'scripts') -Recurse -Filter '*.ps1' -File)) {
     $rel = ($file.FullName.Substring($repoRoot.Length + 1) -replace '\\', '/')
     if ($registered.ContainsKey($rel.ToLowerInvariant())) { continue }
     # The helper and its own suite write nothing of their own; a test harness writing into temp/
@@ -149,7 +154,7 @@ foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $repoRoot 'scripts') -R
     # S3083: the write and the Code.* literal must share a line. Matching them anywhere in the file
     # counted a script that writes only temp/ output but dot-sources a scripts/ helper, and the
     # ratchet then went red on whichever such script was touched next.
-    $lines = Get-Content -LiteralPath $file.FullName
+    $lines = Get-FmsFileDoContent -LiteralPath $file.FullName
     $hit = $false
     foreach ($line in $lines) {
         if ($line -match $writeCmdlet -and $line -match $codePrefix) { $hit = $true; break }
@@ -160,13 +165,13 @@ foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $repoRoot 'scripts') -R
 
 $current = $unregistered.Count
 
-if (-not (Test-Path -LiteralPath $baselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
     Write-Host ("  new writers: NO BASELINE yet | actual {0} - run -UpdateBaseline to seed." -f $current)
     if ($UpdateBaseline) {
         $scope = $null
         try {
             $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-code-domain-writers.ps1 -UpdateBaseline'
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
         }
         finally { Exit-CodeLockScope -Scope $scope }
     }
@@ -177,7 +182,7 @@ if (-not (Test-Path -LiteralPath $baselineFile)) {
     exit 0
 }
 
-$baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+$baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
 
 if ($UpdateBaseline) {
     if ($current -gt $baseline) {
@@ -189,7 +194,7 @@ if ($UpdateBaseline) {
         $scope = $null
         try {
             $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-code-domain-writers.ps1 -UpdateBaseline'
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
         }
         finally { Exit-CodeLockScope -Scope $scope }
         Write-Host ("  baseline ratcheted DOWN: {0} -> {1}" -f $baseline, $current)

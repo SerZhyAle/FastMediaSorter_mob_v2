@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.launcher.helpers
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.view.View
+import android.view.ViewGroup
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellUi
 import com.sza.fastmediasorter.domain.model.launcher.LauncherOrientation
@@ -10,6 +11,7 @@ import com.sza.fastmediasorter.ui.launcher.LauncherHomeViewModel
 import com.sza.fastmediasorter.ui.launcher.grid.LauncherCellViewBinder
 import com.sza.fastmediasorter.ui.launcher.grid.LauncherDesktopLayout
 import com.sza.fastmediasorter.ui.launcher.grid.LauncherGridGeometry
+import kotlin.math.roundToInt
 
 /**
  * S1541: the desktop's geometry answers - column count, viewport rows, current orientation - plus the
@@ -38,6 +40,10 @@ class LauncherDesktopGeometryManager(
     private var measuredAtScreenHeightDp: Int = UNMEASURED
     private var measuredOuterWidthPx: Int = 0
     private var measuredOuterHeightPx: Int = 0
+    private var appliedTaskbarEdge: LauncherTaskbarEdge? = null
+    private var measuredAtTaskbarEdge: LauncherTaskbarEdge? = null
+    private var renderedTaskbarRows: Int = UNMEASURED
+    private var measuredAtTaskbarRows: Int = UNMEASURED
 
     /**
      * S4492: what the window loses beside the viewport - a side taskbar, the system bar insets. It does
@@ -63,8 +69,13 @@ class LauncherDesktopGeometryManager(
         val width = right - left
         val height = bottom - top
         val hasPositiveSize = width > 0 && height > 0
+        val measurementMatchesCurrentPass =
+            measuredAtScreenWidthDp == resources.configuration.screenWidthDp &&
+                measuredAtScreenHeightDp == resources.configuration.screenHeightDp &&
+                measuredAtTaskbarEdge == appliedTaskbarEdge &&
+                measuredAtTaskbarRows == renderedTaskbarRows
         val changedOrStale = width != oldRight - oldLeft || height != oldBottom - oldTop ||
-            !isMeasuredForCurrentConfiguration()
+            !measurementMatchesCurrentPass
         if (hasPositiveSize && changedOrStale) {
             recordMeasurement(width, height)
             // Posted: this runs inside a layout pass, and the re-render it triggers requests another.
@@ -84,6 +95,36 @@ class LauncherDesktopGeometryManager(
         viewport.removeOnLayoutChangeListener(viewportLayoutListener)
         viewport.removeCallbacks(checkMeasuredSeedRunnable)
         viewport.removeCallbacks(fallbackSeedRunnable)
+    }
+
+    /**
+     * FMSAND-6142: tracks the taskbar edge whose constraints were just applied to the host root.
+     * Changing edges invalidates the previous measurement until the viewport lays out again.
+     */
+    fun onTaskbarEdgeApplied(edge: LauncherTaskbarEdge) {
+        val changed = appliedTaskbarEdge != edge
+        appliedTaskbarEdge = edge
+        if (changed) {
+            measuredAtTaskbarEdge = null
+            viewport.requestLayout()
+        }
+    }
+
+    /**
+     * The bar is inflated one row tall and takes the stored row count from its own settings flow, which
+     * can arrive after the seed is ready to run. A viewport measured in between is taller than the
+     * desktop's real one, and a seed from it folds other sections than the reset preview showed.
+     */
+    fun onTaskbarRowsRendered(rows: Int) {
+        if (renderedTaskbarRows == rows) return
+        renderedTaskbarRows = rows
+        measuredAtTaskbarRows = UNMEASURED
+        viewport.requestLayout()
+    }
+
+    /** FMSAND-6142: re-evaluates grid geometry and pending seed once persisted settings arrive. */
+    fun onSettingsLoaded() {
+        onMeasuredLayout()
     }
 
     private fun onMeasuredLayout() {
@@ -113,6 +154,7 @@ class LauncherDesktopGeometryManager(
     fun applyGridGeometry() {
         val orientation = currentOrientation()
         val columns = currentColumns()
+        applyViewportBottomPadding(viewModel.editMode.value)
         viewModel.setOrientation(orientation)
         if (cellsMatchOrientation(viewModel.cells.value, orientation)) {
             renderDesktop()
@@ -152,6 +194,7 @@ class LauncherDesktopGeometryManager(
             viewModel.sections.collapsedTargetsFor(screenCells),
             viewModel.widgetBackdropAlpha.value,
         )
+        applyViewportBottomPadding(viewModel.editMode.value)
     }
 
     /**
@@ -181,11 +224,65 @@ class LauncherDesktopGeometryManager(
         density = resources.displayMetrics.density,
     )
 
-    private fun isMeasuredForCurrentConfiguration(): Boolean =
-        measuredAtScreenWidthDp == resources.configuration.screenWidthDp &&
-            measuredAtScreenHeightDp == resources.configuration.screenHeightDp &&
-            measuredOuterWidthPx > 0 &&
-            measuredOuterHeightPx > 0
+    /**
+     * Outside edit mode, clips the scroll viewport to whole grid rows so the initial un-scrolled
+     * view never slices a bottom row's label across the page-dot boundary.
+     */
+    fun applyViewportBottomPadding(editMode: Boolean) {
+        if (viewport is ViewGroup) {
+            viewport.clipToPadding = !editMode
+        }
+        val bottomPadding = if (editMode) {
+            resources.getDimensionPixelSize(R.dimen.launcher_edit_grid_bottom_padding)
+        } else {
+            val outerHeightPx = measuredOuterHeightPx.takeIf { isMeasuredForCurrentConfiguration() }
+                ?: viewport.height
+            val outerWidthPx = measuredOuterWidthPx.takeIf { isMeasuredForCurrentConfiguration() }
+                ?: viewport.width
+            val contentWidthPx = outerWidthPx - viewport.paddingStart - viewport.paddingEnd
+            val cellSizePx = LauncherGridGeometry.cellSizePx(contentWidthPx, currentColumns())
+            desktop.wholeVisibleBottomPaddingPx(outerHeightPx - viewport.paddingTop, cellSizePx)
+        }
+        if (viewport.paddingBottom != bottomPadding) {
+            viewport.setPaddingRelative(
+                viewport.paddingStart,
+                viewport.paddingTop,
+                viewport.paddingEnd,
+                bottomPadding,
+            )
+        }
+    }
+
+    /**
+     * Reserves the page-dot strip height before the first multi-screen seed reveals it, so
+     * bottom-row shortcut captions are not clipped once the indicator appears below the grid.
+     */
+    private fun seedContentHeightDp(): Float {
+        val rawHeightDp = viewportContentHeightDp(
+            measuredOuterHeightPx = measuredOuterHeightPx.takeIf { isMeasuredForCurrentConfiguration() },
+            verticalPaddingPx = viewport.paddingTop,
+            density = resources.displayMetrics.density,
+        )
+        if (viewModel.launcherDesktopSettings.value.launcherScreenCount > 1) return rawHeightDp
+        val chrome = LauncherGridGeometry.chromeMetricsDp(
+            windowWidthDp = resources.configuration.screenWidthDp.toFloat(),
+            densityFactor = viewModel.densityFactor.value,
+            strongFocusFrame = viewModel.cellLook.value.strongFocusFrame,
+        )
+        return (rawHeightDp - chrome.pageDotSizeDp - PAGE_INDICATOR_VERTICAL_PADDING_DP).coerceAtLeast(0f)
+    }
+
+    private fun isMeasuredForCurrentConfiguration(): Boolean = isMeasuredForConfigurationAndEdge(
+        measuredScreenWidthDp = measuredAtScreenWidthDp,
+        measuredScreenHeightDp = measuredAtScreenHeightDp,
+        currentScreenWidthDp = resources.configuration.screenWidthDp,
+        currentScreenHeightDp = resources.configuration.screenHeightDp,
+        measuredOuterWidthPx = measuredOuterWidthPx,
+        measuredOuterHeightPx = measuredOuterHeightPx,
+        appliedTaskbarEdge = appliedTaskbarEdge,
+        measuredAtTaskbarEdge = measuredAtTaskbarEdge,
+        expectedTaskbarEdge = viewModel.expectedTaskbarEdge(currentOrientation()),
+    ) && isMeasuredAtTaskbarRows(renderedTaskbarRows, measuredAtTaskbarRows, viewModel.expectedTaskbarRows())
 
     private fun recordMeasurement(outerWidthPx: Int, outerHeightPx: Int) {
         val screenWidthDp = resources.configuration.screenWidthDp
@@ -194,6 +291,8 @@ class LauncherDesktopGeometryManager(
         measuredAtScreenHeightDp = screenHeightDp
         measuredOuterWidthPx = outerWidthPx
         measuredOuterHeightPx = outerHeightPx
+        measuredAtTaskbarEdge = appliedTaskbarEdge
+        measuredAtTaskbarRows = renderedTaskbarRows
         chromeWidthDp = (screenWidthDp - outerWidthPx / resources.displayMetrics.density).coerceAtLeast(0f)
     }
 
@@ -214,7 +313,11 @@ class LauncherDesktopGeometryManager(
             (resources.configuration.screenWidthDp * density).toInt()
         }
         val heightPx = if (viewport.height > 0) {
-            viewport.height
+            if (viewModel.editMode.value) {
+                viewport.height
+            } else {
+                (viewport.height - viewport.paddingTop - viewport.paddingBottom).coerceAtLeast(0)
+            }
         } else {
             (resources.configuration.screenHeightDp * density).toInt() -
                 resources.getDimensionPixelSize(R.dimen.launcher_taskbar_height)
@@ -258,7 +361,7 @@ class LauncherDesktopGeometryManager(
         viewModel.seedOrientationIfNeeded(
             orientation = currentOrientation(),
             contentWidthDp = contentWidthDp(),
-            contentHeightDp = contentHeightDp(),
+            contentHeightDp = seedContentHeightDp(),
         )
     }
 
@@ -301,6 +404,35 @@ class LauncherDesktopGeometryManager(
     companion object {
         private const val UNMEASURED = -1
         private const val FALLBACK_SEED_DELAY_MS = 350L
+        private const val PAGE_INDICATOR_VERTICAL_PADDING_DP = 8f
+
+        /**
+         * FMSAND-6142: true only when persisted settings have loaded, the viewport was measured at
+         * the current configuration dp size, and both the applied and measured taskbar edges match
+         * the edge expected for the current orientation.
+         */
+        @Suppress("LongParameterList")
+        fun isMeasuredForConfigurationAndEdge(
+            measuredScreenWidthDp: Int,
+            measuredScreenHeightDp: Int,
+            currentScreenWidthDp: Int,
+            currentScreenHeightDp: Int,
+            measuredOuterWidthPx: Int,
+            measuredOuterHeightPx: Int,
+            appliedTaskbarEdge: LauncherTaskbarEdge?,
+            measuredAtTaskbarEdge: LauncherTaskbarEdge?,
+            expectedTaskbarEdge: LauncherTaskbarEdge?,
+        ): Boolean = expectedTaskbarEdge != null &&
+            measuredScreenWidthDp == currentScreenWidthDp &&
+            measuredScreenHeightDp == currentScreenHeightDp &&
+            measuredOuterWidthPx > 0 &&
+            measuredOuterHeightPx > 0 &&
+            appliedTaskbarEdge == expectedTaskbarEdge &&
+            measuredAtTaskbarEdge == expectedTaskbarEdge
+
+        /** True only when the bar carries the stored row count and the viewport was measured beside it. */
+        fun isMeasuredAtTaskbarRows(renderedRows: Int, measuredAtRows: Int, expectedRows: Int?): Boolean =
+            expectedRows != null && renderedRows == expectedRows && measuredAtRows == expectedRows
 
         /**
          * S4492: the width, in dp, the desktop's columns divide. A viewport measured at the current window
@@ -328,6 +460,23 @@ class LauncherDesktopGeometryManager(
             val outerPx = measuredOuterHeightPx ?: return 0f
             val safeDensity = density.takeIf { it > 0f } ?: 1f
             return ((outerPx - verticalPaddingPx) / safeDensity).coerceAtLeast(0f)
+        }
+
+        /**
+         * Bottom padding in px that snaps the non-editing desktop scroll viewport to whole grid
+         * rows so an un-scrolled screen never crops a bottom row's label vertically.
+         */
+        fun wholeRowBottomPaddingPx(viewportHeightPx: Int, cellSizePx: Int): Int {
+            val wholeRows = if (viewportHeightPx > 0 && cellSizePx > 0) viewportHeightPx / cellSizePx else 0
+            return if (wholeRows > 0) viewportHeightPx - wholeRows * cellSizePx else 0
+        }
+
+        /** Snaps a resting scroll offset to the nearest whole grid row within [0, maxScrollY]. */
+        fun snapScrollYToRow(scrollY: Int, cellSizePx: Int, maxScrollY: Int): Int {
+            if (cellSizePx <= 0 || maxScrollY <= 0) return 0
+            val clamped = scrollY.coerceIn(0, maxScrollY)
+            val snapped = (clamped.toFloat() / cellSizePx).roundToInt() * cellSizePx
+            return snapped.coerceIn(0, maxScrollY)
         }
 
         /**

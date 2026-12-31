@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.databinding.GadgetLauncherYoutubeChannelWindowPla
 import com.sza.fastmediasorter.domain.model.youtube.YouTubeChannel
 import com.sza.fastmediasorter.domain.model.youtube.YouTubeVideo
 import com.sza.fastmediasorter.domain.usecase.youtube.GetLatestChannelVideoUseCase
+import com.sza.fastmediasorter.util.createWebViewOrNull
 import com.sza.fastmediasorter.util.resolveActivityCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
@@ -168,7 +169,12 @@ private class YouTubeChannelWindowGadgetView(
             return
         }
         val face = inflatePlayerFace()
-        obtainWebView(face).run {
+        val player = obtainWebView(face)
+        if (player == null) {
+            channel?.let(::openChannelExternally)
+            return
+        }
+        player.run {
             onResume()
             loadUrl(EMBED_URL + video.videoId)
         }
@@ -195,13 +201,10 @@ private class YouTubeChannelWindowGadgetView(
                     layoutResource = R.layout.gadget_launcher_youtube_channel_window_player
                 }.inflate()
             )
-            .also { face ->
-                webView = face.youTubeChannelWebView.also(::configureWebView)
-                playerFace = face
-            }
+            .also { face -> playerFace = face }
 
-    private fun obtainWebView(face: GadgetLauncherYoutubeChannelWindowPlayerBinding): WebView =
-        webView ?: WebView(context).also { created ->
+    private fun obtainWebView(face: GadgetLauncherYoutubeChannelWindowPlayerBinding): WebView? =
+        webView ?: context.createWebViewOrNull("YouTube channel window")?.also { created ->
             configureWebView(created)
             face.youTubeChannelPlayerFace.addView(
                 created,

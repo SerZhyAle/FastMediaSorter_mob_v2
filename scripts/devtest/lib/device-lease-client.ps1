@@ -5,25 +5,30 @@
 .NOTES
     Exit codes: none - a library loaded with dot-sourcing; it defines functions and never exits.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 function Find-SharedDeviceLease {
     $tool = 'devices/device-lease.ps1'
     if ($env:SZA_HARNESS_ROOT) {
         $candidate = Join-Path $env:SZA_HARNESS_ROOT $tool
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) { return $candidate }
     }
 
     $userDir = if ($env:USERPROFILE) { $env:USERPROFILE } else { $env:HOME }
     if (-not $userDir) { return }
     $cache = Join-Path $userDir '.claude/plugins/cache/sza-unified-rules/sza'
-    $versions = Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue | Sort-Object -Descending {
+    $versions = Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue | Sort-Object -Descending {
         $version = $null
         if ([version]::TryParse($_.Name, [ref]$version)) { $version } else { [version]'0.0' }
     }
     foreach ($entry in $versions) {
         $candidate = Join-Path $entry.FullName "tools/harness/$tool"
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) { return $candidate }
     }
 }
 

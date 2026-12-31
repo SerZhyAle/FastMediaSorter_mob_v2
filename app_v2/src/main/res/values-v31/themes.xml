@@ -16,6 +16,9 @@
         <item name="android:windowSplashScreenBrandingImage">@drawable/ic_splash_branding</item>
     </style>
 
+    <!-- Android 12+ already renders the system splash screen; keep the normal window background. -->
+    <style name="Theme.FastMediaSorter.Launcher" parent="Theme.FastMediaSorter" />
+
     <!-- S0134: Material You widget theme - adapts to launcher dynamic colors on Android 12+. -->
     <style name="Widget.FastMediaSorter" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:colorBackground">@android:color/system_neutral1_900</item>

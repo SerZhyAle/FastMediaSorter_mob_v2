@@ -1,0 +1,26 @@
+{
+  "_comment": [
+    "FMSAND-5704. Direct timed runs that seed a post-change gate into the fast tier before the journal can measure it.",
+    "A release-tier gate is skipped between releases, so it writes no scope 'set' rows and could never prove it is fast.",
+    "generate-gate-tiers.ps1 honours a pin only while the journal holds fewer than minRuns scope 'set' rows for the gate;",
+    "from then on the journal decides and a pin over the fast line is ignored. measuredSec must be at or under the fast line."
+  ],
+  "pins": [
+    {
+      "gate": "neuroslop-gate",
+      "measuredSec": 4.5,
+      "measured": "2026-12-17",
+      "ticket": "FMSAND-5704",
+      "command": "pwsh -NoProfile -File scripts/quality/assert-neuroslop.ps1 -Gate -ChangedFiles <2 app_v2 .kt files of 60 KB and 47 KB>",
+      "note": "1 file 3.7-4.0 s, 2 files 4.5 s, 3 files of 200 KB total 5.2 s after delta memoization; 16.7 s before"
+    },
+    {
+      "gate": "new-string-keys-gate",
+      "measuredSec": 2.4,
+      "measured": "2026-12-17",
+      "ticket": "FMSAND-5704",
+      "command": "pwsh -NoProfile -File scripts/quality/assert-new-string-keys.ps1 -Gate -Module app_v2 -ChangedFiles app_v2/src/main/res/values/strings.xml",
+      "note": "27 added names in the working strings.xml 2.4 s, wear with none added 1.5 s; the gate is new, so the journal has no row for it yet"
+    }
+  ]
+}

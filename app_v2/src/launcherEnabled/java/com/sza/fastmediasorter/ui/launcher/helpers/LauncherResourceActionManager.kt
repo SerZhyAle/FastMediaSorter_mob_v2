@@ -124,7 +124,10 @@ class LauncherResourceActionManager(
     }
 
     private fun copy(resource: MediaResource) {
-        startBehindPin(resource, ResourceEditorActivity.createCopyIntent(activity, resource.id))
+        startBehindPin(
+            resource,
+            ResourceEditorActivity.createCopyIntent(activity, resource.id, pinShortcutOnCreate = true),
+        )
     }
 
     /**

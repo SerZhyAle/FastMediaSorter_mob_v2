@@ -229,6 +229,11 @@
         Fix   = 'Advisory only - a new string does not yet reach all thirteen declared locales. Nothing to fix at close time: the pre-release step 0.8 translates the whole release in one bulk round trip. Fill values early only if they are already known, via set-android-string.ps1 -Translations.'
     }
 
+    'new-string-keys-gate' = @{
+        Repro = 'pwsh -NoProfile -File scripts/quality/assert-new-string-keys.ps1 -Gate -Module <app_v2|wear> -ChangedFiles "<your changed set>"'
+        Fix   = 'This change adds a string key that nothing in the module reads. Use the key from code or XML in the same change, or remove it from every locale via scripts/utils/set-android-string.ps1 -Action remove.'
+    }
+
     'strings-audit' = @{
         Repro = 'pwsh -NoProfile -File scripts/check_strings_localized.ps1 -KeyPrefix "<prefix>"'
         Fix   = 'A string key is missing from EN, RU or UK - add the missing locales via scripts/utils/set-android-string.ps1 -Action add, which enforces parity.'

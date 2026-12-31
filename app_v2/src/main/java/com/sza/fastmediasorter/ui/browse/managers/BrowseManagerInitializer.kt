@@ -51,9 +51,10 @@ import com.sza.fastmediasorter.domain.model.PlaybackOrderMode
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.model.UndoOperation
-import com.sza.fastmediasorter.domain.model.allowsWriteOperations
+import com.sza.fastmediasorter.domain.model.allowsChangingListedFiles
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.transfer.WatchFilePath
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.RefreshPickedTransferCountsUseCase
@@ -66,6 +67,7 @@ import com.sza.fastmediasorter.ui.browse.helpers.BrowseFileMenuActions
 import com.sza.fastmediasorter.ui.browse.helpers.BrowseFileRowTouchCallback
 import com.sza.fastmediasorter.ui.browse.helpers.BrowseHelpEntryManager
 import com.sza.fastmediasorter.ui.browse.helpers.BrowseSwipeActionResolver
+import com.sza.fastmediasorter.ui.browse.normalizeBrowseFolderKey
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
 import com.sza.fastmediasorter.ui.common.widget.DimHeadingProvider
 import com.sza.fastmediasorter.ui.common.widget.dimclock.di.DimClockEntryPoint
@@ -268,7 +270,7 @@ class BrowseManagerInitializer(
             onFolderClick = { folder ->
                 UserActionLogger.logItemClick(folder.name, context = "Folder click")
                 if (viewModel.state.value.resource?.isAudioOnly() != true) viewModel.inlineStop()
-                viewModel.navigateToFolder(folder)
+                viewModel.navigateToFolder(folder, stateManager.captureScrollPosition())
             },
             onBinaryFileClick = { file ->
                 UserActionLogger.logItemClick(file.name, context = "Binary file click")
@@ -332,9 +334,18 @@ class BrowseManagerInitializer(
             barScrollBottom = binding.barScrollBottom
         )
 
-        binding.rvMediaFiles.addOnScrollListener(BrowseScrollThumbnailListener(mediaFileAdapter) {
-            scrollButtonManager.updateScrollButtonsVisibility(it)
-        })
+        binding.rvMediaFiles.addOnScrollListener(
+            BrowseScrollThumbnailListener(
+                adapter = mediaFileAdapter,
+                onScrollButtonsUpdate = { scrollButtonManager.updateScrollButtonsVisibility(it) },
+                onScrollStateChanged = { newState, count ->
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) saveCurrentFolderScrollPosition()
+                    scrollButtonManager.onScrollStateChanged(newState, count)
+                },
+                onScrolledDelta = { dy, count -> scrollButtonManager.onScrolled(dy, count) },
+                onVisibleRangeChanged = { first, last -> viewModel.onVisibleRangeChanged(first, last) },
+            )
+        )
 
         stateManager = BrowseStateManager(
             recyclerView = binding.rvMediaFiles,
@@ -420,7 +431,8 @@ class BrowseManagerInitializer(
                 override fun getExternalCacheDir(): File? = activity.externalCacheDir
                 override fun getCurrentResource(): MediaResource? = viewModel.state.value.resource
                 override fun getCurrentBrowsePath(): String? = viewModel.state.value.currentPath
-                override fun navigateToFolder(path: String) = viewModel.navigateToFolder(path)
+                override fun navigateToFolder(path: String) =
+                    viewModel.navigateToFolder(path, stateManager.captureScrollPosition())
                 override fun onAuthRequest(provider: String) = when (provider) {
                     "dropbox" -> cloudAuthManager.launchDropboxSignIn()
                     "google_drive" -> cloudAuthManager.launchGoogleSignIn()
@@ -430,8 +442,9 @@ class BrowseManagerInitializer(
                     pendingIntent: android.app.PendingIntent,
                     operationType: FileOperationType,
                     grantOnly: Boolean,
+                    copies: List<String>,
                 ) {
-                    viewModel.onConsentRequested(operationType, grantOnly)
+                    viewModel.onConsentRequested(operationType, grantOnly, copies)
                     try { launcherManager.permissionRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build()) }
                     catch (e: Exception) { Toast.makeText(activity, R.string.failed_to_request_permission, Toast.LENGTH_SHORT).show() }
                 }
@@ -533,7 +546,7 @@ class BrowseManagerInitializer(
             onExtractArchive = { viewModel.extractArchive(it) },
             onExtractArchiveWithPassword = { file, password -> viewModel.extractArchiveWithPassword(file, password) },
             onCancelExtraction = { viewModel.cancelExtraction() },
-            onNavigateToFolder = { viewModel.navigateToFolder(it) }
+            onNavigateToFolder = { viewModel.navigateToFolder(it, stateManager.captureScrollPosition()) }
         )
 
         binaryFileHandler = BrowseBinaryFileHandler(
@@ -571,8 +584,19 @@ class BrowseManagerInitializer(
             adapter = mediaFileAdapter,
             emptyStateView = binding.emptyStateView,
             scrollButtonManager = scrollButtonManager,
-            shouldShowEmptyProvider = { viewModel.fileListUiState.value === UiState.Empty }
+            shouldShowEmptyProvider = { viewModel.fileListUiState.value === UiState.Empty },
+            savedFolderScrollProvider = { viewModel.getSavedFolderScrollPosition() }
         )
+        listSubmitManager.onVisibleRangeChanged = { first, last ->
+            viewModel.onVisibleRangeChanged(first, last)
+        }
+        listSubmitManager.pendingRevealName =
+            activity.intent.getStringExtra(BrowseActivity.EXTRA_REVEAL_FILE_NAME)
+        listSubmitManager.onRevealed = { file ->
+            // Removed once shown, so a recreated screen does not reselect what the user let go of.
+            activity.intent.removeExtra(BrowseActivity.EXTRA_REVEAL_FILE_NAME)
+            if (file.path !in viewModel.currentSelectedPaths()) viewModel.selectFile(file.path)
+        }
 
         setupRowTouchHandling()
 
@@ -596,7 +620,10 @@ class BrowseManagerInitializer(
             getShowPdfThumbnails = showPdfThumbnailsGetter,
             setShowVideoThumbnails = updateShowVideoThumbnails,
             setShowPdfThumbnails = updateShowPdfThumbnails
-        )
+        ).apply {
+            onRetryUnreachable = { buttonCallbacks.onRefreshClicked() }
+            onDriveSignIn = { cloudAuthManager.launchGoogleSignIn() }
+        }
 
         eventHandler = BrowseEventHandler(
             activity = activity,
@@ -653,6 +680,7 @@ class BrowseManagerInitializer(
                 // S1323: sole owner of the failure-cache reset. The refresh button and the
                 // pull-to-refresh gesture both land here, and only an explicit gesture means
                 // "re-check the files that failed" - an observer-driven reload does not.
+                saveCurrentFolderScrollPosition()
                 VideoPlaybackFailureSessionCache.clearAll()
                 NetworkFileDataFetcher.clearFailedVideoCache()
                 mediaFileAdapter.incrementRefreshVersion(); viewModel.reloadFiles()
@@ -702,7 +730,11 @@ class BrowseManagerInitializer(
             }
             override fun onPlayClicked() = startSlideshow()
             override fun onPlayRandomClicked() = startRandomPlay()
-            override fun onRetryClicked() { viewModel.clearError(); viewModel.reloadFiles() }
+            override fun onRetryClicked() {
+                saveCurrentFolderScrollPosition()
+                viewModel.clearError()
+                viewModel.reloadFiles()
+            }
             override fun onStopScanClicked() {
                 viewModel.cancelScan(forceCancel = true)
                 Toast.makeText(activity, activity.getString(R.string.scan_stopped, viewModel.state.value.mediaFiles.size), Toast.LENGTH_SHORT).show()
@@ -812,12 +844,13 @@ class BrowseManagerInitializer(
         // The bare flag drops the probe half, so an unwritable local/cloud folder and every
         // stream offered move/rename/delete here while the row's own buttons, already resolved
         // through the helper, correctly hid them.
-        val canWrite = currentState.resource?.allowsWriteOperations() == true
+        val canWrite = currentState.resource?.allowsChangingListedFiles() == true
         browseFileOverflowMenuManager.showFor(
             anchor = anchor,
             menuContext = com.sza.fastmediasorter.ui.browse.helpers.BrowseFileMenuContext(
                 file = file,
                 siblings = currentState.mediaFiles,
+                resourceId = currentState.resource?.id,
                 appSettings = effectiveSettings,
                 isWritable = canWrite,
                 hasDestinations = latestHasDestinations,
@@ -906,7 +939,7 @@ class BrowseManagerInitializer(
             observerManager.notifyMultiWindowModeChanged()
         }
         if (::mediaFileAdapter.isInitialized) {
-            mediaFileAdapter.notifyItemRangeChanged(0, mediaFileAdapter.itemCount)
+            mediaFileAdapter.notifyAllItemsChanged()
         }
     }
 
@@ -1080,7 +1113,18 @@ class BrowseManagerInitializer(
         val state = viewModel.state.value
         if (state.resource?.isReadOnly == true) return Toast.makeText(activity, R.string.error_read_only, Toast.LENGTH_SHORT).show()
         val selectedPaths = overridePaths ?: viewModel.currentSelectedPaths()
-        dialogHelper.showRenameDialog(state.mediaFiles.filter { it.path in selectedPaths })
+        val targets = state.mediaFiles.filter { it.path in selectedPaths }
+        if (targets.any {
+                !com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperationPolicy.supports(
+                    com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperation.RENAME,
+                    it
+                )
+            }
+        ) {
+            Timber.i("showRenameDialog: refused for system folder")
+            return
+        }
+        dialogHelper.showRenameDialog(targets)
     }
 
     /**
@@ -1094,6 +1138,16 @@ class BrowseManagerInitializer(
         if (resource?.isReadOnly == true) return Toast.makeText(activity, R.string.error_read_only, Toast.LENGTH_SHORT).show()
         val selectedPaths = overridePaths ?: viewModel.currentSelectedPaths()
         val sel = state.mediaFiles.filter { it.path in selectedPaths }
+        if (sel.any {
+                !com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperationPolicy.supports(
+                    com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperation.DELETE,
+                    it
+                )
+            }
+        ) {
+            Timber.i("showDeleteConfirmation: refused for system folder")
+            return
+        }
         // Forward overridePaths so the dialog callback can target exactly these files
         // without touching the global multiselect (per-file overflow menu use case).
         lifecycleScope.launch {
@@ -1147,6 +1201,17 @@ class BrowseManagerInitializer(
             !viewModel.settings.value.enableMoving -> Timber.i("showMoveDialog: refused, moving is disabled")
             else -> {
                 val selectedPaths = overridePaths ?: viewModel.currentSelectedPaths()
+                val targets = state.mediaFiles.filter { it.path in selectedPaths }
+                if (targets.any {
+                        !com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperationPolicy.supports(
+                            com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperation.MOVE,
+                            it
+                        )
+                    }
+                ) {
+                    Timber.i("showMoveDialog: refused for system folder")
+                    return
+                }
                 lifecycleScope.launch {
                     fileOperationsManager.showMoveDialog(
                         selectedPaths.toList(),
@@ -1208,6 +1273,12 @@ class BrowseManagerInitializer(
         }
         val actualIndex = maxOf(0, startIndex)
         val file = state.mediaFiles[actualIndex]
+        if (WatchFilePath.isWatchFile(file.path)) {
+            // Reached by a key or a gamepad only: the button is hidden for a watch, whose files the browse
+            // player cannot walk through.
+            viewModel.openFile(file)
+            return
+        }
         val isDoc = file.type == MediaType.TEXT || file.type == MediaType.PDF || file.type == MediaType.EPUB
         // S0241: VR stack removed - every flavor now routes to the flat PlayerActivity directly
         // via createPanelIntent. The doc branch stays so non-doc media can still pick up the
@@ -1281,7 +1352,13 @@ class BrowseManagerInitializer(
 
     private fun showMetadataEditDialog(files: List<MediaFile>) {
         val resource = viewModel.state.value.resource
-        val isReadOnly = !(resource?.allowsWriteOperations() ?: true)
+        // For local resources, let MediaMetadataRepositoryImpl inspect actual file writability
+        // so missing storage access is not masked as an explicitly read-only resource.
+        val isReadOnly = if (resource?.type == ResourceType.LOCAL) {
+            resource.isReadOnly
+        } else {
+            !(resource?.allowsChangingListedFiles() ?: true)
+        }
         com.sza.fastmediasorter.ui.dialog.MediaMetadataEditDialog(
             context = activity,
             files = files,
@@ -1312,6 +1389,10 @@ class BrowseManagerInitializer(
     private fun launchPlayerWithDrawOverlay(file: MediaFile) {
         val state = viewModel.state.value
         val resource = state.resource ?: return
+        if (WatchFilePath.isWatchFile(file.path)) {
+            viewModel.openFile(file)
+            return
+        }
         val index = state.mediaFiles.indexOfFirst { it.path == file.path }.coerceAtLeast(0)
         val intent = PlayerActivity.createPanelIntent(
             context = activity,
@@ -1339,18 +1420,52 @@ class BrowseManagerInitializer(
             viewModel.openFile(state.mediaFiles[position])
     }
 
+    /** Saves the current viewport scroll position for the active folder when list contents match it. */
+    internal val saveCurrentFolderScrollPosition: () -> Unit = {
+        val ready = ::stateManager.isInitialized &&
+            ::listSubmitManager.isInitialized &&
+            !listSubmitManager.isRestoringFolderScroll
+        if (ready) {
+            val currentState = viewModel.state.value
+            val activeKey = normalizeBrowseFolderKey(currentState.currentPath ?: currentState.resource?.path)
+            val matchesListing = currentState.mediaFilesPath == null || activeKey == currentState.mediaFilesPath
+            if (currentState.mediaFiles.isNotEmpty() && matchesListing) {
+                stateManager.captureScrollPosition()?.let { viewModel.saveFolderScrollPosition(it) }
+            }
+        }
+    }
+
     private fun updateDisplayMode(mode: DisplayMode) {
         lifecycleScope.launch {
             val settings = settingsRepository.getSettings().first()
-            val resource = viewModel.state.value.resource
+            val currentState = viewModel.state.value
+            val resource = currentState.resource
             val shouldForceList = resource?.isAudioOnly() == true
             val effectiveMode = if (shouldForceList) DisplayMode.LIST else mode
             val noThumbnails = resource?.disableThumbnails == true
             val iconSize = if (shouldForceList) 48 else if (noThumbnails) 32 else settings.defaultIconSize
-            recyclerViewManager.updateDisplayMode(effectiveMode, iconSize, showVideoThumbnailsGetter(), settings.useCompactElements, noThumbnails)
+            val returnedKey = normalizeBrowseFolderKey(currentState.returnedFolderPath)
+            val returnedPos = if (returnedKey != null) {
+                currentState.mediaFiles.indexOfFirst {
+                    it.isDirectory && normalizeBrowseFolderKey(it.path) == returnedKey
+                }
+            } else {
+                RecyclerView.NO_POSITION
+            }
+            val fallbackPos = viewModel.getSavedFolderScrollPosition()?.firstVisiblePosition
+                ?: RecyclerView.NO_POSITION
+            recyclerViewManager.updateDisplayMode(
+                mode = effectiveMode,
+                iconSize = iconSize,
+                showVideoThumbnails = showVideoThumbnailsGetter(),
+                isCompactMode = settings.useCompactElements,
+                disableThumbnails = noThumbnails,
+                fallbackScrollPosition = fallbackPos,
+                returnedFolderPosition = returnedPos
+            )
             stateUiUpdater.currentDisplayMode = effectiveMode
             updateToggleViewAvailability(shouldForceList)
-            binding.rvMediaFiles.post { scrollButtonManager.updateScrollButtonsVisibility(mediaFileAdapter.itemCount) }
+            scrollButtonManager.scheduleVisibilityUpdate(mediaFileAdapter.itemCount)
         }
     }
 
@@ -1358,8 +1473,12 @@ class BrowseManagerInitializer(
         binding.btnToggleView.apply {
             isEnabled = !shouldDisable
             alpha = if (shouldDisable) 0.4f else 1.0f
-            visibility = if (shouldDisable) android.view.View.GONE else android.view.View.VISIBLE
+            // Showing the toggle belongs to the overflow pass alone: un-hiding it here after a pass had
+            // moved it into the menu widened the bar and cut the Help button off the screen edge.
+            if (shouldDisable) visibility = android.view.View.GONE
         }
+        commandOverflowManager.setFeatureEligibility(R.id.btnToggleView, !shouldDisable)
+        commandOverflowManager.recompute()
     }
 
     private fun updatePathButton(state: com.sza.fastmediasorter.ui.browse.BrowseState) {

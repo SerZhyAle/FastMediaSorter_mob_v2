@@ -1,12 +1,13 @@
 package com.sza.fastmediasorter.ui.main.helpers
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.AnimationPolicy
+import com.sza.fastmediasorter.core.util.PathUtils
 import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.data.repository.ResumeStateRepositoryImpl
 import com.sza.fastmediasorter.databinding.ActivityMainBinding
@@ -14,6 +15,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.ResumeState
+import com.sza.fastmediasorter.domain.port.MediaAddressResolver
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.ResumeStateRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -31,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
+import java.io.File
 
 /**
  * Handles "Resume on next launch" flow: validates the persisted resume state, checks resource
@@ -45,7 +48,8 @@ class MainResumePlaybackHelper(
     private val resourceRepository: ResourceRepository,
     private val getResumeStateUseCase: GetResumeStateUseCase,
     private val clearResumeStateUseCase: ClearResumeStateUseCase,
-    private val streamResumeStateRepository: StreamResumeStateRepository
+    private val streamResumeStateRepository: StreamResumeStateRepository,
+    private val mediaAddressResolver: MediaAddressResolver
 ) {
 
     /**
@@ -109,7 +113,7 @@ class MainResumePlaybackHelper(
                     Timber.d("MainResumePlaybackHelper: Resume state expired (${elapsed}ms > TTL)")
                     clearResumeStateUseCase(ResumeStateRepository.WINDOW_ID_MAIN)
                     dismissResumeLoading()
-                    Toast.makeText(activity, R.string.resume_unavailable, Toast.LENGTH_SHORT).show()
+                    showResumeUnavailable()
                     return@launch
                 }
 
@@ -138,7 +142,7 @@ class MainResumePlaybackHelper(
                     Timber.d("MainResumePlaybackHelper: Resume target unavailable")
                     clearResumeStateUseCase(ResumeStateRepository.WINDOW_ID_MAIN)
                     dismissResumeLoading()
-                    Toast.makeText(activity, R.string.resume_unavailable, Toast.LENGTH_SHORT).show()
+                    showResumeUnavailable()
                     return@launch
                 }
 
@@ -217,7 +221,7 @@ class MainResumePlaybackHelper(
         filePath: String
     ): Boolean = withContext(Dispatchers.IO) {
         when (resource.type) {
-            ResourceType.LOCAL -> java.io.File(filePath).exists()
+            ResourceType.LOCAL -> resumeLocalTargetExists(filePath, mediaAddressResolver)
             ResourceType.SMB, ResourceType.SFTP, ResourceType.FTP, ResourceType.CLOUD -> {
                 resourceRepository.testConnection(resource).isSuccess
             }
@@ -232,6 +236,13 @@ class MainResumePlaybackHelper(
     fun dismissResumeLoading() {
         isResumeLoadingActive = false
         binding.navigationProgressLayout.isVisible = false
+    }
+
+    // Not a Toast: the system caps a toast at two lines, which cuts this sentence in ru and uk.
+    private fun showResumeUnavailable() {
+        Snackbar.make(binding.root, R.string.resume_unavailable, Snackbar.LENGTH_LONG)
+            .setTextMaxLines(UNAVAILABLE_MESSAGE_MAX_LINES)
+            .show()
     }
 
     /**
@@ -250,5 +261,14 @@ class MainResumePlaybackHelper(
     companion object {
         /** Suppresses automatic playback resume on launches such as crash-report restart. */
         const val EXTRA_SKIP_RESUME = "com.sza.fastmediasorter.EXTRA_SKIP_RESUME"
+
+        private const val UNAVAILABLE_MESSAGE_MAX_LINES = 5
     }
 }
+
+/**
+ * A folder added through the system picker stores its files as `content://` addresses, which
+ * [File] can never see: only the provider behind the address can answer for them.
+ */
+internal suspend fun resumeLocalTargetExists(filePath: String, resolver: MediaAddressResolver): Boolean =
+    if (PathUtils.isContentUri(filePath)) resolver.exists(filePath) else File(filePath).exists()

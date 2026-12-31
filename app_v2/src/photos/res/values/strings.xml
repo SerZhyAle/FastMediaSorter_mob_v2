@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photos flavor overrides. These values replace the corresponding entries in src/main/res/values/strings.xml
+     for com.sza.fastmediasorter.photos builds only. -->
+<resources>
+    <!-- Dedicated Dropbox app key for the photos flavor.
+         Keeps db-73scwk7a0pwqtr8:// separate from the main db-dpy64e70kqobr6x://,
+         preventing the Dropbox SDK security alert when both editions are installed. -->
+    <string name="dropbox_app_key" translatable="false">73scwk7a0pwqtr8</string>
+</resources>

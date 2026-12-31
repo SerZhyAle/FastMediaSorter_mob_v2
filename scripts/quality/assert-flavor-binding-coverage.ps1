@@ -63,14 +63,19 @@ param(
     [string]$BuildFile
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $buildFile = if ($BuildFile) { $BuildFile } else { Join-Path $repoRoot 'app_v2\build.gradle.kts' }
 $srcRoot = Join-Path $repoRoot 'app_v2\src'
 
-if (-not (Test-Path -LiteralPath $buildFile) -or -not (Test-Path -LiteralPath $srcRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $buildFile) -or -not (Test-FmsFileDoPath -LiteralPath $srcRoot)) {
     Write-Host "assert-flavor-binding-coverage: COULD NOT VERIFY - app_v2/build.gradle.kts or app_v2/src not found." -ForegroundColor Red
     exit 2
 }
@@ -79,7 +84,7 @@ if (-not (Test-Path -LiteralPath $buildFile) -or -not (Test-Path -LiteralPath $s
 # commented-out `kotlin.directories.add(..)` and reported the flavor as covered - measured on this
 # ticket's own negative test, where dropping lite's mount left the gate green. `//` preceded by a
 # colon is left alone so a URL inside a string is not mistaken for a comment.
-$lines = Get-Content -LiteralPath $buildFile | ForEach-Object { $_ -replace '(?<!:)//.*$', '' }
+$lines = Get-FmsFileDoContent -LiteralPath $buildFile | ForEach-Object { $_ -replace '(?<!:)//.*$', '' }
 
 function Get-BlockRange {
     <#
@@ -210,20 +215,27 @@ $nonQualifierAnnotations = [System.Collections.Generic.HashSet[string]]::new(
 # Key: source set name -> set of simple type names it provides through a single (non-multibound)
 # @Provides / @Binds.
 $providedBy = @{}
-$sourceSetDirs = Get-ChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue
+$sourceSetDirs = Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue
+
+# One listing for every source set; each file is handed back to its set by the root it sits under.
+$javaRoots = @(foreach ($dir in $sourceSetDirs) { $r = Join-Path $dir.FullName 'java'; if (Test-FmsFileDoPath -LiteralPath $r) { $r } })
+$sourceFiles = @(if ($javaRoots.Count -gt 0) {
+        Get-FmsFileDoChildItem -LiteralPath $javaRoots -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue
+    })
 
 foreach ($dir in $sourceSetDirs) {
     $javaRoot = Join-Path $dir.FullName 'java'
-    if (-not (Test-Path -LiteralPath $javaRoot)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $javaRoot)) { continue }
     $types = [System.Collections.Generic.HashSet[string]]::new()
 
     # Pre-filter to the files that carry a binding annotation at all. Reading every .kt under
     # app_v2/src cost 5.6 s, a third of the whole fast batch, to look at a few hundred module files.
-    $candidateFiles = @(Get-ChildItem -LiteralPath $javaRoot -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue |
+    $prefix = $javaRoot + '\'
+    $candidateFiles = @($sourceFiles | Where-Object { $_.FullName.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } |
         Select-String -Pattern '^\s*@(Provides|Binds)\b' -List | Select-Object -ExpandProperty Path)
 
     foreach ($filePath in $candidateFiles) {
-        $text = Get-Content -LiteralPath $filePath
+        $text = Get-FmsFileDoContent -LiteralPath $filePath
         for ($k = 0; $k -lt $text.Count; $k++) {
             if ($text[$k] -notmatch '^\s*@(Provides|Binds)\b') { continue }
 
@@ -261,11 +273,11 @@ foreach ($dir in $sourceSetDirs) {
 # --- 4. Types src/main injects unconditionally ----------------------------------------------------
 $injectedInMain = [System.Collections.Generic.HashSet[string]]::new()
 $mainJava = Join-Path $srcRoot 'main\java'
-$mainCandidates = @(Get-ChildItem -LiteralPath $mainJava -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue |
+$mainCandidates = @(Get-FmsFileDoChildItem -LiteralPath $mainJava -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue |
     Select-String -Pattern '@Inject\b' -List | Select-Object -ExpandProperty Path)
 
 foreach ($filePath in $mainCandidates) {
-    $text = Get-Content -LiteralPath $filePath
+    $text = Get-FmsFileDoContent -LiteralPath $filePath
     for ($k = 0; $k -lt $text.Count; $k++) {
         $line = $text[$k]
         if ($line -notmatch '@Inject\b') { continue }

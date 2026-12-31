@@ -25,4 +25,16 @@ interface WearFavoritesRepository {
      * queued while the send was in flight stays queued for the next one.
      */
     suspend fun removeSentDelta(sent: List<WearFavoriteDeltaItem>)
+
+    /**
+     * Mirrors the phone's stream stars: adds [added], drops the stream hearts whose folded identity is in
+     * [removed], queues nothing, and leaves alone a channel whose own change is still waiting to be sent.
+     */
+    suspend fun applyPhoneStreamStars(added: List<WearFavoriteRecord>, removed: Set<String>)
+
+    /**
+     * The same for the result of a marks sync, which has already seen the watch's own changes: a queued change
+     * does not hold its channel back. Queues nothing.
+     */
+    suspend fun applySyncedStreamStars(added: List<WearFavoriteRecord>, removed: Set<String>)
 }

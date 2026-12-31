@@ -80,6 +80,7 @@
             android:fillViewport="true"
             android:clipToPadding="false"
             android:scrollbars="vertical"
+            android:fadeScrollbars="false"
             android:requiresFadingEdge="vertical"
             android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -117,7 +118,7 @@
                 <!-- Theme picker: visible only on the first Welcome page. Mirrors the language picker
                      (styling, focusability) and recreates the activity immediately after a selection
                      so the current welcome page redraws in the chosen app theme. -->
-                <com.google.android.material.button.MaterialButtonToggleGroup
+                <com.sza.fastmediasorter.ui.common.widget.StackingToggleGroup
                     android:id="@+id/layoutThemePicker"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -162,7 +163,7 @@
                         android:text="@string/welcome_theme_dark"
                         android:contentDescription="@string/welcome_theme_picker_hint" />
 
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                </com.sza.fastmediasorter.ui.common.widget.StackingToggleGroup>
 
                 <!-- Caption: selection applies immediately to the current welcome flow. -->
                 <TextView

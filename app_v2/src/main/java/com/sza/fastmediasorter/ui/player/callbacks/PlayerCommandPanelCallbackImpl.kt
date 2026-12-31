@@ -166,6 +166,10 @@ class PlayerCommandPanelCallbackImpl(
         activity.updateSystemBarsForPlayer(false)
     }
 
+    override fun onSlideshowSettingsClicked() {
+        activity.controlsSetupManager.showSlideshowSettingsDialog()
+    }
+
     override fun onSlideshowClicked() {
         val wasActive = viewModel.state.value.isSlideShowActive
 
@@ -378,7 +382,7 @@ class PlayerCommandPanelCallbackImpl(
         }
         val canTrash = state.allowDelete && state.resource?.isReadOnly != true && !state.isLiveVideoStream
         activity._videoPlayerManager?.pause()
-        activity.startActivity(
+        activity.clipTrimLauncher.launch(
             com.sza.fastmediasorter.ui.trim.ClipTrimActivity.createIntent(
                 context = activity,
                 source = com.sza.fastmediasorter.domain.model.ClipTrimSource(
@@ -445,16 +449,21 @@ class PlayerCommandPanelCallbackImpl(
     // Builds a content:// URI for a local file via FileProvider; returns null for network paths
     // where async download would be needed (network sharing remains via the legacy share path).
     private fun buildShareUri(path: String): Uri? {
-        if (path.contains("://") || path.startsWith("cloud:/")) return null // remote path - materialized on dispatch
-        return try {
-            // getUriForFile parses the provider's path XML and canonicalises the file, and the menu
-            // builders that call this must populate the menu before they return, so it cannot move off-main.
-            StrictModeHelper.allowDiskReads {
-                FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", File(path))
+        // A SAF / MediaStore source already is a local shareable Uri; treating it as remote would send it
+        // to the downloader, which has no content:// primitive and fails the whole «Send to..» action.
+        return when {
+            path.startsWith("content://") -> Uri.parse(path)
+            path.contains("://") || path.startsWith("cloud:/") -> null // remote path - materialized on dispatch
+            else -> try {
+                // getUriForFile parses the provider's path XML and canonicalises the file, and the menu
+                // builders that call this must populate the menu before they return, so it cannot move off-main.
+                StrictModeHelper.allowDiskReads {
+                    FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", File(path))
+                }
+            } catch (e: Exception) {
+                Timber.w("SendTo: FileProvider URI failed for %s: %s", path, e.message)
+                null
             }
-        } catch (e: Exception) {
-            Timber.w("SendTo: FileProvider URI failed for %s: %s", path, e.message)
-            null
         }
     }
 

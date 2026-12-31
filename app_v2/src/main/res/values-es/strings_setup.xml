@@ -149,8 +149,8 @@
     <string name="welcome_networks_companion_note">¿Tiene contenido en un PC con Windows? Fast Media Sorter &amp; Sharing for Windows comparte esas carpetas aquí en un par de clics, sin configurar ningún servidor.</string>
     <string name="welcome_networks_companion_button">Obtener la aplicación de Windows</string>
     <string name="welcome_networks_example_smb">Por ejemplo: una carpeta compartida en un PC con Windows, un NAS como Synology o QNAP, o un disco USB conectado al router.</string>
-    <string name="welcome_networks_example_ftp">Por ejemplo: una cuenta de hosting por FTP, su propio servidor doméstico por SFTP, o una cámara que sube fotos a una carpeta FTP.</string>
-    <string name="welcome_networks_example_cloud">Por ejemplo: inicie sesión en Google Drive una vez y explore su copia de seguridad de fotos como cualquier otra carpeta.</string>
+    <string name="welcome_networks_example_ftp">Por ejemplo: una cuenta de hosting web, su propio servidor doméstico, o una cámara que sube fotos a un servidor.</string>
+    <string name="welcome_networks_example_cloud">Por ejemplo: inicia sesión en OneDrive una vez y explora tu copia de seguridad de fotos como cualquier otra carpeta.</string>
     <string name="welcome_default_player_details">Ser la aplicación predeterminada significa que un archivo abierto desde otro sitio (la galería, un mensajero, un gestor de archivos) llega aquí en lugar de al reproductor del sistema.</string>
     <string name="welcome_default_player_revert_note">No es permanente: Android guarda la elección en sus propios ajustes y se puede revertir en cualquier momento.</string>
     <string name="welcome_role_file_manager">Gestor de archivos</string>
@@ -274,4 +274,5 @@
     <string name="welcome_default_player_hint_tv">Selecciona uno de los botones - aparecerá un diálogo. Elige Fast Media Sorter &amp; Organizer y pulsa <b>Siempre</b>.</string>
     <string name="welcome_language_button_label">Idioma: %1$s</string>
     <string name="welcome_enable_all_hint">Activa todas las funciones y permisos y termina la configuración</string>
+    <string name="profile_current_badge">Actual</string>
 </resources>

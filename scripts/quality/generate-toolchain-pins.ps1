@@ -40,6 +40,9 @@ param(
     [Parameter(ParameterSetName = 'Check')][switch]$Check
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -68,11 +71,11 @@ function Get-AllCaptures([string]$text, [string]$pattern) {
     [regex]::Matches($text, $pattern) | ForEach-Object { $_.Groups[1].Value }
 }
 
-if (-not (Test-Path $appGradle)) { Write-Error "Not found: $appGradle" -ErrorAction Continue; exit 2 }
+if (-not (Test-FmsFileDoPath $appGradle)) { Write-Error "Not found: $appGradle" -ErrorAction Continue; exit 2 }
 
-$app = Get-Content -LiteralPath $appGradle -Raw
-$rootText = if (Test-Path $rootGradle) { Get-Content -LiteralPath $rootGradle -Raw } else { '' }
-$toml = if (Test-Path $tomlPath) { Get-Content -LiteralPath $tomlPath -Raw } else { '' }
+$app = Get-FmsFileDoContent -LiteralPath $appGradle -Raw
+$rootText = if (Test-FmsFileDoPath $rootGradle) { Get-FmsFileDoContent -LiteralPath $rootGradle -Raw } else { '' }
+$toml = if (Test-FmsFileDoPath $tomlPath) { Get-FmsFileDoContent -LiteralPath $tomlPath -Raw } else { '' }
 
 # Build the digit-class fragment without an embedded version literal.
 $d = '[0-9]'
@@ -82,7 +85,8 @@ $compileSdk = Get-Capture $app ('compileSdk\s*=\s*(' + $d + '+)')
 $targetSdk = Get-Capture $app ('targetSdk\s*=\s*(' + $d + '+)')
 $minSdkAll = @(Get-AllCaptures $app ('minSdk\s*=\s*(' + $d + '+)'))
 $minStandard = if ($minSdkAll.Count -gt 0) { $minSdkAll[0] } else { $null }
-$minLegacy = if ($minSdkAll.Count -gt 1) { ($minSdkAll | Sort-Object { [int]$_ })[0] } else { $minStandard }
+# Read from the legacy block itself: foss sits below it, so the lowest floor in the file is not legacy's.
+$minLegacy = Get-Capture $app ('(?s)create\("legacy"\)\s*\{(?:(?!create\(").)*?minSdk\s*=\s*(' + $d + '+)')
 
 $kotlin = Get-Capture $rootText ('org\.jetbrains\.kotlin[^"]*"\)?\s*version\s*"' + $ver)
 $room = Get-Capture $toml ('androidx-room-runtime\s*=\s*"' + $ver + '"')
@@ -119,8 +123,8 @@ switch ($PSCmdlet.ParameterSetName) {
     'Check' {
         $drift = 0
         foreach ($t in $targets) {
-            if (-not (Test-Path $t)) { Write-Host "MISSING doc: $t"; $drift++; continue }
-            $docText = Get-Content -LiteralPath $t -Raw
+            if (-not (Test-FmsFileDoPath $t)) { Write-Host "MISSING doc: $t"; $drift++; continue }
+            $docText = Get-FmsFileDoContent -LiteralPath $t -Raw
             $existing = Get-ExistingBlock $docText
             $rel = (Split-Path $t -Leaf)
             if ($null -eq $existing) { Write-Host "MISSING managed block in $rel"; $drift++; continue }
@@ -141,8 +145,8 @@ switch ($PSCmdlet.ParameterSetName) {
         try {
             $codeScope = Enter-CodeLockOrExit -Path $targets -Reason 'generate-toolchain-pins.ps1 -Write (managed pin blocks)'
             foreach ($t in $targets) {
-                if (-not (Test-Path $t)) { Write-Error "Target not found: $t" -ErrorAction Continue; exit 2 }
-                $docText = Get-Content -LiteralPath $t -Raw
+                if (-not (Test-FmsFileDoPath $t)) { Write-Error "Target not found: $t" -ErrorAction Continue; exit 2 }
+                $docText = Get-FmsFileDoContent -LiteralPath $t -Raw
                 if (-not [regex]::IsMatch($docText, $rx, [System.Text.RegularExpressions.RegexOptions]::Singleline)) {
                     Write-Error "Managed block markers missing in $(Split-Path $t -Leaf). Add the marker pair first, then re-run -Write." -ErrorAction Continue
                     exit 2
@@ -153,7 +157,7 @@ switch ($PSCmdlet.ParameterSetName) {
                 $evaluator = [System.Text.RegularExpressions.MatchEvaluator] { param($m) $blockEol }
                 $re = [regex]::new($rx, [System.Text.RegularExpressions.RegexOptions]::Singleline)
                 $updated = $re.Replace($docText, $evaluator)
-                [System.IO.File]::WriteAllText($t, $updated)
+                (Write-FmsFileDoText ($t) ($updated))
                 Write-Host "Wrote managed block -> $(Split-Path $t -Leaf)"
             }
         }

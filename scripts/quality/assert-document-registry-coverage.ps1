@@ -68,12 +68,17 @@ param(
     [switch] $Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 }
-if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot -PathType Container)) {
     Write-Host "assert-document-registry-coverage: COULD NOT VERIFY - no such directory: $RepoRoot" -ForegroundColor Yellow
     exit 2
 }
@@ -83,7 +88,7 @@ $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
 # S4924. This gate keeps no copy of them (see the header). A non-zero exit of the validator is a verdict
 # being read here, not a terminating error of this gate, hence the local preference change.
 $validatorPath = Join-Path $RepoRoot 'scripts/document_registry/validate.ps1'
-if (Test-Path -LiteralPath $validatorPath -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $validatorPath -PathType Leaf) {
     $pwshExe = (Get-Process -Id $PID).Path
     $ErrorActionPreference = 'Continue'
     $validatorOutput = @(& $pwshExe -NoProfile -File $validatorPath -Strict 2>&1 | ForEach-Object { [string]$_ })
@@ -215,11 +220,11 @@ $errors = [System.Collections.Generic.List[string]]::new()
 $devRegPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
 $devLocalRegPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.local.jsonl'
 $docsRegPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
-if ((Test-Path -LiteralPath $docsRegPath) -and -not (Test-Path -LiteralPath $devLocalRegPath)) {
+if ((Test-FmsFileDoPath -LiteralPath $docsRegPath) -and -not (Test-FmsFileDoPath -LiteralPath $devLocalRegPath)) {
     # Legacy/fixture layout: docs/DOCUMENT_REGISTRY.jsonl is main and dev/DOCUMENT_REGISTRY.jsonl is local.
     $registryPath = $docsRegPath
     $localRegistryPath = $devRegPath
-} elseif (Test-Path -LiteralPath $devRegPath) {
+} elseif (Test-FmsFileDoPath -LiteralPath $devRegPath) {
     $registryPath = $devRegPath
     $localRegistryPath = $devLocalRegPath
 } else {
@@ -234,24 +239,25 @@ $localRecordCount = 0
 # The path .sza-profile.json declares as paths.localDocumentRegistry (HARNESS-PROFILE rule 18). Read here for
 # the covered set only: the record rules of both registries are the validator's (S4924).
 $registrySources = @(@{ Path = $registryPath; Local = $false })
-if (Test-Path -LiteralPath $localRegistryPath) { $registrySources += @{ Path = $localRegistryPath; Local = $true } }
+if (Test-FmsFileDoPath -LiteralPath $localRegistryPath) { $registrySources += @{ Path = $localRegistryPath; Local = $true } }
+$patterns = [System.Collections.Generic.List[string]]::new()
 try {
     foreach ($source in $registrySources) {
-        foreach ($line in Get-Content -LiteralPath $source.Path -Encoding utf8) {
+        foreach ($line in Get-FmsFileDoContent -LiteralPath $source.Path -Encoding utf8) {
             if (-not "$line".Trim()) { continue }
             $record = $null
             try { $record = "$line".Trim() | ConvertFrom-Json } catch { continue }
             if (-not ($record.PSObject.Properties.Name -contains 'paths')) { continue }
             if ($source.Local) { $localRecordCount++ } else { $recordCount++ }
             foreach ($registered in @($record.paths)) {
-                $pattern = Join-Path $RepoRoot ("$registered" -replace '/', [IO.Path]::DirectorySeparatorChar)
-                $matchedFiles = @(Get-ChildItem -Path $pattern -File -ErrorAction SilentlyContinue)
-                foreach ($file in $matchedFiles) {
-                    [void]$covered.Add((Get-RelativeDirectory -FullPath $file.FullName))
-                    [void]$namedFiles.Add((Get-RelativePath -FullPath $file.FullName))
-                }
+                $patterns.Add((Join-Path $RepoRoot ("$registered" -replace '/', [IO.Path]::DirectorySeparatorChar)))
             }
         }
+    }
+    # All registered paths in one question: a call per path would cost more than the whole gate.
+    foreach ($file in @(Get-FmsFileDoMatchedFile -Pattern $patterns.ToArray())) {
+        [void]$covered.Add((Get-RelativeDirectory -FullPath $file.FullName))
+        [void]$namedFiles.Add((Get-RelativePath -FullPath $file.FullName))
     }
 } catch {
     Write-Host "assert-document-registry-coverage: COULD NOT VERIFY - $($_.Exception.Message)" -ForegroundColor Yellow
@@ -261,9 +267,9 @@ try {
 # --- baseline: the trees deliberately left out, each with a reason ------------------------------
 $baselinePath = Join-Path $RepoRoot 'scripts/quality/document-registry-coverage-baseline.txt'
 $baseline = [ordered]@{}
-if (Test-Path -LiteralPath $baselinePath) {
+if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
     $lineNumber = 0
-    foreach ($line in Get-Content -LiteralPath $baselinePath -Encoding utf8) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $baselinePath -Encoding utf8) {
         $lineNumber++
         $trimmed = "$line".Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
@@ -291,13 +297,13 @@ if (Test-Path -LiteralPath $baselinePath) {
 # --- walk: every directory that holds a document ------------------------------------------------
 $documentDirectories = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $fileLevelFiles = [System.Collections.Generic.List[string]]::new()
-foreach ($file in @(Get-ChildItem -LiteralPath $RepoRoot -File -ErrorAction SilentlyContinue)) {
+foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $RepoRoot -File -ErrorAction SilentlyContinue)) {
     if ($documentExtensions -contains $file.Extension.ToLowerInvariant()) { [void]$documentDirectories.Add('.') }
 }
 foreach ($root in $documentRoots) {
     $rootFull = Join-Path $RepoRoot $root
-    if (-not (Test-Path -LiteralPath $rootFull -PathType Container)) { continue }
-    foreach ($file in @(Get-ChildItem -LiteralPath $rootFull -Recurse -File -ErrorAction SilentlyContinue)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $rootFull -PathType Container)) { continue }
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $rootFull -Recurse -File -ErrorAction SilentlyContinue)) {
         if ($documentExtensions -notcontains $file.Extension.ToLowerInvariant()) { continue }
         $directory = Get-RelativeDirectory -FullPath $file.FullName
         if (Test-ExcludedPath -RelativeDirectory $directory) { continue }

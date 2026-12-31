@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.exchange.helpers
 
 import android.content.Context
+import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.UnitSystemEntryPoint
 import com.sza.fastmediasorter.domain.model.Quantity
@@ -160,6 +161,40 @@ object ExchangeTimeFormatter {
         }
     }
 
+    @StringRes
+    fun offlinePresenceResId(bucket: LastSeenBucket, supportsCommandV1: Boolean): Int =
+        if (supportsCommandV1) {
+            when (bucket) {
+                LastSeenBucket.TODAY -> R.string.exchange_devices_offline_seen_today
+                LastSeenBucket.YESTERDAY -> R.string.exchange_devices_offline_seen_yesterday
+                LastSeenBucket.OTHER_DATE -> R.string.exchange_devices_offline_seen_date
+            }
+        } else {
+            when (bucket) {
+                LastSeenBucket.TODAY -> R.string.exchange_devices_seen_today
+                LastSeenBucket.YESTERDAY -> R.string.exchange_devices_seen_yesterday
+                LastSeenBucket.OTHER_DATE -> R.string.exchange_devices_seen_date
+            }
+        }
+
+    fun formatOfflinePresence(
+        context: Context,
+        lastSeenMs: Long,
+        supportsCommandV1: Boolean,
+        nowMs: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String {
+        val bucket = classifyLastSeen(lastSeenMs, nowMs, zone)
+        val resId = offlinePresenceResId(bucket, supportsCommandV1)
+        val time = formatMoment(context, Quantity.Instant(lastSeenMs))
+        return if (bucket == LastSeenBucket.OTHER_DATE) {
+            val date = formatMoment(context, Quantity.Date(lastSeenMs))
+            context.getString(resId, date, time)
+        } else {
+            context.getString(resId, time)
+        }
+    }
+
     fun formatLastSeen(
         context: Context,
         lastSeenMs: Long,
@@ -178,9 +213,9 @@ object ExchangeTimeFormatter {
     }
 
     /**
-     * Computes distinguishing hints for each device row. Offline devices carry `lastSeen` when known;
-     * duplicate-named devices always carry `lastSeen` when known and add a short `#id` tag whenever
-     * two rows with the same name would otherwise render identically.
+     * Computes distinguishing hints for each device row. Only offline devices carry `lastSeen`;
+     * duplicate-named devices add a short `#id` tag whenever two rows with the same name would
+     * otherwise render identically.
      */
     fun disambiguateDevices(
         devices: List<SftpRendezvousDevice>,
@@ -197,7 +232,8 @@ object ExchangeTimeFormatter {
                 (nameCounts[normalizeName(device.deviceName)] ?: 0) > 1
             // DEVICE-EXCHANGE 1.34 item HN: offline presence text reads lastSeen and never updatedAt.
             val seenMs = device.lastSeenMs?.takeIf { it > 0L }
-            val label = if (seenMs != null && (!device.isOnline || isDuplicate)) {
+            // An online device says so in its presence word; "last seen" beside it would contradict that.
+            val label = if (seenMs != null && !device.isOnline) {
                 formatSeen(seenMs)
             } else {
                 null

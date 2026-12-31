@@ -17,6 +17,9 @@ import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,34 +48,56 @@ class WearNowPlayingRepositoryImpl @Inject constructor(
         val FILE_SOURCE_ID = stringPreferencesKey("file_source_id")
     }
 
-    override val nowPlaying: Flow<WearNowPlaying> = context.nowPlayingDataStore.data.map { prefs ->
-        val title = prefs[PreferencesKeys.TITLE].orEmpty()
-        if (title.isBlank()) {
-            WearNowPlaying.EMPTY
-        } else {
-            val fileUri = prefs[PreferencesKeys.FILE_URI]?.takeIf { it.isNotBlank() }
-            val fileName = prefs[PreferencesKeys.FILE_NAME]?.takeIf { it.isNotBlank() }
-            val fileMimeType = prefs[PreferencesKeys.FILE_MIME_TYPE]?.takeIf { it.isNotBlank() }
-            val fileTarget = if (fileUri != null && fileName != null && fileMimeType != null) {
-                WearNowPlayingFileTarget(
-                    uri = fileUri,
-                    name = fileName,
-                    mimeType = fileMimeType,
-                    sourceId = prefs[PreferencesKeys.FILE_SOURCE_ID]?.takeIf { it.isNotBlank() }
-                )
-            } else {
-                null
+    // Clear any is_playing flag left by a killed process once before the first read or write.
+    private val staleFlagMutex = Mutex()
+
+    @Volatile
+    private var staleFlagCleared = false
+
+    private suspend fun ensureStaleFlagCleared() {
+        if (staleFlagCleared) return
+        staleFlagMutex.withLock {
+            if (staleFlagCleared) return
+            context.nowPlayingDataStore.edit { prefs ->
+                if (prefs[PreferencesKeys.IS_PLAYING] == true) {
+                    prefs[PreferencesKeys.IS_PLAYING] = false
+                    prefs[PreferencesKeys.UPDATED_AT] = System.currentTimeMillis()
+                }
             }
-            WearNowPlaying(
-                title = title,
-                subtitle = prefs[PreferencesKeys.SUBTITLE],
-                isPlaying = prefs[PreferencesKeys.IS_PLAYING] ?: false,
-                updatedAtEpochMs = prefs[PreferencesKeys.UPDATED_AT] ?: 0L,
-                streamUrl = prefs[PreferencesKeys.STREAM_URL]?.takeIf { it.isNotBlank() },
-                fileTarget = fileTarget
-            )
+            staleFlagCleared = true
         }
     }
+
+    override val nowPlaying: Flow<WearNowPlaying> = context.nowPlayingDataStore.data
+        .onStart { ensureStaleFlagCleared() }
+        .map { prefs ->
+            val title = prefs[PreferencesKeys.TITLE].orEmpty()
+            if (title.isBlank()) {
+                WearNowPlaying.EMPTY
+            } else {
+                val fileUri = prefs[PreferencesKeys.FILE_URI]?.takeIf { it.isNotBlank() }
+                val fileName = prefs[PreferencesKeys.FILE_NAME]?.takeIf { it.isNotBlank() }
+                val fileMimeType = prefs[PreferencesKeys.FILE_MIME_TYPE]?.takeIf { it.isNotBlank() }
+                val fileTarget = if (fileUri != null && fileName != null && fileMimeType != null) {
+                    WearNowPlayingFileTarget(
+                        uri = fileUri,
+                        name = fileName,
+                        mimeType = fileMimeType,
+                        sourceId = prefs[PreferencesKeys.FILE_SOURCE_ID]?.takeIf { it.isNotBlank() }
+                    )
+                } else {
+                    null
+                }
+                WearNowPlaying(
+                    title = title,
+                    subtitle = prefs[PreferencesKeys.SUBTITLE],
+                    isPlaying = prefs[PreferencesKeys.IS_PLAYING] ?: false,
+                    updatedAtEpochMs = prefs[PreferencesKeys.UPDATED_AT] ?: 0L,
+                    streamUrl = prefs[PreferencesKeys.STREAM_URL]?.takeIf { it.isNotBlank() },
+                    fileTarget = fileTarget
+                )
+            }
+        }
 
     override suspend fun setNowPlaying(
         title: String,
@@ -80,6 +105,7 @@ class WearNowPlayingRepositoryImpl @Inject constructor(
         streamUrl: String?,
         fileTarget: WearNowPlayingFileTarget?
     ) {
+        ensureStaleFlagCleared()
         context.nowPlayingDataStore.edit { prefs ->
             prefs[PreferencesKeys.TITLE] = title
             if (subtitle != null) {
@@ -122,6 +148,7 @@ class WearNowPlayingRepositoryImpl @Inject constructor(
     }
 
     override suspend fun setPlaying(isPlaying: Boolean) {
+        ensureStaleFlagCleared()
         context.nowPlayingDataStore.edit { prefs ->
             prefs[PreferencesKeys.IS_PLAYING] = isPlaying
             prefs[PreferencesKeys.UPDATED_AT] = System.currentTimeMillis()
@@ -129,9 +156,12 @@ class WearNowPlayingRepositoryImpl @Inject constructor(
     }
 
     override suspend fun clearPlayingFlag() {
-        context.nowPlayingDataStore.edit { prefs ->
-            prefs[PreferencesKeys.IS_PLAYING] = false
-            prefs[PreferencesKeys.UPDATED_AT] = System.currentTimeMillis()
+        staleFlagMutex.withLock {
+            context.nowPlayingDataStore.edit { prefs ->
+                prefs[PreferencesKeys.IS_PLAYING] = false
+                prefs[PreferencesKeys.UPDATED_AT] = System.currentTimeMillis()
+            }
+            staleFlagCleared = true
         }
     }
 }

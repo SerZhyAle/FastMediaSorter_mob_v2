@@ -15,19 +15,24 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-play-review-batches.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Host "assert-play-review-batches.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "play-review-batches-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path $root -Force | Out-Null
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
+New-FmsFileDoItem -ItemType Directory -Path $root -Force | Out-Null
 
 function New-StateFixture {
     param([string] $Name, [long] $PhoneCode = 261125022, [long] $WearCode = 261125027)
@@ -51,7 +56,7 @@ function New-StateFixture {
   ]
 }
 "@
-    [System.IO.File]::WriteAllText($path, $text)
+    (Write-FmsFileDoText ($path) ($text))
     return $path
 }
 
@@ -172,13 +177,13 @@ try {
         if ($rMissing.Code -ne 2 -or $rMissing.Out -notmatch 'not found') { return "missing StateFile: expected 2, got $($rMissing.Code): $($rMissing.Out)" }
 
         $badJson = Join-Path $root 'bad.json'
-        [System.IO.File]::WriteAllText($badJson, 'not-json')
+        (Write-FmsFileDoText ($badJson) ('not-json'))
         $rBadJson = Invoke-Check @{ Send = @('phone'); StateFile = $badJson }
         if ($rBadJson.Code -ne 2 -or $rBadJson.Out -notmatch 'track state is not JSON') { return "bad JSON: expected 2, got $($rBadJson.Code): $($rBadJson.Out)" }
     }
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) {

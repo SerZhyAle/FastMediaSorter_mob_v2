@@ -112,8 +112,8 @@ class StreamsViewModel @Inject constructor(
         // on a cold start, or a day later when the watch comes back in range - so it is collected
         // rather than read once, and the projection is rebuilt from whichever of the two arrives.
         viewModelScope.launch {
-            phonePinsRepository.observe().collect { identities ->
-                _uiState.update { it.copy(phonePinnedIdentities = identities) }
+            phonePinsRepository.observeOrder().collect { identities ->
+                _uiState.update { it.copy(phonePinnedIdentities = identities.toSet()) }
                 projectionInputs.update { it.copy(phonePinnedIdentities = identities) }
             }
         }
@@ -123,6 +123,13 @@ class StreamsViewModel @Inject constructor(
             streamPinsRepository.observeWatchPins().collect { identities ->
                 _uiState.update { it.copy(pinnedStreamIds = identities) }
                 projectionInputs.update { it.copy(pinnedIdentities = identities) }
+            }
+        }
+
+        // A sync can reorder the pins without changing which ones there are.
+        viewModelScope.launch {
+            streamPinsRepository.observeWatchPinOrder().collect { order ->
+                projectionInputs.update { it.copy(watchPinOrder = order) }
             }
         }
 
@@ -243,8 +250,9 @@ class StreamsViewModel @Inject constructor(
                 it.copy(channels = channels, catalogLoaded = true, pinnedIdentities = pinned, usageByIdentity = usage)
             }
             dropVanishedLanguageSelection(languages)
-            if (firstEmission && channels.isEmpty()) {
-                refreshCatalog(isInitial = true)
+            // A channel synced from another device or sent by the phone can be here before any catalogue is.
+            if (firstEmission && channels.none { it.origin == null }) {
+                refreshCatalog(isInitial = channels.isEmpty())
             }
         }
     }
@@ -477,7 +485,10 @@ internal data class ProjectionInputs(
     val selectedTopic: String? = null,
     val selectedLanguage: String? = null,
     val pinnedIdentities: Set<String> = emptySet(),
-    val phonePinnedIdentities: Set<String> = emptySet(),
+    /** Topmost first; the order among [pinnedIdentities]. */
+    val watchPinOrder: List<String> = emptyList(),
+    /** Topmost first, as the phone orders its pins. */
+    val phonePinnedIdentities: List<String> = emptyList(),
     /**
      * S2669: the selected curated collection's member urls, carried in as a ready set. Empty means
      * no collection is selected and the filter contributes nothing.
@@ -608,8 +619,8 @@ private fun WearStreamChannel.isOwnChannel(): Boolean = origin == WearStreamChan
 
 /** Pin ranks, ascending: the lower the rank the earlier the channel sits in the finished list. */
 private const val WATCH_PIN_RANK = 0
-private const val PHONE_PIN_RANK = 1
-private const val UNPINNED_RANK = 2
+private const val PHONE_PIN_RANK = Int.MAX_VALUE / 2
+private const val UNPINNED_RANK = Int.MAX_VALUE
 
 internal fun computeDisplayChannels(inputs: ProjectionInputs): List<WearStreamChannel> {
     val query = inputs.query
@@ -660,18 +671,19 @@ internal fun computeDisplayChannels(inputs: ProjectionInputs): List<WearStreamCh
     // S1954: rank last and by address, not row id, so a catalogue re-import that renumbers every row
     // leaves the marks where they were.
     // S2149: the two sources stay separate sets up to here, so the phone can withdraw only its own.
-    // S2514: rank rather than partition against their union. A union carries no order, and the owner
-    // reads the sources as different in weight - a mark made on this watch outranks a pin that arrived
-    // from the phone. sortedBy is stable, so the filter and sort above still order each group, and a
-    // channel named by both sources is ranked once, in the watch group.
+    // A pin only this watch holds is the newest one the phone has not placed yet, so it goes first, in
+    // the watch's own pin order; pins the phone sends follow in the phone's own order.
     // The rank is resolved once per row, never inside the selector: see [UsageRanked] for the cost.
+    val phoneRanks = inputs.phonePinnedIdentities.withIndex().associate { (index, identity) ->
+        identity to PHONE_PIN_RANK + index
+    }
+    val watchRanks = inputs.watchPinOrder.withIndex().associate { (index, identity) ->
+        identity to WATCH_PIN_RANK + index
+    }
     return result.map { channel ->
         val identity = foldWearStreamIdentity(channel.url)
-        val rank = when {
-            identity in inputs.pinnedIdentities -> WATCH_PIN_RANK
-            identity in inputs.phonePinnedIdentities -> PHONE_PIN_RANK
-            else -> UNPINNED_RANK
-        }
+        val rank = phoneRanks[identity]
+            ?: if (identity in inputs.pinnedIdentities) watchRanks[identity] ?: WATCH_PIN_RANK else UNPINNED_RANK
         channel to rank
     }.sortedBy { it.second }.map { it.first }
 }

@@ -4,7 +4,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
-import android.webkit.WebView
+import android.view.ViewGroup
 import com.sza.fastmediasorter.databinding.WidgetGoogleKeepLiveFrameBinding
 
 /**
@@ -25,8 +25,8 @@ class GoogleKeepLiveFrameView @JvmOverloads constructor(
         true
     )
 
-    override val webView: WebView
-        get() = binding.webViewLiveKeep
+    override val webViewHost: ViewGroup
+        get() = binding.hostLiveKeep
 
     override val progressView: View
         get() = binding.progressLiveKeepLoading

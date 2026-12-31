@@ -20,13 +20,16 @@ param(
     [switch]$Force
 )
 
+$fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
 $scanScript   = Join-Path $repoRoot 'dev\CATALOG\scripts\scan.ps1'
 $renderScript = Join-Path $repoRoot 'dev\CATALOG\scripts\render.ps1'
 
-if (-not (Test-Path -LiteralPath $scanScript) -or -not (Test-Path -LiteralPath $renderScript)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $scanScript) -or -not (Test-FmsFileDoPath -LiteralPath $renderScript)) {
     Write-Host "[catalog_sync] skipped ($Module) - dev/CATALOG/scripts/ is gitignored and absent in this checkout." -ForegroundColor DarkGray
     exit 0
 }
@@ -35,6 +38,7 @@ if (-not (Test-Path -LiteralPath $scanScript) -or -not (Test-Path -LiteralPath $
 # elements outright, so every caller crossing a process boundary has to send a CSV. Expand it
 # here, once, rather than leaving scan.ps1 to recompute git last-touched for a bogus joined path.
 . (Join-Path $repoRoot 'scripts\quality\lib\changed-files.ps1')
+. (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
 $scopedFiles = @(Expand-ChangedFiles -ChangedFiles $ChangedFiles)
 
 # S1338: the once-per-ticket rule was an instruction, and instructions are obeyed at a few
@@ -44,26 +48,22 @@ $scopedFiles = @(Expand-ChangedFiles -ChangedFiles $ChangedFiles)
 if (-not $Force) {
     $indexPath = Join-Path $repoRoot "dev\CATALOG\$Module.jsonl"
     $renderPath = Join-Path $repoRoot "dev\CATALOG\$Module.md"
-    if ((Test-Path -LiteralPath $indexPath) -and (Test-Path -LiteralPath $renderPath)) {
+    if ((Test-FmsFileDoPath -LiteralPath $indexPath) -and (Test-FmsFileDoPath -LiteralPath $renderPath)) {
         # The older of the two generated artifacts is the watermark - a stale render with a
         # fresh index still needs the pass.
         $indexTime = @(
-            (Get-Item -LiteralPath $indexPath).LastWriteTimeUtc,
-            (Get-Item -LiteralPath $renderPath).LastWriteTimeUtc
+            (Get-FmsFileDoItemFact -LiteralPath $indexPath).LastWriteTimeUtc,
+            (Get-FmsFileDoItemFact -LiteralPath $renderPath).LastWriteTimeUtc
         ) | Sort-Object | Select-Object -First 1
         $scanRoot = Join-Path $repoRoot "$Module\src"
         $newest = $null
-        if (Test-Path -LiteralPath $scanRoot) {
+        if (Test-FmsFileDoPath -LiteralPath $scanRoot) {
             $newestTime = [DateTime]::MinValue
-            $enumFiles = [System.IO.Directory]::EnumerateFiles($scanRoot, "*.*", [System.IO.SearchOption]::AllDirectories)
-            foreach ($f in $enumFiles) {
-                if ($f.EndsWith('.kt', [System.StringComparison]::OrdinalIgnoreCase) -or
-                    $f.EndsWith('.java', [System.StringComparison]::OrdinalIgnoreCase)) {
-                    if ($f -match '[\\/](build|\.gradle|\.kotlin)[\\/]') { continue }
-                    $t = [System.IO.File]::GetLastWriteTimeUtc($f)
-                    if ($t -gt $newestTime) {
-                        $newestTime = $t
-                    }
+            foreach ($f in (Get-FmsFileDoFilePath -Path $scanRoot -Filter '*.kt', '*.java')) {
+                if ($f -match '[\\/](build|\.gradle|\.kotlin)[\\/]') { continue }
+                $t = [System.IO.File]::GetLastWriteTimeUtc($f)
+                if ($t -gt $newestTime) {
+                    $newestTime = $t
                 }
             }
             if ($newestTime -gt [DateTime]::MinValue) {
@@ -75,8 +75,8 @@ if (-not $Force) {
         # markup silently keeps the previous run's sectors, which is the "разметка устаревает"
         # risk the sector axis exists to avoid.
         $sectorDefFile = Join-Path $repoRoot 'dev\CATALOG\sectors.json'
-        $sectorDefFresh = (Test-Path -LiteralPath $sectorDefFile) -and
-            ((Get-Item -LiteralPath $sectorDefFile).LastWriteTimeUtc -gt $indexTime)
+        $sectorDefFresh = (Test-FmsFileDoPath -LiteralPath $sectorDefFile) -and
+            ((Get-FmsFileDoItemFact -LiteralPath $sectorDefFile).LastWriteTimeUtc -gt $indexTime)
         if ($newest -and $newest.LastWriteTimeUtc -le $indexTime -and -not $sectorDefFresh) {
             Write-Host ("[catalog_sync] up to date ({0}) - newest source {1:yyyy-MM-dd HH:mm:ss} <= index {2:yyyy-MM-dd HH:mm:ss}. Use -Force to rebuild." -f
                 $Module, $newest.LastWriteTimeUtc, $indexTime) -ForegroundColor DarkGray
@@ -100,8 +100,8 @@ if ($LASTEXITCODE -ne 0) { throw "scan.ps1 failed with exit $LASTEXITCODE" }
 Write-Host "[catalog_sync] sectors -> $Module" -ForegroundColor Cyan
 $sectorFile = Join-Path $repoRoot 'dev\CATALOG\sectors.json'
 $indexFile = Join-Path $repoRoot "dev\CATALOG\$Module.jsonl"
-if ((Test-Path -LiteralPath $sectorFile) -and (Test-Path -LiteralPath $indexFile)) {
-    $rawSectors = Get-Content -LiteralPath $sectorFile -Raw -Encoding UTF8 | ConvertFrom-Json
+if ((Test-FmsFileDoPath -LiteralPath $sectorFile) -and (Test-FmsFileDoPath -LiteralPath $indexFile)) {
+    $rawSectors = Get-FmsFileDoContent -LiteralPath $sectorFile -Raw -Encoding UTF8 | ConvertFrom-Json
     $definitions = $rawSectors.sectors
 
     $overrideMap = @{}
@@ -131,7 +131,7 @@ if ((Test-Path -LiteralPath $sectorFile) -and (Test-Path -LiteralPath $indexFile
     $unclaimedPrefixes = @{}
     $stampedLines = New-Object System.Collections.Generic.List[string]
 
-    foreach ($line in (Get-Content -LiteralPath $indexFile -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $indexFile -Encoding UTF8)) {
         if (-not $line) { continue }
         $record = $line | ConvertFrom-Json -AsHashtable
         $cls = if ($record.class) { $record.class } else { '' }
@@ -165,7 +165,7 @@ if ((Test-Path -LiteralPath $sectorFile) -and (Test-Path -LiteralPath $indexFile
         $stampedLines.Add(($record | ConvertTo-Json -Depth 10 -Compress))
     }
 
-    Set-Content -LiteralPath $indexFile -Value $stampedLines -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $indexFile -Value $stampedLines -Encoding utf8NoBOM
     $topUnclaimed = ($unclaimedPrefixes.GetEnumerator() | Sort-Object Value -Descending |
         Select-Object -First 5 | ForEach-Object { "$($_.Key) ($($_.Value))" }) -join ', '
     Write-Host ("[catalog_sync] sectors: claimed {0}, unclaimed {1}. Largest unclaimed prefixes: {2}" -f

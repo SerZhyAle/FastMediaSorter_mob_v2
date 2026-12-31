@@ -20,6 +20,9 @@
 #>
 
 # Spellings of a count, every grammatical case the corpus uses, per language. Lower case.
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $script:SiteFactsNumberWords = @{
     5  = @{ en = @('five'); ru = @('пять', 'пяти', 'пятью'); uk = @('п''ять', 'п''яти', 'п''ятьма') }
     6  = @{ en = @('six'); ru = @('шесть', 'шести', 'шестью'); uk = @('шість', 'шести', 'шістьма') }
@@ -63,10 +66,10 @@ function Get-SiteFacts {
 
     $matrixPath = Join-Path $RepoRoot 'docs/flavors/flavor-matrix.json'
     $declPath = Join-Path $RepoRoot 'docs/flavors/public-editions.psd1'
-    if (-not (Test-Path -LiteralPath $matrixPath)) { throw "site-facts: docs/flavors/flavor-matrix.json is absent - run scripts/docs/generate-flavor-matrix.ps1." }
-    if (-not (Test-Path -LiteralPath $declPath)) { throw "site-facts: docs/flavors/public-editions.psd1 is absent." }
+    if (-not (Test-FmsFileDoPath -LiteralPath $matrixPath)) { throw "site-facts: docs/flavors/flavor-matrix.json is absent - run scripts/docs/generate-flavor-matrix.ps1." }
+    if (-not (Test-FmsFileDoPath -LiteralPath $declPath)) { throw "site-facts: docs/flavors/public-editions.psd1 is absent." }
 
-    $matrix = Get-Content -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $matrix = Get-FmsFileDoContent -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $decl = Import-PowerShellDataFile -LiteralPath $declPath
 
     $names = [ordered]@{}

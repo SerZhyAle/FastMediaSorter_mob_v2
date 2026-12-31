@@ -14,6 +14,9 @@ param(
     [switch]$Device
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 . "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
@@ -47,10 +50,10 @@ elseif ($Flavor -eq "photos") {
     else { $apkPathRelative += ".apk"; $packageName = "com.sza.fastmediasorter.photos" }
 }
 elseif ($Flavor -eq "legacy") {
-    $features = "Full (Android 6.0+ compatibility)"
+    $features = "Full (Android 7.0+ compatibility)"
     $apkPathRelative = "app_v2\build\outputs\apk\legacy\$BuildType\FastMediaSorter"
     if ($BuildType -eq "debug") { $apkPathRelative += "_debug.apk"; $packageName = "com.sza.fastmediasorter.legacy.debug" }
-    else { $apkPathRelative += ".apk"; $packageName = "com.sza.fastmediasorter.legacy" }
+    else { $apkPathRelative += ".apk"; $packageName = "com.sza.fastmediasorter" }
 }
 
 $apkDir = Split-Path -Parent "$projectRoot\$apkPathRelative"
@@ -90,18 +93,18 @@ Write-Host "Package name: $packageName" -ForegroundColor Cyan
 
 # Copy to DOWNLOADS folder
 $downloadsDir = "$projectRoot\DOWNLOADS"
-if (!(Test-Path -Path $downloadsDir)) {
-    New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+if (!(Test-FmsFileDoPath -Path $downloadsDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_${Flavor}_${BuildType}.apk"
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal
 $journalPath = "$downloadsDir\builds_versions.lst"
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $logEntry = "$timestamp | $Flavor-$BuildType | $destName"
-Add-Content -Path $journalPath -Value $logEntry
+Add-FmsFileDoText -Path $journalPath -Value $logEntry
 Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

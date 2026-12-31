@@ -343,6 +343,8 @@ class ImportSettingsUseCase @Inject constructor(
 
                                             playToEndInSlideshow = data["playToEndInSlideshow"]?.toBoolean()
                                                 ?: AppSettings.DEFAULTS.playToEndInSlideshow,
+                                            skipVideosInSlideshow = data["skipVideosInSlideshow"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.skipVideosInSlideshow,
                                             allowRename = data["allowRename"]?.toBoolean() ?: true,
                                             allowDelete = data["allowDelete"]?.toBoolean() ?: true,
                                             useTrash = data["useTrash"]?.toBoolean()
@@ -360,7 +362,8 @@ class ImportSettingsUseCase @Inject constructor(
                                             showDetailedErrors = data["showDetailedErrors"]?.toBoolean() ?: false,
                                             showPlayerHintOnFirstRun = data["showPlayerHintOnFirstRun"]?.toBoolean() ?: true,
                                             alwaysShowTouchZonesOverlay = data["alwaysShowTouchZonesOverlay"]?.toBoolean() ?: false,
-                                            nineZoneGridEnabled = data["nineZoneGridEnabled"]?.toBoolean() ?: true,
+                                            nineZoneGridEnabled = data["nineZoneGridEnabled"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.nineZoneGridEnabled,
                                             showVideoThumbnails = data["showVideoThumbnails"]?.toBoolean()
                                                 ?: AppSettings.DEFAULTS.showVideoThumbnails,
                                             enablePlayerWarmup = data["enablePlayerWarmup"]?.toBoolean() ?: false,
@@ -748,4 +751,5 @@ internal fun mergeLegacyXmlResource(existing: MediaResource, imported: MediaReso
         storageVolumeId = existing.storageVolumeId,
         exchangeAccount = existing.exchangeAccount,
         exchangeResourceId = existing.exchangeResourceId,
+        exchangeDeviceName = existing.exchangeDeviceName,
     )

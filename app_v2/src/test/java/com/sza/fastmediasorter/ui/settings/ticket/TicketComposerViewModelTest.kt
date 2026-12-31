@@ -1,8 +1,11 @@
 package com.sza.fastmediasorter.ui.settings.ticket
 
 import android.app.Activity
+import android.content.Context
+import android.content.SharedPreferences
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
@@ -27,6 +30,7 @@ import com.sza.fastmediasorter.domain.usecase.ticket.GetTicketProjectsUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GrantTicketDriveAccessUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketDriveAccountUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketOutboxUseCase
+import com.sza.fastmediasorter.domain.usecase.ticket.ResolveTicketDestinationUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketDestinationPickerManager
 import io.mockk.Runs
@@ -35,6 +39,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.spyk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,12 +68,30 @@ class TicketComposerViewModelTest {
     private val fileTicket = mockk<FileTicketUseCase>()
     private val getProjects = mockk<GetTicketProjectsUseCase>()
     private val observeOutbox = mockk<ObserveTicketOutboxUseCase>()
-    private val grantAccess = mockk<GrantTicketDriveAccessUseCase>()
+
+    // A spy, not a mock: the call site takes the default scopes, which are read from the policy the use case holds.
+    private val grantAccess = spyk(
+        GrantTicketDriveAccessUseCase(
+            mockk(),
+            mockk<GoogleDriveScopePolicy> {
+                every { driveConsentGrantScopes } returns setOf(GoogleScope.DRIVE)
+                every { signInScopes } returns setOf(GoogleScope.DRIVE)
+            },
+        ),
+    )
     private val attachFeedbackLogs = mockk<AttachFeedbackLogsUseCase>()
     private val observeFolders = mockk<ObserveFeedbackFoldersUseCase>()
     private val networkStateMonitor = mockk<NetworkStateMonitor> {
         every { ensureMonitoring() } just Runs
         every { internetAvailable } returns internetAvailableFlow
+    }
+    private val prefsEditor = mockk<SharedPreferences.Editor>(relaxed = true)
+    private val prefs = mockk<SharedPreferences> {
+        every { getString(any(), any()) } returns null
+        every { edit() } returns prefsEditor
+    }
+    private val context = mockk<Context> {
+        every { getSharedPreferences(any(), any()) } returns prefs
     }
     private val activity = mockk<Activity>()
 
@@ -76,6 +99,7 @@ class TicketComposerViewModelTest {
         savedDestination: TicketDestination? = null,
         foldersFlow: Flow<FeedbackFolderChoice> = flowOf(FeedbackFolderChoice()),
         driveAccountFlow: Flow<String?> = flowOf(null),
+        driveOffered: Boolean = true,
     ): TicketComposerViewModel {
         coEvery { getProjects(any()) } returns null
         every { observeOutbox() } returns outboxRows
@@ -89,6 +113,7 @@ class TicketComposerViewModelTest {
         every { observeFolders() } returns foldersFlow
         coEvery { observeFolders.refreshDirectStatus() } just Runs
         return TicketComposerViewModel(
+            context,
             fileTicket,
             getProjects,
             observeOutbox,
@@ -96,7 +121,11 @@ class TicketComposerViewModelTest {
             attachFeedbackLogs,
             observeFolders,
             mockk<ObserveTicketDriveAccountUseCase> { every { this@mockk.invoke() } returns driveAccountFlow },
+            ResolveTicketDestinationUseCase(
+                mockk<GoogleDriveScopePolicy> { every { supportsArbitraryFolderBrowse } returns driveOffered }
+            ),
             networkStateMonitor,
+            mainDispatcherRule.testDispatcher,
         )
     }
 
@@ -466,6 +495,38 @@ class TicketComposerViewModelTest {
 
         assertEquals(TicketDestination.ExchangeDirect, viewModel.state.value.destination)
         coVerify(exactly = 1) { getProjects(TicketDestination.ExchangeDirect) }
+    }
+
+    @Test
+    fun `without the Drive route the form opens on the computer and offers no Drive access`() = runTest {
+        outboxRows.value = listOf(entry(TicketOutboxEntry.NOT_SIGNED_IN_FAILURE))
+        val viewModel = viewModel(
+            savedDestination = TicketDestination.Drive,
+            driveAccountFlow = flowOf("owner@example.com"),
+            driveOffered = false,
+        )
+        assertEquals(TicketDestination.ExchangeDirect, viewModel.state.value.destination)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.driveOffered)
+        assertEquals(TicketDestination.ExchangeDirect, viewModel.state.value.destination)
+        assertFalse(viewModel.state.value.driveAccessNeeded)
+        coVerify(exactly = 0) { getProjects(TicketDestination.Drive) }
+    }
+
+    @Test
+    fun `without the Drive route a restored Drive ticket is addressed to the computer`() = runTest {
+        coEvery { observeOutbox.restore("p1") } returns Result.success(
+            RestoredTicketDraft("p1", "Old body", null, TicketDestination.Drive, emptyList())
+        )
+        val viewModel = viewModel(driveOffered = false)
+        advanceUntilIdle()
+
+        viewModel.restore("p1")
+        advanceUntilIdle()
+
+        assertEquals("Old body", viewModel.state.value.restoredForm?.text)
+        assertEquals(TicketDestination.ExchangeDirect, viewModel.state.value.destination)
     }
 
     @Test

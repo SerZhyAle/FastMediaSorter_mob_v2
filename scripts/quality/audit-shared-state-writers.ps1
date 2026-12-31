@@ -42,14 +42,19 @@ param(
     [string]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $scanRoots = @(
     (Join-Path $repoRoot 'app_v2/src'),
     (Join-Path $repoRoot 'wear/src')
-) | Where-Object { Test-Path $_ }
+) | Where-Object { Test-FmsFileDoPath $_ }
 
 $uiProps = 'visibility|isVisible|isEnabled|alpha|isClickable|isFocusable|text'
 $rxDirectUi = [regex]"binding\.(\w+)\??\.($uiProps)\s*=(?!=)"
@@ -88,11 +93,11 @@ function Get-DominantBinding {
 }
 
 $files = foreach ($root in $scanRoots) {
-    Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue
+    Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue
 }
 
 foreach ($file in $files) {
-    $text = [System.IO.File]::ReadAllText($file.FullName)
+    $text = (Read-FmsFileDoText ($file.FullName))
     $rel = Get-RelPath $file.FullName
     $leaf = $file.BaseName
 
@@ -213,6 +218,6 @@ foreach ($f in (@($ranked | Select-Object -First $Top))) {
 
 if (-not $Json) { $Json = Join-Path $repoRoot 'temp/shared-state-audit.json' }
 $jsonDir = Split-Path -Parent $Json
-if ($jsonDir -and -not (Test-Path $jsonDir)) { New-Item -ItemType Directory -Path $jsonDir -Force | Out-Null }
-$ranked | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Json -Encoding UTF8
+if ($jsonDir -and -not (Test-FmsFileDoPath $jsonDir)) { New-FmsFileDoItem -ItemType Directory -Path $jsonDir -Force | Out-Null }
+$ranked | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $Json -Encoding UTF8
 Write-Host ("Full result: {0}" -f ((Get-RelPath (Resolve-Path -LiteralPath $Json).Path)))

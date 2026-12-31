@@ -1,6 +1,5 @@
 package com.sza.fastmediasorter.domain.usecase.streams
 
-import android.net.Uri
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.data.broadcast.auth.BroadcastCredentialPair
 import com.sza.fastmediasorter.data.broadcast.exchange.BroadcastEndpointProbe
@@ -17,6 +16,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.IOException
+import java.net.URI
 import javax.inject.Inject
 
 /**
@@ -88,7 +88,7 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
      * device's loopback bridges is left alone.
      */
     fun closeBridgeOf(playedUrl: String) {
-        val uri = Uri.parse(playedUrl)
+        val uri = runCatching { URI(playedUrl) }.getOrNull() ?: return
         if (uri.host == BroadcastExchangeEndpoints.LOOPBACK_HOST && uri.port > 0) bridges.closePort(uri.port)
     }
 

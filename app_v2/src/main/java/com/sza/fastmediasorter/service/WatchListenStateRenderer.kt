@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.service
 
+import androidx.annotation.StringRes
+
 /**
  * S2881: pushes session state onto the surfaces that show it - the home-screen widget today.
  *
@@ -11,4 +13,7 @@ fun interface WatchListenStateRenderer {
 
     /** Called on every state change, in the application scope, for the life of the process. */
     fun render(state: WearListenState)
+
+    /** Says how a session ended, for one started by a surface that shows no state of its own. */
+    fun announce(@StringRes messageRes: Int) = Unit
 }

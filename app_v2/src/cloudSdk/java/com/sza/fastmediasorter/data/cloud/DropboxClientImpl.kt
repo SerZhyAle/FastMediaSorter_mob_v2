@@ -177,7 +177,6 @@ class DropboxClientImpl @Inject constructor(
      * and a key whose account has nothing stored answers `false` instead of serving another account.
      */
     override suspend fun tryRestoreForAccount(accountKey: String): Boolean = restoreMutex.withLock {
-        Timber.d("FMSAND-5673: restore Dropbox account key %s", accountKey)
         val knownId = if (DropboxAccountKeys.isAccountId(accountKey)) {
             accountKey
         } else {
@@ -205,7 +204,6 @@ class DropboxClientImpl @Inject constructor(
      * to the account id, so an e-mail is compared at most once per key.
      */
     private suspend fun restoreLegacyKeyLocked(legacyKey: String): Boolean {
-        Timber.d("FMSAND-5673: resolve legacy Dropbox key %s", legacyKey)
         val ownToken = credentialsManager.loadAccountCredentials(legacyKey)
         val restored = if (ownToken != null && initialize(ownToken)) {
             true
@@ -432,7 +430,6 @@ class DropboxClientImpl @Inject constructor(
      * older build filed under the e-mail is rewritten in place rather than joined by a second row.
      */
     private suspend fun registerAccountInDatabase(account: FullAccount) {
-        Timber.d("FMSAND-5673: file Dropbox account %s", account.accountId)
         val type = CloudProvider.DROPBOX.name
         val email: String? = account.email
         val label = DropboxAccountKeys.label(email ?: account.accountId, account.team?.name)
@@ -779,6 +776,34 @@ class DropboxClientImpl @Inject constructor(
                 Timber.e(e, "Unexpected error uploading file")
                 CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)
             }
+        }
+    }
+
+    override suspend fun updateFileContent(
+        fileId: String,
+        inputStream: InputStream,
+        mimeType: String,
+        fileSize: Long
+    ): CloudResult<CloudFile> = withContext(Dispatchers.IO) {
+        try {
+            val client = dbxClient ?: return@withContext CloudResult.Error(dropboxReauthRequiredMessage())
+            // A Dropbox id is the file's path; a parsed location may double its leading slash.
+            val address = if (fileId.startsWith("id:")) fileId else "/" + fileId.trimStart('/')
+            val request = DropboxUploadRequest(
+                filePath = address,
+                writeMode = WriteMode.OVERWRITE,
+                fileSize = fileSize,
+                progressCallback = null
+            )
+            val metadata = uploadSessionHelper.upload(client.files(), request, inputStream)
+            CloudResult.Success(metadataToCloudFile(metadata, address.substringBeforeLast('/', "")))
+        } catch (e: DbxException) {
+            Timber.e(e, "Failed to update file content: $fileId")
+            CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.e(e, "Unexpected error updating file content")
+            CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)
         }
     }
 

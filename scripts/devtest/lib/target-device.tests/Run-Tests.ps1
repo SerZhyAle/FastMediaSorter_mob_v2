@@ -24,14 +24,22 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $lib = Join-Path $PSScriptRoot '..\target-device.ps1'
-if (-not (Test-Path -LiteralPath $lib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $lib)) {
     Write-Error "declaration not found: $lib" -ErrorAction Continue
     exit 1
 }
 . $lib
+
+# The resolver leaves out devices another session holds; a real lease on a fixture serial must not decide a case.
+function Get-FmsDeviceLeaseRows { }
 
 # Four levels up: target-device.tests -> lib -> devtest -> scripts -> repo root.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
@@ -39,11 +47,11 @@ $fixture = Join-Path $repoRoot 'temp/S3169/adb-fixture'
 $fakeAdb = Join-Path $fixture 'fake-adb.ps1'
 $failures = 0
 
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
-New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $fixture -Force | Out-Null
 
 # No param block: every argument, `-s` included, lands in $args untouched.
-Set-Content -LiteralPath $fakeAdb -Encoding utf8 -Value @'
+Set-FmsFileDoContent -LiteralPath $fakeAdb -Encoding utf8 -Value @'
 $table = $env:FMS_FAKE_ADB_DEVICES
 if ($args[0] -eq 'devices') {
     Write-Output 'List of devices attached'
@@ -148,7 +156,7 @@ Assert-Case 'E7 two phones refuse and the message names both' {
 }
 
 $env:FMS_FAKE_ADB_DEVICES = $null
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 
 if ($failures -gt 0) {
     Write-Host "target-device: $failures case(s) failed." -ForegroundColor Red

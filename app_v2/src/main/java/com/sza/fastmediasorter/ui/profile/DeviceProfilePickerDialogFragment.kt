@@ -24,8 +24,8 @@ import javax.inject.Inject
 
 /**
  * Shared device-profile picker. A rounded card (sized to its content, centred on screen) with a
- * grid of pressable tiles. Tapping a tile selects it immediately and closes - no confirm/cancel
- * buttons (tap-outside / Back cancels). Reused by the Welcome flow and Settings.
+ * grid of pressable tiles. Tapping a tile selects it immediately and closes; Cancel, tap-outside and
+ * Back close without a change. Reused by the Welcome flow and Settings.
  *
  * For Settings ([warnOnApply] = true) a tap that actually changes the profile first shows the
  * overwrite warning (strategic §11.7); Welcome applies the tap directly.
@@ -72,7 +72,7 @@ class DeviceProfilePickerDialogFragment : DialogFragment() {
             recommended = recommended,
             selected = currentType,
             onClick = ::onTileClicked,
-            showFullDescriptions = true,
+            current = currentType,
         )
         // Info-rich horizontal tiles: fewer columns than the feature grid so the title and
         // description stay readable. Scale with the smallest width (orientation-independent).
@@ -84,6 +84,7 @@ class DeviceProfilePickerDialogFragment : DialogFragment() {
         }
         binding.rvProfiles.layoutManager = GridLayoutManager(requireContext(), columns)
         binding.rvProfiles.adapter = adapter
+        binding.btnCancel.setOnClickListener { dismiss() }
     }
 
     override fun onStart() {
@@ -98,7 +99,7 @@ class DeviceProfilePickerDialogFragment : DialogFragment() {
             setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.CENTER)
         }
-        // Pure picker: tapping a tile selects and closes, so no-op confirm only adds Esc-dismiss and
+        // Tapping a tile selects and closes, so no-op confirm only adds Esc-dismiss and
         // tile focus traversal. Initial focus is left to the tile grid.
         DialogKeyboardDelegate.applyToDialogFragment(dialog, onConfirm = {})
     }

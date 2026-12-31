@@ -33,17 +33,19 @@ class FileAttributesSerializationTest {
 
     @Test
     fun `serialized form uses the documented keys`() {
-        val json = JsonParser.parseString(gson.toJson(FileAttributes(readOnly = true, hidden = true)))
-            .asJsonObject
+        val json = JsonParser.parseString(
+            gson.toJson(FileAttributes(readOnly = true, hidden = true, system = true))
+        ).asJsonObject
 
-        assertEquals(setOf("readOnly", "hidden"), json.keySet())
+        assertEquals(setOf("readOnly", "hidden", "system"), json.keySet())
         assertTrue(json["readOnly"].asBoolean)
         assertTrue(json["hidden"].asBoolean)
+        assertTrue(json["system"].asBoolean)
     }
 
     @Test
-    fun `round trip preserves both flags`() {
-        val original = FileAttributes(readOnly = true, hidden = false)
+    fun `round trip preserves all flags`() {
+        val original = FileAttributes(readOnly = true, hidden = false, system = true)
 
         val restored = gson.fromJson(gson.toJson(original), FileAttributes::class.java)
 
@@ -58,13 +60,13 @@ class FileAttributesSerializationTest {
 
         val restored = gson.fromJson(stored, FileAttributes::class.java)
 
-        assertEquals(FileAttributes(readOnly = true, hidden = true), restored)
+        assertEquals(FileAttributes(readOnly = true, hidden = true, system = false), restored)
     }
 
     @Test
     fun `an absent field falls back to its default rather than failing`() {
         val restored = gson.fromJson("""{"readOnly":true}""", FileAttributes::class.java)
 
-        assertEquals(FileAttributes(readOnly = true, hidden = false), restored)
+        assertEquals(FileAttributes(readOnly = true, hidden = false, system = false), restored)
     }
 }

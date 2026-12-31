@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /**
  * S1474: rows never disappear and a code never throws - the two behaviours a later refactor breaks
@@ -62,6 +63,16 @@ class StreamPropertiesFormatterTest {
         val pictureSize = group.properties[PICTURE_SIZE_ROW].value
 
         assertEquals(StreamInfoValue.Text("1920x1080"), pictureSize)
+    }
+
+    @Test
+    fun `an audio channel drops the empty video rows and names its codec`() {
+        val formats = StreamMeasuredFormats(audioMimeType = "audio/mpeg")
+
+        val group = formatter.measuredGroup(formats, mediaKind = "AUDIO")
+
+        assertEquals(R.string.stream_info_label_audio_codec, group.properties.first().labelRes)
+        assertEquals(StreamInfoValue.Text("MP3"), group.properties.first().value)
     }
 
     @Test
@@ -137,6 +148,15 @@ class StreamPropertiesFormatterTest {
         assertEquals(StreamInfoValue.Text("News"), category.value)
     }
 
+    @Test
+    fun `the catalog language reads in the interface language`() {
+        val group = formatter.catalogGroup(entity(language = "english,german"), lastPlayOutcome = null)
+
+        val language = group.properties.first { it.labelRes == R.string.streams_filter_language }
+
+        assertEquals(StreamInfoValue.Text("English, German"), language.value)
+    }
+
     private fun text(resId: Int) = StreamInfoValue.Text(resId.toString())
 
     private fun entity(
@@ -145,6 +165,7 @@ class StreamPropertiesFormatterTest {
         access: String? = null,
         topic: String? = null,
         category: String? = null,
+        language: String? = null,
     ): StreamSourceEntity = StreamSourceEntity(
         id = "id",
         url = "http://example.invalid/live",
@@ -154,11 +175,13 @@ class StreamPropertiesFormatterTest {
         access = access,
         topic = topic,
         category = category,
+        language = language,
         sortIndex = 0,
         addedAt = 0L,
     )
 
     private object FakeResources : StreamInfoResources {
+        override val locale: Locale = Locale.ENGLISH
         override fun string(resId: Int): String = resId.toString()
         override fun dateTime(epochMillis: Long): String = epochMillis.toString()
         override fun pictureSize(width: Int, height: Int): String = "${width}x$height"

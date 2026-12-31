@@ -66,8 +66,13 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -80,7 +85,7 @@ $baselinePath = Join-Path $PSScriptRoot 'acceptance-precondition-baseline.txt'
 
 # S3075: this gate reads acceptance sections out of PLAN/Sxxxx_*.md, and PLAN/ is gitignored - so a
 # fresh clone, a release worktree and a CI runner carry no subject at all.
-if (-not (Test-Path -LiteralPath $planRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $planRoot)) {
     Exit-InputAbsent -Gate 'assert-acceptance-preconditions' -Path 'PLAN/' `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
 }
@@ -126,7 +131,7 @@ function Get-AcceptanceCriteria {
     #>
     param([string] $FilePath)
 
-    $lines = Get-Content -LiteralPath $FilePath -ErrorAction Stop
+    $lines = Get-FmsFileDoContent -LiteralPath $FilePath -ErrorAction Stop
     $inSection = $false
     $criteria = @()
     for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -162,7 +167,7 @@ function Test-Violation {
 }
 
 $specFiles = if ($Path) {
-    if (-not (Test-Path -LiteralPath $Path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
         # Not Write-Error: with $ErrorActionPreference = 'Stop' it terminates the script before the
         # exit below, so the documented code 2 would never actually be delivered (CLAUDE.md Rule 7).
         [Console]::Error.WriteLine("assert-acceptance-preconditions: cannot read '$Path'")
@@ -171,12 +176,12 @@ $specFiles = if ($Path) {
     }
     @(Get-Item -LiteralPath $Path)
 } else {
-    if (-not (Test-Path -LiteralPath $planRoot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $planRoot)) {
         [Console]::Error.WriteLine("assert-acceptance-preconditions: cannot read the spec corpus at '$planRoot'")
         Write-Host "assert-acceptance-preconditions: COULD NOT VERIFY (cannot read the spec corpus at '$planRoot')"
         exit 2
     }
-    @(Get-ChildItem -LiteralPath $planRoot -Filter 'S*.md' -File)
+    @(Get-FmsFileDoChildItem -LiteralPath $planRoot -Filter 'S*.md' -File)
 }
 
 $violations = @()
@@ -199,8 +204,8 @@ if ($UpdateBaseline) {
         '# criterion is reworded; nothing is added except by a deliberate -UpdateBaseline -Reason run.'
     ) + @(Get-BaselineReasonLine -Reason $Reason)
     $previous = @()
-    if (Test-Path -LiteralPath $baselinePath) {
-        $previous = @(Get-Content -LiteralPath $baselinePath | ForEach-Object { $_.Trim() } |
+    if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
+        $previous = @(Get-FmsFileDoContent -LiteralPath $baselinePath | ForEach-Object { $_.Trim() } |
             Where-Object { $_ -and -not $_.StartsWith('#') })
     }
     $currentKeys = @(@($violations) | ForEach-Object { $_.Key })
@@ -211,7 +216,7 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselinePath -Reason 'assert-acceptance-preconditions.ps1 -UpdateBaseline'
-        Set-Content -LiteralPath $baselinePath -Value ($header + $currentKeys) -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $baselinePath -Value ($header + $currentKeys) -Encoding utf8
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Host "assert-acceptance-preconditions: baseline rewritten with $(@($violations).Count) entry(ies)."
@@ -220,8 +225,8 @@ if ($UpdateBaseline) {
 }
 
 [string[]] $baseline = @()
-if (Test-Path -LiteralPath $baselinePath) {
-    $baseline = @(Get-Content -LiteralPath $baselinePath |
+if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
+    $baseline = @(Get-FmsFileDoContent -LiteralPath $baselinePath |
         ForEach-Object { $_.Trim() } |
         Where-Object { $_ -and -not $_.StartsWith('#') })
 }

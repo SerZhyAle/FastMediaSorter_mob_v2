@@ -15,6 +15,8 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentNetworkMonitorInternetBinding
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.CgnatVerdict
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.ui.networkmonitor.NetworkMonitorSection
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.ChartValueUnit
@@ -45,6 +47,8 @@ class InternetSectionFragment : Fragment() {
 
     private var chartBinder: SignalChartBinder? = null
 
+    private var hintManager: OneTimeHintManager? = null
+
     private var confirmationDialog: AlertDialog? = null
 
     private var promptingPinResourceId: Long? = null
@@ -65,6 +69,7 @@ class InternetSectionFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        hintManager = OneTimeHintManager(requireContext())
         chartBinder = SignalChartBinder(
             chart = binding.internetChart.chartSeries,
             summaryView = binding.internetChart.chartSummary,
@@ -86,6 +91,8 @@ class InternetSectionFragment : Fragment() {
         confirmationDialog = null
         promptingPinResourceId = null
         chartBinder = null
+        hintManager?.clear()
+        hintManager = null
         pickerResources = emptyList()
         pickerLabels = emptyList()
         _binding = null
@@ -198,7 +205,17 @@ class InternetSectionFragment : Fragment() {
         val resource = pickerResources.getOrNull(index - 1)
         viewModel.onResourceSelected(resource?.id)
         binding.btnInternetCheckResource.isEnabled = resource != null
-        binding.internetCheckResourceHint.isVisible = resource == null
+        // For the internet itself the check has nothing to do; "Measure the speed" below is the action.
+        binding.btnInternetCheckResource.isVisible = resource != null
+        binding.internetTargetPicker.nextFocusDownId =
+            if (resource != null) R.id.btnInternetCheckResource else R.id.btnInternetScanSubnet
+        hintManager?.bind(
+            hintId = OneTimeHintIds.NETWORK_MONITOR_CHECK_RESOURCE,
+            container = binding.layoutInternetCheckResourceHint,
+            closeButton = binding.btnDismissInternetCheckResourceHint,
+            eligible = resource == null,
+            focusFallback = { binding.btnInternetScanSubnet },
+        )
     }
 
     private fun renderAction(state: InternetActionState) {

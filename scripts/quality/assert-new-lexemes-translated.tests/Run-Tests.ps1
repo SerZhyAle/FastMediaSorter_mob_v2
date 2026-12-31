@@ -11,24 +11,28 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $sandbox = Join-Path $repoRoot 'temp/S2362/assert-new-lexemes-translated-tests'
-if (Test-Path -LiteralPath $sandbox) {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force
+if (Test-FmsFileDoPath -LiteralPath $sandbox) {
+    Remove-FmsFileDoItem -Path $sandbox -Permanent
 }
 
 $qualityDir = Join-Path $sandbox 'scripts/quality'
 $libDir = Join-Path $qualityDir 'lib'
 $utilsDir = Join-Path $sandbox 'scripts/utils'
-New-Item -ItemType Directory -Path $libDir, $utilsDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $libDir, $utilsDir -Force | Out-Null
 
-Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-new-lexemes-translated.ps1') `
-    -Destination $qualityDir
-Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/locale-fingerprints.ps1') `
-    -Destination $libDir
+Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/assert-new-lexemes-translated.ps1') -Destination $qualityDir -Replace -Permanent
+Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination $utilsDir -Replace -Permanent
+Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/locale-fingerprints.ps1') -Destination $libDir -Replace -Permanent
 
 $fakeProducer = @'
 [CmdletBinding()]
@@ -56,16 +60,12 @@ if ($Module -eq 'app_v2') {
 [System.IO.File]::WriteAllText($indexPath, '', $utf8)
 exit 0
 '@
-[System.IO.File]::WriteAllText(
-    (Join-Path $utilsDir 'list-new-lexemes.ps1'),
-    $fakeProducer,
-    [System.Text.UTF8Encoding]::new($false)
-)
+(Write-FmsFileDoText ((Join-Path $utilsDir 'list-new-lexemes.ps1')) ($fakeProducer) ([System.Text.UTF8Encoding]::new($false)))
 
 $baseline = Join-Path $qualityDir 'locale-untranslated-baseline.txt'
 $fingerprints = Join-Path $qualityDir 'locale-source-fingerprints.json'
-[System.IO.File]::WriteAllText($baseline, '', [System.Text.UTF8Encoding]::new($false))
-[System.IO.File]::WriteAllText($fingerprints, '', [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($baseline) ('') ([System.Text.UTF8Encoding]::new($false)))
+(Write-FmsFileDoText ($fingerprints) ('') ([System.Text.UTF8Encoding]::new($false)))
 
 $gate = Join-Path $qualityDir 'assert-new-lexemes-translated.ps1'
 & pwsh -NoProfile -File $gate -Module app_v2 -BaselinePath $baseline -FingerprintsPath $fingerprints -Quiet
@@ -86,27 +86,27 @@ $failures = [System.Collections.Generic.List[string]]::new()
 if ($phoneExit -ne 1) { $failures.Add("phone gate exit: expected 1, actual $phoneExit") }
 if ($wearExit -ne 0) { $failures.Add("wear gate exit: expected 0, actual $wearExit") }
 if ($explicitExit -ne 1) { $failures.Add("explicit output gate exit: expected 1, actual $explicitExit") }
-if (-not (Test-Path -LiteralPath $phoneText)) { $failures.Add("missing phone text artifact: $phoneText") }
-if (-not (Test-Path -LiteralPath $phoneIndex)) { $failures.Add("missing phone index artifact: $phoneIndex") }
-if (-not (Test-Path -LiteralPath $wearText)) { $failures.Add("missing wear text artifact: $wearText") }
-if (-not (Test-Path -LiteralPath $wearIndex)) { $failures.Add("missing wear index artifact: $wearIndex") }
-if ((Test-Path -LiteralPath $phoneText) -and (Get-Item -LiteralPath $phoneText).Length -eq 0) {
+if (-not (Test-FmsFileDoPath -LiteralPath $phoneText)) { $failures.Add("missing phone text artifact: $phoneText") }
+if (-not (Test-FmsFileDoPath -LiteralPath $phoneIndex)) { $failures.Add("missing phone index artifact: $phoneIndex") }
+if (-not (Test-FmsFileDoPath -LiteralPath $wearText)) { $failures.Add("missing wear text artifact: $wearText") }
+if (-not (Test-FmsFileDoPath -LiteralPath $wearIndex)) { $failures.Add("missing wear index artifact: $wearIndex") }
+if ((Test-FmsFileDoPath -LiteralPath $phoneText) -and (Get-FmsFileDoItemFact -LiteralPath $phoneText).Length -eq 0) {
     $failures.Add('the clean wear pass truncated the phone text artifact')
 }
-if ((Test-Path -LiteralPath $phoneIndex) -and (Get-Item -LiteralPath $phoneIndex).Length -eq 0) {
+if ((Test-FmsFileDoPath -LiteralPath $phoneIndex) -and (Get-FmsFileDoItemFact -LiteralPath $phoneIndex).Length -eq 0) {
     $failures.Add('the clean wear pass truncated the phone index artifact')
 }
-if ((Test-Path -LiteralPath $wearText) -and (Get-Item -LiteralPath $wearText).Length -ne 0) {
+if ((Test-FmsFileDoPath -LiteralPath $wearText) -and (Get-FmsFileDoItemFact -LiteralPath $wearText).Length -ne 0) {
     $failures.Add('the wear text artifact is not isolated and empty')
 }
-if (-not (Test-Path -LiteralPath (Join-Path $explicitOut 'new_lexemes_en.txt'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $explicitOut 'new_lexemes_en.txt'))) {
     $failures.Add('an explicit -OutDir was not preserved as the artifact directory')
 }
-if (Test-Path -LiteralPath (Join-Path $explicitOut 'app_v2/new_lexemes_en.txt')) {
+if (Test-FmsFileDoPath -LiteralPath (Join-Path $explicitOut 'app_v2/new_lexemes_en.txt')) {
     $failures.Add('the module was incorrectly appended to an explicit -OutDir')
 }
 
-$producerSource = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/utils/list-new-lexemes.ps1') -Raw
+$producerSource = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/utils/list-new-lexemes.ps1') -Raw
 if ($producerSource -notmatch 'temp/S1627/\$Module') {
     $failures.Add('list-new-lexemes.ps1 does not module-qualify its default output directory')
 }

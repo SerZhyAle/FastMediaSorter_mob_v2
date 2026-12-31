@@ -1,0 +1,430 @@
+{
+  "contract": "DEVICE-EXCHANGE",
+  "version": "1.63",
+  "section": "82",
+  "items": [
+    "KC",
+    "KD",
+    "KE"
+  ],
+  "spec": "PERSONAL-ACCESS-CIRCLE-2026-12-26.md sections 6.0, 6.1, 6.3, 8.3",
+  "note": "Additive Rung 1 conformance vectors for re-joining a personal access circle after removal (Rule 1 fresh (deviceId, e2eKey) + Rule 2 safe strict-localEpoch tag-verified healing, explicit out-of-band inviter lift, and silent repair refusal). Reuses synthetic devices and epoch1Secret from 00-test-devices.json plus one fresh re-join identity below.",
+  "additionalDevices": [
+    {
+      "name": "dev-removed-d-rejoined",
+      "role": "re-joined device with fresh identity",
+      "deviceId": "Y1d6Il26_A9iy7ryu-ZSoQ",
+      "privateKey": "d2b7964c81014af0f1ae3f14a1787040959085bce430746652fc3aeb56de46b7",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BKgRTIaOVovR1fszGSsghdy-PPpENRtaOpwTrYavKqF3_VCj3xOLkI5nyCHAHk_tiT9rtMph9U9CDvs1Hk0O80I"
+      },
+      "kemSha256": "LtJCLrcr38tCjlq6MO-6WsywOagoGFt9nkpXUQ4DrOM",
+      "checkCode": "8731 3714 2770"
+    }
+  ],
+  "circleId": "24Ns3GBEVMb94CSQCJMrog",
+  "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+  "epoch2Secret": "4QbXD7seSAAsAhPdURb8nC8uyIoyZ6LQIor3jiwde78",
+  "epoch3Secret": "MWv8y_dsqn1-SYjo_eGRfwFH_DyLzpFvPreHPDUgdmg",
+  "rejoinWithFreshIdentity": {
+    "caseId": "C21",
+    "remoteControlCase": "R54",
+    "removedOldDeviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+    "rejoinedFreshDeviceId": "Y1d6Il26_A9iy7ryu-ZSoQ",
+    "removalRotation": {
+      "boxId": "01xzvBWc4rtsE9sawFURGw",
+      "context": "circle-secret:2",
+      "epoch": 2,
+      "boxHash": "04e7ba9107cf525388f64f09de8755ca93398fecb51530c79381a49d0a328b74",
+      "toDeviceIds": [
+        "AKk0ezqEzqIl49NMi8S2bg",
+        "C20Vfo8GTwPCaJScr6UgGQ"
+      ],
+      "box": {
+        "v": 1,
+        "from": "cvICdUgbsDuahhItEKwSOg",
+        "fromKey": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+        "n": "BZ8seZx77ttTpcRN",
+        "ct": "FlHYAtnimzP889Np--ANfI-J0Aempp1WiXCkIFAtcF6buUmqg1Exzh_5KzKxZ1Bocq5qIEmf7fZOe47f_9eh4oGaOv7uYep3b41FonsbJLWVpEClfDBi3jvV-kFVOabnO1xIOKbQ695DN1zlP6cLVfIpY6WMHC9d4jppqT_Vm47G6haQIrEXDeJOdw8lShkae_W0HWZxz7CpVQdphFXUd_7Ok9CMnYuVdV7D7_FvKd6X0tsp63RVS0Qx3UFwQso3xhWEAHO8RNxuMUJt7yZiTD3JYGfmumOxANXMYqaeaX2UriVKo_7zqS2B01wlNqJwvxdMojjM8dwxhq1HA94f9545WluuA4GL9PUS-ll5C3dUJ33Q1tCDidP-",
+        "keys": [
+          {
+            "to": "AKk0ezqEzqIl49NMi8S2bg",
+            "enc": "BANiyzX-oPVrbskj-3Y0RJcby4psu37W8i9GFns7F8vzFRaPkKxc1v5TaVhDff-sF128Nhy_8BiWPv8bKVhCHeU",
+            "wk": "j0xdXkdAxKKGAWQ6Urrqc-UhCkrdkNtuHxYXt5rUYtOaxsuoF--4nNOhyVQsYYLu"
+          },
+          {
+            "to": "C20Vfo8GTwPCaJScr6UgGQ",
+            "enc": "BMVWW8zKye9L6ns0XdcRmYwdpsRmLy7nZKzLYlSpREyMgQOBAQtaAwkLpBmm9tbj5ekLCZlqTKgtAnxGFLMT66g",
+            "wk": "9Adix3qhg1iTolfdF3nEB2YlCLt8Oen7SycKHMLCgqlJ3DlKTveHPSOvbvRJQy9M"
+          }
+        ]
+      },
+      "expectedClearPayload": {
+        "v": 1,
+        "circleId": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 2,
+        "prevEpoch": 1,
+        "circleSecret": "4QbXD7seSAAsAhPdURb8nC8uyIoyZ6LQIor3jiwde78",
+        "removedDeviceIds": [
+          "7mcPz3ssh_n8B6a0ZGvDbA"
+        ],
+        "prevProof": "N8Fkarn_p3qBugxxQeU_iW8SYGVoKrwlbRAE4Hfy1sU",
+        "issuedAt": "2026-12-30T10:00:00Z"
+      },
+      "removedOldDeviceOpenResult": "NO_ENTRY"
+    },
+    "explicitRejoin": {
+      "fmslink1": "FMSLINK1:x=exchange.example.test%3A8443&u=alice&c=REJN163A&lid=A6AW-mTAp0x_tkwzunvjkA&ls=y74CyvUwr4xZvLvjXq5TCZh3SAp96Omfo_sxgEZgQMQ&inv=cvICdUgbsDuahhItEKwSOg&ik=ZUqmYkZgxkxzxVDokRxbfkOhRsMoEjZZi3XoE11LkR8&exp=1798632600",
+      "linkId": "A6AW-mTAp0x_tkwzunvjkA",
+      "linkSecret": "y74CyvUwr4xZvLvjXq5TCZh3SAp96Omfo_sxgEZgQMQ",
+      "joinProof": "rwQjDgD_BpOSBGhwLtQOK0RmWbWjHd7r8bszitNh7YE",
+      "inviterProof": "bK8ouqwd-zkBFwYq3-bA4z4zvaTQi4RoI_BUiu2paEQ",
+      "boxId": "7wgbU10bMEJnBPcoTdU1tQ",
+      "context": "circle-join:A6AW-mTAp0x_tkwzunvjkA",
+      "box": {
+        "v": 1,
+        "from": "cvICdUgbsDuahhItEKwSOg",
+        "fromKey": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+        "n": "1isrR9hcI7H7uFAp",
+        "ct": "G0qfCIJEo--i_cVqixJN9PIJaoeynwsugz73cbr-Clg06AqKb2t5tlFNRZ96nSqQs9rw-GPEJJG9ws6AVqNYaEcoEKCa_I847ClA1up3itEFZg2S5DBm6KOzD6Z7N3pWKdy-Y77MEIf_f7eHKNInRLz4T-4UD5MtttpzpbxgdvpwpO1-JADmgGXvGOC9HBL48YRiw36ORq4IrouY_vslbYUFgPaadizrpnfaf9hbBw3Qa4FwdU5BlOZZiJe-qOv9nq1kujnBMF6KFA_FOx-3ItdQyQ16dl86qDTuTGhblDIZ_0KUOW2Xj25LcVAYSJumOmBHnKqd7QRthU0Hc95SprIUBWWLks9rDKuXBA",
+        "keys": [
+          {
+            "to": "Y1d6Il26_A9iy7ryu-ZSoQ",
+            "enc": "BMeOgpjpxN96Ox1C_V25ezgsGZa-6sz27c6-jKgXJRiwfS6uXzo74S8d0RDPYcZspq_dh6H_T9liEjDYM6XOlgw",
+            "wk": "VGOyGneJA7T0d3-pZzBq2zDoRsP55WAw0jHNGFk8mz-pz16ODbli_Xm6G2ZBNzYt"
+          }
+        ]
+      },
+      "expectedClearPayload": {
+        "v": 1,
+        "linkId": "A6AW-mTAp0x_tkwzunvjkA",
+        "method": "link",
+        "circleId": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 2,
+        "circleSecret": "4QbXD7seSAAsAhPdURb8nC8uyIoyZ6LQIor3jiwde78",
+        "proof": "bK8ouqwd-zkBFwYq3-bA4z4zvaTQi4RoI_BUiu2paEQ",
+        "issuedAt": "2026-12-30T10:01:00Z"
+      },
+      "rejoinedFreshDirectoryCircle": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 2,
+        "tag": "BUYosVDqsKaPeKAsq5B9S6xrsACcKnUAS1fI1j-u1h0"
+      }
+    },
+    "subsequentRemoval": {
+      "boxId": "PBGbLuE60Ore2SgWNGXzfQ",
+      "context": "circle-secret:3",
+      "epoch": 3,
+      "boxHash": "00b1e8fb0925fffb03c98f258e802c29b9f2944cc18359407cc2e044aef0c72e",
+      "toDeviceIds": [
+        "AKk0ezqEzqIl49NMi8S2bg",
+        "Y1d6Il26_A9iy7ryu-ZSoQ"
+      ],
+      "box": {
+        "v": 1,
+        "from": "cvICdUgbsDuahhItEKwSOg",
+        "fromKey": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+        "n": "zuny9-Q3EUQLIwcx",
+        "ct": "PPhs3b6-fRpYH_mxJ2gaJIRI-NcfIlb6g4fKhT1xeHCrvQ6bZfsEtI6jSSM4HnLNKlTaLrn4y1RRTc-O-dT7vr291skLdgWAYpH7-XRNzgTaeQAUAsyb-RAscjoIiIvI8JuWYs-U0bhYMOJkEeq4DWsAYRvrpZWODz7tonj3oSQWr_Q11RZtAwDW_9vxZQ4W2T3_CCJsEJqvTOh7_wIK1mWpQFHl9CUHbvcb6BcgufQ6nuHBPSZiNEhtt6gUxN9aUEVyT5RUy7ingWA7nGtYTBGSfnfSHM4LjPfqYBrQqhLT75yBC9A27TohelKDvLk0bRft4_OzFl0Rmhk9kk1aOB3bzzLpxF_8RxYnEvMnloBnCUps54h4rimf",
+        "keys": [
+          {
+            "to": "AKk0ezqEzqIl49NMi8S2bg",
+            "enc": "BEjUPt3X46CLEFduGUErc4kxUaHhW3eSFTaNq9Av35_XKpuWB_Qj73H6Yqyu304wG-CKqAvZyk1jMZfzi3VQAAU",
+            "wk": "p0PqUEJBYmV9uQNjGw8CmMXt92pbYXfaDaWmnxO73IOYbcvkUlmSu1gI2kZmeW4B"
+          },
+          {
+            "to": "Y1d6Il26_A9iy7ryu-ZSoQ",
+            "enc": "BMHqlP7xTeQ1zUw-6roomP_ZUYtsEL7etbC4etaMv4swh2eq1Yce2y3-Gsk9OrmlnfCC2evpiH_-YwgCKqFR_dQ",
+            "wk": "pGghqiuaPbYNNCsIPAGenEDKWVJtqUSEBolWTnTHGLE3sJlEGJh6Leoqae6h93if"
+          }
+        ]
+      },
+      "expectedClearPayload": {
+        "v": 1,
+        "circleId": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 3,
+        "prevEpoch": 2,
+        "circleSecret": "MWv8y_dsqn1-SYjo_eGRfwFH_DyLzpFvPreHPDUgdmg",
+        "removedDeviceIds": [
+          "C20Vfo8GTwPCaJScr6UgGQ"
+        ],
+        "prevProof": "0ohveWbp8N-CjbmEj-lsLhy1KbQTL5TjGwnm3Mdabuk",
+        "issuedAt": "2026-12-30T10:05:00Z"
+      },
+      "rejoinedFreshOpenResult": "OK",
+      "removedOldDeviceOpenResult": "NO_ENTRY",
+      "expectedRemovedOldDeviceStillExcluded": true
+    }
+  },
+  "tagVerifiedDirectoryHealing": {
+    "caseId": "C22",
+    "remoteControlCase": "R55",
+    "localDeviceId": "cvICdUgbsDuahhItEKwSOg",
+    "localEpoch": 2,
+    "retainedPrevEpoch": 1,
+    "localRemovedDeviceIds": [
+      "7mcPz3ssh_n8B6a0ZGvDbA"
+    ],
+    "validStrictLocalEpochHeal": {
+      "localPendingEvictionDeviceIds": [],
+      "pinnedKeys": {
+        "7mcPz3ssh_n8B6a0ZGvDbA": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+      },
+      "directoryPeer": {
+        "deviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+        "name": "dev-removed-d",
+        "online": true,
+        "capabilities": [
+          "e2e-v1",
+          "circle-v1"
+        ],
+        "e2eKey": {
+          "v": 1,
+          "kem": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+        },
+        "circle": {
+          "v": 1,
+          "id": "24Ns3GBEVMb94CSQCJMrog",
+          "epoch": 2,
+          "tag": "6h0InN24hJ0QAuXrVXAw3PW-JHCSsKbsUiNQldx7LuQ"
+        }
+      },
+      "expected": "HEAL",
+      "reason": "tag-verified-local-epoch",
+      "mustLiftFromRemovedDeviceIds": true,
+      "mustPinAndAddToTrustedMembers": true,
+      "mustRefreshSealedRecipients": true
+    },
+    "explicitOobInviterLift": {
+      "inviterDeviceId": "cvICdUgbsDuahhItEKwSOg",
+      "joinerDeviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+      "joinerInLocalRemovedDeviceIds": true,
+      "linkId": "yv8emy3unvyxPvKetKnF-Q",
+      "linkSecret": "_nJuBHfgAUI-oBI1HJ0SpFDO508z01TXTUG24_iIwlo",
+      "joinProof": "1yFO2U3ZaSxtEFJEiCdHMe3tCGTgnC46sz3ANHYqyTY",
+      "inviterProof": "tf5nKH3dAvtMXsPEdCTgOVP0y1WUNJDWYYM0DqzHQzs",
+      "context": "circle-join:yv8emy3unvyxPvKetKnF-Q",
+      "box": {
+        "v": 1,
+        "from": "cvICdUgbsDuahhItEKwSOg",
+        "fromKey": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+        "n": "vQVA9DlklBNbHiFQ",
+        "ct": "F2wsr65tbIntKV5fXWAN1YeFxKLRgI6Lu_NEMlciqzrx3NeJ_Z3QTJI8C_kqioW6Nh5f_aKehkZ_z_6KPZxD8DCgi_IN3gC72AEmX8yf5lSNw9n5GtFGlymcbI3fP5fv5O5h2GqgKYZDYtxAFQMMy0GUNHTBoES213aYb6SLIauwidobYgA93nN5VyOUm9XvCRB1GZhiMg4IQIDA8E0aIumQ8hIBiB3djK9IRfo_mbJ3PKIMIhAkimNLyvJCKljf7_x4lwxiXZ4_7cp8OGwiTcaLdf8zxWSXvlRTtT6r6TjvNIof_pcRJXo6ka_8iatTlEg5TPrnMqRfKATr4w7rOzohTJR5oGDiSdhgAw",
+        "keys": [
+          {
+            "to": "7mcPz3ssh_n8B6a0ZGvDbA",
+            "enc": "BJzzHt6kZV0KJXGv6ubDum0KKgqHy_DATPUST7lNydJyWqx0ppfNWi8KMsm8Id38oPqMdhZdOO6fqiVTSVnQGpA",
+            "wk": "jLrfSCInvUNTuXSnz4NAXwupK8wQ8mINtBtulEt_Gsy_9VJgHBSOOAYAU-OwiGiS"
+          }
+        ]
+      },
+      "expectedClearPayload": {
+        "v": 1,
+        "linkId": "yv8emy3unvyxPvKetKnF-Q",
+        "method": "link",
+        "circleId": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 2,
+        "circleSecret": "4QbXD7seSAAsAhPdURb8nC8uyIoyZ6LQIor3jiwde78",
+        "proof": "tf5nKH3dAvtMXsPEdCTgOVP0y1WUNJDWYYM0DqzHQzs",
+        "issuedAt": "2026-12-30T10:10:00Z"
+      },
+      "expected": "LIFT_AND_SEAL"
+    },
+    "negative": [
+      {
+        "name": "prev-epoch-tag-refused",
+        "localPendingEvictionDeviceIds": [],
+        "pinnedKeys": {
+          "7mcPz3ssh_n8B6a0ZGvDbA": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+        },
+        "directoryPeer": {
+          "deviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+          "name": "dev-removed-d",
+          "online": true,
+          "capabilities": [
+            "e2e-v1",
+            "circle-v1"
+          ],
+          "e2eKey": {
+            "v": 1,
+            "kem": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+          },
+          "circle": {
+            "v": 1,
+            "id": "24Ns3GBEVMb94CSQCJMrog",
+            "epoch": 1,
+            "tag": "jNW60U1WvBeQnbDGpE79j6lGC4jrF9gjVKKPC9y4F9c"
+          }
+        },
+        "expected": "REFUSE",
+        "reason": "epoch-not-local",
+        "note": "Valid tag computed under retained prevEpoch=1 MUST NOT heal; healing requires strictly localEpoch=2."
+      },
+      {
+        "name": "forged-tag-refused",
+        "localPendingEvictionDeviceIds": [],
+        "pinnedKeys": {
+          "7mcPz3ssh_n8B6a0ZGvDbA": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+        },
+        "directoryPeer": {
+          "deviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+          "name": "dev-removed-d",
+          "online": true,
+          "capabilities": [
+            "e2e-v1",
+            "circle-v1"
+          ],
+          "e2eKey": {
+            "v": 1,
+            "kem": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+          },
+          "circle": {
+            "v": 1,
+            "id": "24Ns3GBEVMb94CSQCJMrog",
+            "epoch": 2,
+            "tag": "6x0InN24hJ0QAuXrVXAw3PW-JHCSsKbsUiNQldx7LuQ"
+          }
+        },
+        "expected": "REFUSE",
+        "reason": "bad-tag",
+        "note": "1-bit altered circle.tag at localEpoch=2 is refused."
+      },
+      {
+        "name": "pending-eviction-refused",
+        "localPendingEvictionDeviceIds": [
+          "7mcPz3ssh_n8B6a0ZGvDbA"
+        ],
+        "pinnedKeys": {
+          "7mcPz3ssh_n8B6a0ZGvDbA": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+        },
+        "directoryPeer": {
+          "deviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+          "name": "dev-removed-d",
+          "online": true,
+          "capabilities": [
+            "e2e-v1",
+            "circle-v1"
+          ],
+          "e2eKey": {
+            "v": 1,
+            "kem": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+          },
+          "circle": {
+            "v": 1,
+            "id": "24Ns3GBEVMb94CSQCJMrog",
+            "epoch": 2,
+            "tag": "6h0InN24hJ0QAuXrVXAw3PW-JHCSsKbsUiNQldx7LuQ"
+          }
+        },
+        "expected": "REFUSE",
+        "reason": "pending-eviction",
+        "note": "Valid localEpoch=2 tag is refused while deviceId remains in local pendingEvictionDeviceIds awaiting follow-up rotation."
+      },
+      {
+        "name": "key-changed-refused",
+        "localPendingEvictionDeviceIds": [],
+        "pinnedKeys": {
+          "7mcPz3ssh_n8B6a0ZGvDbA": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+        },
+        "directoryPeer": {
+          "deviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+          "name": "dev-rogue-server",
+          "online": true,
+          "capabilities": [
+            "e2e-v1",
+            "circle-v1"
+          ],
+          "e2eKey": {
+            "v": 1,
+            "kem": "BHhH2wXzk95qCFjuLBy0n3uYA2r1g4ZMS2jL0bYOc_Cxg-v_6GFgqgGTQtbgHY5xpFaWkWXbAwd7HOHxNJBDCLI"
+          },
+          "circle": {
+            "v": 1,
+            "id": "24Ns3GBEVMb94CSQCJMrog",
+            "epoch": 2,
+            "tag": "EMmrpCLgJEZs_g4x8jkp307tUKrXsGhGEncU-bPv1Go"
+          }
+        },
+        "expected": "REFUSE",
+        "reason": "key-changed",
+        "note": "Valid localEpoch=2 tag signed for a substituted e2eKey mismatching the pinned key is refused."
+      },
+      {
+        "name": "removed-sender-with-valid-prev-proof-still-rejected",
+        "expected": "REJECT",
+        "permanentBlacklist": true,
+        "reason": "sender-removed",
+        "boxId": "Eqsrn0GUh4bynw8iEF8Z3w",
+        "context": "circle-secret:3",
+        "box": {
+          "v": 1,
+          "from": "7mcPz3ssh_n8B6a0ZGvDbA",
+          "fromKey": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ",
+          "n": "Mxyfkocojj3fHSAB",
+          "ct": "C3QXuNYdobMBUJRXuVg9W_FOQuDYznMEfsgTE1S7SCiNNCZIVHzRxkiNGW-AVDEA2G9GEZi5woILIhh_dvmq2NW7iKZDKDrYq_gOjBB-cci5fj3ts4SpuqfYhyyjYiUYBuBRt8nJNqQ6qRnb8LQwLrSnlqiIXzAmNL0DFGpnUwQegGvRcjIocpivvZZ76Lx9GDGhosz6hwyY9cM2h1KzhL1m7D41nRkTl_DmQgK7ykEe-am-cWaTs7wOl-pGtLLOxUoeXBP_qjriRIedEmRbSij5LX-buKmr9ezdL8XMPkjE2-tSdf4Fy4SYC_LjseOs02HlUzUuvgG1YhEbHbv_98VGiZOA1-lylX8f7QI0iIAV2FfRSQ-lmyx-",
+          "keys": [
+            {
+              "to": "cvICdUgbsDuahhItEKwSOg",
+              "enc": "BKrKCncoMToQletMSASpLiLjoubFl0bKBJTaEQNfg_B9kJO9SLeXvcHLRQzqXStiCfbsPJSPr_HVcnGbGFQ2nXo",
+              "wk": "DRdnT_UgvjMVSHbYdsjbJSLg51QMNhlgjpYm4fvAfSGbpnIBkq5BxqvqDRyvoFYy"
+            }
+          ]
+        },
+        "expectedClearPayload": {
+          "v": 1,
+          "circleId": "24Ns3GBEVMb94CSQCJMrog",
+          "epoch": 3,
+          "prevEpoch": 2,
+          "circleSecret": "kpAQH8LLc0552BTwY1b4QgJ2xQa5u2AzVq3ZKYnh0QU",
+          "removedDeviceIds": [
+            "cvICdUgbsDuahhItEKwSOg"
+          ],
+          "prevProof": "VK-IHqOA9qug1pqTYBUYdcXq_eEcqCQNtNwMf6Z8VlA",
+          "issuedAt": "2026-12-30T10:15:00Z"
+        },
+        "note": "Section 6.3 step 1 unconditional rejection of removedDeviceIds senders on circle-secret boxes stays unchanged even with valid prevProof."
+      }
+    ]
+  },
+  "silentLocalHandoverRefusesRemoved": {
+    "caseId": "C23",
+    "remoteControlCase": "R56",
+    "localRemovedDeviceIds": [
+      "7mcPz3ssh_n8B6a0ZGvDbA"
+    ],
+    "removedSiblingRefused": {
+      "request": {
+        "v": 1,
+        "type": "circle-local-join",
+        "deviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+        "e2eKem": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ",
+        "capabilities": [
+          "e2e-v1",
+          "circle-v1"
+        ],
+        "repair": true
+      },
+      "expectedReply": {
+        "ok": false,
+        "error": "removed"
+      },
+      "expectedCallerAction": "stop-silent-repair-surface-my-devices-relink"
+    },
+    "nonRemovedOfflineSiblingAllowed": {
+      "request": {
+        "v": 1,
+        "type": "circle-local-join",
+        "deviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+        "e2eKem": "BCDGKmv3xM75_tGAMGto-qow3O6mtinTSaWdj4nQf5ejOACT4av0jTN3gdgMcQlcPhOYy6OBwFs1LqI_1q9rHfk",
+        "capabilities": [
+          "e2e-v1",
+          "circle-v1"
+        ],
+        "repair": true
+      },
+      "expected": "ALLOW_REPAIR"
+    }
+  }
+}

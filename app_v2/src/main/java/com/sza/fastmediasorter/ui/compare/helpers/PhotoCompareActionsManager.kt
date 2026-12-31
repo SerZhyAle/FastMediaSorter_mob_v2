@@ -135,9 +135,9 @@ class PhotoCompareActionsManager(
             targetView = paneBinding.photoView,
             request = request,
             onLoadStarted = { viewModel.onPaneLoadStarted(paneState.slot) },
-            onLoaded = { width, height ->
+            onLoaded = {
                 syncZoomController.markReady(paneState.slot, true)
-                viewModel.onPaneLoaded(paneState.slot, width, height)
+                viewModel.onPaneLoaded(paneState.slot)
             },
             onLoadFailed = {
                 syncZoomController.markReady(paneState.slot, false)

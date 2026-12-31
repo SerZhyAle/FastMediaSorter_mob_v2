@@ -16,8 +16,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:pass = 0
 $script:fail = 0
@@ -46,9 +51,9 @@ $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("restamp-canon-fixtu
 $fixtureRepo = Join-Path $fixtureRoot 'repo'
 $pluginRoot = Join-Path $fixtureRoot 'plugin'
 $newReaderRoot = Join-Path $fixtureRoot 'plugin-new'
-New-Item -ItemType Directory -Path $fixtureRepo -Force | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $pluginRoot 'tools') -Force | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $newReaderRoot 'tools') -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $fixtureRepo -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path (Join-Path $pluginRoot 'tools') -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path (Join-Path $newReaderRoot 'tools') -Force | Out-Null
 
 $liveDigest = 'sha256:' + ('b' * 64)
 $readerBody = @(
@@ -58,8 +63,8 @@ $readerBody = @(
 )
 # The old reader ages the stamp from adoptedOn only; the new one names reconciledOn, which is
 # exactly what the subject looks for to decide whether adoptedOn may stay put.
-Set-Content -LiteralPath (Join-Path $pluginRoot 'tools/check-compliance.ps1') -Encoding UTF8 -Value $readerBody
-Set-Content -LiteralPath (Join-Path $newReaderRoot 'tools/check-compliance.ps1') -Encoding UTF8 -Value (
+Set-FmsFileDoContent -LiteralPath (Join-Path $pluginRoot 'tools/check-compliance.ps1') -Encoding UTF8 -Value $readerBody
+Set-FmsFileDoContent -LiteralPath (Join-Path $newReaderRoot 'tools/check-compliance.ps1') -Encoding UTF8 -Value (
     $readerBody + '# age from canon.reconciledOn, else canon.adoptedOn')
 
 $stampPath = Join-Path $fixtureRepo '.sza-canon.json'
@@ -81,7 +86,7 @@ function Write-Stamp([string]$Version, [string]$Digest, [string]$AdoptedOn, [str
         '  "exemptions": []',
         '}'
     )
-    [System.IO.File]::WriteAllText($stampPath, ($lines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($stampPath) (($lines -join "`n") + "`n") ([System.Text.UTF8Encoding]::new($false)))
 }
 
 function Invoke-Subject([string[]]$Extra, [string]$Plugin = $pluginRoot) {
@@ -94,68 +99,68 @@ $staleDigest = 'sha256:' + ('a' * 64)
 try {
     Test-Case 'an old reader: version, digest and adoptedOn move, reconciledOn is inserted' {
         Write-Stamp '2026.09.06.1' $staleDigest '2026-08-18'
-        $expected = [System.IO.File]::ReadAllText($stampPath).
+        $expected = (Read-FmsFileDoText ($stampPath)).
             Replace('2026.09.06.1', '2026.09.22.2').
             Replace($staleDigest, $liveDigest).
             Replace('"adoptedOn": "2026-08-18",', "`"adoptedOn`": `"2026-09-23`",`n    `"reconciledOn`": `"2026-09-23`",")
         $r = Invoke-Subject @()
         Assert-Equal 0 $r.ExitCode "write verdict - output: $($r.Output)"
-        Assert-Equal $expected ([System.IO.File]::ReadAllText($stampPath)) 'rewritten stamp text'
+        Assert-Equal $expected ((Read-FmsFileDoText ($stampPath))) 'rewritten stamp text'
     }
 
     Test-Case 'a reader that honours reconciledOn: adoptedOn kept, reconciledOn inserted' {
         Write-Stamp '2026.09.06.1' $staleDigest '2026-08-18'
-        $expected = [System.IO.File]::ReadAllText($stampPath).
+        $expected = (Read-FmsFileDoText ($stampPath)).
             Replace('2026.09.06.1', '2026.09.22.2').
             Replace($staleDigest, $liveDigest).
             Replace('"adoptedOn": "2026-08-18",', "`"adoptedOn`": `"2026-08-18`",`n    `"reconciledOn`": `"2026-09-23`",")
         $r = Invoke-Subject @() $newReaderRoot
         Assert-Equal 0 $r.ExitCode "write verdict - output: $($r.Output)"
-        Assert-Equal $expected ([System.IO.File]::ReadAllText($stampPath)) 'rewritten stamp text'
+        Assert-Equal $expected ((Read-FmsFileDoText ($stampPath))) 'rewritten stamp text'
     }
 
     Test-Case 'an existing reconciledOn is rewritten in place, adoptedOn kept' {
         Write-Stamp '2026.09.06.1' $staleDigest '2026-08-18' '2026-09-01'
-        $expected = [System.IO.File]::ReadAllText($stampPath).
+        $expected = (Read-FmsFileDoText ($stampPath)).
             Replace('2026.09.06.1', '2026.09.22.2').
             Replace($staleDigest, $liveDigest).
             Replace('2026-09-01', '2026-09-23')
         $r = Invoke-Subject @() $newReaderRoot
         Assert-Equal 0 $r.ExitCode "write verdict - output: $($r.Output)"
-        Assert-Equal $expected ([System.IO.File]::ReadAllText($stampPath)) 'rewritten stamp text'
+        Assert-Equal $expected ((Read-FmsFileDoText ($stampPath))) 'rewritten stamp text'
     }
 
     Test-Case 'a current stamp is left byte-identical, adoption date included' {
         Write-Stamp '2026.09.22.2' $liveDigest '2026-09-01'
-        $before = [System.IO.File]::ReadAllText($stampPath)
+        $before = (Read-FmsFileDoText ($stampPath))
         $r = Invoke-Subject @()
         Assert-Equal 0 $r.ExitCode "current verdict - output: $($r.Output)"
         if ($r.Output -notmatch 'CURRENT') { throw "no CURRENT verdict word - output: $($r.Output)" }
-        Assert-Equal $before ([System.IO.File]::ReadAllText($stampPath)) 'unchanged stamp text'
+        Assert-Equal $before ((Read-FmsFileDoText ($stampPath))) 'unchanged stamp text'
     }
 
     Test-Case 'a dry run writes nothing' {
         Write-Stamp '2026.09.06.1' ('sha256:' + ('a' * 64)) '2026-08-18'
-        $before = [System.IO.File]::ReadAllText($stampPath)
+        $before = (Read-FmsFileDoText ($stampPath))
         $r = Invoke-Subject @('-DryRun')
         Assert-Equal 0 $r.ExitCode "dry-run verdict - output: $($r.Output)"
-        Assert-Equal $before ([System.IO.File]::ReadAllText($stampPath)) 'dry-run stamp text'
+        Assert-Equal $before ((Read-FmsFileDoText ($stampPath))) 'dry-run stamp text'
     }
 
     Test-Case 'a stamp missing a freshness field cannot be verified' {
-        [System.IO.File]::WriteAllText($stampPath, '{ "canon": { "version": "2026.09.06.1" } }')
+        (Write-FmsFileDoText ($stampPath) ('{ "canon": { "version": "2026.09.06.1" } }'))
         $r = Invoke-Subject @()
         Assert-Equal 2 $r.ExitCode "missing-field verdict - output: $($r.Output)"
     }
 
     Test-Case 'no stamp at all cannot be verified' {
-        Remove-Item -LiteralPath $stampPath -Force
+        Remove-FmsFileDoItem -Path $stampPath -Permanent
         $r = Invoke-Subject @()
         Assert-Equal 2 $r.ExitCode "no-stamp verdict - output: $($r.Output)"
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "restamp-canon.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

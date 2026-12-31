@@ -20,14 +20,14 @@ permalink: /docs/QUICK_START-zh-hans.html
 
 ## 选择你的版本 📱
 
-Fast Media Sorter & Organizer 提供**面向日常手机和平板的五个版本** - Standard、Lite、Photos、Legacy、FOSS - 再加上**两个头显与旁加载版本**，VR 和 noLegal。共七个版本；确切的功能对照表由构建自动生成，见 [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md)。选择最适合你需求的一个：
+Fast Media Sorter & Organizer 提供**面向日常手机和平板的五个版本** - Standard、Lite、Photos、Legacy、FOSS - 再加上**两个头显与旁加载版本**，VR 和 noLegal。共七个版本；确切的功能对照表由构建自动生成，见 [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)。选择最适合你需求的一个：
 
 | 版本 | 适合人群 | 主要特性 |
 |--------|----------|--------------|
 | **Standard** ⭐ | 所有人 | 全部功能：视频、照片、音频、文档、云存储、翻译 + 网络电台 / Streams |
 | **Lite** | 更小的下载包 | 照片、视频和本地音频文件；不支持云、网络文件夹、Internet Streams、文档或翻译，且应用退到后台时音频会停止 |
 | **Photos** | 摄影爱好者 | 仅支持图片，配合云存储和网络文件夹；不支持视频、音频和 Streams |
-| **Legacy** | 较旧的 Android（API 23+） | 完整媒体功能 + SMB/FTP/SFTP 和云；面向较旧的 Android（API 23+）构建 |
+| **Legacy** | 较旧的 Android（API 24+） | 完整媒体功能 + SMB/FTP/SFTP 和云；面向较旧的 Android（API 24+）构建 |
 | **FOSS** | F-Droid 用户 | 来自设备本身以及 SMB/FTP/SFTP 的视频、照片、音频、文档和 EPUB；不含专有 SDK，因此不支持云、Streams、OCR 和翻译 |
 | **VR / noLegal** | XR 头显 / 旁加载 | VR 是商店合规的头显版本；noLegal 是旁加载版本，增加了沉浸式播放器和仅限旁加载的附加功能 |
 

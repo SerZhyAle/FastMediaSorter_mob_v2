@@ -122,7 +122,7 @@ class ResolveAppLaunchPanelTilesUseCase @Inject constructor(
                 val accent = SubProgramAccentCatalog.accentFor(target.routeKey)
                 tileUi(
                     tile,
-                    context.getString(route.labelRes),
+                    context.getString(route.captionRes ?: route.labelRes),
                     route.iconRes,
                     tintable = true,
                     accentRes = accent,
@@ -134,7 +134,7 @@ class ResolveAppLaunchPanelTilesUseCase @Inject constructor(
                 if (!isRouteVisible(target.routeKey, availability)) return null
                 tileUi(
                     tile,
-                    context.getString(route.labelRes),
+                    context.getString(route.captionRes ?: route.labelRes),
                     route.iconRes,
                     tintable = true,
                     accentRes = SubProgramAccentCatalog.accentFor(target.routeKey),

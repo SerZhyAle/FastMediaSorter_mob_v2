@@ -25,6 +25,9 @@ param(
     [int]    $VersionCode
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
@@ -89,7 +92,7 @@ $apkDir = Join-Path $projectRoot "app_v2\build\outputs\apk\vr\release"
 $resolvedArtifact = Find-BuildArtifact -Dir $apkDir
 $apkPath = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 
-if (-not $apkPath -or -not (Test-Path -LiteralPath $apkPath)) {
+if (-not $apkPath -or -not (Test-FmsFileDoPath -LiteralPath $apkPath)) {
     Write-Host "Error: VR APK not found in $apkDir" -ForegroundColor Red
     exit 1
 }
@@ -98,19 +101,19 @@ Write-Host "APK location: $apkPath" -ForegroundColor Cyan
 Write-Host "Package name: com.sza.fastmediasorter" -ForegroundColor Cyan
 
 $downloadsDir = Join-Path $projectRoot "DOWNLOADS"
-if (-not (Test-Path -LiteralPath $downloadsDir)) {
-    New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+if (-not (Test-FmsFileDoPath -LiteralPath $downloadsDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
 }
 
 $destName = "FastMediaSorter_vr_release.apk"
 $destPath = Join-Path $downloadsDir $destName
-Copy-FileDoItem -Source $apkPath -Destination $destPath -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination $destPath -Replace -Permanent
 Write-Host "APK copied to $destPath" -ForegroundColor Green
 
 $journalPath = Join-Path $downloadsDir "builds_versions.lst"
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $logEntry = "$timestamp | vr-release | $destName | $versionName"
-Add-Content -Path $journalPath -Value $logEntry
+Add-FmsFileDoText -Path $journalPath -Value $logEntry
 Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

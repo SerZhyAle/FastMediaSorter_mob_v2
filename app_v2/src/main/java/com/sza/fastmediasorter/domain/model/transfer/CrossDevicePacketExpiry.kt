@@ -19,6 +19,15 @@ object CrossDevicePacketExpiry {
     /** A `COMMAND_RESULT` lives one day by default; a controller that polls late still finds its answer (item HH). */
     const val COMMAND_RESULT_TTL_SECONDS: Long = 86_400L
 
+    /** `CIRCLE_JOIN_REQUEST` lives 10 minutes on Drive's clock (DEVICE-EXCHANGE 1.43 item IX, P23). */
+    const val CIRCLE_JOIN_REQUEST_TTL_SECONDS: Long = 600L
+
+    /** `CIRCLE_JOIN_BOX` lives 10 minutes on Drive's clock (DEVICE-EXCHANGE 1.43 item IX, P23). */
+    const val CIRCLE_JOIN_BOX_TTL_SECONDS: Long = 600L
+
+    /** `CIRCLE_SECRET_BOX` lives 30 days on Drive's clock so offline members catch up (item IX, P23). */
+    const val CIRCLE_SECRET_BOX_TTL_SECONDS: Long = 2_592_000L
+
     /** A read of the clipboard value in progress is not cut by a newer value for this long (item CP). */
     val CLIPBOARD_GRACE_MS: Long = TimeUnit.MINUTES.toMillis(CLIPBOARD_GRACE_MINUTES)
 

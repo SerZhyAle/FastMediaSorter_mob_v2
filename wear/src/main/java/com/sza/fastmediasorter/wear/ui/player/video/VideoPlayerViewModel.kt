@@ -837,8 +837,8 @@ class VideoPlayerViewModel @Inject constructor(
             mediaType = "VIDEO"
         )
         val title = state.mediaFile?.name ?: ""
-        val streamUrl = networkSelection?.streamChannelUrl
         val activeSelection = networkSelection ?: selectedMediaManager.getSelectedFileById(fileId)
+        val streamUrl = activeSelection?.streamChannelUrl
         val fileTarget = resolveNowPlayingFileTarget(state.mediaFile, activeSelection, NOW_PLAYING_VIDEO_MIME)
         viewModelScope.launch {
             publishPlaybackStateUseCase(payload)

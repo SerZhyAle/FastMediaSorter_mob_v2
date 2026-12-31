@@ -30,6 +30,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $verdict = [pscustomobject]@{ Code = 2; Word = 'COULD NOT VERIFY'; Run = 0; Skipped = 0 }
 trap {
     Write-Host "  Lint-rules harness error: $($_.Exception.Message)"
@@ -79,7 +81,7 @@ try {
     $gradleExit = $LASTEXITCODE
 
     $resultsDir = Join-Path $projectRoot "lint-rules\build\test-results\test"
-    $resultFiles = @(Get-ChildItem -LiteralPath $resultsDir -Filter "TEST-*.xml" -ErrorAction SilentlyContinue)
+    $resultFiles = @(Get-FmsFileDoChildItem -LiteralPath $resultsDir -Filter "TEST-*.xml" -ErrorAction SilentlyContinue -File)
     $verdict = Get-LintRulesSuiteVerdict -ReportPaths @($resultFiles | ForEach-Object FullName) `
         -GradleExitCode $gradleExit -GradleOutput @($gradleOutput) -StartedUtc $startedUtc
     foreach ($reason in $verdict.Reasons) { Write-Host "  $reason" }

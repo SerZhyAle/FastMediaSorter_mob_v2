@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.wear.domain.model.MediaType
 import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
 import com.sza.fastmediasorter.wear.domain.repository.WearMediaRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
+import com.sza.fastmediasorter.wear.util.MediaMimeTypes
 import com.sza.fastmediasorter.wear.util.errorUnlessCancellation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -161,7 +162,13 @@ class WearMediaRepositoryImpl(
             selection = selectionId?.let { "${MediaStore.MediaColumns._ID} = ?" },
             selectionArgs = selectionId?.let { arrayOf(it.toString()) },
             mediaType = mediaType
-        )
+        ).let { files ->
+            if (mediaType == MediaType.MUSIC) {
+                files.filterNot { MediaMimeTypes.isUnsupportedAudioFile(it.name, it.mimeType) }
+            } else {
+                files
+            }
+        }
     }
 
     /**

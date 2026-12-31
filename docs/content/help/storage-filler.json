@@ -1,0 +1,164 @@
+{
+  "help": "storage-filler",
+  "surface": "FillerActivity",
+  "elements": [
+    { "id": "location", "viewId": "txtFillerLocation" },
+    { "id": "choose-folder", "viewId": "btnFillerChooseFolder", "labelKey": "filler_choose_folder" },
+    { "id": "free-space", "viewId": "txtFillerFreeSpace" },
+    { "id": "reserve", "viewId": "sliderFillerReserve", "labelKey": "filler_reserve_slider_description" },
+    { "id": "start", "viewId": "btnFillerStart", "labelKey": "filler_start" },
+    { "id": "stop", "viewId": "btnFillerCancel", "labelKey": "filler_cancel" },
+    { "id": "retry-cleanup", "viewId": "btnFillerRetryCleanup", "labelKey": "filler_retry_cleanup" }
+  ],
+  "related": [
+    { "help": "main" },
+    { "help": "settings-operations" },
+    { "pageId": "programs.built-in-mini-apps" }
+  ],
+  "locales": {
+    "en": {
+      "title": "Storage filler",
+      "purpose": "Storage filler writes temporary files filled with random data until the free space of a local storage device is covered, then deletes those temporary files. Your own files are never touched. Use it to overwrite free space after deleting sensitive files or to test a memory card's real capacity and write speed.",
+      "steps": [
+        "Check the selected folder (1) and the measured free space (3). By default the tool uses the app folder on internal shared storage so you can start right away without granting folder access.",
+        "Tap Choose folder (2) if you want to fill a memory card or another local folder instead. Network and cloud folders are not accepted.",
+        "Move the reserve slider (4) to choose how much space stays free for Android and other apps while filling runs. The labels under the slider show the minimum and maximum selectable reserve.",
+        "Tap Start filling (5) and confirm the dialog. Keep the app open while filling is in progress: the screen shows written size, speed, and estimated time left.",
+        "To stop early, tap Stop and delete files (6) or leave the screen. Writing stops immediately and the temporary files created in this run are deleted.",
+        "If the app is closed abruptly or the storage is disconnected before cleanup finishes, reconnect the storage and tap Delete remaining files (7) next time you open Storage filler."
+      ],
+      "groups": [
+        { "title": "Target and space", "elements": ["location", "choose-folder", "free-space", "reserve"] },
+        { "title": "Running and stopping", "elements": ["start", "stop", "retry-cleanup"] }
+      ],
+      "elements": {
+        "location": {
+          "name": "Target folder",
+          "summary": "Shows which folder and storage volume will receive the temporary files.",
+          "details": "By default this is the app folder on internal shared storage. If you pick a folder on an SD card or USB drive, its folder and storage names appear here."
+        },
+        "choose-folder": {
+          "summary": "Opens the system folder picker to choose a folder on built-in storage or a memory card.",
+          "details": "Only mounted local storage volumes are supported. Picking a remote or cloud location shows a warning and keeps Start filling disabled until a local folder is chosen."
+        },
+        "free-space": {
+          "name": "Free space",
+          "summary": "The free space currently measured on the chosen storage volume.",
+          "details": "The planned write size is this free space minus the reserve kept free for the system."
+        },
+        "reserve": {
+          "summary": "Sets how much free space stays untouched for the system while filling runs.",
+          "details": "The default reserve is 1.0 GB so Android and other apps stay responsive. You can lower it down to 10 MB; the confirmation dialog reminds you when the reserve is below the default, and the reserve resets to the default after the run finishes."
+        },
+        "start": {
+          "summary": "Asks for confirmation and starts writing temporary files.",
+          "details": "The confirmation dialog shows how much data will be written, which folder and volume will be used, and how much space stays free. Temporary files are deleted automatically when filling finishes."
+        },
+        "stop": {
+          "summary": "Stops an active fill and deletes the temporary files written so far.",
+          "details": "Leaving the screen also stops the active fill and deletes its temporary files. Keep the app open until cleanup finishes so no temporary files remain on the storage."
+        },
+        "retry-cleanup": {
+          "summary": "Deletes leftover temporary files from an interrupted earlier run.",
+          "details": "Appears only when an earlier run could not finish deleting its own temporary files, for example after an abrupt app close or a disconnected memory card. Only files recorded by Storage filler are deleted; your own files are preserved."
+        }
+      }
+    },
+    "ru": {
+      "title": "Заполнение накопителя",
+      "purpose": "Заполнение накопителя записывает временные файлы со случайными данными, пока не заполнит свободное место локального накопителя, а затем удаляет их. Ваши собственные файлы не затрагиваются. Инструмент нужен, чтобы перезаписать свободное место после удаления личных файлов или проверить реальный объём и скорость записи карты памяти.",
+      "steps": [
+        "Проверьте выбранную папку (1) и измеренное свободное место (3). По умолчанию используется папка приложения во внутреннем общем накопителе, поэтому можно начать сразу без выбора папки.",
+        "Нажмите «Выбрать папку» (2), если хотите заполнить карту памяти или другую локальную папку. Сетевые и облачные папки не поддерживаются.",
+        "Сдвиньте ползунок резерва (4), чтобы выбрать, сколько места оставить свободным для Android и других приложений на время заполнения. Подписи под ползунком показывают минимальный и максимальный резерв.",
+        "Нажмите «Начать заполнение» (5) и подтвердите запуск. Не закрывайте приложение во время заполнения: на экране видны записанный объём, скорость и оставшееся время.",
+        "Чтобы остановиться раньше, нажмите «Остановить и удалить файлы» (6) или уйдите с экрана. Запись сразу остановится, а временные файлы этого запуска будут удалены.",
+        "Если приложение закрылось аварийно или накопитель отключился до завершения очистки, подключите накопитель и нажмите «Удалить оставшиеся файлы» (7) при следующем открытии."
+      ],
+      "groups": [
+        { "title": "Папка и свободное место", "elements": ["location", "choose-folder", "free-space", "reserve"] },
+        { "title": "Запуск и остановка", "elements": ["start", "stop", "retry-cleanup"] }
+      ],
+      "elements": {
+        "location": {
+          "name": "Целевая папка",
+          "summary": "Показывает папку и накопитель, куда будут записываться временные файлы.",
+          "details": "По умолчанию это папка приложения во внутреннем общем накопителе. Если выбрать папку на карте памяти или USB-накопителе, здесь отобразятся её имя и имя носителя."
+        },
+        "choose-folder": {
+          "summary": "Открывает системный выбор папки во встроенной памяти или на карте памяти.",
+          "details": "Поддерживаются только подключённые локальные накопители. При выборе сетевого или облачного расположения появится предупреждение, а кнопка запуска останется недоступной."
+        },
+        "free-space": {
+          "name": "Свободное место",
+          "summary": "Свободное место, измеренное на выбранном накопителе.",
+          "details": "Планируемый объём записи равен этому свободному месту за вычетом резерва для системы."
+        },
+        "reserve": {
+          "summary": "Задаёт объём места, который остаётся свободным для системы во время заполнения.",
+          "details": "По умолчанию остаётся 1,0 ГБ, чтобы Android и другие приложения работали стабильно. Резерв можно снизить до 10 МБ; диалог подтверждения предупредит о сниженном резерве, а после завершения запуска значение вернётся к обычному."
+        },
+        "start": {
+          "summary": "Запрашивает подтверждение и начинает запись временных файлов.",
+          "details": "Диалог подтверждения показывает планируемый объём записи, папку, носитель и оставляемый резерв. После завершения заполнения временные файлы удаляются автоматически."
+        },
+        "stop": {
+          "summary": "Останавливает текущее заполнение и удаляет уже записанные временные файлы.",
+          "details": "Выход с экрана также останавливает запись и удаляет временные файлы. Не закрывайте приложение до завершения очистки, чтобы на накопителе не осталось временных файлов."
+        },
+        "retry-cleanup": {
+          "summary": "Удаляет временные файлы, оставшиеся после прерванного запуска.",
+          "details": "Появляется только тогда, когда прошлый запуск не смог завершить очистку, например после аварийного закрытия приложения или отключения карты памяти. Удаляются только файлы, созданные самой программой; ваши файлы не затрагиваются."
+        }
+      }
+    },
+    "uk": {
+      "title": "Заповнення накопичувача",
+      "purpose": "Заповнення накопичувача записує тимчасові файли з випадковими даними, доки не заповнить вільне місце локального накопичувача, а потім видаляє їх. Ваші власні файли не зачіпаються. Інструмент потрібен, щоб перезаписати вільне місце після видалення особистих файлів або перевірити реальний обсяг і швидкість запису картки пам'яті.",
+      "steps": [
+        "Перевірте вибрану теку (1) та виміряне вільне місце (3). Типово використовується тека застосунку у внутрішньому спільному сховищі, тому можна почати одразу без вибору теки.",
+        "Натисніть «Вибрати теку» (2), якщо хочете заповнити картку пам'яті або іншу локальну теку. Мережеві й хмарні теки не підтримуються.",
+        "Пересуньте повзунок резерву (4), щоб вибрати, скільки місця залишити вільним для Android та інших застосунків під час заповнення. Підписи під повзунком показують мінімальний і максимальний резерв.",
+        "Натисніть «Почати заповнення» (5) і підтвердьте запуск. Не закривайте застосунок під час заповнення: на екрані видно записаний обсяг, швидкість і час, що залишився.",
+        "Щоб зупинитися раніше, натисніть «Зупинити й видалити файли» (6) або підіть з екрана. Запис одразу зупиниться, а тимчасові файли цього запуску буде видалено.",
+        "Якщо застосунок закрився аварійно або накопичувач від'єднався до завершення очищення, під'єднайте накопичувач і натисніть «Видалити залишені файли» (7) наступного разу."
+      ],
+      "groups": [
+        { "title": "Тека й вільне місце", "elements": ["location", "choose-folder", "free-space", "reserve"] },
+        { "title": "Запуск і зупинка", "elements": ["start", "stop", "retry-cleanup"] }
+      ],
+      "elements": {
+        "location": {
+          "name": "Цільова тека",
+          "summary": "Показує теку й накопичувач, куди записуватимуться тимчасові файли.",
+          "details": "Типово це тека застосунку у внутрішньому спільному сховищі. Якщо вибрати теку на картці пам'яті або USB-накопичувачі, тут відобразяться її назва й назва носія."
+        },
+        "choose-folder": {
+          "summary": "Відкриває системний вибір теки у вбудованій пам'яті або на картці пам'яті.",
+          "details": "Підтримуються лише під'єднані локальні накопичувачі. У разі вибору мережевого чи хмарного розташування з'явиться попередження, а кнопка запуску залишиться недоступною."
+        },
+        "free-space": {
+          "name": "Вільне місце",
+          "summary": "Вільне місце, виміряне на вибраному накопичувачі.",
+          "details": "Планований обсяг запису дорівнює цьому вільному місцю за вирахуванням резерву для системи."
+        },
+        "reserve": {
+          "summary": "Задає обсяг місця, який залишається вільним для системи під час заповнення.",
+          "details": "Типово залишається 1,0 ГБ, щоб Android та інші застосунки працювали стабільно. Резерв можна зменшити до 10 МБ; діалог підтвердження попередить про зменшений резерв, а після завершення запуску значення повернеться до типового."
+        },
+        "start": {
+          "summary": "Питає підтвердження й починає запис тимчасових файлів.",
+          "details": "Діалог підтвердження показує планований обсяг запису, теку, носій і залишений резерв. Після завершення заповнення тимчасові файли видаляються автоматично."
+        },
+        "stop": {
+          "summary": "Зупиняє поточне заповнення й видаляє вже записані тимчасові файли.",
+          "details": "Вихід з екрана також зупиняє запис і видаляє тимчасові файли. Не закривайте застосунок до завершення очищення, щоб на накопичувачі не залишилося тимчасових файлів."
+        },
+        "retry-cleanup": {
+          "summary": "Видаляє тимчасові файли, що залишилися після перерваного запуску.",
+          "details": "З'являється лише тоді, коли минулий запуск не зміг завершити очищення, наприклад після аварійного закриття застосунку або від'єднання картки пам'яті. Видаляються лише файли, створені самою програмою; ваші файли не зачіпаються."
+        }
+      }
+    }
+  }
+}

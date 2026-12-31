@@ -23,7 +23,7 @@ permalink: /docs/HOW_TO-zh-hans.html
 
 ## 注意：各版本的功能可用性
 
-部分功能仅在特定版本中提供。下表来自 [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md)（由构建本身自动生成）；之所以把 XR / noLegal 合并为一列，是因为它取决于头显硬件和旁加载构建规则。
+部分功能仅在特定版本中提供。下表来自 [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)（由构建本身自动生成）；之所以把 XR / noLegal 合并为一列，是因为它取决于头显硬件和旁加载构建规则。
 
 | 功能 | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
 |---------|----------|------|--------|--------|--------------|------|
@@ -1221,7 +1221,7 @@ Fast Media Sorter & Organizer 可以运行在任何 Android TV 盒子或机顶�
 
 **所需条件：**
 
-- 运行 Android 8.0+（Standard/Lite/Photos）或 Android 6.0+（Legacy 版本）的 Android TV 盒子
+- 运行 Android 8.0+（Standard/Lite/Photos）或 Android 7.0+（Legacy 版本）的 Android TV 盒子
 - 带方向键的电视遥控器，或蓝牙键盘
 - 可选：家庭 NAS（SMB）、U 盘或带媒体内容的 SD 卡
 

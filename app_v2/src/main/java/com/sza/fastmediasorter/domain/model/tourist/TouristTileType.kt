@@ -5,9 +5,9 @@ import com.sza.fastmediasorter.domain.model.sensors.SensorCapability
 /**
  * S2922: available telemetry and navigation tiles on the Tourist dashboard.
  *
- * S4145: declaration order is the grid order - the original ten, then the pressure, trip, navigation
- * and environment groups, the tools, the watch tiles, and last the forecast-only weather group, which
- * is empty without a fix and internet and must not push the tools out of reach. Names, never ordinals,
+ * S4145 / FMSAND-5775: declaration order is the grid order - the core telemetry tiles, the contiguous
+ * weather group right after sun time so related weather metrics stay in one place, then the pressure,
+ * trip, navigation and environment groups, the tools, and the watch tiles. Names, never ordinals,
  * are persisted as the focused tile and kept by R8 (S3076), so a value may move but is never renamed.
  * [requiredCapability] names the hardware without which the tile is not offered.
  *
@@ -30,7 +30,14 @@ enum class TouristTileType(
     TRIP_DISTANCE,
     SUN_TIME,
     WEATHER,
+    FEELS_LIKE,
     DEW_POINT,
+    HUMIDITY,
+    WIND,
+    PRECIPITATION_PROBABILITY,
+    UV_INDEX,
+    CLOUD_COVER,
+    VISIBILITY,
     PRESSURE(SensorCapability.BAROMETER),
     BAROMETRIC_ALTITUDE(SensorCapability.BAROMETER),
     ELEVATION_GAIN_LOSS,
@@ -49,13 +56,6 @@ enum class TouristTileType(
     COUNTER,
     WATCH_HEART_RATE(fromWatch = true),
     WATCH_BODY_TEMPERATURE(fromWatch = true),
-    WIND,
-    FEELS_LIKE,
-    HUMIDITY,
-    UV_INDEX,
-    PRECIPITATION_PROBABILITY,
-    CLOUD_COVER,
-    VISIBILITY,
 }
 
 /**

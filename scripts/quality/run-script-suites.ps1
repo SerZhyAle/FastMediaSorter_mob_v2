@@ -177,6 +177,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -186,8 +189,9 @@ if ($Help) {
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
+. (Join-Path $repoRoot 'scripts\utils\filedo-cli.ps1')
 $scanRoot = if ($Root) {
-    if (-not (Test-Path -LiteralPath $Root)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Root)) {
         Write-Error "run-script-suites: COULD NOT VERIFY - discovery root not found: $Root" -ErrorAction Continue
         exit 2
     }
@@ -203,7 +207,7 @@ else {
 # must never lose a verdict (the fail-safe contract of gate-tier.ps1, inverted here on purpose:
 # for the neighbour skip, "not knowing the tier" means Release, and Release runs everything).
 $gateTierLib = Join-Path $PSScriptRoot 'lib/gate-tier.ps1'
-if (Test-Path -LiteralPath $gateTierLib) { . $gateTierLib }
+if (Test-FmsFileDoPath -LiteralPath $gateTierLib) { . $gateTierLib }
 $activeTier = if (Get-Command Resolve-ActiveTier -ErrorAction SilentlyContinue) {
     Resolve-ActiveTier -Requested $Tier
 }
@@ -236,7 +240,7 @@ function ConvertTo-RelPath([string]$Absolute) {
 
 function Get-DeclaredSubject([string]$SuitePath) {
     # Read the header only: the declaration is a contract line, not something buried mid-file.
-    $head = Get-Content -LiteralPath $SuitePath -TotalCount 40 -ErrorAction SilentlyContinue
+    $head = Get-FmsFileDoContent -LiteralPath $SuitePath -TotalCount 40 -ErrorAction SilentlyContinue
     $declared = @()
     foreach ($line in $head) {
         if ($line -match '^\s*#?\s*Subject:\s*(.+?)\s*$') {
@@ -249,7 +253,7 @@ function Get-DeclaredSubject([string]$SuitePath) {
 function Test-DeclaredSerial([string]$SuitePath) {
     # Same 40-line header as the subject: a suite that must not share the machine with its siblings
     # says so where its other contract lines are, with no registry to fall out of sync.
-    $head = Get-Content -LiteralPath $SuitePath -TotalCount 40 -ErrorAction SilentlyContinue
+    $head = Get-FmsFileDoContent -LiteralPath $SuitePath -TotalCount 40 -ErrorAction SilentlyContinue
     return [bool](@($head | Where-Object { $_ -match '^\s*#\s*Parallel:\s*serial\s*$' }).Count -gt 0)
 }
 
@@ -258,7 +262,7 @@ function Test-DeclaredReleaseTier([string]$SuitePath) {
     # 5 s line says so where its other contract lines are, so a fast-tier neighbour run can leave
     # it for the release sweep (S4958). The declaration lives INSIDE the suite it describes, the
     # S2122 argument against a registry - an aggregate that knows its own weight declares it.
-    $head = Get-Content -LiteralPath $SuitePath -TotalCount 40 -ErrorAction SilentlyContinue
+    $head = Get-FmsFileDoContent -LiteralPath $SuitePath -TotalCount 40 -ErrorAction SilentlyContinue
     return [bool](@($head | Where-Object { $_ -match '^\s*#\s*Tier:\s*release\s*$' }).Count -gt 0)
 }
 
@@ -294,8 +298,8 @@ function Get-SuiteDescriptor([string]$SuitePath) {
     # Deduplicated: a suite that both sits beside its subject and declares it resolves the same path
     # twice, which reads in -ListOnly as two different subjects with the same name.
     $existing = @(@(
-            @($fileSubjects | Where-Object { Test-Path -LiteralPath (Join-Path $repoRoot $_) -PathType Leaf }) +
-            @($dirSubjects | Where-Object { $_ -ne $suiteDirRel -and (Test-Path -LiteralPath (Join-Path $repoRoot $_) -PathType Container) })
+            @($fileSubjects | Where-Object { Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $_) -PathType Leaf }) +
+            @($dirSubjects | Where-Object { $_ -ne $suiteDirRel -and (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $_) -PathType Container) })
         ) | Select-Object -Unique)
 
     return [pscustomobject]@{
@@ -330,7 +334,7 @@ $normalizedChanged = @(
 )
 
 $discovered = @(
-    Get-ChildItem -LiteralPath $scanRoot -Recurse -File -Filter 'Run-Tests.ps1' -ErrorAction SilentlyContinue |
+    Get-FmsFileDoChildItem -LiteralPath $scanRoot -Recurse -File -Filter 'Run-Tests.ps1' -ErrorAction SilentlyContinue |
         Where-Object { ($_.FullName -replace '\\', '/') -notmatch '/node_modules/' } |
         Sort-Object FullName |
         ForEach-Object { Get-SuiteDescriptor $_.FullName }
@@ -373,7 +377,7 @@ if ($ListOnly) {
         # -InputObject instead of the pipeline, and therefore WITHOUT -AsArray: an array handed over
         # this way already serialises as a JSON array at every length, including zero, while -AsArray
         # on top of it wraps the whole thing a second time.
-        Set-Content -LiteralPath $listPath -Encoding utf8NoBOM `
+        Set-FmsFileDoContent -LiteralPath $listPath -Encoding utf8NoBOM `
             -Value (ConvertTo-Json -InputObject $listRecords -Depth 4)
         Write-Host "Written: $listPath"
     }
@@ -411,7 +415,7 @@ if ($selected.Count -eq 0) {
     exit 0
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $useCache = $normalizedChanged.Count -gt 0
 $cachePath = if ($env:FMS_SCRIPT_SUITE_CACHE) { $env:FMS_SCRIPT_SUITE_CACHE } else { Join-Path $repoRoot 'temp/metrics/script-suite-pass-cache.json' }
@@ -420,7 +424,7 @@ $cachePath = if ($env:FMS_SCRIPT_SUITE_CACHE) { $env:FMS_SCRIPT_SUITE_CACHE } el
 # the plain sequential sweep instead of losing its verdict to a journal.
 $campaignLibLoaded = $false
 $campaignLib = Join-Path $repoRoot 'scripts/release/lib/release-campaign.ps1'
-if (Test-Path -LiteralPath $campaignLib) {
+if (Test-FmsFileDoPath -LiteralPath $campaignLib) {
     try {
         . $campaignLib
         $campaignLibLoaded = $true
@@ -443,12 +447,12 @@ function Get-ReferencedScript([System.IO.FileInfo]$File) {
     # fingerprint over the subject alone let a library edit replay the old PASS: post-change.ps1
     # moved its document-registry step into lib/ in the same ticket that added this cache.
     if ($File.Extension -ne '.ps1') { return }
-    $text = [System.IO.File]::ReadAllText($File.FullName)
+    $text = (Read-FmsFileDoText ($File.FullName))
     foreach ($match in $scriptLiteral.Matches($text)) {
         $literal = $match.Groups[1].Value -replace '\\', '/'
         foreach ($base in @($repoRoot, $File.DirectoryName)) {
             $candidate = Join-Path $base $literal
-            if (Test-Path -LiteralPath $candidate -PathType Leaf) { Get-Item -LiteralPath $candidate; break }
+            if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) { Get-Item -LiteralPath $candidate; break }
         }
     }
 }
@@ -456,30 +460,31 @@ function Get-ReferencedScript([System.IO.FileInfo]$File) {
 function Get-SuiteFingerprint([object]$Descriptor) {
     $roots = @((Split-Path -Parent $Descriptor.Path)) + @($Descriptor.Subjects | ForEach-Object { Join-Path $repoRoot $_ })
     $direct = @($roots | ForEach-Object {
-            if (Test-Path -LiteralPath $_ -PathType Leaf) { Get-Item -LiteralPath $_ }
-            elseif (Test-Path -LiteralPath $_ -PathType Container) { Get-ChildItem -LiteralPath $_ -Recurse -File }
+            if (Test-FmsFileDoPath -LiteralPath $_ -PathType Leaf) { Get-Item -LiteralPath $_ }
+            elseif (Test-FmsFileDoPath -LiteralPath $_ -PathType Container) { Get-FmsFileDoChildItem -LiteralPath $_ -Recurse -File }
         })
     $files = @(@($direct) + @($direct | ForEach-Object { Get-ReferencedScript $_ }) | Sort-Object FullName -Unique)
-    $lines = @($files | ForEach-Object {
-            '{0}|{1}' -f (ConvertTo-RelPath $_.FullName), (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
-        })
+    # One call for the whole set on purpose: it runs over every file of every selected suite's subject tree, and a
+    # FileDO process per file would spend the fast tier's 5 s budget on process starts alone.
+    $hashes = Get-FmsFileDoHashMap -Path @($files | ForEach-Object FullName)
+    $lines = @($files | ForEach-Object { '{0}|{1}' -f (ConvertTo-RelPath $_.FullName), $hashes[$_.FullName].ToUpperInvariant() })
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($lines -join "`n")
     return [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes))
 }
 
 function Read-PassCache([string]$Path) {
-    if (-not (Test-Path -LiteralPath $Path)) { return @{} }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return @{} }
     # An unreadable store is treated as empty: the cost is one re-run, never a wrong PASS.
-    try { return (Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -AsHashtable) ?? @{} }
+    try { return (Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json -AsHashtable) ?? @{} }
     catch { return @{} }
 }
 
 function Save-PassCache([hashtable]$Cache, [string]$Path) {
     $dir = Split-Path -Parent $Path
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
     $tmp = "$Path.$PID.tmp"
-    Set-Content -LiteralPath $tmp -Value ($Cache | ConvertTo-Json -Depth 4) -Encoding utf8NoBOM
-    Move-Item -LiteralPath $tmp -Destination $Path -Force
+    Set-FmsFileDoContent -LiteralPath $tmp -Value ($Cache | ConvertTo-Json -Depth 4) -Encoding utf8NoBOM
+    Move-FmsFileDoItem -Source $tmp -Destination $Path -Replace -Permanent
 }
 
 function ConvertTo-RecordedAt([object]$Value) {
@@ -687,7 +692,7 @@ else {
                 $serialRunning = $null
                 $progressed = $true
             }
-            if (-not $progressed) { Start-Sleep -Milliseconds 100 }
+            if (-not $progressed) { Wait-FmsFileDoDuration -Milliseconds 100 }
         }
     }
     finally {
@@ -742,7 +747,7 @@ if ($Json) {
     $results |
         Select-Object Suite, Verdict, ExitCode, Seconds, Source, LastLine |
         ConvertTo-Json -Depth 4 |
-        Set-Content -LiteralPath $jsonPath -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $jsonPath -Encoding utf8NoBOM
     Write-Host "Written: $jsonPath"
 }
 

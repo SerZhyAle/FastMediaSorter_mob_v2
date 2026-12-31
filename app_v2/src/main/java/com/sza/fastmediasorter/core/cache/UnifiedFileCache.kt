@@ -58,6 +58,8 @@ class UnifiedFileCache @Inject constructor(
         private const val EVICTION_MIN_AGE_MS = 2 * 60 * 1000L
 
         private const val PARTIAL_PREFIX = "partial_"
+        private const val STAGING_PREFIX = "tmp_"
+        private const val STAGING_SUFFIX = ".part"
     }
 
     // S1294: the ML-006 budget used to be enforced only in putFile(), which no real download path
@@ -65,6 +67,7 @@ class UnifiedFileCache @Inject constructor(
     // network-audio session grew the directory to many GB. Checking there instead, throttled:
     // a full stat sweep per metadata read (thousands while browsing) would be its own regression.
     private val bytesSinceEvictionCheck = AtomicLong(0L)
+    private val stagingSequence = AtomicLong(0L)
 
     @Volatile
     private var lastEvictionCheckMs = 0L
@@ -157,6 +160,59 @@ class UnifiedFileCache @Inject constructor(
 
         val cacheKey = generateCacheKey(path, size)
         return File(cacheDir, cacheKey)
+    }
+
+    /**
+     * Allocate a unique staging file inside [cacheDir] for an in-flight download.
+     * Staging names never match [getCachedFile], so concurrent lookups cannot delete a running write.
+     */
+    fun createStagingFile(path: String, size: Long): File {
+        if (!cacheDir.exists()) {
+            cacheDir.mkdirs()
+        }
+
+        maybeEvict(size)
+
+        val cacheKey = generateCacheKey(path, size)
+        val seq = stagingSequence.incrementAndGet()
+        return File(cacheDir, "$STAGING_PREFIX${cacheKey}_$seq$STAGING_SUFFIX")
+    }
+
+    /**
+     * Promote a completed staging file to the final cache key.
+     * Uses atomic same-directory rename when supported, with fallback for platforms where renameTo
+     * does not overwrite an existing target.
+     */
+    fun commitStagingFile(path: String, size: Long, stagingFile: File): File {
+        if (!stagingFile.exists()) {
+            throw IOException("UnifiedFileCache: Staging file missing for $path (${stagingFile.name})")
+        }
+        if (!cacheDir.exists()) {
+            cacheDir.mkdirs()
+        }
+
+        val finalFile = File(cacheDir, generateCacheKey(path, size))
+        if (stagingFile.absolutePath != finalFile.absolutePath && !stagingFile.renameTo(finalFile)) {
+            promoteStagingFallback(stagingFile, finalFile, size)
+        }
+        return finalFile
+    }
+
+    private fun promoteStagingFallback(stagingFile: File, finalFile: File, size: Long) {
+        // Another concurrent writer may already have committed a valid final file, or the platform
+        // (e.g. Windows JVM tests) refuses renameTo onto an existing target.
+        if (finalFile.exists() && (size <= 0L || finalFile.length() == size)) {
+            stagingFile.delete()
+            return
+        }
+        if (finalFile.exists()) {
+            finalFile.delete()
+            if (stagingFile.renameTo(finalFile)) {
+                return
+            }
+        }
+        stagingFile.copyTo(finalFile, overwrite = true)
+        stagingFile.delete()
     }
 
     /**

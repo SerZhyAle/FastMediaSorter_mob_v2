@@ -26,15 +26,20 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-security-posture.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $failures = 0
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('posture-tests-' + [guid]::NewGuid().ToString('n').Substring(0, 8))
@@ -64,14 +69,14 @@ function Write-Fixture {
         [string] $Properties,
         [string] $Trailer = ''
     )
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+    if (Test-FmsFileDoPath -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
     foreach ($dir in @('docs', 'store_assets', 'app_v2\src\main\res\values')) {
-        New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
     }
 
     $posture = if ($ContactsDeclared) { "$postureHead`n$contactsRow`n" } else { "$postureHead`n" }
-    Set-Content -LiteralPath (Join-Path $root 'docs\SECURITY_POSTURE.md') -Value $posture -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $root 'app_v2\src\main\res\values\strings.xml') -Value $phoneStrings -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs\SECURITY_POSTURE.md') -Value $posture -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'app_v2\src\main\res\values\strings.xml') -Value $phoneStrings -Encoding UTF8
 
     $contactsNode = if ($ContactsDeclared) {
         '<uses-permission android:name="android.permission.READ_CONTACTS" />'
@@ -84,10 +89,10 @@ function Write-Fixture {
     $contactsNode
 </manifest>
 "@
-    Set-Content -LiteralPath (Join-Path $root 'app_v2\src\main\AndroidManifest.xml') -Value $manifest -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'app_v2\src\main\AndroidManifest.xml') -Value $manifest -Encoding UTF8
 
     if ($WithDeclaration) {
-        Set-Content -LiteralPath (Join-Path $root 'store_assets\PLAY_CONTACTS_DECLARATION.md') -Value '# Declaration' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'store_assets\PLAY_CONTACTS_DECLARATION.md') -Value '# Declaration' -Encoding UTF8
     }
     if ($WithStatusFile) {
         $lines = @('# Play publishing state', '', '### Contacts Permission declaration (S4030)', '')
@@ -96,10 +101,10 @@ function Write-Fixture {
         $lines += "**Date:** $Date"
         $lines += '**Extension requested:** -'
         if ($Trailer) { $lines += ''; $lines += $Trailer }
-        Set-Content -LiteralPath (Join-Path $root 'docs\PLAY_PUBLISHING_STATE.md') -Value ($lines -join "`n") -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs\PLAY_PUBLISHING_STATE.md') -Value ($lines -join "`n") -Encoding UTF8
     }
     if ($PSBoundParameters.ContainsKey('Properties')) {
-        Set-Content -LiteralPath (Join-Path $root 'gradle.properties') -Value $Properties -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'gradle.properties') -Value $Properties -Encoding UTF8
     }
 }
 
@@ -155,19 +160,19 @@ function Write-DeclarationFixture {
     $posturePath = Join-Path $root 'docs/SECURITY_POSTURE.md'
     if ($Declared) {
         $node = "<uses-permission android:name=`"android.permission.$($Check.Permission)`" />"
-        $manifest = (Get-Content -LiteralPath $manifestPath -Raw).Replace('</manifest>', "$node`n</manifest>")
-        Set-Content -LiteralPath $manifestPath -Value $manifest -Encoding UTF8
-        Add-Content -LiteralPath $posturePath -Value "| ``android.permission.$($Check.Permission)`` | main | all | test | ``perm_rationale_test`` | yes |" -Encoding UTF8
+        $manifest = (Get-FmsFileDoContent -LiteralPath $manifestPath -Raw).Replace('</manifest>', "$node`n</manifest>")
+        Set-FmsFileDoContent -LiteralPath $manifestPath -Value $manifest -Encoding UTF8
+        Add-FmsFileDoContent -LiteralPath $posturePath -Value "| ``android.permission.$($Check.Permission)`` | main | all | test | ``perm_rationale_test`` | yes |" -Encoding UTF8
     }
-    if ($WithDocument) { Set-Content -LiteralPath (Join-Path $root $Check.File) -Value '# Declaration' -Encoding UTF8 }
+    if ($WithDocument) { Set-FmsFileDoContent -LiteralPath (Join-Path $root $Check.File) -Value '# Declaration' -Encoding UTF8 }
     $statusPath = Join-Path $root 'docs/PLAY_PUBLISHING_STATE.md'
-    if (-not $WithStatus) { Remove-Item -LiteralPath $statusPath; return }
+    if (-not $WithStatus) { Remove-FmsFileDoItem -Path $statusPath -Permanent; return }
     $lines = @('', '### Declaration', '')
     if ($WithMarker) { $lines += $Check.Marker }
     if ($WithState) { $lines += "**State:** $State" }
     $lines += '**Date:** 2026-10-02'
     if ($Trailer) { $lines += $Trailer }
-    Add-Content -LiteralPath $statusPath -Value ($lines -join "`n") -Encoding UTF8
+    Add-FmsFileDoContent -LiteralPath $statusPath -Value ($lines -join "`n") -Encoding UTF8
 }
 
 try {
@@ -262,12 +267,12 @@ try {
     function Add-PermissionRow {
         param([string] $Permission, [string] $Key, [string] $Shown, [string] $WearStrings)
         $manifestPath = Join-Path $root 'app_v2/src/main/AndroidManifest.xml'
-        $manifest = (Get-Content -LiteralPath $manifestPath -Raw).Replace('</manifest>', "<uses-permission android:name=`"$Permission`" />`n</manifest>")
-        Set-Content -LiteralPath $manifestPath -Value $manifest -Encoding UTF8
-        Add-Content -LiteralPath (Join-Path $root 'docs/SECURITY_POSTURE.md') -Value "| ``$Permission`` | main | all | test | ``$Key`` | $Shown |" -Encoding UTF8
+        $manifest = (Get-FmsFileDoContent -LiteralPath $manifestPath -Raw).Replace('</manifest>', "<uses-permission android:name=`"$Permission`" />`n</manifest>")
+        Set-FmsFileDoContent -LiteralPath $manifestPath -Value $manifest -Encoding UTF8
+        Add-FmsFileDoContent -LiteralPath (Join-Path $root 'docs/SECURITY_POSTURE.md') -Value "| ``$Permission`` | main | all | test | ``$Key`` | $Shown |" -Encoding UTF8
         if ($WearStrings) {
-            New-Item -ItemType Directory -Path (Join-Path $root 'wear/src/main/res/values') -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $root 'wear/src/main/res/values/strings.xml') -Value $WearStrings -Encoding UTF8
+            New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'wear/src/main/res/values') -Force | Out-Null
+            Set-FmsFileDoContent -LiteralPath (Join-Path $root 'wear/src/main/res/values/strings.xml') -Value $WearStrings -Encoding UTF8
         }
     }
 
@@ -345,7 +350,7 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-FmsFileDoPath -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
 }
 
 if ($failures -gt 0) {

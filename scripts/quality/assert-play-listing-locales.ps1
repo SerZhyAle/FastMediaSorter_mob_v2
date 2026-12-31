@@ -73,6 +73,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -121,18 +124,18 @@ function Measure-PlayLength {
     return ($Text.Trim() -replace '[\uD800-\uDBFF][\uDC00-\uDFFF]', '.').Length
 }
 
-if (-not (Test-Path -LiteralPath $localesConfig)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $localesConfig)) {
     Write-Host "assert-play-listing-locales: COULD NOT VERIFY - missing $localesConfig" -ForegroundColor Yellow
     exit 2
 }
-if (-not (Test-Path -LiteralPath $publisher)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $publisher)) {
     Write-Host "assert-play-listing-locales: COULD NOT VERIFY - missing $publisher" -ForegroundColor Yellow
     exit 2
 }
 
 # Declared app locales.
 try {
-    [xml]$xml = Get-Content -LiteralPath $localesConfig -Raw
+    [xml]$xml = Get-FmsFileDoContent -LiteralPath $localesConfig -Raw
 }
 catch {
     Write-Host "assert-play-listing-locales: COULD NOT VERIFY - $localesConfig is not valid XML: $_" -ForegroundColor Yellow
@@ -146,7 +149,7 @@ if ($declared.Count -eq 0) {
 
 # The publisher's LOCALES dict, read as text: importing the module would need its Google API
 # dependencies present, which a quality gate must not require.
-$publisherText = Get-Content -LiteralPath $publisher -Raw
+$publisherText = Get-FmsFileDoContent -LiteralPath $publisher -Raw
 $dictMatch = [regex]::Match($publisherText, '(?s)^LOCALES\s*=\s*\{(.*?)\}', 'Multiline')
 if (-not $dictMatch.Success) {
     Write-Host "assert-play-listing-locales: COULD NOT VERIFY - no LOCALES dict found in $publisher" -ForegroundColor Yellow
@@ -196,19 +199,19 @@ foreach ($folder in $playCodeForFolder.Keys) {
 # 2 + 3. COMPLETE and LIMIT, over the folders the publisher actually reads.
 foreach ($folder in $playCodeForFolder.Keys) {
     $dir = Join-Path $listingRoot $folder
-    if (-not (Test-Path -LiteralPath $dir)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) {
         Add-Failure 'COMPLETE' ("LOCALES names '$folder' but play/listing/$folder does not exist - " +
             'the publisher exits 1 for every locale, not just this one')
         continue
     }
     foreach ($file in $Limits.Keys) {
         $path = Join-Path $dir $file
-        if (-not (Test-Path -LiteralPath $path)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
             Add-Failure 'COMPLETE' ("play/listing/$folder is missing $file - the publisher exits 1 " +
                 'for every locale, not just this one')
             continue
         }
-        $length = Measure-PlayLength ([IO.File]::ReadAllText($path))
+        $length = Measure-PlayLength ((Read-FmsFileDoText ($path)))
         if ($length -gt $Limits[$file]) {
             Add-Failure 'LIMIT' ("play/listing/$folder/$file is $length characters, over the Play " +
                 "maximum of $($Limits[$file])")

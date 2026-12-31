@@ -12,6 +12,9 @@
     Requires scripts/docs/lib/site-addresses.ps1 to be dot-sourced first (Get-PublishedAddresses,
     Read-JsonlRecords, $script:ForwarderMarkerRegex). Returns values and never exits.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Add-FmsGuardReadAhead { }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 
 $script:ReleasedRecordPath = 'docs/site-released-addresses.jsonl'
@@ -51,7 +54,7 @@ function ConvertTo-OrdinalSortedArray {
 
 function Get-PageAnchors {
     param([Parameter(Mandatory)][string]$FullName)
-    $text = [IO.File]::ReadAllText($FullName)
+    $text = (Read-FmsFileDoText ($FullName))
     $anchors = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($m in $script:AnchorAttributeRegex.Matches($text)) { [void]$anchors.Add([Net.WebUtility]::HtmlDecode($m.Groups[1].Value)) }
     if ([IO.Path]::GetExtension($FullName) -notin '.md', '.markdown') { return (ConvertTo-OrdinalSortedArray $anchors) }
@@ -77,9 +80,9 @@ function Get-PageAnchors {
 function Get-SitemapAddresses {
     param([Parameter(Mandatory)][string]$RepoRoot)
     $path = Join-Path $RepoRoot 'sitemap.xml'
-    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $null }
     $set = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    foreach ($m in [regex]::Matches([IO.File]::ReadAllText($path), '<loc>\s*([^<\s]+)\s*</loc>')) {
+    foreach ($m in [regex]::Matches((Read-FmsFileDoText ($path)), '<loc>\s*([^<\s]+)\s*</loc>')) {
         $loc = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value)
         $prefix = "$script:SiteBaseUrl/"
         if (-not $loc.StartsWith($prefix, [StringComparison]::Ordinal)) { continue }
@@ -102,13 +105,14 @@ function Get-ReleasedPageSet {
     if ($null -eq $announced) { return $null }
     $pages = [ordered]@{}
     $published = Get-PublishedAddresses -RepoRoot $root
+    Add-FmsGuardReadAhead -Path @(foreach ($address in ($published.Keys | Sort-Object)) { Join-Path $root ([string]$published[$address]) })
     foreach ($address in ($published.Keys | Sort-Object)) {
         if (-not $announced.Contains($address)) { continue }
         $rel = [string]$published[$address]
         if ([IO.Path]::GetExtension($rel) -notin '.md', '.markdown', '.html') { continue }
         $full = Join-Path $root $rel
         if ([IO.Path]::GetExtension($rel) -eq '.html') {
-            $head = [IO.File]::ReadAllText($full)
+            $head = (Read-FmsFileDoText ($full))
             if ($head.Length -gt 4096) { $head = $head.Substring(0, 4096) }
             if ($head -match $script:ForwarderMarkerRegex) { continue }
         }

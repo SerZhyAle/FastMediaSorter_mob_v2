@@ -145,6 +145,9 @@ param(
     [string]$Reason
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/baseline-set-writer.ps1')
@@ -173,7 +176,7 @@ $sharedBaselineHeader = '# S4633: ids of ungated ledger records whose flavors se
 function Get-RecordGateMap {
     param([Parameter(Mandatory)][string]$Path)
     $map = [ordered]@{}
-    foreach ($l in (Get-Content -LiteralPath $Path -Encoding UTF8)) {
+    foreach ($l in (Get-FmsFileDoContent -LiteralPath $Path -Encoding UTF8)) {
         if ($l.Trim().Length -eq 0) { continue }
         $o = $null
         try { $o = $l | ConvertFrom-Json -ErrorAction Stop } catch { continue }
@@ -191,20 +194,20 @@ function Get-RecordGateMap {
 function Read-LedgerRecord {
     param([Parameter(Mandatory)][string]$Path)
     $records = [System.Collections.Generic.List[object]]::new()
-    foreach ($l in (Get-Content -LiteralPath $Path -Encoding UTF8)) {
+    foreach ($l in (Get-FmsFileDoContent -LiteralPath $Path -Encoding UTF8)) {
         if ($l.Trim().Length -eq 0) { continue }
         try { $records.Add(($l | ConvertFrom-Json -ErrorAction Stop)) } catch { continue }
     }
     return $records.ToArray()
 }
 
-if (-not (Test-Path $dataFile)) { Write-Error "ALL_FEATURES.jsonl not found at $dataFile" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (ALL_FEATURES.jsonl not found)'; exit 2 }
-if (-not (Test-Path $validate)) { Write-Error "validate.ps1 not found at $validate" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (validate.ps1 not found)'; exit 2 }
-if (-not (Test-Path $schemaFile)) { Write-Error "ALL_FEATURES.schema.json not found at $schemaFile" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (ALL_FEATURES.schema.json not found)'; exit 2 }
-if (-not (Test-Path $subjectMapFile)) { Write-Error "allfeatures-subject-reach.json not found at $subjectMapFile" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (allfeatures-subject-reach.json not found)'; exit 2 }
+if (-not (Test-FmsFileDoPath $dataFile)) { Write-Error "ALL_FEATURES.jsonl not found at $dataFile" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (ALL_FEATURES.jsonl not found)'; exit 2 }
+if (-not (Test-FmsFileDoPath $validate)) { Write-Error "validate.ps1 not found at $validate" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (validate.ps1 not found)'; exit 2 }
+if (-not (Test-FmsFileDoPath $schemaFile)) { Write-Error "ALL_FEATURES.schema.json not found at $schemaFile" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (ALL_FEATURES.schema.json not found)'; exit 2 }
+if (-not (Test-FmsFileDoPath $subjectMapFile)) { Write-Error "allfeatures-subject-reach.json not found at $subjectMapFile" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (allfeatures-subject-reach.json not found)'; exit 2 }
 
 # Current public record count (non-blank lines)
-$count = @(Get-Content -LiteralPath $dataFile | Where-Object { $_.Trim().Length -gt 0 }).Count
+$count = @(Get-FmsFileDoContent -LiteralPath $dataFile | Where-Object { $_.Trim().Length -gt 0 }).Count
 
 if ($UpdateBaseline) {
     # S3209: both baselines move under ONE lock acquisition. Written separately they could disagree -
@@ -218,13 +221,13 @@ if ($UpdateBaseline) {
     # S3460: both files guard against LOSS, so the harmful direction is the reverse of a debt set -
     # a lower floor and a dropped gate row need -Reason; a higher floor and a new gate row do not.
     $previousCount = 0
-    if (Test-Path -LiteralPath $baselineFile) {
-        $rawPrevious = (Get-Content -LiteralPath $baselineFile -Raw).Trim()
+    if (Test-FmsFileDoPath -LiteralPath $baselineFile) {
+        $rawPrevious = (Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim()
         if ($rawPrevious -match '^\d+$') { $previousCount = [int]$rawPrevious }
     }
     $previousRows = @()
-    if (Test-Path -LiteralPath $gateBaselineFile) {
-        $previousRows = @(Get-Content -LiteralPath $gateBaselineFile -Encoding UTF8 | ForEach-Object { $_.Trim() } |
+    if (Test-FmsFileDoPath -LiteralPath $gateBaselineFile) {
+        $previousRows = @(Get-FmsFileDoContent -LiteralPath $gateBaselineFile -Encoding UTF8 | ForEach-Object { $_.Trim() } |
             Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object { ($_ -split '\s+', 2) -join ' ' })
     }
     # S2937: the ungated set is a DEBT set, the opposite of the gate rows - adding an id is the harmful
@@ -242,9 +245,9 @@ if ($UpdateBaseline) {
     $sharedIds = @(Get-UngatedSharedRowRecord -Records $ledgerRecords -FlagRows $baselineMatrix.Flags `
             -FullSignature $baselineFullSig | ForEach-Object { $_.Id } | Sort-Object -Unique)
     $previousUngated = @()
-    if (Test-Path -LiteralPath $ungatedBaselineFile) { $previousUngated = @(Read-UngatedReachBaseline -Path $ungatedBaselineFile) }
+    if (Test-FmsFileDoPath -LiteralPath $ungatedBaselineFile) { $previousUngated = @(Read-UngatedReachBaseline -Path $ungatedBaselineFile) }
     $previousShared = @()
-    if (Test-Path -LiteralPath $sharedBaselineFile) { $previousShared = @(Read-UngatedReachBaseline -Path $sharedBaselineFile) }
+    if (Test-FmsFileDoPath -LiteralPath $sharedBaselineFile) { $previousShared = @(Read-UngatedReachBaseline -Path $sharedBaselineFile) }
     $floorAllowed = Test-BaselineFloorWrite -Gate 'assert-allfeatures-sync' -Previous $previousCount -Current $count -Reason $Reason
     $rowsAllowed = Test-BaselineWrite -Gate 'assert-allfeatures-sync' -Previous $previousRows -Current $gateRows `
         -Reason $Reason -Guard Removals
@@ -256,10 +259,10 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-allfeatures-sync.ps1 -UpdateBaseline'
-        Set-Content -LiteralPath $baselineFile -Value "$count" -Encoding utf8 -NoNewline
-        Set-Content -LiteralPath $gateBaselineFile -Value (@(Get-BaselineReasonLine -Reason $Reason) + $gateRows) -Encoding utf8
-        Set-Content -LiteralPath $ungatedBaselineFile -Value (@($ungatedBaselineHeader) + @(Get-BaselineReasonLine -Reason $Reason) + $ungatedIds) -Encoding utf8
-        Set-Content -LiteralPath $sharedBaselineFile -Value (@($sharedBaselineHeader) + @(Get-BaselineReasonLine -Reason $Reason) + $sharedIds) -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$count" -Encoding utf8 -NoNewline
+        Set-FmsFileDoContent -LiteralPath $gateBaselineFile -Value (@(Get-BaselineReasonLine -Reason $Reason) + $gateRows) -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $ungatedBaselineFile -Value (@($ungatedBaselineHeader) + @(Get-BaselineReasonLine -Reason $Reason) + $ungatedIds) -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $sharedBaselineFile -Value (@($sharedBaselineHeader) + @(Get-BaselineReasonLine -Reason $Reason) + $sharedIds) -Encoding utf8
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Host "assert-allfeatures-sync: baselines updated -> count $count, gated records $($gateRows.Count), ungated single-flag records $($ungatedIds.Count), ungated shared-row records $($sharedIds.Count)"
@@ -268,7 +271,7 @@ if ($UpdateBaseline) {
 }
 
 # 1. Inventory validation (schema rules and the S1934 ratchet, both inside validate.ps1)
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 # S5212: no -Gate here - under it validate.ps1 refuses a schema error without naming it.
 $validateOutput = @(& $pwshExe -NoProfile -File $validate 2>&1)
 $validateExit = $LASTEXITCODE
@@ -278,8 +281,8 @@ $validationOk = ($validateExit -eq 0)
 
 # 2. Ratchet
 $baseline = 0
-if (Test-Path $baselineFile) {
-    $raw = (Get-Content -LiteralPath $baselineFile -Raw).Trim()
+if (Test-FmsFileDoPath $baselineFile) {
+    $raw = (Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim()
     if ($raw -match '^\d+$') { $baseline = [int]$raw }
 }
 $regressed = ($count -lt $baseline)
@@ -287,7 +290,7 @@ $regressed = ($count -lt $baseline)
 # 3. Area vocabulary (S2842). The schema's enum is the only dictionary; nothing here
 # restates it, so widening the list stays a one-line edit in one file (S1392).
 $schema = $null
-try { $schema = Get-Content -LiteralPath $schemaFile -Raw -Encoding UTF8 | ConvertFrom-Json }
+try { $schema = Get-FmsFileDoContent -LiteralPath $schemaFile -Raw -Encoding UTF8 | ConvertFrom-Json }
 catch { Write-Error "ALL_FEATURES.schema.json is not valid JSON: $($_.Exception.Message)" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (ALL_FEATURES.schema.json is not valid JSON)'; exit 2 }
 $allowedAreas = @()
 if ($schema.PSObject.Properties.Name -contains 'properties' -and
@@ -304,7 +307,7 @@ if ($allowedAreas.Count -eq 0) {
 # 4. Subject reach (S2933). The map declares which flag dictates a subject's reach; the matrix
 # supplies that flag's row and the full dimension. Both are read once, before the record walk.
 $subjects = @()
-try { $subjectMap = Get-Content -LiteralPath $subjectMapFile -Raw -Encoding UTF8 | ConvertFrom-Json }
+try { $subjectMap = Get-FmsFileDoContent -LiteralPath $subjectMapFile -Raw -Encoding UTF8 | ConvertFrom-Json }
 catch { Write-Error "allfeatures-subject-reach.json is not valid JSON: $($_.Exception.Message)" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (allfeatures-subject-reach.json is not valid JSON)'; exit 2 }
 if ($subjectMap.PSObject.Properties.Name -contains 'subjects') { $subjects = @($subjectMap.subjects) }
 
@@ -331,7 +334,7 @@ foreach ($s in $subjects) {
 $badAreas = [System.Collections.Generic.List[string]]::new()
 $badReach = [System.Collections.Generic.List[string]]::new()
 $lineNo = 0
-foreach ($line in (Get-Content -LiteralPath $dataFile -Encoding UTF8)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $dataFile -Encoding UTF8)) {
     $lineNo++
     if ($line.Trim().Length -eq 0) { continue }
     # A malformed line is check 1's finding, not this one's - reporting it twice would
@@ -367,9 +370,9 @@ $reachOk = ($badReach.Count -eq 0)
 # is a baseline written when the field was still there.
 $lostGates = [System.Collections.Generic.List[string]]::new()
 $gateBaselineRows = 0
-if (Test-Path -LiteralPath $gateBaselineFile) {
+if (Test-FmsFileDoPath -LiteralPath $gateBaselineFile) {
     $currentGates = Get-RecordGateMap -Path $dataFile
-    foreach ($row in (Get-Content -LiteralPath $gateBaselineFile -Encoding UTF8)) {
+    foreach ($row in (Get-FmsFileDoContent -LiteralPath $gateBaselineFile -Encoding UTF8)) {
         $trimmed = $row.Trim()
         if ($trimmed.Length -eq 0 -or $trimmed.StartsWith('#')) { continue }
         $parts = @($trimmed -split '\s+', 2)
@@ -398,15 +401,15 @@ $gatesOk = ($lostGates.Count -eq 0)
 # excludes is a boundary that MOVED and left the ledger behind.
 $badBoundary = [System.Collections.Generic.List[string]]::new()
 $boundaryIdCount = 0
-if (-not (Test-Path -LiteralPath $wearBoundaryMapFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $wearBoundaryMapFile)) {
     Write-Error "allfeatures-wear-boundary-map.json not found at $wearBoundaryMapFile" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (allfeatures-wear-boundary-map.json not found)'; exit 2
 }
-if (-not (Test-Path -LiteralPath $wearPolicyFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $wearPolicyFile)) {
     Write-Error "wear/config/store-boundary-policy.json not found at $wearPolicyFile - the wear boundary check cannot run." -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (store-boundary-policy.json not found)'; exit 2
 }
-try { $wearMap = Get-Content -LiteralPath $wearBoundaryMapFile -Raw -Encoding UTF8 | ConvertFrom-Json }
+try { $wearMap = Get-FmsFileDoContent -LiteralPath $wearBoundaryMapFile -Raw -Encoding UTF8 | ConvertFrom-Json }
 catch { Write-Error "allfeatures-wear-boundary-map.json is not valid JSON: $($_.Exception.Message)" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (allfeatures-wear-boundary-map.json is not valid JSON)'; exit 2 }
-try { $wearPolicy = Get-Content -LiteralPath $wearPolicyFile -Raw -Encoding UTF8 | ConvertFrom-Json }
+try { $wearPolicy = Get-FmsFileDoContent -LiteralPath $wearPolicyFile -Raw -Encoding UTF8 | ConvertFrom-Json }
 catch { Write-Error "wear/config/store-boundary-policy.json is not valid JSON: $($_.Exception.Message)" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (store-boundary-policy.json is not valid JSON)'; exit 2 }
 
 $expectedWear = @($wearMap.wearFlavors | ForEach-Object { [string]$_ })
@@ -421,7 +424,7 @@ if ($policyCategories.Count -eq 0) {
 # One read of the ledger for the axis, for the same reason Get-RecordGateMap exists: the record walk
 # above answers about lines, this answers about ids.
 $ledgerWear = [ordered]@{}
-foreach ($l in (Get-Content -LiteralPath $dataFile -Encoding UTF8)) {
+foreach ($l in (Get-FmsFileDoContent -LiteralPath $dataFile -Encoding UTF8)) {
     if ($l.Trim().Length -eq 0) { continue }
     $o = $null
     try { $o = $l | ConvertFrom-Json -ErrorAction Stop } catch { continue }
@@ -451,7 +454,7 @@ $boundaryOk = ($badBoundary.Count -eq 0)
 
 # 7. Ungated single-flag reach (S2937). The baseline is the debt the rule found when it was armed; an
 # id outside it is a record written after the channel (-FeatGate) existed, so it has no excuse.
-if (-not (Test-Path -LiteralPath $ungatedBaselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $ungatedBaselineFile)) {
     Write-Error "allfeatures-ungated-single-flag-baseline.txt not found at $ungatedBaselineFile" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (allfeatures-ungated-single-flag-baseline.txt not found)'; exit 2
 }
 if ($matrix.Flags.Count -eq 0) {
@@ -471,7 +474,7 @@ $staleUngated = @($ungatedExcused | Where-Object { -not $ungatedStillOffending.C
 $ungatedOk = ($newUngated.Count -eq 0)
 
 # 8. Ungated shared-row reach (S4633). Same shape as check 7, its own debt set.
-if (-not (Test-Path -LiteralPath $sharedBaselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $sharedBaselineFile)) {
     Write-Error "allfeatures-ungated-shared-row-baseline.txt not found at $sharedBaselineFile" -ErrorAction Continue; Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (allfeatures-ungated-shared-row-baseline.txt not found)'; exit 2
 }
 $sharedExcused = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Read-UngatedReachBaseline -Path $sharedBaselineFile), [System.StringComparer]::Ordinal)

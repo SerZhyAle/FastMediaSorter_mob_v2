@@ -4,6 +4,8 @@ import android.content.Context
 import com.google.android.gms.wearable.Wearable
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.WatchFilesException
+import com.sza.fastmediasorter.domain.model.WearWatchFilesItem
 import com.sza.fastmediasorter.domain.scanner.WearWatchMediaScanner
 import com.sza.fastmediasorter.domain.usecase.MediaFilePage
 import com.sza.fastmediasorter.domain.usecase.ScanProgressCallback
@@ -18,14 +20,14 @@ import javax.inject.Singleton
 /**
  * S1861: GMS-backed scanner for the paired-watch resource (`wearGms` source set).
  *
- * Reachability is answered for real here, over [Wearable.getNodeClient]. The listing itself is still
- * empty: the watch side that answers a listing request lands with the receiving half in phase 2 of
- * the tactical plan, and issuing a request nobody answers would cost every browse the bridge's full
- * ten-second response timeout. An empty list keeps browse on its ordinary empty-folder path instead.
+ * The watch answers with one flat list, newest first, page by page over [WatchFilesClient]. A watch
+ * that does not answer is an error and never an empty list: an empty screen would tell the user that
+ * the watch holds nothing.
  */
 @Singleton
 class WearWatchMediaScannerImpl @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val watchFilesClient: WatchFilesClient
 ) : WearWatchMediaScanner {
 
     override val isCompanionAvailable: Boolean = true
@@ -52,11 +54,23 @@ class WearWatchMediaScannerImpl @Inject constructor(
         scanSubdirectories: Boolean,
         showHiddenFiles: Boolean,
         onProgress: ScanProgressCallback?
-    ): List<MediaFile> {
-        if (!isWatchReachable()) {
-            return emptyList()
+    ): List<MediaFile> = listWatchFiles(onProgress)
+        .mapNotNull { it.toMediaFile(supportedTypes, sizeFilter, showHiddenFiles) }
+
+    private suspend fun listWatchFiles(onProgress: ScanProgressCallback?): Collection<WearWatchFilesItem> {
+        // Keyed by token: a file added on the watch between two pages shifts the rest by one row, and the
+        // row that moved across the page border arrives twice.
+        val items = LinkedHashMap<String, WearWatchFilesItem>()
+        var offset: Int? = 0
+        while (offset != null) {
+            val asked: Int = offset
+            val page = watchFilesClient.page(asked)
+            page.items.orEmpty().forEach { items[it.token] = it }
+            onProgress?.onProgress(items.size)
+            // An answer that does not advance would otherwise be asked for again without end.
+            offset = page.nextOffset?.takeIf { it > asked }
         }
-        return emptyList()
+        return items.values
     }
 
     override suspend fun scanFolderPaged(
@@ -69,12 +83,16 @@ class WearWatchMediaScannerImpl @Inject constructor(
         scanSubdirectories: Boolean,
         showHiddenFiles: Boolean
     ): MediaFilePage {
-        if (!isWatchReachable()) {
-            Timber.d("WearWatchMediaScannerImpl: watch is not reachable, returning empty page")
-            return MediaFilePage(files = emptyList(), hasMore = false)
-        }
-        Timber.d("WearWatchMediaScannerImpl: watch reachable, scanning paged watch folder %s", path)
-        return MediaFilePage(files = emptyList(), hasMore = false)
+        val files = scanFolder(
+            path = path,
+            supportedTypes = supportedTypes,
+            sizeFilter = sizeFilter,
+            credentialsId = credentialsId,
+            scanSubdirectories = scanSubdirectories,
+            showHiddenFiles = showHiddenFiles,
+            onProgress = null
+        )
+        return MediaFilePage(files = files.drop(offset).take(limit), hasMore = files.size > offset + limit)
     }
 
     override suspend fun getFileCount(
@@ -84,9 +102,12 @@ class WearWatchMediaScannerImpl @Inject constructor(
         credentialsId: String?,
         scanSubdirectories: Boolean,
         showHiddenFiles: Boolean
-    ): Int {
-        if (!isWatchReachable()) return 0
-        return 0
+    ): Int = try {
+        listWatchFiles(onProgress = null).count { it.toMediaFile(supportedTypes, sizeFilter, showHiddenFiles) != null }
+    } catch (e: WatchFilesException) {
+        // The counter is refreshed in the background, where an absent watch is an ordinary state.
+        Timber.i(e, "The watch files could not be counted")
+        0
     }
 
     /**

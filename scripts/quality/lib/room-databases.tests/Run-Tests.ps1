@@ -17,14 +17,19 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
 
 # Four levels: room-databases.tests -> lib -> quality -> scripts -> repo root. The sibling suites
 # under scripts/quality/*.tests need three; this one sits one directory deeper.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..' '..')).Path
 $librarySource = Join-Path $repoRoot 'scripts/quality/lib/room-databases.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $script:pass = 0
 $script:fail = 0
@@ -43,21 +48,21 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 # Build a sandbox holding whichever of the registry's mandatory paths the case wants present.
 function New-Sandbox([string[]]$Present) {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("room-db-registry-" + [Guid]::NewGuid().ToString('N'))
-    $null = New-Item -ItemType Directory -Path $root -Force
+    $null = New-FmsFileDoItem -ItemType Directory -Path $root -Force
     . $librarySource
     foreach ($row in (Get-RoomDatabaseRegistry -RepoRoot $root)) {
         if ($Present -contains "$($row.Key):MigrationDir") {
-            $null = New-Item -ItemType Directory -Path $row.MigrationDir -Force
+            $null = New-FmsFileDoItem -ItemType Directory -Path $row.MigrationDir -Force
         }
         if ($Present -contains "$($row.Key):SchemaDir") {
-            $null = New-Item -ItemType Directory -Path $row.SchemaDir -Force
+            $null = New-FmsFileDoItem -ItemType Directory -Path $row.SchemaDir -Force
         }
         if ($Present -contains "$($row.Key):RegistrationFile") {
-            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $row.RegistrationFile) -Force
-            Set-Content -Path $row.RegistrationFile -Value '// sandbox' -Encoding utf8NoBOM
+            $null = New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $row.RegistrationFile) -Force
+            Set-FmsFileDoContent -Path $row.RegistrationFile -Value '// sandbox' -Encoding utf8NoBOM
         }
         if ($Present -contains "$($row.Key):AndroidTestDir") {
-            $null = New-Item -ItemType Directory -Path $row.AndroidTestDir -Force
+            $null = New-FmsFileDoItem -ItemType Directory -Path $row.AndroidTestDir -Force
         }
     }
     return $root
@@ -117,7 +122,7 @@ try {
         $findings = @(Test-RoomDatabaseRegistry -RepoRoot $sandbox)
         Assert-That 'complete sandbox is silent' ($findings.Count -eq 0) "findings: $(($findings | ForEach-Object { $_.Message }) -join '; ')"
     }
-    finally { Remove-Item -Recurse -Force $sandbox -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
 
     # --- case 5: a missing schema directory names its database ------------------------------------
     # Only the voice-note schema directory is withheld: it is the one path in the row that no sibling
@@ -130,7 +135,7 @@ try {
         ($findings.Count -eq 1 -and $named.Count -eq 1) `
             "findings: $(($findings | ForEach-Object { $_.Message }) -join '; ')"
     }
-    finally { Remove-Item -Recurse -Force $sandbox -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
 
     # --- case 6: absent migration dir and androidTest dir are not findings ------------------------
     # A module carrying an exported schema, no migration and no instrumented test is the wear row's
@@ -149,7 +154,7 @@ try {
         ($wearFindings.Count -eq 3 -and $fields.Count -eq 1 -and $fields[0] -eq 'MigrationDir') `
             "wear findings: $(($wearFindings | ForEach-Object { $_.Field }) -join ', ')"
     }
-    finally { Remove-Item -Recurse -Force $sandbox -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
 
     # --- case 7: an empty root reports every database -----------------------------------------------
     $sandbox = New-Sandbox -Present @()
@@ -160,7 +165,7 @@ try {
         ($keys.Count -eq 4) `
             "keys: $($keys -join ', ')"
     }
-    finally { Remove-Item -Recurse -Force $sandbox -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
 
     # --- case 8: running the library as a script refuses -------------------------------------------
     & $pwshExe -NoProfile -File $librarySource 2>$null

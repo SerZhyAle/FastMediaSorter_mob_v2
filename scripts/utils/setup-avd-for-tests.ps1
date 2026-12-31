@@ -6,10 +6,15 @@ param(
     [switch]$SkipPermissions
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $ErrorActionPreference = "Continue"
 
 function Get-AdbPath {
-    $adb = Get-Command adb -ErrorAction SilentlyContinue
+    $adb = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($adb) { return $adb.Source }
 
     $paths = @(
@@ -17,7 +22,7 @@ function Get-AdbPath {
         "$env:ANDROID_HOME\platform-tools\adb.exe"
     )
     foreach ($p in $paths) {
-        if (Test-Path $p) { return $p }
+        if (Test-FmsFileDoPath $p) { return $p }
     }
     return $null
 }
@@ -48,7 +53,7 @@ Write-Host "⏳ Waiting for device..." -ForegroundColor Yellow
 $bootCheck = & $adb shell getprop sys.boot_completed 2>$null
 if ($bootCheck -ne "1") {
     Write-Host "⚠ Device is booting, waiting 10 seconds..." -ForegroundColor Yellow
-    Start-Sleep -Seconds 10
+    Wait-FmsFileDoDuration -Seconds 10
 }
 
 Write-Host "✓ Device ready" -ForegroundColor Green

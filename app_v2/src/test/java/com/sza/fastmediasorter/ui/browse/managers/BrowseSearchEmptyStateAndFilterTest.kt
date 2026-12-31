@@ -4,7 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.strategy.WearWatchResourceStrategy
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import org.junit.Assert.assertEquals
@@ -69,6 +72,22 @@ class BrowseSearchEmptyStateAndFilterTest {
             typeGatedOutCount = SAMPLE_GATED_COUNT
         )
         assertEquals(BrowseEmptyStateReason.TYPE_GATED, resolveBrowseEmptyStateReason(state))
+    }
+
+    @Test
+    fun `empty watch reports an empty watch and a search on it reports no match`() {
+        val watch = MediaResource(
+            name = "Watch",
+            path = WearWatchResourceStrategy.WATCH_RESOURCE_PATH,
+            type = ResourceType.WEAR_WATCH
+        )
+        val searched = BrowseState(
+            resource = watch,
+            totalFileCount = SAMPLE_FILE_COUNT,
+            filter = FileFilter(nameContains = "without")
+        )
+        assertEquals(BrowseEmptyStateReason.WATCH_EMPTY, resolveBrowseEmptyStateReason(BrowseState(resource = watch)))
+        assertEquals(BrowseEmptyStateReason.SEARCH_NO_MATCH, resolveBrowseEmptyStateReason(searched))
     }
 
     @Test

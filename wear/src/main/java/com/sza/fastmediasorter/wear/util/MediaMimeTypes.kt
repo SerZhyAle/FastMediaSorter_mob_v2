@@ -41,7 +41,6 @@ object MediaMimeTypes {
         // audio/aac - and it is what the rest of the module already answers for a voice note.
         "m4a" to "audio/mp4",
         "aac" to "audio/aac",
-        "wav" to "audio/wav",
         "ogg" to "audio/ogg",
         "oga" to "audio/ogg",
         "flac" to "audio/flac",
@@ -50,9 +49,37 @@ object MediaMimeTypes {
         "epub" to "application/epub+zip"
     )
 
+    val UNSUPPORTED_AUDIO_EXTENSIONS = setOf("wav", "wave")
+    val UNSUPPORTED_AUDIO_MIMES = setOf(
+        "audio/wav",
+        "audio/x-wav",
+        "audio/wave",
+        "audio/x-wave",
+        "audio/vnd.wave",
+        "audio/x-pn-wav",
+    )
+
+    fun isUnsupportedAudioExtension(extension: String): Boolean =
+        extension.lowercase() in UNSUPPORTED_AUDIO_EXTENSIONS
+
+    fun isUnsupportedAudioMime(mimeType: String?): Boolean {
+        val normalized = mimeType?.substringBefore(';')?.trim()?.lowercase() ?: return false
+        return normalized in UNSUPPORTED_AUDIO_MIMES
+    }
+
+    fun isUnsupportedAudioFile(fileName: String?, mimeType: String?): Boolean {
+        val cleanName = fileName
+            ?.substringBefore('?')
+            ?.substringBefore('#')
+            ?.substringAfterLast('/')
+            ?.substringAfterLast('\\')
+        val extension = cleanName?.substringAfterLast('.', missingDelimiterValue = "").orEmpty()
+        return isUnsupportedAudioMime(mimeType) || isUnsupportedAudioExtension(extension)
+    }
+
     fun fromFileName(fileName: String): String? {
         val extension = fileName.substringAfterLast('.', "").lowercase()
-        if (extension.isEmpty()) {
+        if (extension.isEmpty() || isUnsupportedAudioExtension(extension)) {
             return null
         }
         return platformMimeType(extension) ?: FALLBACK[extension]

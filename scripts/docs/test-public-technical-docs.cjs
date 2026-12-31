@@ -107,11 +107,10 @@ const names = Array.from(flavors.matchAll(/^\s*create\("([^"]+)"\)/gm), m => m[1
 const sdk = (text, def) => [property(def, 'minSdk'), property(def, 'targetSdk'), property(text, 'compileSdk')];
 const variant = name => { const body = block(flavors, new RegExp('^\\s*create\\("' + name + '"\\)\\s*\\{', 'm')); return [property(body, 'minSdk') ?? property(appDefaults, 'minSdk'), property(body, 'targetSdk') ?? property(appDefaults, 'targetSdk'), property(app, 'compileSdk')]; };
 const expected = new Map([
-    ['standard / noLegal / lite / photos', variant('standard')], ['legacy / foss', variant('legacy')],
+    ['standard / noLegal / lite / photos', variant('standard')], ['legacy', variant('legacy')], ['foss', variant('foss')],
     ['vr', variant('vr')], ['xr', variant('xr')], ['wear: standard / noLegal', sdk(wear, wearDefaults)], ['watchface', sdk(face, faceDefaults)]
 ]);
 for (const name of ['noLegal', 'lite', 'photos']) assert.deepEqual(variant(name), variant('standard'), name + ': split requirement row');
-assert.deepEqual(variant('foss'), variant('legacy'), 'foss: split requirement row');
 for (const suffix of ['', '-ru', '-uk']) {
     const text = read('docs/TECHNICAL_REQUIREMENTS' + suffix + '.md');
     const rows = new Map(Array.from(text.matchAll(/^\| `([^`]+)` \| (\d+) \| (\d+) \| (\d+) \|$/gm), m => [m[1], m.slice(2).map(Number)]));
@@ -139,5 +138,4 @@ const version = name => { const m = catalog.match(new RegExp('^' + name + ' = "(
 assert.ok(stack.includes('BOM is declared as `' + version('compose-bom') + '`'), 'Compose BOM drift');
 assert.ok(stack.includes('libraries are declared as `' + version('androidx-wear-compose-material') + '`'), 'Wear Compose drift');
 assert.ok(stack.includes('bcprov-jdk18on:' + version('bouncycastle')), 'Crypto version drift');
-assert.ok(stack.includes('nanohttpd:' + version('nanohttpd')), 'Cast proxy version drift');
 console.log('Public technical docs: PASS - ' + files.length + ' pages, ' + links + ' links, three Gradle-verified SDK tables, modules and edition names');

@@ -42,7 +42,6 @@
             android:layout_marginStart="@dimen/margin_tiny"
             android:layout_marginEnd="@dimen/margin_tiny"
             android:layout_weight="1"
-            android:background="@drawable/bg_launcher_app_group_vowel"
             android:gravity="center"
             android:textColor="?attr/colorOnSurface"
             android:textSize="@dimen/launcher_all_apps_group_tile_letter_text_size"

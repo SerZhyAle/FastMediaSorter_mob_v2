@@ -29,17 +29,22 @@ param(
     [string]$OutDir
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $_fileDoCli = Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1'
-$_hasFileDoCli = Test-Path -LiteralPath $_fileDoCli -PathType Leaf
+$_hasFileDoCli = Test-FmsFileDoPath -LiteralPath $_fileDoCli -PathType Leaf
 if ($_hasFileDoCli) { . $_fileDoCli }
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $moduleDomain = if ($Module -eq 'wear') { 'Build.Wear' } else { 'Build.Phone' }
 $wrapperName = if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' }
 $gradlew = Join-Path $projectRoot $wrapperName
-if (-not (Test-Path -LiteralPath $gradlew -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gradlew -PathType Leaf)) {
     Write-Host "build-sbom: $wrapperName not found at $gradlew" -ForegroundColor Red
     exit 2
 }
@@ -58,9 +63,9 @@ try {
     $report = Join-Path $projectRoot "$Module/build/reports/cyclonedx-direct/bom.json"
     # Remove only this task's report, after acquiring its domain. Gradle will rerun the
     # producer when its declared output is missing; other module reports stay untouched.
-    if (Test-Path -LiteralPath $report) {
-        if ($_hasFileDoCli) { Remove-FileDoItem -Path $report -Permanent }
-        else { Remove-Item -LiteralPath $report -Force }
+    if (Test-FmsFileDoPath -LiteralPath $report) {
+        if ($_hasFileDoCli) { Remove-FmsFileDoItem -Path $report -Permanent }
+        else { Remove-FmsFileDoItem -Path $report -Permanent }
     }
     Write-Host "Producing the CycloneDX SBOM for $Module .." -ForegroundColor Cyan
     & $gradlew ":${Module}:cyclonedxDirectBom" --configuration-cache
@@ -68,16 +73,16 @@ try {
         Write-Host "build-sbom: cyclonedxDirectBom failed (exit $LASTEXITCODE)." -ForegroundColor Red
         exit 1
     }
-    if (-not (Test-Path -LiteralPath $report -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $report -PathType Leaf)) {
         Write-Host 'build-sbom: the task reported success but no direct bom.json was written.' -ForegroundColor Red
         exit 1
     }
     $destination = $report
     if ($OutDir) {
-        $null = New-Item -ItemType Directory -Path $OutDir -Force
+        $null = New-FmsFileDoItem -ItemType Directory -Path $OutDir -Force
         $destination = Join-Path $OutDir "sbom-$Module.json"
-        if ($_hasFileDoCli) { Copy-FileDoItem -Source $report -Destination $destination -Replace -Permanent }
-        else { Copy-Item -LiteralPath $report -Destination $destination -Force }
+        if ($_hasFileDoCli) { Copy-FmsFileDoItem -Source $report -Destination $destination -Replace -Permanent }
+        else { Copy-FmsFileDoItem -Source $report -Destination $destination -Replace -Permanent }
     }
     Write-Host "SBOM: $destination" -ForegroundColor Green
     exit 0

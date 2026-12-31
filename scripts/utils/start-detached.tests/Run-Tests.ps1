@@ -19,11 +19,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 $launcher = Join-Path $repoRoot 'scripts/utils/start-detached.ps1'
@@ -46,7 +51,7 @@ function Wait-Marker([string]$logPath, [int]$seconds) {
     $done = [System.IO.Path]::ChangeExtension($logPath, '.done')
     $deadline = (Get-Date).AddSeconds($seconds)
     while ((Get-Date) -lt $deadline) {
-        if (Test-Path -LiteralPath $done) { return $true }
+        if (Test-FmsFileDoPath -LiteralPath $done) { return $true }
         Start-Sleep -Milliseconds 250
     }
     return $false
@@ -70,9 +75,9 @@ try {
         Assert-That "A4. the marker arrives after the child exits" $arrived "no .done within 20 s"
         $s2 = Invoke-Launcher @('-Status', $relA)
         Assert-That "A5. -Status reads exit 7 from the marker" ($s2.Code -eq 0 -and $s2.Text.Trim() -eq 'exit 7') "exit $($s2.Code): $($s2.Text)"
-        $logText = Get-Content -LiteralPath $logA -Raw
+        $logText = Get-FmsFileDoContent -LiteralPath $logA -Raw
         Assert-That "A6. the child's stdout is in the log" ($logText -match 's2400-marker') $logText
-        Assert-That "A7. no .err sidecar is left behind" (-not (Test-Path ([System.IO.Path]::ChangeExtension($logA, '.err'))))
+        Assert-That "A7. no .err sidecar is left behind" (-not (Test-FmsFileDoPath ([System.IO.Path]::ChangeExtension($logA, '.err'))))
         Assert-That "C2. ticket log lands under temp/S2400/" ($relA -replace '\\', '/' -like 'temp/S2400/detached-suite-a-*.log') $relA
     }
 
@@ -108,17 +113,17 @@ try {
         $relE = ($logE.Substring($repoRoot.Length).TrimStart('\', '/')) -replace '\\', '/'
         Assert-That "E2. the log lands under -OutDir, not under the ticket bucket" ($relE -like 'temp/S2400/outdir-case/detached-suite-e-*.log') $relE
         $arrivedE = Wait-Marker $logE 20
-        Assert-That "E3. the marker lands beside it" ($arrivedE -and (Test-Path ([System.IO.Path]::ChangeExtension($logE, '.done')))) "arrived=$arrivedE"
+        Assert-That "E3. the marker lands beside it" ($arrivedE -and (Test-FmsFileDoPath ([System.IO.Path]::ChangeExtension($logE, '.done')))) "arrived=$arrivedE"
     }
 }
 finally {
     foreach ($log in $created) {
         foreach ($ext in '.log', '.done', '.err') {
             $p = [System.IO.Path]::ChangeExtension($log, $ext)
-            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
+            if (Test-FmsFileDoPath -LiteralPath $p) { Remove-FmsFileDoItem -Path $p -Permanent -IgnoreErrors }
         }
     }
-    Remove-Item -LiteralPath (Join-Path $repoRoot 'temp/S2400/outdir-case') -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path (Join-Path $repoRoot 'temp/S2400/outdir-case') -Permanent -IgnoreErrors
 }
 
 Write-Host "start-detached.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

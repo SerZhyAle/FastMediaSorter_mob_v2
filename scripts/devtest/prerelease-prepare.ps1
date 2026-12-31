@@ -49,7 +49,12 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -86,12 +91,12 @@ function Complete-Run {
 # Resolve adb (not on PATH on the dev machine), mirroring device-ready.ps1 / prerelease-configure.ps1.
 function Get-Adb {
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)) {
-        if ($root) { $c = Join-Path $root 'platform-tools\adb.exe'; if (Test-Path $c) { return $c } }
+        if ($root) { $c = Join-Path $root 'platform-tools\adb.exe'; if (Test-FmsFileDoPath $c) { return $c } }
     }
-    $onPath = Get-Command adb -ErrorAction SilentlyContinue
+    $onPath = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($onPath) { return $onPath.Source }
     $known = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-    if (Test-Path $known) { return $known }
+    if (Test-FmsFileDoPath $known) { return $known }
     return $null
 }
 
@@ -136,7 +141,7 @@ $env:ANDROID_SERIAL = $TargetDevice
 
 if ($SkipBuild) {
     $apkDir = Join-Path $RepoRoot 'app_v2/build/outputs/apk/standard/debug'
-    $apk = @(Get-ChildItem -Path $apkDir -Filter '*.apk' -File -ErrorAction SilentlyContinue)
+    $apk = @(Get-FmsFileDoChildItem -Path $apkDir -Filter '*.apk' -File -ErrorAction SilentlyContinue)
     if ($apk.Count -eq 0) {
         Add-Stage 'install' 'FAIL' "-SkipBuild: no standard-debug APK under $apkDir - build it first (prerelease-prepare.ps1 without -SkipBuild)"
         Complete-Run 10
@@ -336,7 +341,7 @@ function Wait-MediaIndexed {
     param([int]$Attempts = 4, [int]$DelaySeconds = 2)
     for ($i = 0; $i -lt $Attempts; $i++) {
         if (Test-MediaIndexed) { return $true }
-        Start-Sleep -Seconds $DelaySeconds
+        Wait-FmsFileDoDuration -Seconds $DelaySeconds
     }
     return (Test-MediaIndexed)
 }
@@ -368,7 +373,7 @@ if ($launchCode -ne 0) {
 }
 
 # Allow the cold start to settle before reading the launch-window log.
-Start-Sleep -Seconds 3
+Wait-FmsFileDoDuration -Seconds 3
 
 $logArgs = @('-NoProfile', '-File', "$RepoRoot/scripts/devtest/adb.ps1", 'log', '-Tail', '400', '-Grep', 'FATAL|beginning of crash|ANR in', '-DeviceId', $TargetDevice)
 $logOut = & pwsh @logArgs 2>$null

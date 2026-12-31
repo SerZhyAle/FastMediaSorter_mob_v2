@@ -17,8 +17,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:pass = 0
 $script:fail = 0
@@ -41,7 +46,7 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-manifest-risk-diff.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("manifest-risk-fixture-{0}" -f $PID)
 $mainDir = Join-Path $fixtureRoot 'app_v2/src/main'
@@ -49,17 +54,17 @@ $registry = Join-Path $fixtureRoot 'registry.jsonl'
 $manifestRel = 'app_v2/src/main/AndroidManifest.xml'
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
-    New-Item -ItemType Directory -Path $mainDir -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $mainDir -Force | Out-Null
 }
 
 function Set-Manifest([string[]]$Body) {
     $lines = @('<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">') + $Body + @('</manifest>')
-    Set-Content -LiteralPath (Join-Path $mainDir 'AndroidManifest.xml') -Value $lines -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $mainDir 'AndroidManifest.xml') -Value $lines -Encoding UTF8
 }
 
 function Set-Registry([string[]]$Rows) {
-    Set-Content -LiteralPath $registry -Value $Rows -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $registry -Value $Rows -Encoding UTF8
 }
 
 function Invoke-Gate([string]$Changed) {
@@ -346,7 +351,7 @@ try {
 
     Test-Case 'a malformed merged manifest cannot verify rather than passing' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $mainDir 'AndroidManifest.xml') -Value '<manifest><service' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $mainDir 'AndroidManifest.xml') -Value '<manifest><service' -Encoding UTF8
         $r = Invoke-Pairing $manifestRel
         Assert-Equal 2 $r.ExitCode 'malformed manifest verdict'
     }
@@ -366,7 +371,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "AssertManifestRiskDiff.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

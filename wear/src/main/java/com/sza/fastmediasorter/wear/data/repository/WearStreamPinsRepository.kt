@@ -46,6 +46,9 @@ class WearStreamPinsRepository @Inject constructor(
 
     private val _watchPins = MutableStateFlow<Set<String>>(emptySet())
 
+    // Held beside the set: a StateFlow drops a set that differs only in order.
+    private val _watchPinOrder = MutableStateFlow<List<String>>(emptyList())
+
     /**
      * S3797: a pin change reads the pin set and the delta file, edits both in memory and writes both
      * back; interleaved, each change would write a copy missing the other's.
@@ -53,17 +56,22 @@ class WearStreamPinsRepository @Inject constructor(
     private val writeTurn = Mutex()
 
     init {
-        _watchPins.value = readWatchPinsFromFile()
+        val stored = readWatchPinsFromFile()
+        _watchPins.value = stored
+        _watchPinOrder.value = stored.toList()
     }
 
     /** Observes stream identities pinned locally on this watch. */
     fun observeWatchPins(): StateFlow<Set<String>> = _watchPins.asStateFlow()
 
+    /** The watch's pins, topmost first. */
+    fun observeWatchPinOrder(): StateFlow<List<String>> = _watchPinOrder.asStateFlow()
+
     /** Observes stream identities pinned on the phone. */
     fun observePhonePins(): StateFlow<Set<String>> = phonePinsRepository.observe()
 
     /** Synchronous snapshot of watch-pinned stream identities. */
-    fun getWatchPins(): Set<String> = _watchPins.value
+    fun getWatchPins(): Set<String> = LinkedHashSet(_watchPinOrder.value)
 
     /** Checks whether a stream is pinned either on this watch or on the phone. */
     fun isPinned(urlOrIdentity: String): Boolean {
@@ -92,24 +100,50 @@ class WearStreamPinsRepository @Inject constructor(
         setPinInternal(identity, isPinned)
     }
 
+    /**
+     * Drops the watch's own copy of pins the phone has withdrawn, so the phone's result wins. A pin whose
+     * change is still queued stays: the phone has not heard it yet. Queues nothing.
+     */
+    suspend fun dropPinsRemovedByPhone(removed: Set<String>) = storeWrite {
+        val pending = readPendingDeltasFromFile().map { foldWearStreamIdentity(it.urlOrIdentity) }.toSet()
+        val current = getWatchPins()
+        val kept = current - (removed - pending)
+        if (kept.size != current.size) saveWatchPins(kept)
+    }
+
+    /**
+     * Takes a marks sync result: [added] stand on top in their order, [removed] go, every other pin stays.
+     * Queues nothing for the phone.
+     */
+    suspend fun applySyncedPins(added: List<String>, removed: Set<String>) = storeWrite {
+        val current = getWatchPins()
+        val next = LinkedHashSet(added).apply { addAll(current - removed) }
+        if (next.toList() != current.toList()) saveWatchPins(next)
+    }
+
+    private fun saveWatchPins(identities: Set<String>) {
+        dir.mkdirs()
+        val pinsPayload: WearStreamPinsPayload = WearStreamPinsPayload(identities = identities.toList())
+        writeAtomically(watchPinsFile, gson.toJson(pinsPayload).toByteArray(Charsets.UTF_8))
+        _watchPinOrder.value = identities.toList()
+        _watchPins.value = identities
+    }
+
     private suspend fun <T> storeWrite(block: () -> T): T = withContext(Dispatchers.IO) {
         writeTurn.withLock { block() }
     }
 
     private fun setPinInternal(identity: String, isPinned: Boolean) {
-        val current = _watchPins.value.toMutableSet()
-        val watchChanged = if (isPinned) current.add(identity) else current.remove(identity)
+        val held = getWatchPins()
+        val watchChanged = isPinned != (identity in held)
+        // A new pin goes on top, as it does on the phone.
+        val next = if (isPinned) LinkedHashSet(listOf(identity) + held) else held - identity
         val isPinnedOnPhone = identity in phonePinsRepository.observe().value
         val shouldQueueDelta = watchChanged || (!isPinned && isPinnedOnPhone)
 
         if (watchChanged || shouldQueueDelta) {
             dir.mkdirs()
-            if (watchChanged) {
-                val pinsPayload: WearStreamPinsPayload = WearStreamPinsPayload(identities = current.toList())
-                val pinsJson = gson.toJson(pinsPayload)
-                writeAtomically(watchPinsFile, pinsJson.toByteArray(Charsets.UTF_8))
-                _watchPins.value = current
-            }
+            if (watchChanged) saveWatchPins(next)
 
             if (shouldQueueDelta) {
                 val deltas = readPendingDeltasFromFile()
@@ -122,10 +156,8 @@ class WearStreamPinsRepository @Inject constructor(
                 val deltaPayload: WearStreamPinsDeltaPayload = WearStreamPinsDeltaPayload(items = updatedDeltas)
                 val deltasJson = gson.toJson(deltaPayload)
                 writeAtomically(pendingDeltasFile, deltasJson.toByteArray(Charsets.UTF_8))
-                Timber.d(
-                    "WearStreamPinsRepository: stream $identity pin=$isPinned saved, " +
-                        "pending deltas=${updatedDeltas.size}"
-                )
+                Timber.d("WearStreamPinsRepository: pin=$isPinned saved, pending deltas=${updatedDeltas.size}")
+                WearStreamMarksUserChanges.mark()
             }
         }
     }

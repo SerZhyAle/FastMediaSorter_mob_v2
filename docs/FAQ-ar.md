@@ -32,7 +32,8 @@ lang: ar
 متطلبات التثبيت الدنيا في الكود الحالي أدناه. يحتاج VR/XR الغامر أيضًا خوذة وبيئة تشغيل متوافقتين؛ **noLegal ليس محصورًا بالخوذات**. وجود نسخة في الكود لا يضمن APK منشورًا.
 
 - standard / noLegal / lite / photos: Android 8.0 / API 26
-- legacy / foss: Android 6.0 / API 23
+- legacy: Android 7.0 / API 24
+- foss: Android 6.0 / API 23
 - vr: Android 10 / API 29
 - xr: Android 8.0 / API 26
 - Wear OS app: API 28

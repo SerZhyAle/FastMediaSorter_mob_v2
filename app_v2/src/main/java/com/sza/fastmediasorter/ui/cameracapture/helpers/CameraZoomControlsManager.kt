@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.cameracapture.helpers
 
 import android.content.Context
+import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -123,8 +124,13 @@ class CameraZoomControlsManager(
                 ),
             )
             setTextSize(TypedValue.COMPLEX_UNIT_SP, CHIP_TEXT_SP)
-            setPadding(padH, padV, padH, padV)
+            // The pill stays visually small while the tappable view meets the touch-target height.
+            // Padding goes last: assigning an inset background overwrites it.
+            val insetV = (density * CHIP_TOUCH_INSET_DP).toInt()
             background = ContextCompat.getDrawable(context, R.drawable.bg_camera_zoom_chip)
+                ?.let { InsetDrawable(it, 0, insetV, 0, insetV) }
+            minHeight = context.resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
+            setPadding(padH, padV + insetV, padH, padV + insetV)
             setOnClickListener { onClick() }
         }
     }
@@ -195,6 +201,7 @@ class CameraZoomControlsManager(
         const val ZOOM_PILL_MATCH_EPSILON = 0.15f
         const val CHIP_SIDE_PADDING_DP = 10f
         const val CHIP_VERT_PADDING_DP = 4f
+        const val CHIP_TOUCH_INSET_DP = 10f
         const val CHIP_SPACING_DP = 6f
         const val CHIP_TEXT_SP = 11f
 

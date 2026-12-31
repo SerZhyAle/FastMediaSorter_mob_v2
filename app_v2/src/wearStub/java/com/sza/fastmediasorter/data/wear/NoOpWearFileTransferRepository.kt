@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.data.wear
 
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.WatchFilesException
+import com.sza.fastmediasorter.domain.model.WatchFilesFailure
 import com.sza.fastmediasorter.domain.model.WearFileTransferOutcome
 import com.sza.fastmediasorter.domain.model.WearFileTransferState
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
@@ -8,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -42,4 +45,10 @@ class NoOpWearFileTransferRepository @Inject constructor() : WearFileTransferRep
     override fun cancel(transferId: String) = Unit
 
     override fun clearFinished() = Unit
+
+    override suspend fun fetchFromWatch(
+        watchPath: String,
+        destination: File,
+        onBytes: suspend (Long, Long) -> Unit
+    ): Unit = throw WatchFilesException(WatchFilesFailure.NOT_CONNECTED)
 }

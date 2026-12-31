@@ -1,6 +1,9 @@
 package com.sza.fastmediasorter.ui.launcher.helpers
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.drawable.Animatable
+import android.util.TypedValue
 import android.view.View
 import android.widget.ImageView
 import androidx.camera.view.PreviewView
@@ -121,7 +124,10 @@ class LauncherWallpaperManager(
             render(wallpaper)
         }
         lifecycleOwner.collectOnLifecycle(viewModel.wallpaperTuning) { tuning ->
-            wavesLayer.backdropIntensity = tuning.intensity
+            wavesLayer.backdropIntensity = effectiveBackdropIntensity(
+                rawIntensity = tuning.intensity,
+                isLightTheme = resolveLightTheme(wavesLayer.context),
+            )
             wavesLayer.animationSpeedScale = tuning.animationSpeed
             wavesLayer.particleDensityScale = tuning.particleDensity
         }
@@ -275,4 +281,23 @@ class LauncherWallpaperManager(
     }
 
     private fun imageAnimatable(): Animatable? = imageLayer.drawable as? Animatable
+
+    private fun resolveLightTheme(context: Context): Boolean {
+        val value = TypedValue()
+        if (context.theme.resolveAttribute(androidx.appcompat.R.attr.isLightTheme, value, true)) {
+            return value.data != 0
+        }
+        val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return nightMask != Configuration.UI_MODE_NIGHT_YES
+    }
+
+    companion object {
+        // Light-theme waves keep less ink so bare labels clear WCAG AA over the darkest line.
+        const val LIGHT_THEME_INTENSITY_SCALE = 0.45f
+
+        fun effectiveBackdropIntensity(rawIntensity: Float, isLightTheme: Boolean): Float {
+            val scale = if (isLightTheme) LIGHT_THEME_INTENSITY_SCALE else 1f
+            return (rawIntensity.coerceIn(0f, 1f) * scale).coerceIn(0f, 1f)
+        }
+    }
 }

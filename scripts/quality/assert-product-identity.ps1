@@ -33,6 +33,9 @@ param(
     [switch]$Release,
     [switch]$Quiet
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -40,7 +43,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Write-CheckSubject -Axes ([ordered]@{ module = 'identity'; scope = 'product-identity'; files = 'assets/identity/identity-manifest.json' })
 $catalog = $env:FMS_CONTRACTS_ROOT
 $checker = if ($catalog) { Join-Path $catalog 'product-identity/reference/Test-ProductIdentity.ps1' }
-if (-not $checker -or -not (Test-Path $checker)) {
+if (-not $checker -or -not (Test-FmsFileDoPath $checker)) {
     Write-Output 'assert-product-identity: COULD NOT VERIFY (set FMS_CONTRACTS_ROOT to the contracts catalog)'
     exit 2
 }

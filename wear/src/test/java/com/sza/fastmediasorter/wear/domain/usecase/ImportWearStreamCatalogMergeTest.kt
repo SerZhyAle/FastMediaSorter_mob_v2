@@ -1,7 +1,7 @@
 package com.sza.fastmediasorter.wear.domain.usecase
 
-import com.sza.fastmediasorter.wear.domain.model.WearParsedCatalogEntry
 import com.sza.fastmediasorter.wear.domain.model.WearStreamChannel
+import com.sza.streams.catalog.ParsedCatalogEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,7 +62,7 @@ class ImportWearStreamCatalogMergeTest {
         assertEquals(catalog, merged)
     }
 
-    private fun entry(language: String, country: String) = WearParsedCatalogEntry(
+    private fun entry(language: String, country: String) = ParsedCatalogEntry(
         category = "Radio",
         topic = "General",
         name = "Station",

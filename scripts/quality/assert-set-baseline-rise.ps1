@@ -84,6 +84,11 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 # git prints identifiers as UTF-8; the console default would split a non-ASCII identifier.
@@ -117,7 +122,7 @@ function Get-RowText([object]$Row, [string]$Name) {
 function Read-JsonLines([string]$Path, [string]$Label) {
     $rows = [System.Collections.Generic.List[object]]::new()
     $number = 0
-    foreach ($line in (Get-Content -LiteralPath $Path -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path -Encoding UTF8)) {
         $number++
         if (-not $line.Trim()) { continue }
         try { $rows.Add(($line | ConvertFrom-Json)) }
@@ -135,11 +140,11 @@ function Get-IdentifierSet([string[]]$Lines) {
     return , $set
 }
 
-if (-not (Test-Path -LiteralPath $inventoryPath)) { Stop-CouldNotVerify "$inventoryRel is missing." }
+if (-not (Test-FmsFileDoPath -LiteralPath $inventoryPath)) { Stop-CouldNotVerify "$inventoryRel is missing." }
 $inventory = Read-JsonLines $inventoryPath $inventoryRel
 
 $accepted = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-if (Test-Path -LiteralPath $journalPath) {
+if (Test-FmsFileDoPath -LiteralPath $journalPath) {
     foreach ($row in (Read-JsonLines $journalPath $journalRel)) {
         $acceptedFile = (Get-RowText $row 'file') -replace '\\', '/'
         $acceptedId = Get-RowText $row 'id'
@@ -162,7 +167,7 @@ foreach ($row in $setRows) {
     $rel = (Get-RowText $row 'file') -replace '\\', '/'
     $absolute = Join-Path $root $rel
     # A declared row whose file is gone is assert-baseline-inventory's finding, not this gate's.
-    if (-not $rel -or -not (Test-Path -LiteralPath $absolute)) { continue }
+    if (-not $rel -or -not (Test-FmsFileDoPath -LiteralPath $absolute)) { continue }
 
     & git -C $root cat-file -e "HEAD:$rel" 2>$null
     if ($LASTEXITCODE -ne 0) { $seeded++; continue }
@@ -171,7 +176,7 @@ foreach ($row in $setRows) {
 
     $compared++
     $committed = Get-IdentifierSet $committedLines
-    $working = Get-IdentifierSet @(Get-Content -LiteralPath $absolute -Encoding UTF8)
+    $working = Get-IdentifierSet @(Get-FmsFileDoContent -LiteralPath $absolute -Encoding UTF8)
     $added = @($working | Where-Object { -not $committed.Contains($_) } | Sort-Object { $_ } -CaseSensitive)
     $unaccepted = @($added | Where-Object { -not $accepted.Contains("$rel`t$_") })
     $acceptedRises += $added.Count - $unaccepted.Count
@@ -200,7 +205,7 @@ if ($Accept) {
     $codeScope = $null
     try {
         $codeScope = Enter-CodeLockOrExit -Path $journalPath -Reason 'assert-set-baseline-rise.ps1 -Accept'
-        [System.IO.File]::AppendAllText($journalPath, (($lines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+        Add-FmsFileDoText -Path $journalPath -Text (($lines -join "`n") + "`n")
     }
     finally { Exit-CodeLockScope -Scope $codeScope }
     Write-Host ("assert-set-baseline-rise: accepted {0} identifier(s) of {1} on the journal - name them in the dev-log row:" -f $hit[0].Ids.Count, $target) -ForegroundColor Yellow

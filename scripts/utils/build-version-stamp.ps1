@@ -1,8 +1,8 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-    Single home of the build-version derivation: one instant -> one versionName and both
-    modules' versionCode.
+    Single home of the build-version derivation: one instant -> one versionName and the
+    versionCode of every family: phone, watch and older-device phone build.
 
 .DESCRIPTION
     Dot-source this file to get Get-BuildVersionStamp. No top-level side effects, no exit,
@@ -16,8 +16,9 @@
                                          support log carries.
       AppVersionCode   yyMMddHH * 10 + floor(minute / 10)      - last digit 0..5, 9 digits.
       WearVersionCode  yyMMddHH * 10 + 6 + floor(minute / 15)  - last digit 6..9, 9 digits.
+      LegacyVersionCode yyMMddHH = floor(AppVersionCode / 10)  - the older-device build, 8 digits.
 
-    The two codes MUST differ: both modules publish under one applicationId (S1681), and Play
+    The phone and watch codes MUST differ: both modules publish under one applicationId (S1681), and Play
     refuses a release whose artifacts repeat a versionCode. They differ by a PARTITION of the last
     digit rather than by an arithmetic relation between them (S2721): the phone owns 0..5, the
     watch owns 6..9, so the two can never collide whether they come from one joint stamp or from
@@ -28,22 +29,32 @@
     fresh watch build read as older than a phone build from months earlier - and its hour
     resolution allowed only one watch release per hour.
 
-    Worked example - 2026-08-21 03:12 local:
-      VersionName 2.60.8210.312, AppVersionCode 260821031, WearVersionCode 260821036.
+    The older-device build (flavor `legacy`, PACKAGE-VERSIONING section 14) shares the same
+    applicationId and deliberately ranks BELOW both: Google Play serves the highest versionCode a
+    device can run, so a code above the phone's would hand the reduced build to Android 8+. One hour
+    is its whole resolution, and the 8-digit range old watch builds used ends at 26082501.
+
+    Worked example - 2026-09-26 23:22 local:
+      VersionName 2.60.9262.322, AppVersionCode 260926232, WearVersionCode 260926237,
+      LegacyVersionCode 26092623.
 
     Exit codes: none. This file defines functions and returns nothing; it is dot-sourced, never
     invoked as a script.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 function Get-BuildVersionStamp {
     <#
     .SYNOPSIS
-        Derive versionName and both modules' versionCode from one instant.
+        Derive versionName and every family's versionCode from one instant.
     .PARAMETER Now
         The instant to encode. Defaults to the current local time. Pass an explicit value when
         several modules of one release must agree on the version byte for byte.
     .OUTPUTS
-        PSCustomObject with VersionName [string], AppVersionCode [int], WearVersionCode [int].
+        PSCustomObject with VersionName [string], AppVersionCode [int], WearVersionCode [int],
+        LegacyVersionCode [int].
     #>
     [CmdletBinding()]
     param(
@@ -66,10 +77,34 @@ function Get-BuildVersionStamp {
         $mon.Substring(1, 1), $dd, $hh.Substring(0, 1), $hh.Substring(1, 1), $mm
 
     [pscustomobject]@{
-        VersionName     = $versionName
-        AppVersionCode  = $appCode
-        WearVersionCode = $wearCode
+        VersionName       = $versionName
+        AppVersionCode    = $appCode
+        WearVersionCode   = $wearCode
+        LegacyVersionCode = ConvertTo-LegacyVersionCode -AppVersionCode $appCode
     }
+}
+
+function ConvertTo-LegacyVersionCode {
+    <#
+    .SYNOPSIS
+        The older-device versionCode of the release a phone versionCode belongs to.
+    .DESCRIPTION
+        Release scripts hold the phone code as their pin; this is the one place that turns it into
+        the code the `legacy` bundle of the same release carries. Refuses anything but a 9-digit
+        phone code, because dividing a code that is already 8 digits yields a number Play has
+        never seen and nothing would point back at the mistake.
+    .PARAMETER AppVersionCode
+        The 9-digit phone code of the release.
+    .OUTPUTS
+        [int] - 8 digits.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory, Position = 0)] [int] $AppVersionCode)
+
+    if ($AppVersionCode -lt 100000000 -or $AppVersionCode -gt 999999999 -or ($AppVersionCode % 10) -gt 5) {
+        throw "ConvertTo-LegacyVersionCode: $AppVersionCode is not a 9-digit phone versionCode ending in 0..5."
+    }
+    [int][math]::Floor($AppVersionCode / 10)
 }
 
 function Get-ArtifactVersion {
@@ -99,9 +134,9 @@ function Get-ArtifactVersion {
 
     if ([string]::IsNullOrWhiteSpace($Dir)) { return $null }
     $metadataPath = Join-Path $Dir 'output-metadata.json'
-    if (-not (Test-Path -LiteralPath $metadataPath)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $metadataPath)) { return $null }
 
-    try { $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json }
+    try { $metadata = Get-FmsFileDoContent -LiteralPath $metadataPath -Raw | ConvertFrom-Json }
     catch { return $null }
 
     # Any element answers: AGP gives every ABI slice of one build the same versionCode and
@@ -134,19 +169,26 @@ function Get-ReleaseMetadataCandidate {
         already reads that file - so it is a true answer when the two bundle locations are empty.
     .PARAMETER ProjectRoot
         Repository root holding app_v2/build.
+    .PARAMETER Flavor
+        The app_v2 flavor whose release is asked about. `legacy` ships as a bundle only, so its APK
+        directory is not offered: an APK left there by a device build would answer for a bundle
+        nobody built.
     .OUTPUTS
         String[] - absolute directory paths, most authoritative first.
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory, Position = 0)] [string] $ProjectRoot
+        [Parameter(Mandatory, Position = 0)] [string] $ProjectRoot,
+        [ValidateSet('standard', 'legacy')] [string] $Flavor = 'standard'
     )
 
-    @(
-        (Join-Path $ProjectRoot 'app_v2\build\outputs\bundle\standardRelease'),
-        (Join-Path $ProjectRoot 'app_v2\build\intermediates\bundle_ide_model\standardRelease\produceStandardReleaseBundleIdeListingFile'),
-        (Join-Path $ProjectRoot 'app_v2\build\outputs\apk\standard\release')
+    $pascal = $Flavor.Substring(0, 1).ToUpperInvariant() + $Flavor.Substring(1)
+    $candidates = @(
+        (Join-Path $ProjectRoot "app_v2\build\outputs\bundle\${Flavor}Release"),
+        (Join-Path $ProjectRoot "app_v2\build\intermediates\bundle_ide_model\${Flavor}Release\produce${pascal}ReleaseBundleIdeListingFile")
     )
+    if ($Flavor -ne 'legacy') { $candidates += (Join-Path $ProjectRoot "app_v2\build\outputs\apk\$Flavor\release") }
+    $candidates
 }
 
 function Get-ReleaseArtifactVersion {
@@ -164,15 +206,18 @@ function Get-ReleaseArtifactVersion {
         hands it from the same list this function searched.
     .PARAMETER ProjectRoot
         Repository root holding app_v2/build.
+    .PARAMETER Flavor
+        The app_v2 flavor whose release is asked about.
     .OUTPUTS
         The Get-ArtifactVersion object (VersionName, VersionCode, MetadataPath), or $null.
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory, Position = 0)] [string] $ProjectRoot
+        [Parameter(Mandatory, Position = 0)] [string] $ProjectRoot,
+        [ValidateSet('standard', 'legacy')] [string] $Flavor = 'standard'
     )
 
-    foreach ($dir in (Get-ReleaseMetadataCandidate -ProjectRoot $ProjectRoot)) {
+    foreach ($dir in (Get-ReleaseMetadataCandidate -ProjectRoot $ProjectRoot -Flavor $Flavor)) {
         $found = Get-ArtifactVersion -Dir $dir
         if ($found) { return $found }
     }

@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherWallpaperScreenCallbacks
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherWallpaperScreenManager
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherWallpaperSettingsManager
+import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
 import dagger.hilt.android.AndroidEntryPoint
@@ -102,6 +103,8 @@ class LauncherWallpaperSettingsDialogFragment : DialogFragment() {
             dismiss()
             return
         }
+        // Keeps the layout padding: the insets are added on top of it instead of replacing it.
+        binding.root.applySystemBarInsetPadding()
         binding.btnClose.setOnClickListener { dismiss() }
         val source = LauncherWallpaperSettingsManager(
             host = this,

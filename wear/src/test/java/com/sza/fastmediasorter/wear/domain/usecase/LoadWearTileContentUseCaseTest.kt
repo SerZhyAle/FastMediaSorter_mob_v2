@@ -379,6 +379,9 @@ private class TileContentFakeWearStreamChannelRepository : WearStreamChannelRepo
 
 @Suppress("EmptyFunctionBlock", "UnusedParameter")
 private class TileContentFakeWearFavoritesRepository : WearFavoritesRepository {
+    override suspend fun applyPhoneStreamStars(added: List<WearFavoriteRecord>, removed: Set<String>) = Unit
+    override suspend fun applySyncedStreamStars(added: List<WearFavoriteRecord>, removed: Set<String>) = Unit
+
     var favorites = listOf<WearFavoriteRecord>()
     override suspend fun addFavorite(sourceId: String, filePath: String) {}
     override suspend fun addFavorite(record: WearFavoriteRecord) {}

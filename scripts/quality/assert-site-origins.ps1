@@ -68,7 +68,12 @@ param(
     [string] $TrustDeclaration
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 
 if (-not $Declaration) { $Declaration = Join-Path $PSScriptRoot 'site-origins.psd1' }
@@ -81,7 +86,7 @@ function Exit-CouldNotVerify([string]$Why) {
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Exit-CouldNotVerify "root $Root does not exist" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Exit-CouldNotVerify "root $Root does not exist" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 try {
@@ -93,8 +98,8 @@ catch {
 }
 
 $configPath = Join-Path $Root '_config.yml'
-if (-not (Test-Path -LiteralPath $configPath)) { Exit-CouldNotVerify '_config.yml is missing - the published set cannot be derived' }
-$configLines = [IO.File]::ReadAllLines($configPath)
+if (-not (Test-FmsFileDoPath -LiteralPath $configPath)) { Exit-CouldNotVerify '_config.yml is missing - the published set cannot be derived' }
+$configLines = @(Read-FmsFileDoLines ($configPath))
 
 $declared = @{}
 foreach ($origin in @($decl.Origins)) { $declared[([string]$origin.Host).ToLowerInvariant()] = $origin }
@@ -140,7 +145,7 @@ function Get-PublishedFiles {
     $excludes = Get-JekyllExcludes
     $files = [System.Collections.Generic.List[string]]::new()
     $extensions = @('.html', '.md', '.css', '.js')
-    foreach ($item in Get-ChildItem -LiteralPath $Root -Force) {
+    foreach ($item in Get-FmsFileDoChildItem -LiteralPath $Root -Force) {
         $name = $item.Name
         if ($excludes -contains $name) { continue }
         if ($name.StartsWith('.')) { continue }
@@ -149,7 +154,7 @@ function Get-PublishedFiles {
             if ($extensions -contains $item.Extension.ToLowerInvariant()) { $files.Add($name) }
             continue
         }
-        foreach ($file in Get-ChildItem -LiteralPath $item.FullName -Recurse -File -Force) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $item.FullName -Recurse -File -Force) {
             if ($extensions -notcontains $file.Extension.ToLowerInvariant()) { continue }
             $relative = [IO.Path]::GetRelativePath($Root, $file.FullName) -replace '\\', '/'
             $segments = $relative.Split('/')
@@ -293,7 +298,7 @@ function Test-AdvertisingPage([string]$Relative) {
 $files = Get-PublishedFiles
 $loads = @{}
 foreach ($relative in $files) {
-    $text = [IO.File]::ReadAllText((Join-Path $Root $relative))
+    $text = (Read-FmsFileDoText ((Join-Path $Root $relative)))
     if ($text.IndexOf('//', [StringComparison]::Ordinal) -lt 0) { continue }
     $hosts = @(Get-LoadedHosts $relative $text | Where-Object { Test-ThirdParty $_ })
     if ($hosts.Count -gt 0) { $loads[$relative] = $hosts }
@@ -330,11 +335,11 @@ if ($runDeclared) {
 if ($runPrivacy) {
     foreach ($page in $privacyPages) {
         $path = Join-Path $Root $page
-        if (-not (Test-Path -LiteralPath $path)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
             $findings.Add("[PRIVACY] $page is missing - the declared hosts have no page to be named on")
             continue
         }
-        $text = [IO.File]::ReadAllText($path)
+        $text = (Read-FmsFileDoText ($path))
         foreach ($hostName in ($declared.Keys | Sort-Object)) {
             if ($text.IndexOf($hostName, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
                 $findings.Add("[PRIVACY] ${page}: does not name $hostName - describe its purpose and what it receives")
@@ -356,8 +361,8 @@ if ($runAdvertising) {
     }
     foreach ($page in $trustPages) {
         $path = Join-Path $Root $page
-        if (-not (Test-Path -LiteralPath $path)) { continue }
-        $head = ([IO.File]::ReadAllLines($path) | Select-Object -First 12) -join "`n"
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) { continue }
+        $head = (@(Read-FmsFileDoLines ($path)) | Select-Object -First 12) -join "`n"
         if ($head -notmatch '(?m)^layout:\s*["'']?([A-Za-z0-9_-]+)') { continue }
         $layout = "_layouts/$($Matches[1]).html"
         if ($layoutAds.ContainsKey($layout)) {

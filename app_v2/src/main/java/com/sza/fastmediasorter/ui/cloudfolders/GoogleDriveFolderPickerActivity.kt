@@ -10,15 +10,21 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityGoogleDriveFolderPickerBinding
 import com.sza.fastmediasorter.databinding.ItemCloudFolderBinding
+import com.sza.fastmediasorter.ui.addresource.helpers.CreatedResourcePinManager
+import com.sza.fastmediasorter.ui.addresource.helpers.CreatedResourcePlacementManager
+import com.sza.fastmediasorter.ui.common.dialog.showFolderNameDialog
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import timber.log.Timber
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class GoogleDriveFolderPickerActivity : BaseActivity<ActivityGoogleDriveFolderPickerBinding>() {
@@ -32,9 +38,14 @@ class GoogleDriveFolderPickerActivity : BaseActivity<ActivityGoogleDriveFolderPi
     private val viewModel: GoogleDriveFolderPickerViewModel by viewModels()
 
     // S0391: compile-tier cloud support (Rule 14 - injected capability, not a BuildConfig read).
-    @javax.inject.Inject lateinit var mediaCapabilities: com.sza.fastmediasorter.core.capability.MediaCapabilities
+    @Inject lateinit var mediaCapabilities: com.sza.fastmediasorter.core.capability.MediaCapabilities
+
+    @Inject lateinit var createdResourcePlacementManager: CreatedResourcePlacementManager
+
+    @Inject lateinit var createdResourcePinManager: CreatedResourcePinManager
 
     private lateinit var folderAdapter: CloudFolderAdapter
+    private var closingAfterSelection = false
 
     // S0196 Phase 04: one-shot tag on the first non-empty folder list bind.
     private var firstListBoundLogged = false
@@ -76,8 +87,8 @@ class GoogleDriveFolderPickerActivity : BaseActivity<ActivityGoogleDriveFolderPi
     // S0230 Phase 02 - TV initial focus on the folder list.
     override fun getInitialFocusView(): View? {
         val firstFolderItem = binding.rvFolders.findViewHolderForAdapterPosition(0)?.itemView
-        val folderCount = if (::folderAdapter.isInitialized) folderAdapter.itemCount else -1
         return firstFolderItem
+            ?: binding.driveAppFolderBanner.btnCreateAppFolder.takeIf { it.isShown }
             ?: binding.toolbar.children.firstOrNull { it.isClickable }
             ?: binding.cbAddAsDestination
     }
@@ -133,8 +144,25 @@ class GoogleDriveFolderPickerActivity : BaseActivity<ActivityGoogleDriveFolderPi
             viewModel.loadFolders()
         }
 
+        setupAppFolderBanner()
+
         // Initial load
         viewModel.loadFolders()
+    }
+
+    private fun setupAppFolderBanner() {
+        if (!viewModel.appFoldersOnly) return
+        val banner = binding.driveAppFolderBanner
+        banner.root.isVisible = true
+        banner.btnCreateAppFolder.setOnClickListener {
+            showFolderNameDialog(this, getString(R.string.drive_app_folder_default_name)) { name ->
+                viewModel.createAppFolder(name)
+            }
+        }
+        // Set here rather than in the layout: a static id would send the focus into a hidden banner.
+        binding.cbAddAsDestination.nextFocusDownId = R.id.btnCreateAppFolder
+        binding.cbScanSubdirectories.nextFocusDownId = R.id.btnCreateAppFolder
+        binding.rvFolders.nextFocusUpId = R.id.btnCreateAppFolder
     }
 
     private fun applyEdgeToEdgeInsets() {
@@ -160,7 +188,13 @@ class GoogleDriveFolderPickerActivity : BaseActivity<ActivityGoogleDriveFolderPi
             binding.tvEmptyState.isVisible = state.folders.isEmpty() && !state.isLoading
             binding.rvFolders.isVisible = state.folders.isNotEmpty()
 
-            val pathString = state.currentPath.joinToString(" / ") { it.name }
+            binding.tvEmptyState.setText(
+                if (state.isOffline) R.string.error_network_phone_offline else R.string.no_folders_found
+            )
+
+            val pathString = state.currentPath.joinToString(" / ") {
+                if (it.id == DRIVE_ROOT_ID) getString(R.string.google_drive_root_title) else it.name
+            }
             binding.toolbar.title = pathString
 
             binding.cbAddAsDestination.isChecked = state.addAsDestination
@@ -179,20 +213,7 @@ class GoogleDriveFolderPickerActivity : BaseActivity<ActivityGoogleDriveFolderPi
                     Toast.makeText(this@GoogleDriveFolderPickerActivity, event.message, Toast.LENGTH_SHORT).show()
                 }
                 is GoogleDriveFolderPickerEvent.FolderSelected -> {
-                    Toast.makeText(
-                        this@GoogleDriveFolderPickerActivity,
-                        getString(R.string.resource_added),
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    val intent = Intent(
-                        this@GoogleDriveFolderPickerActivity,
-                        com.sza.fastmediasorter.ui.main.MainActivity::class.java
-                    ).apply {
-                        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                    startActivity(intent)
-                    finish()
+                    handleFolderSelected(event.createdResourceIds)
                 }
                 is GoogleDriveFolderPickerEvent.RequiresReAuth -> {
                     Timber.i("Launching re-authorization flow")
@@ -215,6 +236,44 @@ class GoogleDriveFolderPickerActivity : BaseActivity<ActivityGoogleDriveFolderPi
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyboardDelegate.handleKeyDown(keyCode, event)) return true
         return super.onKeyDown(keyCode, event)
+    }
+
+    private fun handleFolderSelected(createdResourceIds: List<Long>) {
+        if (closingAfterSelection) return
+        closingAfterSelection = true
+        val pinShortcutOnCreate = intent.getBooleanExtra(
+            CreatedResourcePlacementManager.EXTRA_PIN_SHORTCUT_ON_CREATE,
+            false,
+        )
+        lifecycleScope.launch {
+            val pinMessage = createdResourcePlacementManager.completeResourceCreation(
+                context = this@GoogleDriveFolderPickerActivity,
+                resourceIds = createdResourceIds,
+                pinShortcutOnCreate = pinShortcutOnCreate,
+                pinManager = createdResourcePinManager,
+            )
+            Toast.makeText(
+                this@GoogleDriveFolderPickerActivity,
+                getString(R.string.resource_added),
+                Toast.LENGTH_SHORT,
+            ).show()
+            if (pinMessage != null) {
+                Toast.makeText(this@GoogleDriveFolderPickerActivity, pinMessage, Toast.LENGTH_LONG).show()
+            }
+            setResult(RESULT_OK)
+            // When launched via AddResourceActivity (callingActivity != null) or from the launcher desktop,
+            // finishing with RESULT_OK returns control to the caller instead of hijacking to MainActivity.
+            if (!pinShortcutOnCreate && callingActivity == null) {
+                val mainIntent = Intent(
+                    this@GoogleDriveFolderPickerActivity,
+                    com.sza.fastmediasorter.ui.main.MainActivity::class.java,
+                ).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                startActivity(mainIntent)
+            }
+            finish()
+        }
     }
 
     private fun handleBackNavigation() {

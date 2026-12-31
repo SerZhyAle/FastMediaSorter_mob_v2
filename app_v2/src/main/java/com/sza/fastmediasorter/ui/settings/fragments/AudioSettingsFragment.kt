@@ -9,10 +9,12 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentSettingsAudioBinding
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.exitAllFilesForManualSupportToggle
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerHelper
+import com.sza.fastmediasorter.ui.settings.helpers.SizeLimitInputManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
@@ -29,6 +31,7 @@ class AudioSettingsFragment : BaseSettingsFragment() {
     private var photosSourceLabelJob: Job? = null
 
     private val viewModel: SettingsViewModel by activityViewModels()
+    private var sizeLimitInputManager: SizeLimitInputManager? = null
 
     @javax.inject.Inject
     lateinit var deliveryEnableInterceptor: com.sza.fastmediasorter.ui.delivery.DeliveryEnableInterceptor
@@ -120,28 +123,31 @@ class AudioSettingsFragment : BaseSettingsFragment() {
             ).show()
         }
 
-        // Audio size limits
-        binding.etAudioSizeMin.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                if (!isUpdatingFromSettings && !s.isNullOrBlank()) {
-                    val minMb = s.toString().toLongOrNull() ?: 0L
-                    viewModel.updateSettings { it.copy(audioSizeMin = minMb * MB_TO_BYTES) }
+        // Audio size limits: commit on focus loss / IME Done / pause instead of every keystroke (FMSAND-5797).
+        val defaults = AppSettings()
+        sizeLimitInputManager = SizeLimitInputManager(
+            views = SizeLimitInputManager.Views(
+                minLayout = binding.tilAudioSizeMin,
+                minInput = binding.etAudioSizeMin,
+                maxLayout = binding.tilAudioSizeMax,
+                maxInput = binding.etAudioSizeMax,
+            ),
+            config = SizeLimitInputManager.Config(
+                unitBytes = MB_TO_BYTES,
+                defaultMinBytes = defaults.audioSizeMin,
+                defaultMaxBytes = defaults.audioSizeMax,
+            ),
+            isUpdatingFromSettings = { isUpdatingFromSettings },
+            currentLimitsBytes = {
+                val current = viewModel.settings.value
+                current.audioSizeMin to current.audioSizeMax
+            },
+            onCommitBytes = { minBytes, maxBytes ->
+                viewModel.updateSettings {
+                    it.copy(audioSizeMin = minBytes, audioSizeMax = maxBytes)
                 }
-            }
-        })
-
-        binding.etAudioSizeMax.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                if (!isUpdatingFromSettings && !s.isNullOrBlank()) {
-                    val maxMb = s.toString().toLongOrNull() ?: 0L
-                    viewModel.updateSettings { it.copy(audioSizeMax = maxMb * MB_TO_BYTES) }
-                }
-            }
-        })
+            },
+        ).also { it.attach() }
 
         // Free-standing help icon next to "Audio size limit" label - not part of a switch row,
         // kept as standalone ImageButton with TooltipDialog wiring.
@@ -235,15 +241,7 @@ class AudioSettingsFragment : BaseSettingsFragment() {
                     binding.tvSelectedPhotosSource.setText(com.sza.fastmediasorter.R.string.no_photos_source_selected)
                 }
 
-                val minMb = settings.audioSizeMin / MB_TO_BYTES
-                val maxMb = settings.audioSizeMax / MB_TO_BYTES
-
-                if (binding.etAudioSizeMin.text.toString() != minMb.toString()) {
-                    binding.etAudioSizeMin.setText(minMb.toString())
-                }
-                if (binding.etAudioSizeMax.text.toString() != maxMb.toString()) {
-                    binding.etAudioSizeMax.setText(maxMb.toString())
-                }
+                sizeLimitInputManager?.render(settings.audioSizeMin, settings.audioSizeMax)
 
                 // Audio empty state mode row - reflect the persisted mode (legacy GIF_LOOP shown as
                 // VISUALIZATION) so a refused on-demand download leaves the row on the prior mode.
@@ -256,7 +254,14 @@ class AudioSettingsFragment : BaseSettingsFragment() {
         }
     }
 
+    override fun onPause() {
+        sizeLimitInputManager?.commitPending()
+        super.onPause()
+    }
+
     override fun onDestroyView() {
+        sizeLimitInputManager?.detach()
+        sizeLimitInputManager = null
         super.onDestroyView()
         _binding = null
     }

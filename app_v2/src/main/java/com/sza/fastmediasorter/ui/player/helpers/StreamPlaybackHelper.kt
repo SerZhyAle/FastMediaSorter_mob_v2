@@ -23,10 +23,6 @@ import com.sza.fastmediasorter.core.playback.BroadcastLiveBufferProfile
 import com.sza.fastmediasorter.core.playback.BroadcastLiveEdgeCatchUpController
 import com.sza.fastmediasorter.core.playback.RadioStreamBufferConfig
 import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
-import com.sza.fastmediasorter.core.playback.resilience.StreamFailureClass
-import com.sza.fastmediasorter.core.playback.resilience.StreamVideoFailure
-import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryDecision
-import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryPolicy
 import com.sza.fastmediasorter.di.PlayerStreamPlaybackEntryPoint
 import com.sza.fastmediasorter.di.StreamQualityMemoryEntryPoint
 import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
@@ -39,12 +35,17 @@ import com.sza.fastmediasorter.domain.usecase.streams.ResolveBroadcastPlaybackUs
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import com.sza.fastmediasorter.ui.player.VideoTrackSelectionManager
 import com.sza.fastmediasorter.util.applicationScope
+import com.sza.streams.catalog.StreamFailureClass
+import com.sza.streams.catalog.StreamVideoFailure
+import com.sza.streams.catalog.StreamVideoRetryDecision
+import com.sza.streams.catalog.StreamVideoRetryPolicy
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.net.URI
+import java.util.concurrent.atomic.AtomicBoolean
 
 // S4258: a protected broadcast's pair reaches the RTSP source only, never the path, which is logged and shown.
 // S4444: a broadcast row notices its end sooner than the library's 8 s silence; the after-end check absorbs a jitter.
@@ -85,7 +86,6 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     streamWatchdogReconnecting = false
 
     val isRtsp = StreamAddressSchemes.isRtsp(path)
-    val uri: Uri = Uri.parse(path)
     val dataSourceFactory = StreamDataSourceFactoryProvider.create(context)
 
     // RTSP lives behind the flavor-gated interface; null means this build (lite/photos) lacks the module.
@@ -112,6 +112,8 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
         .setUsage(C.USAGE_MEDIA)
         .build()
 
+    // Local to this open, so the next one starts hardware-first again (STREAM-BANK 06 §5.3.1).
+    val preferSoftwareVideo = AtomicBoolean(false)
     val builder = ExoPlayer.Builder(context)
         .setLoadControl(loadControl)
         .setBandwidthMeter(bandwidthMeter)
@@ -119,7 +121,7 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
         // S1125: same renderers profile as every other playback path (decoder fallback ON + extension
         // PREFER). The stream path historically built the default factory (fallback off), so a hardware
         // decoder init failure surfaced "channel unavailable" instead of retrying another decoder.
-        .setRenderersFactory(createPlaybackRenderersFactory(context))
+        .setRenderersFactory(createPlaybackRenderersFactory(context, preferSoftwareVideo::get))
     // S1128: explicit track selector on the http(s) branch so repeated stalls can cap the video ceiling
     // one rendition down (the built-in ABR reacts to bandwidth only, not to a CPU-decode bottleneck).
     // RTSP has no HLS/DASH rendition ladder, so it keeps the implicit default selector.
@@ -148,7 +150,7 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     activeBroadcastCatchUpController = liveBufferProfile?.let(::BroadcastLiveEdgeCatchUpController)
     // S0893: BandwidthAdaptiveLoadControl (this file's loadControl) is not itself a Player.Listener -
     // only the per-stream listener needs tracking here so release()/onDestroy() can remove it.
-    val streamListener = streamPlaybackListener(path, player)
+    val streamListener = streamPlaybackListener(path, player, preferSoftwareVideo, liveBufferProfile != null)
     player.addListener(streamListener)
     activeExtraPlayerListener = streamListener
     // S1127: attach the diagnostics AnalyticsListener alongside the stream listener; tracked on the manager
@@ -171,7 +173,7 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
         // LiveConfiguration is honoured only when the content is actually live (ignored for VOD/radio),
         // so it is safe to attach unconditionally on the auto-detected http(s) branch.
         val liveConfiguration = buildStreamLiveConfiguration(liveBufferProfile)
-        player.setMediaItem(MediaItem.Builder().setUri(uri).setLiveConfiguration(liveConfiguration).build())
+        player.setMediaItem(MediaItem.Builder().setUri(Uri.parse(path)).setLiveConfiguration(liveConfiguration).build())
     }
     // S1144 (ADR-4/ADR-6): seat the channel's remembered track languages before prepare so the first
     // track selection already honours them; null leaves the global default in charge. This function is
@@ -585,9 +587,12 @@ private fun VideoPlayerManager.startStreamQualityProbe(
 private fun VideoPlayerManager.streamPlaybackListener(
     path: String,
     sessionPlayer: ExoPlayer,
+    preferSoftwareVideo: AtomicBoolean,
+    hasLiveBufferProfile: Boolean,
 ): Player.Listener =
     object : Player.Listener {
         private val isRtsp = StreamAddressSchemes.isRtsp(path)
+        private val isBroadcastSource = hasLiveBufferProfile || BroadcastPlaybackSessions.forUrl(path) != null
 
         // S1513: the two recovery budgets and both backoff ladders. Session-scoped like the counters
         // it replaced - a new stream starts with a full allowance because the listener is new.
@@ -767,6 +772,7 @@ private fun VideoPlayerManager.streamPlaybackListener(
                 isRtsp = isRtsp,
                 isPasswordRefusal = BroadcastPlaybackPairs.isPasswordRefusal(error),
                 isFinalBroadcastRefusal = BroadcastLoopbackRefusals.refusalOf(path, error) != null,
+                canRetryInSoftware = !isBroadcastSource && SoftwareVideoDecoderRetry.isAvailableFor(error),
             )
             when (val decision = retryPolicy.onFailure(failure)) {
                 is StreamVideoRetryDecision.ReAnchor -> {
@@ -787,6 +793,11 @@ private fun VideoPlayerManager.streamPlaybackListener(
                         path,
                     )
                     recoverAfter(erroredPlayer, decision.delayMs, reAnchorToLiveEdge = false)
+                }
+                StreamVideoRetryDecision.SoftwareDecoder -> {
+                    Timber.w(error, "Hardware video decoder failed - retrying with a software decoder")
+                    preferSoftwareVideo.set(true)
+                    recoverAfter(erroredPlayer, delayMs = 0L, reAnchorToLiveEdge = false)
                 }
                 StreamVideoRetryDecision.Surface -> {
                     Timber.w(error, "Stream playback error - surfacing to user: %s", path)

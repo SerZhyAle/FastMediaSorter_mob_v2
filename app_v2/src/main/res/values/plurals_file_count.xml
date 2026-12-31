@@ -44,6 +44,10 @@
         <item quantity="one">Moved %1$d file to %2$s.</item>
         <item quantity="other">Moved %1$d files to %2$s.</item>
     </plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">Copied %1$d file to %2$s.</item>
+        <item quantity="other">Copied %1$d files to %2$s.</item>
+    </plurals>
     <plurals name="delete_n_files_confirm_plural">
         <item quantity="one">Delete %1$d file? This action cannot be undone.</item>
         <item quantity="other">Delete %1$d files? This action cannot be undone.</item>
@@ -63,5 +67,38 @@
     <plurals name="staging_hidden_by_size_filter">
         <item quantity="one">%1$d hidden by size limit</item>
         <item quantity="other">%1$d hidden by size limit</item>
+    </plurals>
+    <plurals name="duplicate_groups_summary_plural">
+        <item quantity="one">Found %1$d group | %2$s</item>
+        <item quantity="other">Found %1$d groups | %2$s</item>
+    </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="one">Renamed %1$d file.</item>
+        <item quantity="other">Renamed %1$d files.</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="one">Deleting %1$d file..</item>
+        <item quantity="other">Deleting %1$d files..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="one">Delete %1$d folder and all its contents? This cannot be undone.</item>
+        <item quantity="other">Delete %1$d folders and all their contents? This cannot be undone.</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="one">Delete %1$d file from network?</item>
+        <item quantity="other">Delete %1$d files from network?</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="one">Copied %1$d of %2$d file.</item>
+        <item quantity="other">Copied %1$d of %2$d files.</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="one">Moved %1$d of %2$d file.</item>
+        <item quantity="other">Moved %1$d of %2$d files.</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="one">Deleted %1$d of %2$d file.</item>
+        <item quantity="other">Deleted %1$d of %2$d files.</item>
     </plurals>
 </resources>

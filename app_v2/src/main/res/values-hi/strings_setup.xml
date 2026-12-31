@@ -149,8 +149,8 @@
     <string name="welcome_networks_companion_note">मीडिया किसी Windows PC पर है? Fast Media Sorter &amp; Sharing for Windows उन फ़ोल्डरों को दो क्लिक में यहाँ साझा कर देता है - किसी सर्वर सेटअप की ज़रूरत नहीं।</string>
     <string name="welcome_networks_companion_button">Windows ऐप लें</string>
     <string name="welcome_networks_example_smb">उदाहरण के लिए: Windows PC पर साझा फ़ोल्डर, Synology या QNAP जैसा NAS, या राउटर में लगी USB डिस्क।</string>
-    <string name="welcome_networks_example_ftp">उदाहरण के लिए: FTP पर होस्टिंग खाता, SFTP पर आपका अपना होम सर्वर, या ऐसा कैमरा जो फ़ोटो FTP फ़ोल्डर में भेजता है।</string>
-    <string name="welcome_networks_example_cloud">उदाहरण के लिए: Google Drive में एक बार साइन इन करें और अपने फ़ोटो बैकअप को किसी भी सामान्य फ़ोल्डर की तरह देखें।</string>
+    <string name="welcome_networks_example_ftp">उदाहरण के लिए: वेबसाइट होस्टिंग खाता, आपका अपना होम सर्वर, या ऐसा कैमरा जो फ़ोटो सर्वर पर भेजता है।</string>
+    <string name="welcome_networks_example_cloud">उदाहरण के लिए: OneDrive में एक बार साइन इन करें और अपने फ़ोटो बैकअप को किसी भी सामान्य फ़ोल्डर की तरह देखें।</string>
     <string name="welcome_default_player_details">डिफ़ॉल्ट ऐप होने का मतलब है कि कहीं और से खोली गई फ़ाइल - गैलरी, मैसेंजर या फ़ाइल मैनेजर से - सिस्टम प्लेयर के बजाय यहाँ आती है।</string>
     <string name="welcome_default_player_revert_note">यह स्थायी नहीं है: Android इस चुनाव को अपनी सेटिंग में रखता है और इसे कभी भी बदला जा सकता है।</string>
     <string name="welcome_role_file_manager">फ़ाइल मैनेजर</string>
@@ -275,4 +275,5 @@
     <string name="welcome_default_player_hint_tv">किसी एक बटन को चुनें - एक डायलॉग दिखेगा। Fast Media Sorter &amp; Organizer चुनें और <b>हमेशा</b> दबाएँ।</string>
     <string name="welcome_language_button_label">भाषा: %1$s</string>
     <string name="welcome_enable_all_hint">सभी सुविधाएँ और अनुमतियाँ चालू करता है और सेटअप पूरा करता है</string>
+    <string name="profile_current_badge">वर्तमान</string>
 </resources>

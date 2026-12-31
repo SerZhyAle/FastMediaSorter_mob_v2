@@ -21,19 +21,24 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $watcher = Join-Path $repoRoot 'scripts/utils/watch-agent-progress.ps1'
-if (-not (Test-Path -LiteralPath $watcher)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $watcher)) {
     Write-Host "watch-agent-progress.tests: script under test not found - $watcher" -ForegroundColor Red
     exit 2
 }
 
 $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) ("fms-watch-progress-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $progressDir = Join-Path $sandbox 'progress'
-New-Item -ItemType Directory -Path $progressDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $progressDir -Force | Out-Null
 
 $failures = 0
 $caseCount = 0
@@ -56,7 +61,7 @@ function New-ProgressRecord {
         note   = $Note
     }
     $path = Join-Path $progressDir ("{0}_{1}_test.json" -f $Stamp, $Kind)
-    ($record | ConvertTo-Json -Compress -Depth 5) | Set-Content -LiteralPath $path -Encoding utf8NoBOM
+    ($record | ConvertTo-Json -Compress -Depth 5) | Set-FmsFileDoContent -LiteralPath $path -Encoding utf8NoBOM
 }
 
 function Invoke-Watcher {
@@ -112,9 +117,9 @@ try {
 
     Write-Host 'watch-agent-progress: ticket title and build stages' -ForegroundColor Cyan
     $planDir = Join-Path $sandbox 'PLAN'
-    New-Item -ItemType Directory -Path $planDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $planDir -Force | Out-Null
     '# Spec: S5555 - Scheduled history loads off the main thread' |
-        Set-Content -LiteralPath (Join-Path $planDir 'S5555_bugfix-history-off-main.md') -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $planDir 'S5555_bugfix-history-off-main.md') -Encoding utf8NoBOM
     New-ProgressRecord -Kind 'note' -Ticket 'S5555' -Instance 'e' -Note 'MONO start' -Stamp '20260918T000301Z'
     New-ProgressRecord -Kind 'lock' -Ticket '' -Instance 'e' -Stamp '20260918T000302Z' `
         -Note 'acquired Build.Phone: check-standard-fast.ps1 -Mode Unit (app_v2 StandardDebug, filtered: com.x.FooViewModelTest,*BarTest) - LONG hold'
@@ -156,7 +161,7 @@ $longCapture
 ## 1. Проблема / симптом
 
 <Что наблюдается, где (flavor/устройство/экран)>
-"@ | Set-Content -LiteralPath (Join-Path $planDir 'S6666_grid-scroll-position-lost-on-rotate.md') -Encoding utf8NoBOM
+"@ | Set-FmsFileDoContent -LiteralPath (Join-Path $planDir 'S6666_grid-scroll-position-lost-on-rotate.md') -Encoding utf8NoBOM
     @'
 # Спецификация (compact bugfix): S7777 - unfiled-capture
 
@@ -176,7 +181,7 @@ $longCapture
 **Вложения:** (опустить если нет)
 
 ---
-'@ | Set-Content -LiteralPath (Join-Path $planDir 'S7777_unfiled-capture.md') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent -LiteralPath (Join-Path $planDir 'S7777_unfiled-capture.md') -Encoding utf8NoBOM
     @'
 # Спецификация (compact bugfix): S8888 - bugfix-audit-slice-099-widget-static
 
@@ -193,7 +198,7 @@ Slice 099 (S3999):
 P2 L1 - `app_v2/src/main/java/com/x/ui/widget/RowGroup.kt:69` - `onMeasure` re-measures every row twice.
 
 ---
-'@ | Set-Content -LiteralPath (Join-Path $planDir 'S8888_bugfix-audit-slice-099-widget-static.md') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent -LiteralPath (Join-Path $planDir 'S8888_bugfix-audit-slice-099-widget-static.md') -Encoding utf8NoBOM
     @'
 # Спецификация (audit slice): S9999 - Аудит кода, срез 099: app_v2/main com/x/ui/widget
 
@@ -206,7 +211,7 @@ P2 L1 - `app_v2/src/main/java/com/x/ui/widget/RowGroup.kt:69` - `onMeasure` re-m
 Срез 099: статический аудит 32 файлов пакета виджетов.
 
 ---
-'@ | Set-Content -LiteralPath (Join-Path $planDir 'S9999_audit-slice-099-widget.md') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent -LiteralPath (Join-Path $planDir 'S9999_audit-slice-099-widget.md') -Encoding utf8NoBOM
     New-ProgressRecord -Kind 'note' -Ticket 'S6666' -Instance 'f' -Note 'MONO start' -Stamp '20260918T000401Z'
     New-ProgressRecord -Kind 'note' -Ticket 'S7777' -Instance 'f' -Note 'MONO start' -Stamp '20260918T000402Z'
     New-ProgressRecord -Kind 'note' -Ticket 'S8888' -Instance 'f' -Note 'MONO start' -Stamp '20260918T000403Z'
@@ -226,13 +231,13 @@ P2 L1 - `app_v2/src/main/java/com/x/ui/widget/RowGroup.kt:69` - `onMeasure` re-m
     Assert-Case 'an audit slice falls back to its goal' ($outF -match 'Срез 099: статический аудит') $outF
 
     Write-Host 'watch-agent-progress: malformed record' -ForegroundColor Cyan
-    'this is not json' | Set-Content -LiteralPath (Join-Path $progressDir '20260918T000200Z_status_broken.json') -Encoding utf8NoBOM
+    'this is not json' | Set-FmsFileDoContent -LiteralPath (Join-Path $progressDir '20260918T000200Z_status_broken.json') -Encoding utf8NoBOM
     New-ProgressRecord -Kind 'status' -Ticket 'S4444' -Instance 'd' -Note 'Approved -> Tactical' -Stamp '20260918T000201Z'
     $outD = Invoke-Watcher -ExtraArgs @('-Instance', 'd')
     Assert-Case 'a broken record does not end the pass' ($outD -match 'S4444') $outD
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ''

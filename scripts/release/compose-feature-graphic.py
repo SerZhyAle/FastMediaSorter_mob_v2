@@ -56,6 +56,8 @@ if '--help' in sys.argv or '-h' in sys.argv:
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(REPO_ROOT, 'scripts', 'identity'))
 from composed_stamps import stamp  # noqa: E402
+sys.path.insert(0, os.path.join(REPO_ROOT, 'scripts', 'utils'))
+from filedo_cli import list_folders  # noqa: E402
 
 LISTING_ROOT = os.path.join(REPO_ROOT, 'play', 'listing')
 CAPTIONS_PATH = os.path.join(LISTING_ROOT, 'captions.json')
@@ -337,8 +339,8 @@ def resolve_mockup_source(locale, ordinal):
 
 
 def locales_with_images():
-    return sorted(name for name in os.listdir(LISTING_ROOT)
-                  if os.path.isdir(os.path.join(LISTING_ROOT, name, 'images')))
+    return [os.path.basename(path) for path in list_folders(LISTING_ROOT)
+            if os.path.isdir(os.path.join(path, 'images'))]
 
 
 def main():

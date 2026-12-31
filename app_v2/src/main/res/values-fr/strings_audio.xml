@@ -35,7 +35,7 @@
     <string name="audio_replaygain_track_label">ReplayGain (piste) : %1$.2f dB</string>
     <string name="audio_sample_rate_label">Fréquence d\'échantillonnage : %1$d Hz</string>
     <string name="audio_size_limit">limite de taille des fichiers audio</string>
-    <string name="audio_size_limits">Limites de taille audio (Ko)</string>
+    <string name="audio_size_limits">Limites de taille audio (Mo)</string>
     <string name="audio_title_label">Titre : %1$s</string>
     <string name="audio_track">Piste audio</string>
 </resources>

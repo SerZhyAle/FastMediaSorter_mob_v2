@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.15 11:58</sub>
+<sub class="doc-stamp">26.12.31 13:50</sub>
 
 # scripts/release - Operator Handbook
 
@@ -11,11 +11,11 @@ Operating procedures for FastMediaSorter releases on Google Play and GitHub Rele
 | Script | Purpose |
 |--------|---------|
 | `assert-sweep-verdicts.ps1` | Checks the phone and watch sweep verdicts at the release decision. |
-| `report-derived-port-drift.ps1` | `/spec-prerelease` step 0.11: what the products derived from this one have not carried, and their untriaged reverse-port notices; advisory (S5135, contract `PORT-LEDGER` rule 11). |
+| `report-derived-port-drift.ps1` | `/release` Step 8: what the products derived from this one have not carried, and their untriaged reverse-port notices; advisory (S5135, contract `PORT-LEDGER` rule 11). |
 | `release-campaign.ps1` | Open, mark, report and close a release campaign - the record and phase journal under `temp/metrics/` that every gate and sweep step writes its duration to (S4413). |
-| `run-ci-parity.ps1` | `/skill-release` Step 6b: runs locally the checks GitHub CI runs (whole-tree static gates, lint of both modules, lint-detector tests, both unit suites), every step even after a red, before the first push. |
+| `run-ci-parity.ps1` | Manual pre-push diagnosis, not a release step (FMSAND-5702; CI Step 7b is authoritative): runs locally the checks GitHub CI runs (whole-tree static gates, lint of both modules, lint-detector tests, both unit suites), every step even after a red, before the first push. |
 | `assert-ci-verdict.ps1` | `/skill-release` Step 7b: dispatches the release workflows on the pushed DEBUG head and reads GitHub CI's verdict - every run green and the Quality Gate present, or the release stops before the merge and the tag. |
-| `assert-fgs-types-vs-previous.ps1` | Release assessment check: the merged standard-release manifest's foreground-service types against the newest confirmed `fgs-types.json` snapshot, or the registry's standard rows until one exists; unconfirmed `fgs-types.pending.json` files are never a baseline (S4413, S4499). |
+| `assert-fgs-types-vs-previous.ps1` | Release assessment check: the merged standard-release manifest's foreground-service types against the newest confirmed `fgs-types.json` snapshot, or the registry's standard rows until one exists; `-Artifact legacy` judges the Android 7 bundle against its own snapshot, and until it has one against the newest standard release; unconfirmed `fgs-types.pending.json` files are never a baseline (S4413, S4499). |
 | `assert-play-target-api-floor.ps1` | Release assessment check: the targetSdk of the phone app, the watch app and the watch face against the Play floors in `play-target-api-floors.json`, printed with the date they were read; stale floors are an advisory (S4668, contract `GOOGLE-PLAY` rule 8). |
 | `assert-required-features-vs-previous.ps1` | Pre-upload check: a phone, watch app or watch face bundle must require no device feature its previous release did not (S4668, S4937, S4952, contract `GOOGLE-PLAY` rule 9). |
 | `confirm-fgs-snapshot.ps1` | Confirm a release's pending snapshots (FGS types, required features) of one artifact once Play production carries its versionCode (S4499, S4937, S4952). |
@@ -29,6 +29,8 @@ Operating procedures for FastMediaSorter releases on Google Play and GitHub Rele
 | `read-play-vitals.ps1` | Read-only: Android vitals from the Play Developer Reporting API (S2917) - user-perceived crash, ANR and low-memory-kill rates over 28 days by versionCode and device model, both February-2027 memory sets, the top grouped error issues with their console links and Google's own anomalies. A separate Google service from the publishing API: it needs enabling on the service account's Cloud project and a Play Console permission, and its exit 2 names whichever is missing. |
 | `watch-play-vitals.ps1` | The Play vitals watch (`.\a.ps1 pv`, S2917): read -> judge against Google's published bands -> rewrite block 4 of `docs/PLAY_PUBLISHING_STATE.md` and section 3.2 of `dev/PLAY_QUALITY_THRESHOLDS_2027.md` -> file one Draft ticket per red finding through the catalog CLI. No model takes part. `-Check` writes nothing (exit 1 = out of date); a failed read writes nothing. |
 | `register-play-vitals-task.ps1` | Register, remove or inspect the daily Windows scheduled task that runs the watch with no session open. Not registered by default; `-WhatIf` prints the definition. Logs and `last-exit.json` land in `temp/play-vitals/`. |
+| `run-readiness-pass.ps1` | The nightly readiness pass (FMSAND-5698): brings the tree to the release green between releases and files a Draft for what it cannot fix. Report in `temp/readiness/last.json`. |
+| `register-readiness-task.ps1` | Register, remove or inspect the nightly Windows scheduled task that runs the readiness pass. |
 | `read-play-public-serve.ps1` | Read-only: what the store actually **serves** - the anonymous listing page's `Updated on` stamp (to the second) and, while the page carries one, its version. Needs no credentials at all. The two readers answer different questions and disagree in practice, which is why both exist (S1256, S2272); `-RequireUpdatedAfter` turns the stamp into a one-command release check, `-RequireVersionAbove` does the same for a version (S4463: the page carries none since 2026-10-27). |
 | `derive-watchface-graphics.ps1` | Cuts `watchface` picker preview, five launcher mipmaps, three Play `icon.png` files and the `featureGraphic.png` icon tiles from one 480x480 emulator capture (`PRODUCT-IDENTITY` 0.13 section 14, `GOOGLE-PLAY` rule 25). |
 | `extract-release-notes.ps1` | Helper used by `publish-github-release.ps1`. Emits the section from `docs/WHATS_NEW.md` for a given `-Version`. Exit 0 on match, 2 if not found. |
@@ -94,7 +96,7 @@ pwsh -NoProfile -File scripts/quality/assert-deobfuscation-retained.ps1
 |------|--------|
 | `-DryRun` | Parse, discover, stage, print the publish plan. No tag, no release, no upload. Branch guard becomes a warning instead of an abort. |
 | `-Force` | Allow republishing when the tag already exists. Default: false (publisher errors out on tag collision). |
-| `-Flavors <list>` | Subset of the spectrum to publish: any of `standard`, `lite`, `photos`, `legacy`, `vr`, `wear`, `noLegal`, or `all`. Omitted = full spectrum. Must match the flavors built by `build-release-spectrum.ps1 -Flavors <list>`; a requested flavor with no built APK aborts. `/skill-release` passes `standard` by default. |
+| `-Flavors <list>` | Subset of the spectrum to publish: any of `standard`, `lite`, `photos`, `vr`, `wear`, `noLegal`, or `all`. `legacy` is refused: it ships only as the second phone bundle on Google Play. Omitted = full spectrum. Must match the flavors built by `build-release-spectrum.ps1 -Flavors <list>`; a requested flavor with no built APK aborts. `/skill-release` passes `standard` by default. |
 | `-Owner <name>` | Override repo owner (default: `SerZhyAle`). |
 | `-Repo <name>` | Override repo name (default: `FastMediaSorter_mob_v2`). |
 
@@ -195,7 +197,7 @@ Apply the SZA canon's `CHANNEL_MATRIX` and `store-publish` Google Play reference
 
 Both publishers carry `ERROR_IF_IN_REVIEW` in the automatic and held requests. The release publisher stages all authorized tracks and optional listing changes for one application in one edit. The standalone listing publisher validates or commits a listing-only batch. The S4809 live API publication hold is lifted (S4811): the guarded client committed owner-authorized release 49 (`2.61.1250.223`, 2026-11-25, `PUBLISHED` and publicly served) and release 50 (`2.61.2040.130`, 2026-12-04, single-edit `production` + `wear:production` + 13-locale listing commit `17334446944018064226` and watch-face commit `17674965407186459075`), independently read back via `read-play-tracks.ps1`, `applications.tracks.releases.list` and `read-play-public-serve.ps1` on 2026-12-08. Use `-WhatIf` for no-write local checks.
 
-Use the batch form when the owner authorizes several tracks as one submission. Keep the watch face in its own batch. In the JSON below, paths are relative to the plan file. Each bundle needs its own version code and name. `notesFile` uses Play Console note blocks, and `notesVersionCode` is an optional fastlane fallback for the default application.
+Use the batch form when the owner authorizes several tracks as one submission. Keep the watch face in its own batch. In the JSON below, paths are relative to the plan file. Each bundle needs its own version code and name. A phone track of the default application lists two `artifacts`, standard first and legacy second: `edits.tracks.update` replaces the whole release, so naming one bundle would withdraw the other from its devices. The publisher reads package, version and minSdk out of both files and stops before the edit unless they are one release. While the legacy bundle is not accepted for production, the entry lists the standard bundle alone with `"legacyLeftOut": "<reason>"`; the publisher stages it only when the live track carries no legacy code. `notesFile` uses Play Console note blocks, and `notesVersionCode` is an optional fastlane fallback for the default application.
 
 ```json
 {
@@ -203,16 +205,17 @@ Use the batch form when the owner authorizes several tracks as one submission. K
   "releases": [
     {
       "track": "internal",
-      "aab": "phone.aab",
-      "versionCode": 261121103,
-      "versionName": "2.61.1211.103",
+      "artifacts": [
+        { "aab": "standard.aab", "versionCode": 261222174, "versionName": "2.61.2221.743" },
+        { "aab": "legacy.aab", "versionCode": 26122217, "versionName": "2.61.2221.743-Legacy" }
+      ],
       "notesFile": "phone-notes.txt"
     },
     {
       "track": "wear:internal",
       "aab": "wear.aab",
-      "versionCode": 26112110,
-      "versionName": "2.61.1211.10",
+      "versionCode": 261222178,
+      "versionName": "2.61.2221.743",
       "notesFile": "wear-notes.txt"
     }
   ],
@@ -236,6 +239,8 @@ Owner go: <package> | <targets> | <yyyy-MM-dd> | <the owner's words>
 | Planned operation | Target |
 |-------------------|--------|
 | A release on a track | `<track>@<versionCode>` |
+| A phone release with its two bundles | `<track>@<standard code>+<legacy code>` |
+| A phone release with `legacyLeftOut` | `<track>@<standard code>` |
 | A listing change | `listing` |
 | `clear-play-track-release.ps1` | `clear:<track>` |
 | `clear-play-listing-images.ps1` | `clear-images:<imageType>` |

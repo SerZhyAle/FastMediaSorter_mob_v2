@@ -20,8 +20,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/builders/gradle-progress-watch.ps1')
@@ -111,13 +116,13 @@ Assert-That 'a heartbeat before the first task line still reads as a sentence' `
 
 # --- the run loop -------------------------------------------------------------------------------
 $sandbox = Join-Path $env:TEMP "gradle-progress-watch.tests.$PID"
-New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
 
 try {
     # A run that finishes inside the ceiling: its exit code is passed straight through, its output is
     # returned, and the last task it announced is remembered.
     $logPath = Join-Path $sandbox 'finished.log'
-    [System.IO.File]::WriteAllText($logPath, "> Task :app_v2:compileStandardDebugKotlin`r`nBUILD SUCCESSFUL in 4m 51s`r`n")
+    (Write-FmsFileDoText ($logPath) ("> Task :app_v2:compileStandardDebugKotlin`r`nBUILD SUCCESSFUL in 4m 51s`r`n"))
     $finished = New-FakeProcess -exitCode 0 -pollsBeforeExit 0
     $result = Invoke-GradleWithProgress -GradleWrapper 'gradlew.bat' -LogPath $logPath -PollSeconds 0 `
         -Launcher { $finished } -Clock { Get-Date } -Killer { param($id) throw "killed a run that finished: $id" }
@@ -133,7 +138,7 @@ try {
 
     # A red run is not a stall: its own exit code must reach the caller unchanged, never the ceiling's.
     $redLog = Join-Path $sandbox 'red.log'
-    [System.IO.File]::WriteAllText($redLog, "> Task :app_v2:compileStandardDebugKotlin FAILED`r`nBUILD FAILED in 41s`r`n")
+    (Write-FmsFileDoText ($redLog) ("> Task :app_v2:compileStandardDebugKotlin FAILED`r`nBUILD FAILED in 41s`r`n"))
     $red = New-FakeProcess -exitCode 1 -pollsBeforeExit 0
     $redResult = Invoke-GradleWithProgress -GradleWrapper 'gradlew.bat' -LogPath $redLog -PollSeconds 0 `
         -Launcher { $red } -Clock { Get-Date } -Killer { param($id) throw "killed a failed run: $id" }
@@ -143,7 +148,7 @@ try {
 
     # A run that never exits: the clock is advanced past the ceiling, so the case costs no waiting.
     $stuckLog = Join-Path $sandbox 'stuck.log'
-    [System.IO.File]::WriteAllText($stuckLog, "> Task :app_v2:dexBuilderStandardDebug`r`n")
+    (Write-FmsFileDoText ($stuckLog) ("> Task :app_v2:dexBuilderStandardDebug`r`n"))
     $stuck = New-FakeProcess -exitCode 0 -pollsBeforeExit 999
     $script:ticks = 0
     $script:killedId = 0
@@ -168,7 +173,7 @@ try {
     # was burning a core, because nothing had been sampled yet - a line that reads as proof of death.
     # A baseline taken at launch is what makes the very first heartbeat carry a real delta.
     $silentLog = Join-Path $sandbox 'silent.log'
-    [System.IO.File]::WriteAllText($silentLog, "> Task :app_v2:compileStandardDebugKotlin`r`n")
+    (Write-FmsFileDoText ($silentLog) ("> Task :app_v2:compileStandardDebugKotlin`r`n"))
     $silent = New-FakeProcess -exitCode 0 -pollsBeforeExit 999
     $script:sampleIndex = 0
     $sampler = {
@@ -190,12 +195,12 @@ try {
     (@($silentResult.Heartbeats)[0] -match 'pid 30536 \+40s cpu') "line='$(@($silentResult.Heartbeats)[0])'"
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 # --- the caller ---------------------------------------------------------------------------------
 # The helper is worth nothing if the device builder still calls Gradle directly.
-$deviceBuilder = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/builders/build-standard-device.ps1') -Raw
+$deviceBuilder = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/builders/build-standard-device.ps1') -Raw
 
 Assert-That 'the device builder runs Gradle through the watcher' `
 ($deviceBuilder -match 'Invoke-GradleWithProgress') 'build-standard-device.ps1 does not use the watcher'

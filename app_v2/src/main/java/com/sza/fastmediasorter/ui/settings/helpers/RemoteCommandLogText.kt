@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.core.text.BidiFormatter
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionManager
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSentCommand
@@ -40,6 +41,8 @@ internal object RemoteCommandLogText {
         "device ring" to R.string.remote_command_verb_device_ring,
         "device notify" to R.string.remote_command_verb_device_notify,
         "device power-cancel" to R.string.remote_command_verb_device_power_cancel,
+        "device ask" to R.string.remote_command_verb_device_ask,
+        "device ask-cancel" to R.string.remote_command_verb_device_ask_cancel,
         "device screenshot" to R.string.remote_command_verb_device_screenshot,
         "device lock" to R.string.remote_command_verb_device_lock,
         "device screen-off" to R.string.remote_command_verb_device_screen_off,
@@ -65,6 +68,7 @@ internal object RemoteCommandLogText {
         "schedule run" to R.string.remote_command_verb_schedule_run,
         "schedule add" to R.string.remote_command_verb_schedule_add,
         "schedule remove" to R.string.remote_command_verb_schedule_remove,
+        RemoteCommandLogEntry.VERB_NEW_DEVICE_INHERITED to R.string.external_control_new_devices,
     )
 
     private val ARG_LABEL_RES: Map<String, Int> = mapOf(
@@ -104,16 +108,32 @@ internal object RemoteCommandLogText {
         context: Context,
         entry: RemoteCommandLogEntry,
         knownNames: Map<String, String> = emptyMap(),
+        unknownDeviceFallback: String? = null,
     ): String {
         val time = AdapterFileInfoFormatter.formatTimestamp(context, entry.timeMillis)
         val outcome = context.getString(outcomeRes(entry.status, entry.reason))
-        val rawName = entry.controllerName?.takeIf { it.isNotBlank() } ?: knownNames[entry.deviceId] ?: entry.deviceId
+        val rawName = resolveDeviceName(entry, knownNames, unknownDeviceFallback)
         val deviceName = BidiFormatter.getInstance().unicodeWrap(rawName)
         if (!entry.verified) {
             return context.getString(R.string.external_control_log_sealed_line, time, deviceName, outcome)
         }
         val verb = summary(context, entry.verb, context.getString(R.string.remote_control_log_verb_unknown))
         return context.getString(R.string.external_control_log_line, time, deviceName, verb, outcome)
+    }
+
+    private fun resolveDeviceName(
+        entry: RemoteCommandLogEntry,
+        knownNames: Map<String, String>,
+        unknownDeviceFallback: String?,
+    ): String {
+        val fallback = unknownDeviceFallback?.takeIf { it.isNotBlank() }
+        val explicit = entry.controllerName?.trim()?.takeIf { name ->
+            name.isNotEmpty() && (fallback == null || name != entry.deviceId)
+        }
+        val mapped = knownNames[entry.deviceId]?.trim()?.takeIf { name ->
+            name.isNotEmpty() && (fallback == null || name != entry.deviceId)
+        }
+        return explicit ?: mapped ?: fallback ?: entry.deviceId
     }
 
     fun summary(context: Context, verb: String?, fallback: String): String =
@@ -156,12 +176,17 @@ internal object RemoteCommandLogText {
         status == RemoteSentCommand.STATUS_PENDING -> R.string.external_control_waiting
         reason == RemoteSentCommand.REASON_TIMEOUT -> R.string.external_control_outcome_timeout
         reason == REASON_POWER_CANCELLED -> R.string.external_control_outcome_power_cancelled
+        reason == DeviceQuestionManager.REASON_NO_REPLY -> R.string.external_control_outcome_no_reply
+        reason == DeviceQuestionManager.REASON_ASK_WITHDRAWN -> R.string.external_control_outcome_ask_withdrawn
         reason == RemoteCommandLogEntry.REASON_PROMPT_NOT_SHOWN -> R.string.external_control_outcome_prompt_not_shown
         reason == RemoteSentCommand.REASON_PROPOSAL_QUEUED -> R.string.external_control_outcome_proposal_queued
         reason == RemoteSentCommand.REASON_PROPOSAL_DUPLICATE -> R.string.external_control_outcome_proposal_duplicate
         reason == RemoteSentCommand.REASON_PROPOSAL_ALREADY_SHARED ->
             R.string.external_control_outcome_proposal_already_shared
         reason == RemoteSentCommand.REASON_PROPOSAL_FULL -> R.string.external_control_outcome_proposal_full
+        reason == RemoteCommandLogEntry.REASON_INHERITED_SAFE -> R.string.external_control_sum_safe
+        reason == RemoteCommandLogEntry.REASON_INHERITED_ALL -> R.string.external_control_sum_all
+        reason == RemoteCommandLogEntry.REASON_INHERITED_CUSTOM -> R.string.external_control_sum_custom
         else -> statusRes(status, reason)
     }
 

@@ -6,7 +6,7 @@ permalink: /docs/FAQ-uk.html
 lang: uk
 ---
 
-<sub class="doc-stamp">26.12.10 19:21</sub>
+<sub class="doc-stamp">26.12.24 17:04</sub>
 
 <div lang="uk" markdown="1">
 
@@ -30,7 +30,8 @@ Fast Media Sorter & Organizer - лаунчер, медіаплеєр і файл
 Нижче наведено мінімальні версії встановлення з поточної конфігурації коду. Для занурення VR/XR додатково потрібні сумісні гарнітура й runtime; **noLegal не обмежена гарнітурами**. Наявність варіанта в коді не гарантує опублікований APK.
 
 - standard / noLegal / lite / photos: Android 8.0 / API 26
-- legacy / foss: Android 6.0 / API 23
+- legacy: Android 7.0 / API 24
+- foss: Android 6.0 / API 23
 - vr: Android 10 / API 29
 - xr: Android 8.0 / API 26
 - Wear OS app: API 28
@@ -105,7 +106,7 @@ Fast Media Sorter & Organizer - лаунчер, медіаплеєр і файл
 1. Натисніть **"+"** → **Хмара** → **Google Drive**
 2. Натисніть "Увійти через Google"
 3. Надайте дозволи при запиті
-4. Ваші папки Drive з'являться у списку
+4. У редакціях Google Play (`standard`, `photos`, `legacy`, `xr`) застосунок бачить лише папки та файли, створені ним самим (`drive.file`): натисніть **Створити папку застосунку** у вікні вибору, щоб створити папку й одразу додати її як ресурс. У sideload-редакціях (`noLegal`, `vr`) можна обрати будь-яку папку Drive.
 
 Файли відкриваються на запит, але перегляд, мініатюри чи відтворення можуть завантажувати дані до кешу. Це не автоматична синхронізація всього Google Drive.
 

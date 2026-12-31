@@ -9,7 +9,7 @@ enum class NetworkPlaybackContainerHint {
         fun fromPath(path: String): NetworkPlaybackContainerHint {
             val lower = path.lowercase()
             return when {
-                lower.endsWith(".m2ts") || lower.endsWith(".m2t") -> M2TS_TS_CANDIDATE
+                lower.endsWith(".m2ts") || lower.endsWith(".m2t") || lower.endsWith(".mts") -> M2TS_TS_CANDIDATE
                 lower.endsWith(".vob") -> DVD_PS_VOB
                 else -> OTHER
             }

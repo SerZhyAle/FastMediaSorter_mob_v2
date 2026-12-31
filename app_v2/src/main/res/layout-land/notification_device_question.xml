@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FMSAND-5622: expanded view of a device ask question; four direct buttons in one row, which the standard action row cannot hold -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/textDeviceQuestionSender"
+        style="@style/TextAppearance.Compat.Notification.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/textDeviceQuestionText"
+        style="@style/TextAppearance.Compat.Notification"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/layout_spacing_tiny"
+        android:layout_marginBottom="@dimen/layout_spacing_tiny" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnDeviceQuestionOption1"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:gravity="start|center_vertical"
+            android:textAllCaps="false"
+            android:layout_weight="1"
+            android:visibility="gone" />
+        <Button
+            android:id="@+id/btnDeviceQuestionOption2"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:gravity="start|center_vertical"
+            android:textAllCaps="false"
+            android:layout_weight="1"
+            android:visibility="gone" />
+        <Button
+            android:id="@+id/btnDeviceQuestionOption3"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:gravity="start|center_vertical"
+            android:textAllCaps="false"
+            android:layout_weight="1"
+            android:visibility="gone" />
+        <Button
+            android:id="@+id/btnDeviceQuestionOption4"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:gravity="start|center_vertical"
+            android:textAllCaps="false"
+            android:layout_weight="1"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

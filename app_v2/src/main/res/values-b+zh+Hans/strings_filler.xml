@@ -34,4 +34,9 @@
     <string name="filler_estimate_calculating">已完成 %1$d%%，剩余时间：计算中..</string>
     <string name="filler_reserve_slider_description">为系统保留的可用空间</string>
     <string name="filler_confirm_reserve_lowered">这低于通常的 %1$s，因此在运行期间，系统和其他应用可用的空间会减少。</string>
+    <string name="filler_volume_internal">内部共享存储空间</string>
+    <string name="filler_location_app">%1$s 上的应用文件夹</string>
+    <string name="filler_confirm_message_app">约 %1$s 的临时文件将写入 %2$s 上的应用文件夹，并保留 %3$s 可用空间。填充完成或停止后，这些文件会被删除。</string>
+    <string name="filler_estimate_with_speed">已完成 %1$d%%，%2$s/秒，剩余时间：%3$s</string>
+    <string name="filler_keep_open_warning">填充期间请保持应用打开。离开此屏幕会停止运行并删除临时文件；如果应用被突然关闭，您可以下次在此处删除残留文件。</string>
 </resources>

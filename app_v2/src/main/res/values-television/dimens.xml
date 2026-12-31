@@ -5,4 +5,5 @@
     <dimen name="player_cmd_button_size">48dp</dimen>
     <dimen name="player_cmd_overflow_width">48dp</dimen>
     <dimen name="dialog_wide_max_width">840dp</dimen>
+    <dimen name="dialog_rename_land_max_width">840dp</dimen>
 </resources>

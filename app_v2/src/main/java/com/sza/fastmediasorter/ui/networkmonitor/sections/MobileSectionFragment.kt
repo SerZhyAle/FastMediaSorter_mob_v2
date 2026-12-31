@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentNetworkMonitorMobileBinding
 import com.sza.fastmediasorter.databinding.ViewNetworkMonitorSignalChartBinding
 import com.sza.fastmediasorter.domain.model.networkmonitor.MonitorSection
+import com.sza.fastmediasorter.domain.model.networkmonitor.SectionAvailability
 import com.sza.fastmediasorter.domain.model.networkmonitor.SimEntry
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.NetworkMonitorPermissionManager
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.SignalChartBinder
@@ -103,18 +104,22 @@ class MobileSectionFragment : Fragment() {
         // user declined would withhold a fact they are entitled to (see the snapshot's own note).
         binding.mobileModemCountValue.text =
             state.activeModemCount?.toString() ?: getString(R.string.network_monitor_value_unknown)
-        renderSims(state.sims)
+        renderSims(state.sims, state.signals.availability)
         renderCharts(state)
     }
 
-    private fun renderSims(sims: MonitorSection<List<SimEntry>>) {
+    private fun renderSims(sims: MonitorSection<List<SimEntry>>, signalAvailability: SectionAvailability) {
         val entries = sims.data.orEmpty()
         binding.mobileSimsAvailability.isVisible = entries.isEmpty()
-        if (!permissionManager.bind(binding.mobileSimsAvailability, sims.availability)) {
+        val actionable = permissionManager.bind(binding.mobileSimsAvailability, sims.availability)
+        if (!actionable) {
             binding.mobileSimsAvailability.setText(sims.availability.toReasonRes())
         }
         renderSim(binding.mobileSim1Group, binding.mobileSim1Label, binding.mobileSim1Value, entries.getOrNull(0))
         renderSim(binding.mobileSim2Group, binding.mobileSim2Label, binding.mobileSim2Value, entries.getOrNull(1))
+        // With no SIM and nothing to tap, this card would only repeat the reason the first chart states.
+        binding.mobileSimsCard.isVisible =
+            entries.isNotEmpty() || actionable || sims.availability != signalAvailability
     }
 
     private fun renderSim(group: View, label: TextView, value: TextView, entry: SimEntry?) {

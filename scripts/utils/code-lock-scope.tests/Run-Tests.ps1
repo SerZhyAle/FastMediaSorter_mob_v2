@@ -42,6 +42,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -187,12 +190,12 @@ if (-not $skipAcquiring) {
     try {
         $scope = Enter-CodeLockOrExit -Path @($fixtureTarget) -Reason 'code-lock-scope.tests case 6'
         Assert-Case 'a fixture target acquires Code.Fixture and nothing else' `
-            ((@($scope.Acquired) -join ',') -eq 'Code.Fixture' -and (Test-Path -LiteralPath $fixtureLock) -and
+            ((@($scope.Acquired) -join ',') -eq 'Code.Fixture' -and (Test-FmsFileDoPath -LiteralPath $fixtureLock) -and
              (Test-NoOtherOwnCodeLock)) `
             "acquired: $(@($scope.Acquired) -join ',')"
     }
     finally { if ($scope) { Exit-CodeLockScope -Scope $scope } }
-    Assert-Case 'the release removes the lock file' (-not (Test-Path -LiteralPath $fixtureLock))
+    Assert-Case 'the release removes the lock file' (-not (Test-FmsFileDoPath -LiteralPath $fixtureLock))
 }
 
 # --- Cases 8-10: re-entry acquires nothing and releases nothing ---------------
@@ -203,10 +206,10 @@ if (-not $skipAcquiring) {
         $inner = Enter-CodeLockOrExit -Path @($fixtureTarget) -Reason 'code-lock-scope.tests case 8 inner'
         Assert-Case 'a re-entrant call acquires nothing' (@($inner.Acquired).Count -eq 0)
         Exit-CodeLockScope -Scope $inner
-        Assert-Case 'the inner release leaves the outer lock in place' (Test-Path -LiteralPath $fixtureLock)
+        Assert-Case 'the inner release leaves the outer lock in place' (Test-FmsFileDoPath -LiteralPath $fixtureLock)
     }
     finally { if ($outer) { Exit-CodeLockScope -Scope $outer } }
-    Assert-Case 'the outer release then frees the domain' (-not (Test-Path -LiteralPath $fixtureLock))
+    Assert-Case 'the outer release then frees the domain' (-not (Test-FmsFileDoPath -LiteralPath $fixtureLock))
 }
 
 # --- Case 11: an exception between enter and exit still releases --------------
@@ -220,7 +223,7 @@ if (-not $skipAcquiring) {
     catch { $threw = $true }
     finally { if ($scope4) { Exit-CodeLockScope -Scope $scope4 } }
     Assert-Case 'a throw inside the window still releases through the caller finally' `
-        ($threw -and -not (Test-Path -LiteralPath $fixtureLock))
+        ($threw -and -not (Test-FmsFileDoPath -LiteralPath $fixtureLock))
 }
 
 # --- Case 12: a PLAN/ only path set takes no domain --------------------------
@@ -230,7 +233,7 @@ try {
         -Reason 'code-lock-scope.tests case 12'
     Assert-Case 'a PLAN/ only set resolves to no domain and acquires nothing' `
         ((@($planScope.Acquired).Count -eq 0) -and (Test-NoOtherOwnCodeLock) -and
-         ($skipAcquiring -or -not (Test-Path -LiteralPath $fixtureLock)))
+         ($skipAcquiring -or -not (Test-FmsFileDoPath -LiteralPath $fixtureLock)))
 }
 finally { if ($planScope) { Exit-CodeLockScope -Scope $planScope } }
 
@@ -251,34 +254,34 @@ try {
         -Reason 'code-lock-scope.tests case 14'
     Assert-Case 'a temp/ only set acquires nothing and creates no lock file' `
         ((@($tempScope.Acquired).Count -eq 0) -and (Test-NoOtherOwnCodeLock) -and
-         ($skipAcquiring -or -not (Test-Path -LiteralPath $fixtureLock)))
+         ($skipAcquiring -or -not (Test-FmsFileDoPath -LiteralPath $fixtureLock)))
 }
 finally { if ($tempScope) { Exit-CodeLockScope -Scope $tempScope } }
 
 # --- Cases 15-16: a foreign holder yields exit 4 and writes nothing -----------
 if (-not $skipAcquiring) {
     $probe = Join-Path $repoRoot 'temp/S2615/probe-exit-4.ps1'
-    New-Item -ItemType Directory -Path (Split-Path -Parent $probe) -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $probe) -Force | Out-Null
     @"
 Set-StrictMode -Version Latest
 `$ErrorActionPreference = 'Stop'
 . '$helper'
 `$null = Enter-CodeLockOrExit -Path @('$fixtureRelative') -Reason 'code-lock-scope.tests case 15 (foreign)'
 exit 0
-"@ | Set-Content -LiteralPath $probe -Encoding utf8
+"@ | Set-FmsFileDoContent -LiteralPath $probe -Encoding utf8
 
     $held = $null
     $probeExit = -1
     try {
         $held = Enter-CodeLockOrExit -Path @($fixtureTarget) -Reason 'code-lock-scope.tests case 15 holder'
-        $before = (Get-Item -LiteralPath $fixtureLock).LastWriteTimeUtc
+        $before = (Get-FmsFileDoItemFact -LiteralPath $fixtureLock).LastWriteTimeUtc
         # A different first link of the identity chain makes the child a stranger to this lock, without
         # forging any state: it queues and refuses exactly as a real sibling session would.
         $priorAgentId = $env:FMS_AGENT_ID
         $env:FMS_AGENT_ID = 'code-lock-scope-tests-foreign'
         try { & pwsh -NoProfile -File $probe *> (Join-Path $repoRoot 'temp/S2615/probe-exit-4.out'); $probeExit = $LASTEXITCODE }
         finally { $env:FMS_AGENT_ID = $priorAgentId }
-        $after = (Get-Item -LiteralPath $fixtureLock).LastWriteTimeUtc
+        $after = (Get-FmsFileDoItemFact -LiteralPath $fixtureLock).LastWriteTimeUtc
         Assert-Case 'a foreign holder makes the helper exit 4' ($probeExit -eq 4) "actual exit $probeExit"
         Assert-Case 'the refused run left the holder lock untouched' ($after -eq $before)
     }
@@ -307,7 +310,7 @@ Assert-Case 'invoking the library as a script exits 2' ($LASTEXITCODE -eq 2) "ac
 # already computed, so an exit there would paint a passing gate red over a bookkeeping write.
 if (-not $skipAcquiring) {
     $skipProbe = Join-Path $repoRoot 'temp/S2635/probe-skip-case.ps1'
-    New-Item -ItemType Directory -Path (Split-Path -Parent $skipProbe) -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $skipProbe) -Force | Out-Null
     @"
 Set-StrictMode -Version Latest
 `$ErrorActionPreference = 'Stop'
@@ -316,7 +319,7 @@ Set-StrictMode -Version Latest
 Write-Host "SKIPPED=`$(`$s.Skipped) ACQUIRED=`$(@(`$s.Acquired).Count)"
 Exit-CodeLockScope -Scope `$s
 exit 0
-"@ | Set-Content -LiteralPath $skipProbe -Encoding utf8
+"@ | Set-FmsFileDoContent -LiteralPath $skipProbe -Encoding utf8
 
     $skipHeld = $null
     $skipExit = -1
@@ -324,7 +327,7 @@ exit 0
     $foreignQueued = -1
     try {
         $skipHeld = Enter-CodeLockOrExit -Path @($fixtureTarget) -Reason 'code-lock-scope.tests skip holder'
-        $beforeSkip = (Get-Item -LiteralPath $fixtureLock).LastWriteTimeUtc
+        $beforeSkip = (Get-FmsFileDoItemFact -LiteralPath $fixtureLock).LastWriteTimeUtc
         $skipOutFile = Join-Path $repoRoot 'temp/S2635/probe-skip-case.out'
         $priorAgentId = $env:FMS_AGENT_ID
         $env:FMS_AGENT_ID = 'code-lock-scope-tests-skipper'
@@ -333,8 +336,8 @@ exit 0
             $skipExit = $LASTEXITCODE
         }
         finally { $env:FMS_AGENT_ID = $priorAgentId }
-        $skipOut = (Get-Content -LiteralPath $skipOutFile -Raw)
-        $afterSkip = (Get-Item -LiteralPath $fixtureLock).LastWriteTimeUtc
+        $skipOut = (Get-FmsFileDoContent -LiteralPath $skipOutFile -Raw)
+        $afterSkip = (Get-FmsFileDoItemFact -LiteralPath $fixtureLock).LastWriteTimeUtc
         $foreignQueued = @(Get-AgentLockQueue -Name 'Code.Fixture' |
             Where-Object { [string]$_.sessionId -eq 'code-lock-scope-tests-skipper' }).Count
 
@@ -360,13 +363,112 @@ if (-not $skipAcquiring) {
         $freeSkip = Enter-CodeLockOrSkip -Path @($fixtureTarget) -Reason 'code-lock-scope.tests free skip'
         Assert-Case 'OrSkip on a free domain acquires the domain and does not skip' `
             ((-not $freeSkip.Skipped) -and (@($freeSkip.Acquired) -join ',') -eq 'Code.Fixture' -and
-             (Test-Path -LiteralPath $fixtureLock))
+             (Test-FmsFileDoPath -LiteralPath $fixtureLock))
     }
     finally { if ($freeSkip) { Exit-CodeLockScope -Scope $freeSkip } }
-    Assert-Case 'the OrSkip release frees the domain' (-not (Test-Path -LiteralPath $fixtureLock))
+    Assert-Case 'the OrSkip release frees the domain' (-not (Test-FmsFileDoPath -LiteralPath $fixtureLock))
 }
 
-# --- Case 24: the suite never touched Code.Scripts (S2697) --------------------
+# --- Cases 24-30: FMSAND-6122 same-session sibling subagent isolation ---------
+if (-not $skipAcquiring) {
+    $siblingDir = Join-Path $repoRoot 'temp/FMSAND-6122'
+    New-FmsFileDoItem -ItemType Directory -Path $siblingDir -Force | Out-Null
+
+    $siblingOrExitProbe = Join-Path $siblingDir 'probe-sibling-exit4.ps1'
+    @"
+Set-StrictMode -Version Latest
+`$ErrorActionPreference = 'Stop'
+. '$helper'
+`$null = Enter-CodeLockOrExit -Path @('$fixtureRelative') -Reason 'code-lock-scope.tests sibling other'
+exit 0
+"@ | Set-FmsFileDoContent -LiteralPath $siblingOrExitProbe -Encoding utf8
+
+    $siblingHeld = $null
+    $siblingExit = -1
+    try {
+        $siblingHeld = Enter-CodeLockOrExit -Path @($fixtureTarget) -Reason 'code-lock-scope.tests sibling holder'
+        $beforeSib = (Get-FmsFileDoItemFact -LiteralPath $fixtureLock).LastWriteTimeUtc
+        & pwsh -NoProfile -File $siblingOrExitProbe *> (Join-Path $siblingDir 'probe-sibling-exit4.out')
+        $siblingExit = $LASTEXITCODE
+        $afterSib = (Get-FmsFileDoItemFact -LiteralPath $fixtureLock).LastWriteTimeUtc
+        Assert-Case 'a same-session sibling with another reason exits 4 in OrExit' ($siblingExit -eq 4) "actual exit $siblingExit"
+        Assert-Case 'the refused same-session sibling left the holder lock untouched' ($afterSib -eq $beforeSib)
+    }
+    finally {
+        if ($siblingHeld) { Exit-CodeLockScope -Scope $siblingHeld }
+        Remove-AgentSessionTickets -Name 'Code.Fixture' -SessionId 'code-lock-scope-tests-holder' -Reason 'code-lock-scope.tests sibling other' | Out-Null
+    }
+
+    $siblingSkipProbe = Join-Path $siblingDir 'probe-sibling-skip.ps1'
+    @"
+Set-StrictMode -Version Latest
+`$ErrorActionPreference = 'Stop'
+. '$helper'
+`$s = Enter-CodeLockOrSkip -Path @('$fixtureRelative') -Reason 'code-lock-scope.tests sibling skip other'
+Write-Host "SKIPPED=`$(`$s.Skipped) ACQUIRED=`$(@(`$s.Acquired).Count)"
+Exit-CodeLockScope -Scope `$s
+exit 0
+"@ | Set-FmsFileDoContent -LiteralPath $siblingSkipProbe -Encoding utf8
+
+    $siblingSkipHeld = $null
+    try {
+        $siblingSkipHeld = Enter-CodeLockOrExit -Path @($fixtureTarget) -Reason 'code-lock-scope.tests sibling skip holder'
+        $beforeSibSkip = (Get-FmsFileDoItemFact -LiteralPath $fixtureLock).LastWriteTimeUtc
+        $sibSkipOutFile = Join-Path $siblingDir 'probe-sibling-skip.out'
+        & pwsh -NoProfile -File $siblingSkipProbe *> $sibSkipOutFile
+        $sibSkipExit = $LASTEXITCODE
+        $sibSkipOut = (Get-FmsFileDoContent -LiteralPath $sibSkipOutFile -Raw)
+        $afterSibSkip = (Get-FmsFileDoItemFact -LiteralPath $fixtureLock).LastWriteTimeUtc
+        $sibQueued = @(Get-AgentLockQueue -Name 'Code.Fixture' |
+            Where-Object { [string]$_.sessionId -eq 'code-lock-scope-tests-holder' -and
+                [string]$_.reason -eq 'code-lock-scope.tests sibling skip other' }).Count
+        Assert-Case 'a same-session sibling with another reason skips in OrSkip' `
+            (($sibSkipExit -eq 0) -and ($sibSkipOut -match 'SKIPPED=True') -and ($sibSkipOut -match 'ACQUIRED=0')) `
+            "actual exit $sibSkipExit, output: $($sibSkipOut.Trim())"
+        Assert-Case 'the skipped same-session sibling left the holder lock untouched and queued nothing' `
+            (($afterSibSkip -eq $beforeSibSkip) -and ($sibQueued -eq 0)) "queued=$sibQueued"
+    }
+    finally {
+        if ($siblingSkipHeld) { Exit-CodeLockScope -Scope $siblingSkipHeld }
+        Remove-AgentSessionTickets -Name 'Code.Fixture' -SessionId 'code-lock-scope-tests-holder' -Reason 'code-lock-scope.tests sibling skip other' | Out-Null
+    }
+
+    $sameReasonProbe = Join-Path $siblingDir 'probe-same-reason.ps1'
+    @"
+Set-StrictMode -Version Latest
+`$ErrorActionPreference = 'Stop'
+. '$helper'
+`$s = Enter-CodeLockOrExit -Path @('$fixtureRelative') -Reason 'code-lock-scope.tests same-reason'
+Write-Host "ACQUIRED=`$(@(`$s.Acquired).Count)"
+Exit-CodeLockScope -Scope `$s
+exit 0
+"@ | Set-FmsFileDoContent -LiteralPath $sameReasonProbe -Encoding utf8
+
+    $sameReasonHeld = $null
+    try {
+        $sameReasonHeld = Enter-CodeLockOrExit -Path @($fixtureTarget) -Reason 'code-lock-scope.tests same-reason'
+        $sameOutFile = Join-Path $siblingDir 'probe-same-reason.out'
+        & pwsh -NoProfile -File $sameReasonProbe *> $sameOutFile
+        $sameExit = $LASTEXITCODE
+        $sameOut = (Get-FmsFileDoContent -LiteralPath $sameOutFile -Raw)
+        Assert-Case 'a same-session same-reason child re-enters and leaves the holder lock in place' `
+            (($sameExit -eq 0) -and ($sameOut -match 'ACQUIRED=0') -and (Test-FmsFileDoPath -LiteralPath $fixtureLock)) `
+            "actual exit $sameExit, output: $($sameOut.Trim())"
+    }
+    finally { if ($sameReasonHeld) { Exit-CodeLockScope -Scope $sameReasonHeld } }
+
+    $reasonAHeld = $null
+    try {
+        $reasonAHeld = Enter-CodeLockOrExit -Path @($fixtureTarget) -Reason 'code-lock-scope.tests reason-a'
+        Exit-CodeLockScope -Scope ([pscustomobject]@{ Acquired = @('Code.Fixture'); Reason = 'code-lock-scope.tests reason-b' })
+        Assert-Case 'Exit-CodeLockScope with a different reason leaves the lock intact' `
+            (Test-FmsFileDoPath -LiteralPath $fixtureLock)
+    }
+    finally { if ($reasonAHeld) { Exit-CodeLockScope -Scope $reasonAHeld } }
+    Assert-Case 'releasing the matching reason removes the lock' (-not (Test-FmsFileDoPath -LiteralPath $fixtureLock))
+}
+
+# --- Case 31: the suite never touched Code.Scripts (S2697) --------------------
 # The non-interference claim the fixture domain exists for: this RUN took no production code lock,
 # and neither test identity left a ticket on the Code.Scripts queue. The detail names both halves
 # separately, so a future red case says which one it is instead of leaving the caller to re-run the

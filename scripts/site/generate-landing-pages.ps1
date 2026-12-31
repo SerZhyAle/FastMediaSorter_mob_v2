@@ -64,8 +64,13 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath -Detailed
@@ -78,7 +83,7 @@ function Stop-CannotRun([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotRun "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotRun "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 . (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
@@ -88,18 +93,18 @@ $handPages = [ordered]@{ en = 'Languages'; ru = 'Языки'; uk = 'Мови' }
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $sourcePath = Join-Path $Root 'index.html'
 . (Join-Path $PSScriptRoot 'DownloadBindings.ps1')
-$downloadEditions = (Get-Content -LiteralPath (Join-Path $Root '_data/downloads.json') -Raw | ConvertFrom-Json -AsHashtable).editions
+$downloadEditions = (Get-FmsFileDoContent -LiteralPath (Join-Path $Root '_data/downloads.json') -Raw | ConvertFrom-Json -AsHashtable).editions
 $languagesPath = Join-Path $Root '_data/languages.yml'
 $dataDir = Join-Path $Root '_data/landing'
 
-if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) { Stop-CannotRun 'index.html not found' }
-if (-not (Test-Path -LiteralPath $languagesPath -PathType Leaf)) { Stop-CannotRun '_data/languages.yml not found' }
+if (-not (Test-FmsFileDoPath -LiteralPath $sourcePath -PathType Leaf)) { Stop-CannotRun 'index.html not found' }
+if (-not (Test-FmsFileDoPath -LiteralPath $languagesPath -PathType Leaf)) { Stop-CannotRun '_data/languages.yml not found' }
 
 # ---- languages -------------------------------------------------------------------------------
 
 $languages = [System.Collections.Generic.List[object]]::new()
 $current = $null
-foreach ($line in [System.IO.File]::ReadAllLines($languagesPath, $utf8)) {
+foreach ($line in @(Read-FmsFileDoLines ($languagesPath) ($utf8))) {
     if ($line -match '^- code:\s*(\S+)\s*$') {
         $current = [ordered]@{ code = $Matches[1]; slug = ''; endonym = ''; dir = 'ltr' }
         $languages.Add($current)
@@ -113,9 +118,9 @@ $translations = @{}
 foreach ($lang in $languages) {
     if ($handPages.Contains($lang.slug)) { continue }
     $dataPath = Join-Path $dataDir "$($lang.slug).json"
-    if (-not (Test-Path -LiteralPath $dataPath -PathType Leaf)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dataPath -PathType Leaf)) { continue }
     try {
-        $translations[$lang.slug] = [System.IO.File]::ReadAllText($dataPath, $utf8) | ConvertFrom-Json -AsHashtable
+        $translations[$lang.slug] = (Read-FmsFileDoText ($dataPath) ($utf8)) | ConvertFrom-Json -AsHashtable
     } catch {
         Stop-CannotRun "_data/landing/$($lang.slug).json is not valid JSON: $($_.Exception.Message)"
     }
@@ -182,8 +187,8 @@ function Get-LangRowRegion([string]$indent, $pageLang, [string]$label) {
 
 $handOgLocales = @{ en = 'en_US'; ru = 'ru_RU'; uk = 'uk_UA' }
 $footerSourcePath = Join-Path $PSScriptRoot 'family-footer.json'
-$footerTools = if (Test-Path -LiteralPath $footerSourcePath -PathType Leaf) {
-    @(([System.IO.File]::ReadAllText($footerSourcePath, $utf8) | ConvertFrom-Json).tools)
+$footerTools = if (Test-FmsFileDoPath -LiteralPath $footerSourcePath -PathType Leaf) {
+    @(((Read-FmsFileDoText ($footerSourcePath) ($utf8)) | ConvertFrom-Json).tools)
 } else { @() }
 $footerBeginMarker = '<!-- family-footer:begin - rendered from scripts/site/family-footer.json by scripts/site/render-family-footer.ps1; edit the source, not this block -->'
 $footerEndMarker = '<!-- family-footer:end -->'
@@ -340,7 +345,7 @@ function Convert-Page([string]$html, [scriptblock]$onText, [scriptblock]$onAttr,
     return $out.ToString()
 }
 
-$source = [System.IO.File]::ReadAllText($sourcePath, $utf8)
+$source = (Read-FmsFileDoText ($sourcePath) ($utf8))
 $eol = if ($source.Contains("`r`n")) { "`r`n" } else { "`n" }
 $source = $source -replace "`r`n", "`n"
 $source = Set-EditionDownloads -Html $source -Editions $downloadEditions -Normalize
@@ -354,7 +359,7 @@ $catalogJs = [System.Collections.Generic.List[string]]::new()
 $seenText = [System.Collections.Generic.Dictionary[string, int]]::new([System.StringComparer]::Ordinal)
 $seenJs = [System.Collections.Generic.Dictionary[string, int]]::new([System.StringComparer]::Ordinal)
 $sourceRendered = Set-Regions $source $enLang 'Languages'
-$explorerSource = [System.IO.File]::ReadAllText((Join-Path $Root 'assets/feature-explorer-en.js'), $utf8) -replace "`r`n", "`n"
+$explorerSource = (Read-FmsFileDoText ((Join-Path $Root 'assets/feature-explorer-en.js')) ($utf8)) -replace "`r`n", "`n"
 $explorerWrapped = "<script>`n$explorerSource`n</script>"
 $null = Convert-Page $sourceRendered `
     { param($k) if (-not $seenText.ContainsKey($k)) { $seenText[$k] = 1; $catalogText.Add($k) }; $null } `
@@ -366,13 +371,13 @@ $null = Convert-Page $explorerWrapped `
     { param($v, $before) if ((Test-JsCandidate $before $v) -and -not $seenJs.ContainsKey($v)) { $seenJs[$v] = 1; $catalogJs.Add($v) }; $null }
 
 if ($Extract) {
-    if (-not (Test-Path -LiteralPath $dataDir)) { New-Item -ItemType Directory -Path $dataDir | Out-Null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dataDir)) { New-FmsFileDoItem -ItemType Directory -Path $dataDir | Out-Null }
     $catalog = [ordered]@{
         '_comment' = 'GENERATED by scripts/site/generate-landing-pages.ps1 -Extract from index.html - the source catalog; a translation is _data/landing/<slug>.json with the same keys'
         text       = $catalogText
         js         = $catalogJs
     }
-    [System.IO.File]::WriteAllText((Join-Path $dataDir 'en.json'), (($catalog | ConvertTo-Json -Depth 5) -replace "`r`n", "`n") + "`n", $utf8)
+    (Write-FmsFileDoText ((Join-Path $dataDir 'en.json')) ((($catalog | ConvertTo-Json -Depth 5) -replace "`r`n", "`n") + "`n") ($utf8))
     Write-Host "generate-landing-pages: extracted $($catalogText.Count) text and $($catalogJs.Count) js segment(s) to _data/landing/en.json" -ForegroundColor Green
     exit 0
 }
@@ -382,11 +387,11 @@ if ($Extract) {
 function Get-DocLinkMap([string]$slug) {
     $map = @{}
     $suffix = "-$slug.md"
-    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Root 'docs') -Recurse -File -Filter "*$suffix") {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath (Join-Path $Root 'docs') -Recurse -File -Filter "*$suffix") {
         $enFile = Join-Path $file.DirectoryName ($file.Name.Substring(0, $file.Name.Length - $suffix.Length) + '.md')
-        if (-not (Test-Path -LiteralPath $enFile -PathType Leaf)) { continue }
-        $enLink = [regex]::Match([System.IO.File]::ReadAllText($enFile, $utf8), '(?m)^permalink:\s*/(\S+)').Groups[1].Value
-        $trLink = [regex]::Match([System.IO.File]::ReadAllText($file.FullName, $utf8), '(?m)^permalink:\s*/(\S+)').Groups[1].Value
+        if (-not (Test-FmsFileDoPath -LiteralPath $enFile -PathType Leaf)) { continue }
+        $enLink = [regex]::Match((Read-FmsFileDoText ($enFile) ($utf8)), '(?m)^permalink:\s*/(\S+)').Groups[1].Value
+        $trLink = [regex]::Match((Read-FmsFileDoText ($file.FullName) ($utf8)), '(?m)^permalink:\s*/(\S+)').Groups[1].Value
         if (-not $enLink -or -not $trLink) { continue }
         $map[$enLink] = $trLink
         if ($enLink.EndsWith('/')) { $map[$enLink + 'index.html'] = $trLink }
@@ -401,8 +406,8 @@ foreach ($lang in $present) {
     $file = Get-PageFile $lang
     if ($handPages.Contains($lang.slug)) {
         $path = Join-Path $Root $file
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { Stop-CannotRun "$file not found" }
-        $html = [System.IO.File]::ReadAllText($path, $utf8) -replace "`r`n", "`n"
+        if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { Stop-CannotRun "$file not found" }
+        $html = (Read-FmsFileDoText ($path) ($utf8)) -replace "`r`n", "`n"
         $expected[$file] = Set-EditionDownloads -Html (Set-Regions $html $lang $handPages[$lang.slug]) -Editions $downloadEditions
         continue
     }
@@ -448,8 +453,8 @@ foreach ($lang in $present) {
 
 foreach ($nolegalFile in 'nolegal.html', 'nolegal-ru.html', 'nolegal-uk.html') {
     $nolegalPath = Join-Path $Root $nolegalFile
-    if (Test-Path -LiteralPath $nolegalPath -PathType Leaf) {
-        $nolegalHtml = [System.IO.File]::ReadAllText($nolegalPath, $utf8) -replace "`r`n", "`n"
+    if (Test-FmsFileDoPath -LiteralPath $nolegalPath -PathType Leaf) {
+        $nolegalHtml = (Read-FmsFileDoText ($nolegalPath) ($utf8)) -replace "`r`n", "`n"
         $expected[$nolegalFile] = Set-EditionDownloads -Html $nolegalHtml -Editions $downloadEditions
     }
 }
@@ -461,14 +466,14 @@ foreach ($file in $expected.Keys) {
     $want = $expected[$file]
     $fileEol = $eol
     $have = $null
-    if (Test-Path -LiteralPath $path -PathType Leaf) {
-        $have = [System.IO.File]::ReadAllText($path, $utf8)
+    if (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf) {
+        $have = (Read-FmsFileDoText ($path) ($utf8))
         $fileEol = if ($have.Contains("`r`n")) { "`r`n" } else { "`n" }
     }
     $want = $want -replace "`n", $fileEol
     if ($have -ceq $want) { continue }
     if ($Check) { $stale.Add($file); continue }
-    [System.IO.File]::WriteAllText($path, $want, $utf8)
+    (Write-FmsFileDoText ($path) ($want) ($utf8))
     $written++
     if (-not $Quiet) { Write-Host "  wrote $file" }
 }

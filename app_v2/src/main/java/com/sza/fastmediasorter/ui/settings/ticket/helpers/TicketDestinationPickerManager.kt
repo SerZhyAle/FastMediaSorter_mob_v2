@@ -18,12 +18,15 @@ import android.R as AndroidR
  * S4663 / S5554: the composer's destination selector. Keeps the computer entry visible while an exchange
  * account is configured (showing its own name or "My computer" plus any status hint) and never switches
  * the chosen destination back to Google Drive when availability drops while the form is open.
+ *
+ * FMSAND-5828: [driveOffered] is false in editions that cannot see the computer's Drive inbox.
  */
 class TicketDestinationPickerManager(
     private val row: View,
     private val spinner: Spinner,
     private val addHint: View,
     private val directStatusView: TextView,
+    private val driveOffered: Boolean,
     private val onChoose: (TicketDestination) -> Unit
 ) {
 
@@ -49,7 +52,8 @@ class TicketDestinationPickerManager(
     }
 
     fun render(choice: FeedbackFolderChoice, selected: TicketDestination) {
-        val visible = choice.available || choice.directConfigured || selected != TicketDestination.Drive
+        val visible = !driveOffered || choice.available || choice.directConfigured ||
+            selected != TicketDestination.Drive
         row.isVisible = visible
         if (!visible) return
 
@@ -62,29 +66,8 @@ class TicketDestinationPickerManager(
             knownFolderLabels[folder.resourceId] = label
         }
 
-        val folderDests = choice.folders.map { TicketDestination.Folder(it.resourceId) }.toMutableList()
-        val folderLabels = choice.folders.map { knownFolderLabels.getValue(it.resourceId) }.toMutableList()
-        if (selected is TicketDestination.Folder && folderDests.none { it.resourceId == selected.resourceId }) {
-            folderDests += selected
-            folderLabels += knownFolderLabels[selected.resourceId] ?: "#${selected.resourceId}"
-        }
-
-        val showDirect = choice.directConfigured || selected == TicketDestination.ExchangeDirect
-        val directDest = if (showDirect) listOf(TicketDestination.ExchangeDirect) else emptyList()
-        val nextDestinations = listOf(TicketDestination.Drive) + folderDests + directDest
-
-        val driveLabel = context.getString(R.string.ticket_inbox_destination_drive)
-        val directLabel = if (showDirect) {
-            listOf(
-                formatDirectLabel(
-                    choice.directReceiverNames,
-                    context.getString(R.string.ticket_inbox_destination_exchange_direct),
-                ) { name -> context.getString(R.string.ticket_inbox_destination_exchange_direct_named, name) }
-            )
-        } else {
-            emptyList()
-        }
-        val nextLabels = listOf(driveLabel) + folderLabels + directLabel
+        val nextDestinations = offeredDestinations(choice, selected, driveOffered)
+        val nextLabels = nextDestinations.map { labelOf(it, choice) }
         if (nextDestinations != destinations || nextLabels != labels) {
             destinations = nextDestinations
             labels = nextLabels
@@ -93,14 +76,24 @@ class TicketDestinationPickerManager(
                     setDropDownViewResource(AndroidR.layout.simple_spinner_dropdown_item)
                 }
         }
-        addHint.isVisible =
-            choice.folders.isEmpty() && !choice.directConfigured && selected == TicketDestination.Drive
+        addHint.isVisible = choice.folders.isEmpty() && !choice.directConfigured &&
+            (!driveOffered || selected == TicketDestination.Drive)
         renderDirectStatus(choice.directStatus, selected)
         rendered = selected
         val index = destinations.indexOf(selected).coerceAtLeast(0)
         if (spinner.selectedItemPosition != index) {
             spinner.setSelection(index, false)
         }
+    }
+
+    private fun labelOf(destination: TicketDestination, choice: FeedbackFolderChoice): String = when (destination) {
+        TicketDestination.Drive -> context.getString(R.string.ticket_inbox_destination_drive)
+        is TicketDestination.Folder -> knownFolderLabels[destination.resourceId] ?: "#${destination.resourceId}"
+        TicketDestination.ExchangeDirect ->
+            formatDirectLabel(
+                choice.directReceiverNames,
+                context.getString(R.string.ticket_inbox_destination_exchange_direct),
+            ) { name -> context.getString(R.string.ticket_inbox_destination_exchange_direct_named, name) }
     }
 
     private fun renderDirectStatus(status: TicketDirectChannelStatus, selected: TicketDestination) {
@@ -112,6 +105,26 @@ class TicketDestinationPickerManager(
     }
 
     companion object {
+        /**
+         * The rows of the selector in order. Without the Drive route the computer is the default, so it is listed
+         * even before an exchange account exists; a [selected] folder that is gone keeps its row.
+         */
+        fun offeredDestinations(
+            choice: FeedbackFolderChoice,
+            selected: TicketDestination,
+            driveOffered: Boolean,
+        ): List<TicketDestination> {
+            val folders = choice.folders.map { TicketDestination.Folder(it.resourceId) }
+            val goneFolder = (selected as? TicketDestination.Folder)?.takeIf { it !in folders }
+            val showDirect = !driveOffered || choice.directConfigured || selected == TicketDestination.ExchangeDirect
+            return buildList {
+                if (driveOffered) add(TicketDestination.Drive)
+                addAll(folders)
+                if (goneFolder != null) add(goneFolder)
+                if (showDirect) add(TicketDestination.ExchangeDirect)
+            }
+        }
+
         @StringRes
         fun directStatusMessageRes(status: TicketDirectChannelStatus, selected: TicketDestination): Int? {
             if (selected != TicketDestination.ExchangeDirect) return null

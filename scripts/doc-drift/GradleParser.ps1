@@ -10,6 +10,9 @@
 
 # --- Private regex constants (Class-1 build tools) ---------------------------
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $script:RxWrapper       = 'distributionUrl=.*gradle-(?<v>[\d\.]+)-(bin|all)\.zip'
 $script:RxAgpPlugin     = 'id\("com\.android\.application"\)\s+version\s+"(?<v>[\d\.]+)"'
 $script:RxAgpClasspath  = 'com\.android\.tools\.build:gradle:(?<v>[\d\.]+)'
@@ -52,10 +55,10 @@ function script:Read-RequiredText {
         [Parameter(Mandatory)][string] $Path,
         [Parameter(Mandatory)][string] $PinHint
     )
-    if (-not (Test-Path -LiteralPath $Path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
         throw "GradleParser: source file not found for pin '$PinHint': $Path"
     }
-    return Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    return Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding UTF8
 }
 
 function script:Find-FirstCapture {

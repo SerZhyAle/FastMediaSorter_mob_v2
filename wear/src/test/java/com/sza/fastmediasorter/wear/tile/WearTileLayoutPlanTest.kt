@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearTileRunningProgram
 import com.sza.fastmediasorter.wear.domain.model.WearTileShortcut
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -224,5 +225,36 @@ class WearTileLayoutPlanTest {
         WearTileKind.entries.forEach { kind ->
             assertTrue("no label for $kind", unassignedLabelRes(kind) != 0)
         }
+    }
+
+    @Test
+    fun `video-like media kinds match video and rtsp case-insensitively`() {
+        assertTrue(isVideoLikeMediaKind("VIDEO"))
+        assertTrue(isVideoLikeMediaKind("rtsp"))
+        assertFalse(isVideoLikeMediaKind("AUDIO"))
+        assertFalse(isVideoLikeMediaKind(""))
+    }
+
+    @Test
+    fun `stream tile subtitle joins genre and country and drops duplicate or url values`() {
+        assertEquals(
+            "Jazz · Germany",
+            formatWearStreamTileSubtitle(genre = "Jazz", country = "Germany", fallback = "Audio")
+        )
+        assertEquals(
+            "News",
+            formatWearStreamTileSubtitle(genre = "News", country = "news", fallback = "Audio")
+        )
+        assertEquals(
+            "France",
+            formatWearStreamTileSubtitle(genre = "https://stream.test/live", country = "France", fallback = "Audio")
+        )
+        assertEquals(
+            "Audio",
+            formatWearStreamTileSubtitle(genre = " ", country = "rtsp://cam.test/1", fallback = "Audio")
+        )
+        assertNull(
+            formatWearStreamTileSubtitle(genre = "", country = "http://x.test", fallback = "https://y.test")
+        )
     }
 }

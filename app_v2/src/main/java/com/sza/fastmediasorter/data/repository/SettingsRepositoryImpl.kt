@@ -241,7 +241,6 @@ class SettingsRepositoryImpl @Inject constructor(
         // vr_forced_plat_format, vr_forced_spherical_format, vr_remember_file_format). Their
         // declarations are gone; orphan DataStore entries left over in existing installs are
         // ignored by the new build path.
-        private val KEY_VR_RENDERING_MODE = stringPreferencesKey("vr_rendering_mode")
         private val KEY_VR_AUTO_IMMERSIVE = booleanPreferencesKey("vr_auto_immersive")
         private val KEY_VR_PLAYER_ENTRY_PROMPT_DISMISSED = booleanPreferencesKey("vr_player_entry_prompt_dismissed")
 
@@ -479,6 +478,7 @@ class SettingsRepositoryImpl @Inject constructor(
                     enableSlideshowBackgroundMusic = slideshow.enableSlideshowBackgroundMusic,
                     slideshowMusicResourceId = slideshow.slideshowMusicResourceId,
                     playToEndInSlideshow = preferences[KEY_PLAY_TO_END] ?: true,
+                    skipVideosInSlideshow = slideshow.skipVideosInSlideshow,
                     allowRename = preferences[KEY_ALLOW_RENAME] ?: true,
                     allowDelete = preferences[KEY_ALLOW_DELETE] ?: true,
                     useTrash = preferences[KEY_USE_TRASH] ?: false,
@@ -509,7 +509,7 @@ class SettingsRepositoryImpl @Inject constructor(
                     showDetailedErrors = preferences[KEY_SHOW_DETAILED_ERRORS] ?: false,
                     showPlayerHintOnFirstRun = preferences[KEY_SHOW_PLAYER_HINT_ON_FIRST_RUN] ?: true,
                     alwaysShowTouchZonesOverlay = preferences[KEY_ALWAYS_SHOW_TOUCH_ZONES_OVERLAY] ?: false,
-                    nineZoneGridEnabled = preferences[KEY_NINE_ZONE_GRID_ENABLED] ?: true,
+                    nineZoneGridEnabled = preferences[KEY_NINE_ZONE_GRID_ENABLED] ?: false,
                     showVideoThumbnails = preferences[KEY_SHOW_VIDEO_THUMBNAILS] ?: true,
                     enablePlayerWarmup = preferences[KEY_ENABLE_PLAYER_WARMUP] ?: false,
                     rendererMigrationEnabled = preferences[KEY_RENDERER_MIGRATION_ENABLED] ?: false,
@@ -604,9 +604,6 @@ class SettingsRepositoryImpl @Inject constructor(
                     videoFrameCopyToClipboard = preferences[KEY_VIDEO_FRAME_COPY_TO_CLIPBOARD] ?: false,
 
                     // VR settings (spec §5.7 / Phase 8). S0251 removed forced-format fields.
-                    vrRenderingMode = preferences[KEY_VR_RENDERING_MODE]
-                        ?.takeIf { it in listOf("CINEMA", "FULL_SBS", "FULL_OU") }
-                        ?: "CINEMA",
                     vrAutoImmersive = preferences[KEY_VR_AUTO_IMMERSIVE] ?: true,
                     vrPlayerEntryPromptDismissed = preferences[KEY_VR_PLAYER_ENTRY_PROMPT_DISMISSED] ?: false,
                     disable3dVr = preferences[KEY_VR_DISABLE_3D] ?: false,
@@ -859,7 +856,6 @@ class SettingsRepositoryImpl @Inject constructor(
                 // VR settings (spec §5.7 / Phase 8 split). S0241/S0251 removed forced-format
                 // keys; the old DataStore entries remain on disk in older installs but the new
                 // read path no longer reads them.
-                preferences[KEY_VR_RENDERING_MODE] = settings.vrRenderingMode
                 preferences[KEY_VR_AUTO_IMMERSIVE] = settings.vrAutoImmersive
                 preferences[KEY_VR_PLAYER_ENTRY_PROMPT_DISMISSED] = settings.vrPlayerEntryPromptDismissed
                 preferences[KEY_VR_DISABLE_3D] = settings.disable3dVr

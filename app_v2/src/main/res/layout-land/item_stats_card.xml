@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact landscape card: the icon sits beside the value and label, so a 4-card strip leaves height
+     for the rows below it. Ids match layout/item_stats_card.xml. -->
+<com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="@dimen/margin_tiny"
+    android:focusable="true"
+    app:cardCornerRadius="@dimen/card_corner_radius"
+    app:cardElevation="@dimen/card_elevation">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/margin_normal">
+
+        <ImageView
+            android:id="@+id/ivCardIcon"
+            android:layout_width="@dimen/token_icon_24"
+            android:layout_height="@dimen/token_icon_24"
+            android:layout_marginEnd="@dimen/margin_normal"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_move"
+            app:tint="?attr/colorPrimary" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvCardValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurface"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
+                android:textStyle="bold"
+                tools:text="1 248" />
+
+            <TextView
+                android:id="@+id/tvCardLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView>

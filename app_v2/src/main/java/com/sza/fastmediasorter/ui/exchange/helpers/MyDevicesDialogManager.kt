@@ -25,9 +25,11 @@ import com.sza.fastmediasorter.databinding.DialogExchangeTrustBinding
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringResult
+import com.sza.fastmediasorter.domain.model.ExchangeDeviceNamePolicy
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.ui.addresource.AddResourceActivity
+import com.sza.fastmediasorter.ui.common.dialog.keepActionRowWhole
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.companionimport.qr.QrCodeEncoder
 import com.sza.fastmediasorter.ui.exchange.ExchangeDevicesState
@@ -38,6 +40,7 @@ import com.sza.fastmediasorter.ui.exchange.ExchangeSignInState
 import com.sza.fastmediasorter.ui.exchange.MyDevicesMessage
 import com.sza.fastmediasorter.ui.exchange.MyDevicesMessageAction
 import com.sza.fastmediasorter.ui.exchange.MyDevicesViewModel
+import com.sza.fastmediasorter.ui.scheduledops.ScheduledOperationsActivity
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +76,7 @@ class MyDevicesDialogManager(
     // The held address, pin and login refill the form, so the same identity re-enrolls its own deviceId.
     fun showSignInAgain(entry: DeviceExchangeAccountEntry) {
         devicesDialog?.dismiss()
-        showSignIn()
+        showSignIn(initialDeviceName = entry.deviceName)
         viewModel.signInAgainString(entry)?.let(::applyIntakeText)
     }
 
@@ -110,11 +113,15 @@ class MyDevicesDialogManager(
 
     fun showSignIn(
         prefill: ExchangeConnectionString? = null,
+        initialDeviceName: String? = null,
         onDismiss: (() -> Unit)? = null,
     ) {
         suppressSignInDismiss = false
         viewModel.resetSignIn()
         val binding = DialogExchangeSignInBinding.inflate(LayoutInflater.from(activity))
+        binding.etExchangeSignInDeviceName.setText(
+            initialDeviceName?.takeIf(String::isNotBlank) ?: viewModel.defaultDeviceName(),
+        )
         val panel = ExchangeFailurePanel(binding.exchangeFailurePanel, activity)
         val intakeManager = ExchangeSignInIntakeManager(activity, binding, viewModel, launchers, panel) { registers ->
             signInDialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.setText(
@@ -141,6 +148,7 @@ class MyDevicesDialogManager(
             .create()
             .apply { window?.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) }
             .showBoundTo(activity) ?: return
+        dialog.keepActionRowWhole()
         DialogHelpEntryManager.attach(dialog, "dialog_exchange_sign_in")
         bindOutsideTouchGuard(
             dialog,
@@ -150,6 +158,7 @@ class MyDevicesDialogManager(
                 binding.etExchangeSignInLogin,
                 binding.etExchangeSignInSecret,
                 binding.etExchangeSignInPasswordRepeat,
+                binding.etExchangeSignInDeviceName,
                 binding.etExchangeSignInInvitationPassword,
             ),
         )
@@ -234,6 +243,9 @@ class MyDevicesDialogManager(
             rejectSignInSubmit(binding)
             return
         }
+        val deviceName = ExchangeDeviceNamePolicy.sanitizeUserInput(
+            binding.etExchangeSignInDeviceName.text?.toString(),
+        )
         viewModel.signIn(
             ExchangeSignInRequest(
                 endpoint,
@@ -243,6 +255,7 @@ class MyDevicesDialogManager(
                 invitation = registration.invitation,
                 invitationPassword = registration.invitationPassword,
                 stringPin = intake?.pinFor(endpoint),
+                deviceName = deviceName,
             ),
         )
     }
@@ -345,7 +358,7 @@ class MyDevicesDialogManager(
         binding.rvExchangeDevices.adapter = ExchangeDeviceAdapter(
             context = activity,
             ownDeviceId = entry.deviceId,
-            onDeviceClick = ::showDeviceFoldersHint,
+            onDeviceClick = { device -> showDeviceFoldersHint(entry, device) },
             onRevoke = { device, revokeLabel ->
                 confirmRevoke(revokeLabel) { viewModel.revokeDevice(entry, device) }
             },
@@ -433,8 +446,8 @@ class MyDevicesDialogManager(
         pairingRefreshRunnable = null
     }
 
-    private fun showDeviceFoldersHint(device: SftpRendezvousDevice) {
-        MaterialAlertDialogBuilder(activity)
+    private fun showDeviceFoldersHint(entry: DeviceExchangeAccountEntry, device: SftpRendezvousDevice) {
+        val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(device.deviceName)
             .setMessage(R.string.exchange_devices_device_folders_hint)
             .setPositiveButton(R.string.exchange_devices_open_from_my_devices) { _, _ ->
@@ -442,7 +455,15 @@ class MyDevicesDialogManager(
                 activity.startActivity(AddResourceActivity.createIntent(activity, openMyDevicesDirectory = true))
             }
             .setNegativeButton(R.string.close, null)
-            .showBoundTo(activity)
+        if (entry.takesPartInSchedule && device.supportsRemoteSchedule) {
+            builder.setNeutralButton(R.string.remote_schedule_open_action) { _, _ ->
+                devicesDialog?.dismiss()
+                activity.startActivity(
+                    ScheduledOperationsActivity.createRemoteIntent(activity, entry.identity, device.deviceId),
+                )
+            }
+        }
+        builder.showBoundTo(activity)
     }
 
     private fun confirmRevoke(name: String, onConfirm: () -> Unit) {
@@ -507,9 +528,7 @@ class MyDevicesDialogManager(
 
     fun confirmRemove(entry: DeviceExchangeAccountEntry) {
         MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive)
-            .setTitle(
-                activity.getString(R.string.exchange_devices_remove_title, ExchangeServerCardAdapter.address(entry))
-            )
+            .setTitle(R.string.exchange_devices_sign_out_title)
             .setMessage(R.string.exchange_devices_remove_message)
             .setPositiveButton(R.string.exchange_devices_menu_sign_out) { _, _ -> viewModel.remove(entry) }
             .setNegativeButton(R.string.cancel, null)
@@ -524,7 +543,10 @@ class MyDevicesDialogManager(
         }
         val binding = DialogExchangeShareServerBinding.inflate(LayoutInflater.from(activity))
         binding.textExchangeShareString.text = text
-        MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder(
+            activity,
+            R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_NeutralAction,
+        )
             .setTitle(R.string.exchange_devices_menu_share)
             .setView(binding.root)
             .setPositiveButton(R.string.exchange_devices_share_send) { _, _ -> send(text) }

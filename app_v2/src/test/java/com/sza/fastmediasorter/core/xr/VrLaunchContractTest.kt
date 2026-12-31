@@ -22,10 +22,12 @@ class VrLaunchContractTest {
             mediaType = VrMediaType.VIDEO,
             source = VrLaunchPoint.PLAYER_BADGE,
             snapshot = snapshot,
+            continuation = VrContinuation(slideshow = VrSlideshowSettings(running = true)),
         )
         val input = VrLaunchInput.fromRequest(request)
 
         assertEquals(snapshot, input.snapshot)
+        assertEquals(request.continuation, input.continuation)
         assertEquals(1234L, input.snapshot?.videoPositionMs)
         assertEquals(1.25f, input.snapshot?.videoPlaybackSpeed ?: 0f, 0.001f)
         assertTrue(input.snapshot?.videoIsPlaying == true)
@@ -56,5 +58,39 @@ class VrLaunchContractTest {
         assertEquals("clip_360_sbs.mp4", entries[0].displayTitle)
         assertEquals("pano_180_ou.jpg", entries[1].displayTitle)
         assertTrue(entries[0].fileUriString.startsWith("content://"))
+        assertEquals(listOf(first.path, second.path), entries.map { it.sourcePath })
+    }
+
+    @Test
+    fun fromRequest_keeps_the_panel_return_a_player_launch_asks_for() {
+        val request = StartVrPlaybackRequest(
+            launchMode = VrLaunchMode.FILE_URI,
+            fileUriString = "file:///sdcard/Movies/test.mp4",
+            mediaType = VrMediaType.VIDEO,
+            source = VrLaunchPoint.PLAYER_BADGE,
+            deliveryMode = VrLaunchDeliveryMode.LEGACY_PANEL_RETURN,
+        )
+
+        assertEquals(VrLaunchDeliveryMode.LEGACY_PANEL_RETURN, VrLaunchInput.fromRequest(request).deliveryMode)
+        assertEquals(
+            VrLaunchDeliveryMode.ACTIVITY_RESULT,
+            VrLaunchInput.fromRequest(request.copy(deliveryMode = VrLaunchDeliveryMode.ACTIVITY_RESULT)).deliveryMode,
+        )
+    }
+
+    @Test
+    fun snapshot_describes_its_own_file_whatever_the_scheme() {
+        val snapshot = PlayerStateSnapshot(fileUriString = "file:///sdcard/Movies/first.mp4")
+
+        assertTrue(snapshot.describesSource("file:///sdcard/Movies/first.mp4"))
+        assertTrue(snapshot.describesSource("/sdcard/Movies/first.mp4"))
+    }
+
+    @Test
+    fun snapshot_does_not_describe_a_neighbour_or_a_snapshot_without_file() {
+        val snapshot = PlayerStateSnapshot(fileUriString = "file:///sdcard/Movies/first.mp4")
+
+        assertTrue(!snapshot.describesSource("file:///sdcard/Movies/second.mp4"))
+        assertTrue(!PlayerStateSnapshot().describesSource("file:///sdcard/Movies/first.mp4"))
     }
 }

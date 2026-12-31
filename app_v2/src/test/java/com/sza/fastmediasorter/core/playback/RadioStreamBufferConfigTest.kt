@@ -4,14 +4,24 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.LoadControl
+import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.source.LoadEventInfo
 import androidx.media3.exoplayer.source.MediaLoadData
+import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
+import androidx.media3.exoplayer.source.SinglePeriodTimeline
+import androidx.media3.exoplayer.upstream.Allocation
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -127,6 +137,59 @@ class RadioStreamBufferConfigTest {
         assertNotEquals(Int.MAX_VALUE, policy.getMinimumLoadableRetryCount(C.DATA_TYPE_MEDIA))
     }
 
+    @UnstableApi
+    @Test
+    fun `stock load control keeps loading when sftp audio buffer hits byte cap with no buffered time`() {
+        withFullSftpStockBuffer { loadControl, params ->
+            assertTrue(loadControl.shouldContinueLoading(params))
+        }
+    }
+
+    @UnstableApi
+    @Test
+    fun `stock load control does not start playback when sftp audio buffer hits byte cap with no buffered time`() {
+        withFullSftpStockBuffer { loadControl, params ->
+            assertFalse(loadControl.shouldStartPlayback(params))
+        }
+    }
+
+    @UnstableApi
+    private fun withFullSftpStockBuffer(block: (DefaultLoadControl, LoadControl.Parameters) -> Unit) {
+        RadioStreamBufferConfig.syncMirror(context, smart = false)
+        RadioStreamBufferConfig.syncLiveSessionMirror(context, live = false)
+        val loadControl = RadioStreamBufferConfig.createLoadControl(context)
+        val timeline = SinglePeriodTimeline(
+            C.TIME_UNSET,
+            true,
+            false,
+            false,
+            null,
+            MediaItem.fromUri(SFTP_AUDIO_URI),
+        )
+        loadControl.onPrepared(PlayerId.UNSET)
+        val allocator = loadControl.getAllocator(PlayerId.UNSET)
+        val chunkCount = DefaultLoadControl.DEFAULT_MIN_BUFFER_SIZE / C.DEFAULT_BUFFER_SEGMENT_SIZE
+        val allocations: Array<Allocation> = Array(chunkCount) { allocator.allocate() }
+        val params = LoadControl.Parameters(
+            PlayerId.UNSET,
+            timeline,
+            MediaPeriodId(timeline.getUidOfPeriod(0)),
+            STALLED_POSITION_US,
+            ZERO_BUFFERED_US,
+            NORMAL_PLAYBACK_SPEED,
+            true,
+            true,
+            C.TIME_UNSET,
+            C.TIME_UNSET,
+        )
+        try {
+            block(loadControl, params)
+        } finally {
+            allocations.forEach(allocator::release)
+            loadControl.onReleased(PlayerId.UNSET)
+        }
+    }
+
     private fun assertGivesUpAtOnce(error: IOException) {
         assertEquals(C.TIME_UNSET, policy.getRetryDelayMsFor(errorInfo(error, 1)))
     }
@@ -167,5 +230,9 @@ class RadioStreamBufferConfigTest {
 
     private companion object {
         const val FAR_PAST_THRESHOLD = 50
+        const val SFTP_AUDIO_URI = "sftp://192.168.1.110:61422/mp3/track.flac"
+        const val STALLED_POSITION_US = 191_210_000L
+        const val ZERO_BUFFERED_US = 0L
+        const val NORMAL_PLAYBACK_SPEED = 1f
     }
 }

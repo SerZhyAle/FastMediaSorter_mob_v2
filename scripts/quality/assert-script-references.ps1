@@ -146,7 +146,12 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'lib/script-reference-resolution.ps1')
 . (Join-Path $PSScriptRoot 'lib/nested-worktrees.ps1')
@@ -157,7 +162,7 @@ $ErrorActionPreference = 'Stop'
 # wired from a command file reads as wired from nothing, so the gate does not merely lose coverage -
 # it INVERTS, reporting live scripts as dead weight. Run 34694019558 did exactly that for four of
 # them. There is no partial answer available here, so the gate declines rather than guesses.
-if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot '.claude'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot '.claude'))) {
     Exit-InputAbsent -Gate 'assert-script-references' -Path '.claude/' `
         -Reason 'gitignored, and a LIVE reference root - without it a wired script reads as dead' -Allow:$AllowAbsentInput
 }
@@ -229,17 +234,8 @@ function Get-Relative {
 # object store, and descending into them costs more than the rest of the repository together.
 function Get-KnownScriptPaths {
     $paths = New-Object System.Collections.Generic.List[string]
-    $stack = New-Object System.Collections.Generic.Stack[string]
-    $stack.Push($RepoRoot)
-    while ($stack.Count -gt 0) {
-        $dir = $stack.Pop()
-        foreach ($sub in [IO.Directory]::EnumerateDirectories($dir)) {
-            if ($knownScriptExclusions -contains (Split-Path $sub -Leaf)) { continue }
-            $stack.Push($sub)
-        }
-        foreach ($f in [IO.Directory]::EnumerateFiles($dir, '*.ps1')) {
-            $paths.Add((Get-Relative $f).Replace('\', '/'))
-        }
+    foreach ($f in (Get-FmsFileDoFilePath -Path $RepoRoot -Filter '*.ps1' -ExcludeDir $knownScriptExclusions)) {
+        $paths.Add((Get-Relative $f).Replace('\', '/'))
     }
     return $paths
 }
@@ -262,18 +258,18 @@ foreach ($p in $knownScriptPaths) {
 $scriptPaths = New-Object System.Collections.Generic.List[string]
 foreach ($root in $scriptRoots) {
     $full = Join-Path $RepoRoot ($root -replace '/', [IO.Path]::DirectorySeparatorChar)
-    if (-not (Test-Path -LiteralPath $full)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
         Write-Host "assert-script-references: COULD NOT VERIFY - script root missing: $root" -ForegroundColor Yellow
         exit 2
     }
-    foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File -Filter *.ps1) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Filter *.ps1) {
         $rel = Get-Relative $f.FullName
         if (Test-Excluded $rel) { continue }
         $scriptPaths.Add($rel.Replace('\', '/'))
     }
 }
 foreach ($name in @('a.ps1')) {
-    if (Test-Path -LiteralPath (Join-Path $RepoRoot $name)) { $scriptPaths.Add($name) }
+    if (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $name)) { $scriptPaths.Add($name) }
 }
 $scriptIndex = New-ScriptPathIndex -RelativePaths $scriptPaths.ToArray() -TreePaths $treeScriptPaths.ToArray()
 
@@ -300,7 +296,7 @@ function Find-UnresolvedTokens {
         # ReadAllLines rather than Get-Content, a literal pre-filter before the token regex, and
         # substring rather than Split-Path: the corpus is ~340 documents and the token appears on a
         # small fraction of their lines, so the per-line cmdlet calls were the scan's dominant cost.
-        $lines = [System.IO.File]::ReadAllLines($file)
+        $lines = @(Read-FmsFileDoLines ($file))
         for ($i = 0; $i -lt $lines.Count; $i++) {
             if ($lines[$i] -notlike '*.ps1*') { continue }
             foreach ($m in $tokenPattern.Matches($lines[$i])) {
@@ -327,12 +323,12 @@ function Find-UnresolvedTokens {
 if ($Memory) {
     # ------------------------------------------------------------ memory mode
     $memoryRoot = Join-Path $RepoRoot '.claude/agent-memory'
-    if (-not (Test-Path -LiteralPath $memoryRoot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $memoryRoot)) {
         Write-Host "assert-script-references: COULD NOT VERIFY - no agent memory at .claude/agent-memory" -ForegroundColor Yellow
         exit 2
     }
     $knownScripts = Get-KnownScriptNames -Paths $knownScriptPaths
-    $memoryFiles = @(Get-ChildItem -LiteralPath $memoryRoot -Recurse -File -Filter *.md | ForEach-Object { $_.FullName })
+    $memoryFiles = @(Get-FmsFileDoChildItem -LiteralPath $memoryRoot -Recurse -File -Filter *.md | ForEach-Object { $_.FullName })
     $unresolved = New-Object System.Collections.Generic.List[string]
     foreach ($finding in (Find-UnresolvedTokens -Files $memoryFiles -Known $knownScripts)) {
         $unresolved.Add(("{0}: {1}" -f $finding.File, $finding.Token))
@@ -360,8 +356,8 @@ if ($Docs) {
     $docFiles = New-Object System.Collections.Generic.List[string]
     foreach ($root in $docRoots) {
         $full = Join-Path $RepoRoot ($root -replace '/', [IO.Path]::DirectorySeparatorChar)
-        if (-not (Test-Path -LiteralPath $full)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File) {
             if ($docExtensions -notcontains $f.Extension.ToLowerInvariant()) { continue }
             $rel = (Get-Relative $f.FullName).Replace('\', '/')
             if (Test-Excluded $rel) { continue }
@@ -373,7 +369,7 @@ if ($Docs) {
     }
     foreach ($name in $docRootFiles) {
         $full = Join-Path $RepoRoot $name
-        if (Test-Path -LiteralPath $full) { $docFiles.Add($full) }
+        if (Test-FmsFileDoPath -LiteralPath $full) { $docFiles.Add($full) }
     }
     if ($docFiles.Count -eq 0) {
         Write-Host "assert-script-references: COULD NOT VERIFY - the document corpus is empty" -ForegroundColor Yellow
@@ -409,13 +405,13 @@ if ($Docs) {
         exit 0
     }
 
-    if (-not (Test-Path -LiteralPath $docsBaselinePath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $docsBaselinePath)) {
         Write-Host "assert-script-references: COULD NOT VERIFY - baseline file missing: $docsBaselinePath" -ForegroundColor Yellow
         Write-Host "  Create it from: assert-script-references.ps1 -Docs -Report"
         exit 2
     }
     $docsBaseline = @{}
-    foreach ($line in (Get-Content -LiteralPath $docsBaselinePath)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $docsBaselinePath)) {
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
         $docsBaseline[$trimmed] = $true
@@ -467,8 +463,8 @@ function Get-CorpusFiles {
     $out = New-Object System.Collections.Generic.List[string]
     foreach ($root in $Roots) {
         $full = Join-Path $RepoRoot ($root -replace '/', [IO.Path]::DirectorySeparatorChar)
-        if (-not (Test-Path -LiteralPath $full)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File) {
             if ($corpusExtensions -notcontains $f.Extension.ToLowerInvariant()) { continue }
             $rel = (Get-Relative $f.FullName).Replace('\', '/')
             if (Test-Excluded $rel) { continue }
@@ -480,7 +476,7 @@ function Get-CorpusFiles {
     }
     foreach ($name in $ExtraFiles) {
         $full = Join-Path $RepoRoot $name
-        if (Test-Path -LiteralPath $full) { $out.Add($full) }
+        if (Test-FmsFileDoPath -LiteralPath $full) { $out.Add($full) }
     }
     return $out
 }
@@ -492,7 +488,7 @@ function Add-Mentions {
         [hashtable] $IntoAmbiguous
     )
     foreach ($file in $Files) {
-        $text = [IO.File]::ReadAllText($file)
+        $text = (Read-FmsFileDoText ($file))
         if ($text -notmatch '(?i)\.ps1') { continue }
         $rel = (Get-Relative $file).Replace('\', '/')
         $slash = $rel.LastIndexOf('/')
@@ -541,7 +537,7 @@ foreach ($own in ($scriptIndex.ByPath.Keys | Sort-Object)) {
     # to satisfy a by-name check, which is a worse convention than the one already in use.
     if ($own -match '(?i)\.Tests\.ps1$') {
         $dir = Split-Path (Join-Path $RepoRoot $own) -Parent
-        if (Test-Path -LiteralPath (Join-Path $dir 'Run-Tests.ps1')) { continue }
+        if (Test-FmsFileDoPath -LiteralPath (Join-Path $dir 'Run-Tests.ps1')) { continue }
     }
 
     # S2122: a suite entry point is reached the same way, one level up. Since the run site exists,
@@ -553,7 +549,7 @@ foreach ($own in ($scriptIndex.ByPath.Keys | Sort-Object)) {
     # it still has to be reached by name from the suite.
     if ($own -match '(?i)(^|/)[^/]+(\.tests|/tests)/[Rr]un-[Tt]ests\.ps1$') { continue }
 
-    $text = [IO.File]::ReadAllText((Join-Path $RepoRoot $own))
+    $text = (Read-FmsFileDoText ((Join-Path $RepoRoot $own)))
     if ($text -match '(?im)^\s*#?\s*Manual tool:\s*\S+') {
         $excused.Add($own)
         continue
@@ -576,7 +572,7 @@ if ($Report) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselinePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
     Write-Host "assert-script-references: COULD NOT VERIFY - baseline file missing: $baselinePath" -ForegroundColor Yellow
     Write-Host "  Create it with the current paths from: assert-script-references.ps1 -Report"
     exit 2
@@ -586,7 +582,7 @@ if (-not (Test-Path -LiteralPath $baselinePath)) {
 # baseline beside it has been a list since S1979. A path key is what makes the list possible: with
 # a name key the 37 files called Run-Tests.ps1 could not be told apart on a line.
 $baselinePaths = @{}
-foreach ($line in (Get-Content -LiteralPath $baselinePath)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $baselinePath)) {
     $trimmed = $line.Trim()
     if ($trimmed -eq '' -or $trimmed.StartsWith('#')) { continue }
     $baselinePaths[$trimmed.Replace('\', '/')] = $true

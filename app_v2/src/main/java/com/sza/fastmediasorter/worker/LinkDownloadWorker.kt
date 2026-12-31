@@ -411,49 +411,29 @@ class LinkDownloadWorker @AssistedInject constructor(
                     builder.setContentIntent(buildOpenInPlayerPendingIntent(it, originalUrl))
                 }
             }
-            is LinkAutoDownloadCoordinator.Result.BatchCompleted -> {
-                val s = result.summary
-                // S0224 §5.4: observability log so the batch notification total can be verified from logcat
-                // tag idiom is bound to BlockNeedUserTest status only (CLAUDE.md "Debug Verification Tags").
-                Timber.i(
-                    "LinkDownloadNotification set total=%d success=%d label=%s",
-                    s.totalItems,
-                    s.successCount,
-                    s.label ?: "<none>",
-                )
-                builder
-                    .setContentTitle(context.getString(R.string.link_download_notif_title_done))
-                    .setContentText(
-                        context.getString(R.string.link_download_notif_text_batch_done, s.successCount, s.totalItems),
-                    )
-                // S0257/S1785: for a batched share, the notification tap opens the first successfully
-                // saved file while the setting is on. `firstSavedUri` is null when every batch item
-                // failed, in which case the notification stays informational with no content intent.
-                s.firstSavedUri?.takeIf { openInPlayer }?.let {
-                    builder.setContentIntent(buildOpenInPlayerPendingIntent(it, originalUrl))
-                }
-            }
+            is LinkAutoDownloadCoordinator.Result.BatchCompleted ->
+                applyBatchCompleted(builder, result.summary, originalUrl, openInPlayer)
             LinkAutoDownloadCoordinator.Result.Failed.UnsupportedYouTubeCommunityPost -> {
                 builder
-                    .setContentTitle(context.getString(R.string.link_download_notif_title_done))
+                    .setContentTitle(context.getString(R.string.link_download_notif_text_failed))
                     .setContentText(context.getString(R.string.link_autodownload_error_youtube_community_post))
                     .addAction(buildOpenUrlAction(originalUrl))
             }
             is LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly ->
-                applySocialPreviewOnly(builder, result, isDismissedHost, hasMultipleAccounts)
+                applySocialPreviewOnly(builder, result, isDismissedHost)
             is LinkAutoDownloadCoordinator.Result.Failed.AuthRequired ->
                 applyAuthRequired(builder, result, isDismissedHost, hasMultipleAccounts)
             LinkAutoDownloadCoordinator.Result.Failed.NoMediaFound ->
-                applyNoMediaFound(builder, originalUrl, isDismissedHost, hasMultipleAccounts)
+                applyNoMediaFound(builder, originalUrl, isDismissedHost)
             is LinkAutoDownloadCoordinator.Result.Failed.StreamRefused -> {
                 builder
-                    .setContentTitle(context.getString(R.string.link_download_notif_title_done))
+                    .setContentTitle(context.getString(R.string.link_download_notif_text_failed))
                     .setContentText(context.getString(result.reason.messageRes))
             }
             is LinkAutoDownloadCoordinator.Result.Failed -> {
                 builder
-                    .setContentTitle(context.getString(R.string.link_download_notif_title_done))
-                    .setContentText(context.getString(R.string.link_download_notif_text_failed))
+                    .setContentTitle(context.getString(R.string.link_download_notif_text_failed))
+                    .setContentText(failureNotificationBody(result))
             }
         }
 
@@ -494,33 +474,94 @@ class LinkDownloadWorker @AssistedInject constructor(
 
     /**
      * S0211: worker cannot show dialogs. Three branches:
-     * - extractor already ran with a valid stored session (hadExistingSession) - honest notice,
-     *   no Sign-In CTA. Mirrors `LinkAutoDownloadResultPresenter.presentSocialPreviewOnly`.
+     * - extractor already ran with a valid stored session (hadExistingSession) and host is not
+     *   dismissed - offer account picker so the user can retry or add another account (FMSAND-5730).
      * - "don't ask" recorded for this host - quiet failure notification.
      * - no session yet - heads-up sign-in notification with re-auth CTA.
      */
+    private fun applyBatchCompleted(
+        builder: NotificationCompat.Builder,
+        summary: LinkAutoDownloadCoordinator.Result.BatchSummary,
+        originalUrl: String,
+        openInPlayer: Boolean,
+    ) {
+        Timber.i(
+            "LinkDownloadNotification set total=%d success=%d label=%s",
+            summary.totalItems,
+            summary.successCount,
+            summary.label ?: "<none>",
+        )
+        val titleRes = if (summary.successCount == 0) {
+            R.string.link_download_notif_text_failed
+        } else {
+            R.string.link_download_notif_title_done
+        }
+        builder
+            .setContentTitle(context.getString(titleRes))
+            .setContentText(
+                context.getString(
+                    R.string.link_download_notif_text_batch_done,
+                    summary.successCount,
+                    summary.totalItems
+                ),
+            )
+        summary.firstSavedUri?.takeIf { openInPlayer }?.let {
+            builder.setContentIntent(buildOpenInPlayerPendingIntent(it, originalUrl))
+        }
+    }
+
+    private fun failureNotificationBody(result: LinkAutoDownloadCoordinator.Result.Failed): String = when (result) {
+        is LinkAutoDownloadCoordinator.Result.Failed.HttpError ->
+            context.getString(R.string.link_autodownload_error_http, result.statusCode)
+        LinkAutoDownloadCoordinator.Result.Failed.NoNetwork ->
+            context.getString(R.string.link_autodownload_error_no_network)
+        LinkAutoDownloadCoordinator.Result.Failed.Timeout ->
+            context.getString(R.string.link_autodownload_error_timeout)
+        LinkAutoDownloadCoordinator.Result.Failed.DownloadCorrupted ->
+            context.getString(R.string.link_autodownload_error_corrupted)
+        LinkAutoDownloadCoordinator.Result.Failed.MimeBlocked ->
+            context.getString(R.string.link_autodownload_error_mime_blocked)
+        LinkAutoDownloadCoordinator.Result.Failed.DrmBlocked ->
+            context.getString(R.string.s0116_toast_drm_blocked)
+        LinkAutoDownloadCoordinator.Result.Failed.StreamingDisabled ->
+            context.getString(R.string.s0116_toast_streaming_disabled)
+        is LinkAutoDownloadCoordinator.Result.Failed.MuxFailed ->
+            context.getString(R.string.s0116_toast_mux_failed, result.codec)
+        is LinkAutoDownloadCoordinator.Result.Failed.StreamRefused ->
+            context.getString(result.reason.messageRes)
+        LinkAutoDownloadCoordinator.Result.Failed.UnsupportedYouTubeCommunityPost ->
+            context.getString(R.string.link_autodownload_error_youtube_community_post)
+        LinkAutoDownloadCoordinator.Result.Failed.NoMediaFound ->
+            context.getString(R.string.link_autodownload_error_no_media)
+        is LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly ->
+            context.getString(R.string.s0151_toast_content_unavailable)
+        is LinkAutoDownloadCoordinator.Result.Failed.AuthRequired ->
+            context.getString(R.string.s0116_toast_auth_required, result.host)
+        is LinkAutoDownloadCoordinator.Result.Failed.Other ->
+            context.getString(R.string.receive_share_cache_failed)
+    }
+
     private fun applySocialPreviewOnly(
         builder: NotificationCompat.Builder,
         result: LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly,
         isDismissedHost: Boolean,
-        hasMultipleAccounts: Boolean,
     ) {
         when {
-            result.hadExistingSession && hasMultipleAccounts && !isDismissedHost -> {
+            result.hadExistingSession && !isDismissedHost -> {
                 builder
-                    .setContentTitle(context.getString(R.string.link_download_notif_title_done))
+                    .setContentTitle(context.getString(R.string.link_download_notif_text_failed))
                     .setContentText(context.getString(R.string.link_download_notif_text_try_another_account))
                     .addAction(buildChooseAccountAction(result.originalUrl))
             }
             result.hadExistingSession -> {
                 builder
-                    .setContentTitle(context.getString(R.string.link_download_notif_title_done))
+                    .setContentTitle(context.getString(R.string.link_download_notif_text_failed))
                     .setContentText(context.getString(R.string.link_download_notif_text_preview_only_signed_in))
             }
             isDismissedHost -> {
                 builder
-                    .setContentTitle(context.getString(R.string.link_download_notif_title_done))
-                    .setContentText(context.getString(R.string.link_download_notif_text_failed))
+                    .setContentTitle(context.getString(R.string.link_download_notif_text_failed))
+                    .setContentText(context.getString(R.string.s0151_toast_content_unavailable))
             }
             else -> {
                 builder
@@ -544,8 +585,8 @@ class LinkDownloadWorker @AssistedInject constructor(
     ) {
         if (isDismissedHost) {
             builder
-                .setContentTitle(context.getString(R.string.link_download_notif_title_done))
-                .setContentText(context.getString(R.string.link_download_notif_text_failed))
+                .setContentTitle(context.getString(R.string.link_download_notif_text_failed))
+                .setContentText(context.getString(R.string.s0116_toast_auth_required, result.host))
             return
         }
         builder
@@ -561,20 +602,18 @@ class LinkDownloadWorker @AssistedInject constructor(
         builder: NotificationCompat.Builder,
         originalUrl: String,
         isDismissedHost: Boolean,
-        hasMultipleAccounts: Boolean,
     ) {
-        builder.setContentTitle(context.getString(R.string.link_download_notif_title_done))
-        if (hasMultipleAccounts && !isDismissedHost && originalUrl.isNotBlank()) {
+        builder.setContentTitle(context.getString(R.string.link_download_notif_text_failed))
+        if (!isDismissedHost && originalUrl.isNotBlank()) {
             builder
                 .setContentText(context.getString(R.string.link_download_notif_text_try_another_account))
                 .addAction(buildChooseAccountAction(originalUrl))
         } else {
-            builder.setContentText(context.getString(R.string.link_download_notif_text_failed))
+            builder.setContentText(context.getString(R.string.link_autodownload_error_no_media))
         }
     }
 
     private fun buildChooseAccountAction(url: String): NotificationCompat.Action {
-        Timber.d("FMSAND-5646: buildChooseAccountAction host=%s", Uri.parse(url).host.orEmpty())
         val intent = Intent(context, ReceiveShareActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(ReceiveShareActivity.EXTRA_PICK_ACCOUNT_URL, url)

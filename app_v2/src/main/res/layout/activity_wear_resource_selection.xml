@@ -26,14 +26,34 @@
         android:padding="@dimen/margin_small"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <TextView
-            android:id="@+id/tvHint"
+        <LinearLayout
+            android:id="@+id/layoutHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingBottom="@dimen/item_padding_vertical"
-            android:text="@string/wear_resource_selection_hint"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="@dimen/item_detail_text_size" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="@dimen/item_padding_vertical">
+
+            <TextView
+                android:id="@+id/tvHint"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/wear_resource_selection_hint"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="@dimen/item_detail_text_size" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDismissHint"
+                style="@style/Widget.FastMediaSorter.Button.Icon"
+                android:layout_width="@dimen/token_touch_target_min"
+                android:layout_height="@dimen/token_touch_target_min"
+                android:contentDescription="@string/close"
+                android:focusable="true"
+                android:nextFocusDown="@id/btnSelectAll"
+                app:icon="@drawable/ic_clear"
+                app:iconTint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSelectAll"

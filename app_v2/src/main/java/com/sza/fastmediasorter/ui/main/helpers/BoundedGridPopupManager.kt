@@ -53,49 +53,97 @@ class BoundedGridPopupManager {
 
         val safe = ViewCompat.getRootWindowInsets(anchor)
             ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-        val metrics = context.resources.displayMetrics
+        val windowBounds = resolveWindowBounds(anchor, context)
 
         // S4837: one margin per side - a popup as wide as the screen minus a single margin is pushed
         // flush to the right edge by the window manager, which leaves the gap on one side only.
-        val maxWidth = metrics.widthPixels - (safe?.left ?: 0) - (safe?.right ?: 0) - 2 * POPUP_MARGIN_PX
+        val maxWidth = windowBounds.width - (safe?.left ?: 0) - (safe?.right ?: 0) - 2 * POPUP_MARGIN_PX
         val gridPadding = grid.paddingLeft + grid.paddingRight
-        if (equalColumns) {
-            val widest = cells.maxOfOrNull { measureCellWidth(it) } ?: 0
-            // Weighted columns only stretch under an EXACTLY width, so the containers must fill the popup.
-            binding.scrollView.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
-            grid.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
-            cells.forEach { cell ->
-                cell.layoutParams = GridLayout.LayoutParams().apply {
-                    width = 0
-                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                }
-            }
-            popup.width = resolveGridWidth(widest, columnCount, gridPadding, maxWidth)
+        val columnGap = if (columnCount > 1) {
+            context.resources.getDimensionPixelSize(R.dimen.token_spacing_16)
         } else {
-            capCellsToColumnShare(cells, resolveCellMaxWidth(maxWidth, columnCount, gridPadding))
+            0
         }
+        applyCellSizing(binding, grid, popup, cells, columnCount, equalColumns, maxWidth, gridPadding, columnGap)
         cells.forEach { grid.addView(it) }
 
-        val location = IntArray(2)
+        val location = IntArray(COORD_PAIR_SIZE)
         anchor.getLocationOnScreen(location)
         val maxHeight = resolveMaxHeight(
-            screenHeight = metrics.heightPixels,
-            anchorBottom = location[1] + anchor.height,
+            screenHeight = windowBounds.height,
+            anchorBottom = (location[1] + anchor.height) - windowBounds.top,
             topInset = safe?.top ?: 0,
             bottomInset = safe?.bottom ?: 0,
         )
+        val bgPadding = Rect().also { popup.background?.getPadding(it) }
+        val maxContentHeight = resolveContentMaxHeight(maxHeight, bgPadding.top + bgPadding.bottom)
         binding.scrollView.post {
-            if (binding.root.measuredHeight > maxHeight) {
-                binding.scrollView.layoutParams = binding.scrollView.layoutParams.apply { height = maxHeight }
+            if (binding.root.measuredHeight > maxContentHeight) {
+                binding.scrollView.layoutParams = binding.scrollView.layoutParams.apply { height = maxContentHeight }
             }
-            if (!equalColumns) trimOverflowingCells(grid, maxWidth, columnCount, gridPadding)
+            if (!equalColumns) trimOverflowingCells(grid, maxWidth, columnCount, gridPadding, columnGap)
         }
 
         val popupWidth = measurePopupWidth(binding.root, popup, equalColumns, maxWidth)
-        val offset = resolveAnchorOffset(anchor, popupWidth, metrics.widthPixels, safe)
+        val offset = resolveAnchorOffset(anchor, popupWidth, windowBounds, safe)
         activePopup = popup
         popup.showAsDropDown(anchor, offset, 0)
         return popup
+    }
+
+    private data class WindowBounds(val left: Int, val top: Int, val width: Int, val height: Int)
+
+    /**
+     * Reads window dimensions from the anchor's DecorView so height matches the coordinate space of
+     * [ViewCompat.getRootWindowInsets]. On API 30, `displayMetrics.heightPixels` already excludes the
+     * navigation bar, so subtracting `bottomInset` from it double-counted the bar and clipped the last row.
+     */
+    private fun resolveWindowBounds(anchor: View, context: Context): WindowBounds {
+        val metrics = context.resources.displayMetrics
+        val rootView = anchor.rootView
+        if (rootView.width <= 0 || rootView.height <= 0) {
+            return WindowBounds(0, 0, metrics.widthPixels, metrics.heightPixels)
+        }
+        val rootLocation = IntArray(COORD_PAIR_SIZE).also { rootView.getLocationOnScreen(it) }
+        return WindowBounds(rootLocation[0], rootLocation[1], rootView.width, rootView.height)
+    }
+
+    @Suppress("LongParameterList")
+    private fun applyCellSizing(
+        binding: PopupMainDropdownGridBinding,
+        grid: GridLayout,
+        popup: PopupWindow,
+        cells: List<View>,
+        columnCount: Int,
+        equalColumns: Boolean,
+        maxWidth: Int,
+        gridPadding: Int,
+        columnGap: Int,
+    ) {
+        if (equalColumns) {
+            val widest = cells.filterNot(::isFullSpan).maxOfOrNull { measureCellWidth(it) } ?: 0
+            // Weighted columns only stretch under an EXACTLY width, so the containers must fill the popup.
+            binding.scrollView.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+            grid.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+            var colIndex = 0
+            cells.forEach { cell ->
+                if (isFullSpan(cell)) {
+                    cell.layoutParams = fullSpanLayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, columnCount)
+                    colIndex = 0
+                } else {
+                    cell.layoutParams = GridLayout.LayoutParams().apply {
+                        width = 0
+                        columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                        marginEnd = columnGapForIndex(colIndex, columnCount, columnGap)
+                    }
+                    colIndex++
+                }
+            }
+            popup.width = resolveGridWidth(widest, columnCount, gridPadding, maxWidth, columnGap)
+        } else {
+            val cellMaxWidth = resolveCellMaxWidth(maxWidth, columnCount, gridPadding, columnGap)
+            capCellsToColumnShare(cells, cellMaxWidth, columnCount, columnGap)
+        }
     }
 
     private fun measurePopupWidth(root: View, popup: PopupWindow, equalColumns: Boolean, maxWidth: Int): Int {
@@ -109,14 +157,19 @@ class BoundedGridPopupManager {
         return root.measuredWidth + backgroundPadding.left + backgroundPadding.right
     }
 
-    private fun resolveAnchorOffset(anchor: View, popupWidth: Int, screenWidth: Int, safe: Insets?): Int {
-        val anchorLeft = IntArray(2).also { anchor.getLocationOnScreen(it) }[0]
+    private fun resolveAnchorOffset(
+        anchor: View,
+        popupWidth: Int,
+        windowBounds: WindowBounds,
+        safe: Insets?,
+    ): Int {
+        val anchorLeft = IntArray(COORD_PAIR_SIZE).also { anchor.getLocationOnScreen(it) }[0] - windowBounds.left
         val defaultLeft = if (anchor.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
             anchorLeft + anchor.width - popupWidth
         } else {
             anchorLeft
         }
-        return resolveHorizontalOffset(defaultLeft, popupWidth, screenWidth, safe?.left ?: 0, safe?.right ?: 0)
+        return resolveHorizontalOffset(defaultLeft, popupWidth, windowBounds.width, safe?.left ?: 0, safe?.right ?: 0)
     }
 
     fun dismiss() {
@@ -130,11 +183,24 @@ class BoundedGridPopupManager {
      * ("Быстрый перевод с камеры" read as "Быстрый перевод с камер"). Pinning the over-wide cell to its
      * share hands the cut back to the cell layout's own `ellipsize`, which says it is cutting.
      */
-    private fun capCellsToColumnShare(cells: List<View>, cellMaxWidth: Int) {
-        if (cellMaxWidth <= 0) return
+    private fun capCellsToColumnShare(cells: List<View>, cellMaxWidth: Int, columnCount: Int, columnGap: Int) {
+        var colIndex = 0
         cells.forEach { cell ->
-            if (measureCellWidth(cell) <= cellMaxWidth) return@forEach
-            pinCellWidth(cell, cellMaxWidth)
+            if (isFullSpan(cell)) {
+                cell.layoutParams = fullSpanLayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, columnCount)
+                colIndex = 0
+            } else {
+                val endGap = columnGapForIndex(colIndex, columnCount, columnGap)
+                val width = if (cellMaxWidth > 0 && measureCellWidth(cell) > cellMaxWidth) {
+                    cellMaxWidth
+                } else {
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                }
+                if (endGap > 0 || width != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                    pinCellWidth(cell, width, endGap)
+                }
+                colIndex++
+            }
         }
     }
 
@@ -145,16 +211,43 @@ class BoundedGridPopupManager {
      * edge is the real figure: when it passes the safe width, every cell wider than its column share is
      * pinned to that share, which hands the cut back to the cell's own `ellipsize`.
      */
-    private fun trimOverflowingCells(grid: GridLayout, maxWidth: Int, columnCount: Int, gridPadding: Int) {
+    private fun trimOverflowingCells(
+        grid: GridLayout,
+        maxWidth: Int,
+        columnCount: Int,
+        gridPadding: Int,
+        columnGap: Int,
+    ) {
         val laidOut = grid.children.toList()
-        val rightmost = laidOut.maxOfOrNull { it.right } ?: return
-        val share = resolveCellMaxWidth(maxWidth, columnCount, gridPadding)
+        val rightmost = laidOut.filterNot(::isFullSpan).maxOfOrNull { it.right } ?: return
+        val share = resolveCellMaxWidth(maxWidth, columnCount, gridPadding, columnGap)
         if (share <= 0 || resolveOverflow(rightmost, grid.paddingRight, maxWidth) == 0) return
-        laidOut.filter { it.width > share }.forEach { pinCellWidth(it, share) }
+        var colIndex = 0
+        laidOut.forEach { cell ->
+            if (isFullSpan(cell)) {
+                colIndex = 0
+            } else {
+                if (cell.width > share) {
+                    pinCellWidth(cell, share, columnGapForIndex(colIndex, columnCount, columnGap))
+                }
+                colIndex++
+            }
+        }
     }
 
-    private fun pinCellWidth(cell: View, cellWidth: Int) {
-        cell.layoutParams = GridLayout.LayoutParams().apply { width = cellWidth }
+    private fun isFullSpan(view: View): Boolean = view.tag == FULL_SPAN_TAG
+
+    private fun fullSpanLayoutParams(cellWidth: Int, columnCount: Int): GridLayout.LayoutParams =
+        GridLayout.LayoutParams().apply {
+            width = cellWidth
+            columnSpec = GridLayout.spec(0, columnCount.coerceAtLeast(1), GridLayout.FILL)
+        }
+
+    private fun pinCellWidth(cell: View, cellWidth: Int, endMargin: Int = 0) {
+        cell.layoutParams = GridLayout.LayoutParams().apply {
+            width = cellWidth
+            marginEnd = endMargin
+        }
     }
 
     private fun measureCellWidth(cell: View): Int {
@@ -175,6 +268,10 @@ class BoundedGridPopupManager {
     }
 
     companion object {
+        /** Marks a popup cell that spans all columns (section divider/header) instead of a single cell. */
+        const val FULL_SPAN_TAG = "bounded_grid_full_span"
+
+        private const val COORD_PAIR_SIZE = 2
         private const val POPUP_MARGIN_PX = 16
         private const val MIN_POPUP_HEIGHT_PX = 300
 
@@ -188,6 +285,15 @@ class BoundedGridPopupManager {
             val safeArea = screenHeight - topInset - bottomInset - POPUP_MARGIN_PX
             return below.coerceAtLeast(MIN_POPUP_HEIGHT_PX).coerceAtMost(safeArea)
         }
+
+        /** Available scroll viewport height inside the popup background's vertical padding. */
+        internal fun resolveContentMaxHeight(maxHeight: Int, backgroundVerticalPadding: Int): Int =
+            (maxHeight - backgroundVerticalPadding.coerceAtLeast(0))
+                .coerceAtLeast(MIN_POPUP_HEIGHT_PX.coerceAtMost(maxHeight))
+
+        /** Inter-column gutter applied to every column except the trailing one in a multi-column grid. */
+        internal fun columnGapForIndex(index: Int, columnCount: Int, columnGap: Int): Int =
+            if (columnCount > 1 && index % columnCount < columnCount - 1) columnGap else 0
 
         /**
          * Offset from the popup's default left edge that keeps it inside both safe margins, moving it
@@ -205,15 +311,31 @@ class BoundedGridPopupManager {
             return defaultLeft.coerceAtMost(maxLeft).coerceAtLeast(minLeft) - defaultLeft
         }
 
-        internal fun resolveGridWidth(widestCell: Int, columnCount: Int, horizontalPadding: Int, maxWidth: Int): Int =
-            minOf(widestCell * columnCount + horizontalPadding, maxWidth)
+        internal fun resolveGridWidth(
+            widestCell: Int,
+            columnCount: Int,
+            horizontalPadding: Int,
+            maxWidth: Int,
+            columnGap: Int = 0,
+        ): Int {
+            val gaps = columnGap * (columnCount - 1).coerceAtLeast(0)
+            return minOf(widestCell * columnCount + horizontalPadding + gaps, maxWidth)
+        }
 
         /** How far the laid-out cells reach past the safe width, counting the grid's end padding; 0 when they fit. */
         internal fun resolveOverflow(rightmostCellEdge: Int, gridPaddingEnd: Int, maxWidth: Int): Int =
             (rightmostCellEdge + gridPaddingEnd - maxWidth).coerceAtLeast(0)
 
         /** The width one column may take before the popup edge, not the cell's own ellipsize, does the cutting. */
-        internal fun resolveCellMaxWidth(maxWidth: Int, columnCount: Int, horizontalPadding: Int): Int =
-            (maxWidth - horizontalPadding) / columnCount.coerceAtLeast(1)
+        internal fun resolveCellMaxWidth(
+            maxWidth: Int,
+            columnCount: Int,
+            horizontalPadding: Int,
+            columnGap: Int = 0,
+        ): Int {
+            val cols = columnCount.coerceAtLeast(1)
+            val gaps = columnGap * (cols - 1)
+            return (maxWidth - horizontalPadding - gaps) / cols
+        }
     }
 }

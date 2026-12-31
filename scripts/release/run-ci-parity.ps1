@@ -4,7 +4,7 @@
     Run here the checks GitHub's CI runs, so a red is found before the push and not after it.
 
 .DESCRIPTION
-    Release Step 6b of /skill-release, between the docs commit and the push of the DEBUG branch.
+    Manual pre-push diagnosis; not a /skill-release step since FMSAND-5702 (CI Step 7b is the authoritative run).
     Every other local check is scoped to a ticket's changed files, and the ratchet gates judge a
     per-file delta; the whole-tree state that CI judges therefore drifts unseen from ticket to
     ticket and surfaces only on GitHub, once per release. Measured 2026-10-21 on the run that
@@ -19,7 +19,7 @@
       unit-wear     a.ps1 fwu  (wear unit suite)             Verify (wear + lint detectors)
       lint-wear     a.ps1 flw  (wear lintStandardDebug)      Verify (wear + lint detectors)
       unit-phone    a.ps1 fu   (app_v2 unit suite)           Verify (app_v2)
-      lint-phone    a.ps1 fl   (app_v2 lintStandardDebug)    Verify (app_v2)
+      lint-phone    a.ps1 fl   (app_v2 lintStandardDebug)    Lint (app_v2)
 
     EVERY step runs even after a red, as CI runs gradle with --continue: one pass names all the
     reds, where stopping at the first would cost one full pass per defect. The summary prints one
@@ -71,6 +71,11 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 $plan = @(
@@ -78,13 +83,13 @@ $plan = @(
     @{ name = 'lint-rules';   ci = 'Verify (wear + lint detectors)';              args = @('-File', 'a.ps1', 'flr') }
     @{ name = 'unit-wear';    ci = 'Verify (wear + lint detectors)';              args = @('-File', 'a.ps1', 'fwu') }
     @{ name = 'lint-wear';    ci = 'Verify (wear + lint detectors)';              args = @('-File', 'a.ps1', 'flw') }
-    @{ name = 'unit-phone';   ci = 'Verify (app_v2 - lint + unit tests + build)'; args = @('-File', 'a.ps1', 'fu') }
-    @{ name = 'lint-phone';   ci = 'Verify (app_v2 - lint + unit tests + build)'; args = @('-File', 'a.ps1', 'fl') }
+    @{ name = 'unit-phone';   ci = 'Verify (app_v2 - unit tests + standard build)'; args = @('-File', 'a.ps1', 'fu') }
+    @{ name = 'lint-phone';   ci = 'Lint (app_v2)';                              args = @('-File', 'a.ps1', 'fl') }
 )
 
 if ($PlanPath) {
     try {
-        $loaded = @(Get-Content -LiteralPath $PlanPath -Raw -Encoding utf8 | ConvertFrom-Json)
+        $loaded = @(Get-FmsFileDoContent -LiteralPath $PlanPath -Raw -Encoding utf8 | ConvertFrom-Json)
         $plan = @($loaded | ForEach-Object { @{ name = [string]$_.name; ci = [string]$_.ci; args = @($_.args | ForEach-Object { [string]$_ }) } })
     } catch {
         Write-Host "run-ci-parity: COULD NOT VERIFY - plan unreadable: $PlanPath ($($_.Exception.Message))" -ForegroundColor Yellow
@@ -110,20 +115,20 @@ if ($List) {
 }
 
 $runDir = Join-Path $RepoRoot 'temp/metrics/ci-parity-runs'
-New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $runDir | Out-Null
 $logPath = Join-Path $runDir ('{0}-{1}.log' -f (Get-Date -Format 'yyyyMMdd-HHmmss'), $PID)
 
 Push-Location $RepoRoot
 try {
     $results = foreach ($step in $selected) {
         Write-Host ("run-ci-parity: {0} .." -f $step.name)
-        Add-Content -LiteralPath $logPath -Value ("===== {0}  (pwsh -NoProfile {1})" -f $step.name, ($step.args -join ' '))
+        Add-FmsFileDoText -Path $logPath -Value ("===== {0}  (pwsh -NoProfile {1})" -f $step.name, ($step.args -join ' '))
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
         & pwsh -NoProfile @($step.args) *>> $logPath
         $code = $LASTEXITCODE
         $watch.Stop()
         $verdict = switch ($code) { 0 { 'PASS' } 2 { 'COULD-NOT-VERIFY' } default { 'FAIL' } }
-        Add-Content -LiteralPath $logPath -Value ("===== {0} exit {1} ({2:n0} s)" -f $step.name, $code, $watch.Elapsed.TotalSeconds)
+        Add-FmsFileDoText -Path $logPath -Value ("===== {0} exit {1} ({2:n0} s)" -f $step.name, $code, $watch.Elapsed.TotalSeconds)
         [pscustomobject]@{ Name = $step.name; Ci = $step.ci; Code = $code; Verdict = $verdict; Seconds = [int]$watch.Elapsed.TotalSeconds }
     }
 } finally {

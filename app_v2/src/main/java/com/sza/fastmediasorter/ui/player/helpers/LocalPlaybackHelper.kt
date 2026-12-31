@@ -5,13 +5,9 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DefaultDataSource
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
-import com.sza.fastmediasorter.data.network.datasource.TsPacketFormat
-import com.sza.fastmediasorter.data.network.datasource.TsPacketFormatDetector
 import com.sza.fastmediasorter.domain.model.MidiPlaybackPolicy
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.io.FileInputStream
 
 /**
  * Local-file playback helpers and MIME-type / MediaItem utilities.
@@ -74,53 +69,22 @@ internal suspend fun VideoPlayerManager.playLocalVideoInternal(path: String, pla
         Timber.d("VideoPlayerManager: File exists and readable: ${file.name}, size=${fileCheck.third} bytes")
     }
 
-    if ((normalizedPath.endsWith(".m2ts", ignoreCase = true) || normalizedPath.endsWith(".m2t", ignoreCase = true))
-        && !normalizedPath.startsWith("content://")) {
-        val format = withContext(Dispatchers.IO) {
-            try {
-                FileInputStream(normalizedPath).use { fis ->
-                    val probe = ByteArray(TsPacketFormatDetector.PROBE_BYTES)
-                    val read = fis.read(probe)
-                    TsPacketFormatDetector.detect(if (read > 0) probe.copyOf(read) else probe)
-                }
-            } catch (e: Exception) {
-                e.warnUnlessCancellation("VideoPlayerManager: BD-TS probe failed for $normalizedPath")
-                TsPacketFormat.UNKNOWN
-            }
-        }
-        if (format != TsPacketFormat.STANDARD_188) {
-            // S0895: routed through createPlayer() (was a hand-built ExoPlayer.Builder that skipped
-            // the tuned load control + its listener tracking, effects-pipeline reset and
-            // onPlayerCreated callback every other creation path gets - see
-            // PlayerSetupHelper.createPlayer()). The BD-TS extractor pipeline is supplied as a
-            // mediaSourceFactory override instead of being built by hand.
-            val playerView = currentPlayerView
-            if (playerView != null) {
-                val localFactory: DataSource.Factory = DefaultDataSource.Factory(context)
-                createPlayer(
-                    playerView,
-                    isAudio = isAudio,
-                    mediaSourceFactory = localFactory.buildBdTsMediaSourceFactory(TsPacketFormat.BD_192)
-                )
-            } else {
-                Timber.w("VideoPlayerManager: BD-TS playback requested with no currentPlayerView bound")
-            }
-        }
+    val uri = if (normalizedPath.startsWith("content://")) {
+        Uri.parse(normalizedPath)
+    } else {
+        // Uri.fromFile avoids java.io.File.toURI()'s isDirectory() stat() syscall on the main thread.
+        Uri.fromFile(File(normalizedPath))
     }
+    val tsFormat = detectLocalBdTsFormat(context, uri)
 
     if (exoPlayer == null && currentPlayerView != null) {
         createPlayer(currentPlayerView!!, isAudio = isAudio)
     }
 
     exoPlayer?.apply {
-        val uri = if (normalizedPath.startsWith("content://")) {
-            normalizedPath
-        } else {
-            File(normalizedPath).toURI().toString()
-        }
-
         Timber.d("VideoPlayerManager: Setting media item for URI: $uri")
-        setMediaItem(createMediaItem(uri, normalizedPath))
+        // The player is reused between items, so every local item brings its own source.
+        setMediaSource(buildLocalMediaSource(context, createMediaItem(uri.toString(), normalizedPath), tsFormat))
         prepare()
         this.playWhenReady = playWhenReady
     }

@@ -133,6 +133,9 @@ param(
     [switch]$Check
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -259,7 +262,7 @@ function ConvertTo-ShortcutHtml {
 function Read-JsonFile {
     param([Parameter(Mandatory)][string]$Path)
     try {
-        $value = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+        $value = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
     } catch {
         Add-Problem "cannot read ${Path}: $($_.Exception.Message)"
         return
@@ -272,24 +275,24 @@ function Write-TextFile {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Text)
     $utf8 = [System.Text.UTF8Encoding]::new($false)
     $bytes = $utf8.GetBytes($Text)
-    if (Test-Path -LiteralPath $Path -PathType Leaf) {
-        $existing = [System.IO.File]::ReadAllBytes($Path)
+    if (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf) {
+        $existing = (Get-FmsFileDoBytes $Path)
         if ([Convert]::ToBase64String($existing) -ceq [Convert]::ToBase64String($bytes)) { return $false }
     }
     $dir = Split-Path -Parent $Path
-    if (-not (Test-Path -LiteralPath $dir)) { $null = New-Item -ItemType Directory -Path $dir -Force }
-    [System.IO.File]::WriteAllBytes($Path, $bytes)
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { $null = New-FmsFileDoItem -ItemType Directory -Path $dir -Force }
+    (Write-FmsFileDoBytes ($Path) ($bytes))
     return $true
 }
 
 function Copy-FileIfChanged {
     param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
-    if (Test-Path -LiteralPath $Destination -PathType Leaf) {
-        if ((Get-FileDoSha256 -Path $Source -Upper) -eq (Get-FileDoSha256 -Path $Destination -Upper)) { return $false }
+    if (Test-FmsFileDoPath -LiteralPath $Destination -PathType Leaf) {
+        if ((Get-FmsFileDoSha256 -Path $Source -Upper) -eq (Get-FmsFileDoSha256 -Path $Destination -Upper)) { return $false }
     }
     $dir = Split-Path -Parent $Destination
-    if (-not (Test-Path -LiteralPath $dir)) { $null = New-Item -ItemType Directory -Path $dir -Force }
-    Copy-FileDoItem -Source $Source -Destination $Destination -Replace -Permanent
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { $null = New-FmsFileDoItem -ItemType Directory -Path $dir -Force }
+    Copy-FmsFileDoItem -Source $Source -Destination $Destination -Replace -Permanent
     return $true
 }
 
@@ -351,8 +354,8 @@ function Get-StringTable {
     if ($script:StringCache.ContainsKey($Locale)) { return $script:StringCache[$Locale] }
     $table = @{}
     $folder = Join-Path $script:Cfg.ResRoot (Get-ValuesFolderName $Locale)
-    if (Test-Path -LiteralPath $folder -PathType Container) {
-        foreach ($file in Get-ChildItem -LiteralPath $folder -Filter 'strings*.xml' -File | Sort-Object Name) {
+    if (Test-FmsFileDoPath -LiteralPath $folder -PathType Container) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $folder -Filter 'strings*.xml' -File | Sort-Object Name) {
             $doc = [System.Xml.XmlDocument]::new()
             try { $doc.Load($file.FullName) } catch {
                 Add-Problem "cannot parse $($file.FullName): $($_.Exception.Message)"
@@ -399,7 +402,7 @@ function Get-HelpMapPages {
 }
 
 function Import-PageManifest {
-    foreach ($line in Get-Content -LiteralPath $script:Cfg.PageManifest -Encoding UTF8) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $script:Cfg.PageManifest -Encoding UTF8) {
         if (-not $line.Trim()) { continue }
         $row = $line | ConvertFrom-Json
         $script:Manifest[[string](Get-Prop $row 'page_id')] = $row
@@ -409,7 +412,7 @@ function Import-PageManifest {
 function Import-Termbase {
     # The help is the phone app's help, so a term that exists only on the watch or in the headset is not listed.
     $terms = [System.Collections.Generic.List[object]]::new()
-    foreach ($line in Get-Content -LiteralPath $script:Cfg.Termbase -Encoding UTF8) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $script:Cfg.Termbase -Encoding UTF8) {
         if (-not $line.Trim()) { continue }
         try { $row = $line | ConvertFrom-Json } catch { Add-Problem "term base: a line is not JSON: $($_.Exception.Message)"; continue }
         if (@(Get-Prop $row 'platforms') -notcontains 'phone') { continue }
@@ -419,7 +422,7 @@ function Import-Termbase {
     foreach ($locale in $script:Cfg.Locales) {
         if ($locale -eq $script:SourceLocale) { continue }
         $path = Join-Path $script:Cfg.TermDefs "termbase-definitions-$locale.json"
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) {
             $null = $script:Notes.Add("no term definitions for '$locale' ($path): the Terms section falls back to $($script:SourceLocale)")
             continue
         }
@@ -492,7 +495,7 @@ function Test-SourceLocale {
 function Read-HelpSource {
     param([Parameter(Mandatory)][string]$Id, [switch]$IsIndex)
     $path = Join-Path $script:Cfg.SourceRoot "$Id.json"
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) {
         Add-Problem "missing source for help id '$Id': $path"
         return
     }
@@ -670,10 +673,10 @@ function Get-ScreenshotNames {
     # The images a page publishes: none without the light one, the dark one beside it when it exists.
     param([string]$HelpId, [string]$Locale)
     $light = "$HelpId-$Locale-light.webp"
-    if (-not (Test-Path -LiteralPath (Join-Path $script:Cfg.ImageRoot $light) -PathType Leaf)) { return }
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $script:Cfg.ImageRoot $light) -PathType Leaf)) { return }
     $light
     $dark = "$HelpId-$Locale-dark.webp"
-    if (Test-Path -LiteralPath (Join-Path $script:Cfg.ImageRoot $dark) -PathType Leaf) { $dark }
+    if (Test-FmsFileDoPath -LiteralPath (Join-Path $script:Cfg.ImageRoot $dark) -PathType Leaf) { $dark }
 }
 
 function New-ScreenshotHtml {
@@ -726,9 +729,9 @@ function New-ProductMarkHtml {
         "<img class=`"product-mark`" src=`"$href`" width=`"48`" height=`"48`" alt=`"$(ConvertTo-HtmlText $ProductName)`"></picture>"
 }
 
-function Get-ViewGlyphTable {
+function Get-ViewGlyphIndex {
     # Read once per run; the rule itself is shared with the SVG exporter (lib/help-glyphs.ps1).
-    if ($null -eq $script:ViewGlyphs) { $script:ViewGlyphs = Read-ViewGlyphTable -RepoRoot $script:Cfg.Root }
+    if ($null -eq $script:ViewGlyphs) { $script:ViewGlyphs = Read-ViewGlyphIndex -RepoRoot $script:Cfg.Root }
     return $script:ViewGlyphs
 }
 
@@ -736,22 +739,17 @@ function Get-GlyphSvg {
     # CONTEXT-HELP 0.6 item R: the glyph is the SVG export of the drawable the product ships (docs/icons/svg/),
     # inlined so it takes the page's text colour in both themes. A drawable with no export, or one the icon
     # declaration marks private identity artwork, has no glyph.
-    param($Element)
+    param($Element, $Source = $null)
     $explicit = [string](Get-Prop $Element 'glyph')
     if ($explicit -eq 'none') { return '' }
-    $drawable = $explicit
-    if (-not $drawable) {
-        $viewId = [string](Get-Prop $Element 'viewId')
-        if (-not $viewId) { return '' }
-        $drawable = (Get-ViewGlyphTable)[$viewId]
-    }
+    $drawable = Resolve-HelpElementGlyph -Index (Get-ViewGlyphIndex) -Source $Source -Element $Element
     if (-not $drawable) { return '' }
     if ($null -eq $script:GlyphCache) { $script:GlyphCache = @{} }
     if ($script:GlyphCache.ContainsKey($drawable)) { return $script:GlyphCache[$drawable] }
     $svgPath = Join-Path $script:Cfg.Root "docs/icons/svg/$drawable.svg"
     $html = ''
-    if (Test-Path -LiteralPath $svgPath -PathType Leaf) {
-        $text = [System.IO.File]::ReadAllText($svgPath)
+    if (Test-FmsFileDoPath -LiteralPath $svgPath -PathType Leaf) {
+        $text = (Read-FmsFileDoText ($svgPath))
         if ($text -match '(?s)<svg[^>]*viewBox="([^"]+)"[^>]*>(.*)</svg>') {
             $inner = ($Matches[2] -replace '\s*\n\s*', '').Trim()
             $html = "<svg class=`"glyph`" viewBox=`"$($Matches[1])`" aria-hidden=`"true`" focusable=`"false`">$inner</svg>"
@@ -818,7 +816,7 @@ function New-HelpPageBody {
             if ($null -eq $entry) { continue }
             $number = [array]::IndexOf($markerIds, $id) + 1
             $name = Resolve-ElementName -Element $root -HelpId $HelpId -Locale $Locale -Entry $entry
-            $rendered[$id] = New-ElementHtml -Id $id -Number $number -Name $name -Entry $entry -Ui $ui -Glyph (Get-GlyphSvg $root)
+            $rendered[$id] = New-ElementHtml -Id $id -Number $number -Name $name -Entry $entry -Ui $ui -Glyph (Get-GlyphSvg -Element $root -Source $Source)
         }
         $groups = @(Get-Prop $block 'groups')
         if ($groups.Count -gt 0) {
@@ -999,15 +997,15 @@ function Sync-RegistryHelpExclusions {
     $defaultPortal = [System.IO.Path]::GetFullPath((Join-Path $script:Cfg.Root 'documentation/help'))
     if (-not $script:Cfg.OutPortal.TrimEnd('\', '/').Equals($defaultPortal.TrimEnd('\', '/'), [StringComparison]::OrdinalIgnoreCase)) { return -1 }
     $registryPath = Join-Path $script:Cfg.Root 'dev/DOCUMENT_REGISTRY.jsonl'
-    if (-not (Test-Path -LiteralPath $registryPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $registryPath -PathType Leaf)) {
         $registryPath = Join-Path $script:Cfg.Root 'docs/DOCUMENT_REGISTRY.jsonl'
     }
-    if (-not (Test-Path -LiteralPath $registryPath -PathType Leaf)) { return -1 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $registryPath -PathType Leaf)) { return -1 }
     $records = Read-JsonlRecords -Path (Join-Path $script:Cfg.Root 'docs/site-redirects.jsonl')
     $helpPaths = Get-HelpPagePaths -SiteRoot $script:Cfg.Root
-    $text = [System.IO.File]::ReadAllText($registryPath)
+    $text = (Read-FmsFileDoText ($registryPath))
     $synced = Get-RegistryWithDerivedExclusions -RegistryText $text -Records $records -HelpPagePaths $helpPaths
-    if ($synced -cne $text) { [System.IO.File]::WriteAllText($registryPath, $synced, [System.Text.UTF8Encoding]::new($false)) }
+    if ($synced -cne $text) { (Write-FmsFileDoText ($registryPath) ($synced) ([System.Text.UTF8Encoding]::new($false))) }
     return $helpPaths.Count
 }
 
@@ -1027,15 +1025,15 @@ function Invoke-DiskCheck {
     $utf8 = [System.Text.UTF8Encoding]::new($false)
     $relativeTo = { param($path) [System.IO.Path]::GetRelativePath($script:Cfg.Root, $path).Replace('\', '/') }
     foreach ($output in $Outputs) {
-        if (-not (Test-Path -LiteralPath $output.Path -PathType Leaf)) { $findings.Add("MISSING-FILE $(& $relativeTo $output.Path) is not on disk"); continue }
-        $onDisk = [System.IO.File]::ReadAllText($output.Path, $utf8)
+        if (-not (Test-FmsFileDoPath -LiteralPath $output.Path -PathType Leaf)) { $findings.Add("MISSING-FILE $(& $relativeTo $output.Path) is not on disk"); continue }
+        $onDisk = (Read-FmsFileDoText ($output.Path) ($utf8))
         if ((ConvertTo-Comparable $onDisk) -cne (ConvertTo-Comparable $output.Text)) {
             $findings.Add("STALE-FILE $(& $relativeTo $output.Path) differs from what its sources render to")
         }
     }
     foreach ($destination in $script:ImageCopies.Keys) {
-        if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) { $findings.Add("MISSING-FILE $(& $relativeTo $destination) is not on disk"); continue }
-        if ((Get-FileDoSha256 -Path $script:ImageCopies[$destination] -Upper) -ne (Get-FileDoSha256 -Path $destination -Upper)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $destination -PathType Leaf)) { $findings.Add("MISSING-FILE $(& $relativeTo $destination) is not on disk"); continue }
+        if ((Get-FmsFileDoSha256 -Path $script:ImageCopies[$destination] -Upper) -ne (Get-FmsFileDoSha256 -Path $destination -Upper)) {
             $findings.Add("STALE-FILE $(& $relativeTo $destination) differs from its screenshot")
         }
     }
@@ -1043,8 +1041,8 @@ function Invoke-DiskCheck {
         [string[]]@($Outputs | ForEach-Object { [System.IO.Path]::GetFullPath($_.Path) }), [StringComparer]::OrdinalIgnoreCase)
     $folders = @($script:Cfg.Locales | ForEach-Object { Join-Path $script:Cfg.OutAssets $_ }) + @($script:Cfg.OutPortal)
     foreach ($folder in $folders) {
-        if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
-        foreach ($file in Get-ChildItem -LiteralPath $folder -File -Filter '*.html') {
+        if (-not (Test-FmsFileDoPath -LiteralPath $folder -PathType Container)) { continue }
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $folder -File -Filter '*.html') {
             if (-not $expected.Contains($file.FullName)) { $findings.Add("ORPHAN-FILE $(& $relativeTo $file.FullName) has no source") }
         }
     }
@@ -1063,7 +1061,7 @@ function Invoke-DiskCheck {
 function Invoke-Main {
     Initialize-Config
     $missing = @($script:Cfg.MapPath, $script:Cfg.PageManifest, $script:Cfg.CssSource, $script:Cfg.Termbase,
-        (Join-Path $script:Cfg.ResRoot 'values')) | Where-Object { -not (Test-Path -LiteralPath $_) }
+        (Join-Path $script:Cfg.ResRoot 'values')) | Where-Object { -not (Test-FmsFileDoPath -LiteralPath $_) }
     if ($missing) {
         foreach ($path in $missing) { Write-Problem "input not found: $path" }
         return 2
@@ -1126,7 +1124,7 @@ function Invoke-Main {
         $null = $script:Notes.Add("screenshots without a matching capture record, so their footer names no version or date (recapture with capture-help-screenshots.ps1): $(@($script:Unrecorded) -join ', ')")
     }
 
-    $css =(Get-Content -LiteralPath $script:Cfg.CssSource -Raw -Encoding UTF8).Replace("`r`n", "`n").TrimEnd() + "`n"
+    $css =(Get-FmsFileDoContent -LiteralPath $script:Cfg.CssSource -Raw -Encoding UTF8).Replace("`r`n", "`n").TrimEnd() + "`n"
     $outputs.Add([pscustomobject]@{ Path = Join-Path $script:Cfg.OutAssets 'help.css'; Text = $css })
     $outputs.Add([pscustomobject]@{ Path = Join-Path $script:Cfg.OutPortal 'help.css'; Text = $css })
 

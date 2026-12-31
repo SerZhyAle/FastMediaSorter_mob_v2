@@ -133,8 +133,13 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 # S2642: the Kotlin declaration parsers are shared with assert-wear-wire-vocabulary-parity.ps1 - see
 # that file's header for why one copy rather than two.
@@ -246,11 +251,11 @@ $mirroredEnums = @(
 $text = @{}
 foreach ($name in $paths.Keys) {
     $full = Join-Path $root $paths[$name]
-    if (-not (Test-Path -LiteralPath $full)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
         Write-Error "assert-wear-settings-parity: COULD NOT VERIFY - missing $($paths[$name])" -ErrorAction Continue
         exit 2
     }
-    $text[$name] = Get-Content -LiteralPath $full -Raw
+    $text[$name] = Get-FmsFileDoContent -LiteralPath $full -Raw
 }
 
 # S2655: the watch settings live in a themed section per topic, not in one class, so "the watch
@@ -259,9 +264,9 @@ foreach ($name in $paths.Keys) {
 # as unstored the day the sections were split out, while every key and every stampedEdit call was
 # still exactly where it had always been.
 $watchPrefsRoot = Join-Path $root 'wear/src/main/java/com/sza/fastmediasorter/wear/data/preferences'
-$text.WatchPrefs = (Get-ChildItem -LiteralPath $watchPrefsRoot -Recurse -File -Filter '*.kt' |
+$text.WatchPrefs = (Get-FmsFileDoChildItem -LiteralPath $watchPrefsRoot -Recurse -File -Filter '*.kt' |
     Sort-Object FullName |
-    ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
+    ForEach-Object { Get-FmsFileDoContent -LiteralPath $_.FullName -Raw }) -join "`n"
 
 # One WearSettingScope( .. ) block per entry. Parsed rather than executed, because the gate has to
 # read both modules and neither compiles into the other.
@@ -764,13 +769,13 @@ $syncWriteAllowed = @('WearSettingsMirrorStore.kt', 'MergeWearSettingsReportUseC
 $syncRoots = @('app_v2/src/main', 'app_v2/src/wearGms')
 foreach ($rel in $syncRoots) {
     $rootPath = Join-Path $root $rel
-    if (-not (Test-Path -LiteralPath $rootPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $rootPath)) {
         Write-Error "assert-wear-settings-parity: COULD NOT VERIFY - missing source root $rel" -ErrorAction Continue
         exit 2
     }
-    foreach ($file in Get-ChildItem -LiteralPath $rootPath -Recurse -File -Filter '*.kt') {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $rootPath -Recurse -File -Filter '*.kt') {
         if ($file.Name -in $syncWriteAllowed) { continue }
-        if ((Get-Content -LiteralPath $file.FullName -Raw) -match 'markSynced\s*\(') {
+        if ((Get-FmsFileDoContent -LiteralPath $file.FullName -Raw) -match 'markSynced\s*\(') {
             $findings += "S2461: $($file.Name) calls markSynced - only MergeWearSettingsReportUseCase may write the sync time, because only a merged report proves a full exchange completed."
         }
     }

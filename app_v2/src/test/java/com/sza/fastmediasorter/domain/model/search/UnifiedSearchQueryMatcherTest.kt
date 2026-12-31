@@ -83,6 +83,43 @@ class UnifiedSearchQueryMatcherTest {
         assertEquals("Work/Invoices", cloud.subfolderDisplay)
     }
 
+    @Test
+    fun `names the folders of a system picker address instead of its URI segments`() {
+        val tree = "content://com.android.externalstorage.documents/tree/primary%3AWalk92%2Fsaf"
+
+        val atRoot = UnifiedSearchQueryMatcher.deriveParentAndSubfolder(
+            sourceRootPath = tree,
+            filePath = "$tree/document/primary%3AWalk92%2Fsaf%2Fa.jpg",
+        )
+        assertEquals("", atRoot.subfolderDisplay)
+        assertEquals(tree, atRoot.parentFolderPath)
+
+        val nested = UnifiedSearchQueryMatcher.deriveParentAndSubfolder(
+            sourceRootPath = tree,
+            filePath = "$tree/document/primary%3AWalk92%2Fsaf%2FMy%20trips%2Fa.jpg",
+        )
+        assertEquals("My trips", nested.subfolderDisplay)
+        assertEquals("$tree/document/primary%3AWalk92%2Fsaf%2FMy%20trips", nested.parentFolderPath)
+    }
+
+    @Test
+    fun `handles a picked volume root and an opaque document id`() {
+        val volume = "content://com.android.externalstorage.documents/tree/primary%3A"
+        val inVolume = UnifiedSearchQueryMatcher.deriveParentAndSubfolder(
+            sourceRootPath = volume,
+            filePath = "$volume/document/primary%3ADCIM%2Fa.jpg",
+        )
+        assertEquals("DCIM", inVolume.subfolderDisplay)
+
+        val downloads = "content://com.android.providers.downloads.documents/tree/downloads"
+        val opaque = UnifiedSearchQueryMatcher.deriveParentAndSubfolder(
+            sourceRootPath = downloads,
+            filePath = "$downloads/document/msf%3A12",
+        )
+        assertEquals("", opaque.subfolderDisplay)
+        assertEquals(downloads, opaque.parentFolderPath)
+    }
+
     private fun sampleFile(
         name: String,
         type: MediaType,

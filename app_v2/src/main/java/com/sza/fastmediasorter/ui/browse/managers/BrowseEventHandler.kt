@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
@@ -19,16 +20,19 @@ import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.model.UndoOperation
+import com.sza.fastmediasorter.domain.transfer.WatchFilePath
 import com.sza.fastmediasorter.ui.browse.BrowseActivity
 import com.sza.fastmediasorter.ui.browse.BrowseEvent
 import com.sza.fastmediasorter.ui.browse.BrowseViewModel
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import com.sza.fastmediasorter.ui.player.StereoDetector
+import com.sza.fastmediasorter.ui.player.dispatch.StandalonePlayerDispatcherActivity
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.File
 
 /**
  * Handles BrowseEvent dispatch from ViewModel events flow.
@@ -63,11 +67,12 @@ class BrowseEventHandler(
                 Toast.makeText(activity, event.message, Toast.LENGTH_SHORT).show()
             }
             is BrowseEvent.ShowUndoToast -> {
-                val operation = viewModel.state.value.lastOperation
+                val operation = event.operation ?: viewModel.state.value.lastOperation
                 if (operation != null) {
                     errorDisplayManager.showUndoSnackbar(operation)
                 }
             }
+            is BrowseEvent.OpenLocalCopy -> openLocalCopy(File(event.path))
             is BrowseEvent.OpenStreamPlayer -> {
                 // S0783: open a favorited live channel in the stream player. The Streams screen resolves
                 // the channel by URL and applies its own audio/video launch routing.
@@ -327,6 +332,11 @@ class BrowseEventHandler(
 
     // S0184: open the selected file's player in a new multi-window slot from Browse.
     fun openPlayerInNewWindow(file: MediaFile) {
+        if (WatchFilePath.isWatchFile(file.path)) {
+            // The browse player cannot read the watch, in whatever window; the phone copy opens instead.
+            viewModel.openFile(file)
+            return
+        }
         viewModel.inlineStop()
         val currentState = viewModel.state.value
         val resourceId = currentState.resource?.id ?: file.resourceId ?: 0L
@@ -392,5 +402,16 @@ class BrowseEventHandler(
             if (animate) R.anim.slide_in_right else 0,
             if (animate) R.anim.slide_out_left else 0
         )
+    }
+
+    private fun openLocalCopy(file: File) {
+        viewModel.inlineStop()
+        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
+        activity.startActivity(
+            Intent(activity, StandalonePlayerDispatcherActivity::class.java)
+                .setData(uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        )
+        applyForwardTransition()
     }
 }

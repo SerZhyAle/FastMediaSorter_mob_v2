@@ -42,6 +42,7 @@ class LauncherOpenAllAppsRequestTest {
             )
             val intent = LauncherOpenAllAppsRequest.intent(context)
             assertEquals(LauncherStartWindowActivity::class.java.name, intent.component?.className)
+            assertTrue(intent.flags and Intent.FLAG_ACTIVITY_REORDER_TO_FRONT != 0)
             assertTrue(LauncherOpenAllAppsRequest.consume(intent))
             assertFalse(LauncherOpenAllAppsRequest.consume(intent))
         } finally {

@@ -39,7 +39,8 @@ internal class ExchangeKeepalivePacer(
     fun sessionAgeMs(): Long = now() - startedAt
 
     /** True once the stream has lived long enough that a disconnect resets reconnect backoff. */
-    fun isStableSession(): Boolean = sessionAgeMs() >= STABLE_SESSION_MS
+    fun isStableSession(keepaliveSeconds: Int? = null): Boolean =
+        sessionAgeMs() >= stabilityWindowMs(keepaliveSeconds)
 
     /** A keepalive is owed once a whole interval of real time has passed since the last one. */
     fun due(): Boolean = now() - sentAt >= intervalMs
@@ -79,5 +80,84 @@ internal class ExchangeKeepalivePacer(
 
         /** Minimum stream lifetime before a disconnect resets reconnect backoff to its initial step. */
         const val STABLE_SESSION_MS = 30_000L
+        const val MILLIS_PER_SECOND = 1_000L
+
+        fun stabilityWindowMs(keepaliveSeconds: Int?): Long {
+            val keepaliveMs = keepaliveSeconds?.takeIf { it > 0 }?.toLong()?.times(MILLIS_PER_SECOND)
+            return if (keepaliveMs != null && keepaliveMs < STABLE_SESSION_MS) keepaliveMs else STABLE_SESSION_MS
+        }
+    }
+}
+
+/**
+ * Reconnect backoff policy for DEVICE-EXCHANGE 1.41 control streams (section 65, items IJ/IK/IL).
+ *
+ * - Normal schedule: 1, 2, 4, 8, 16, 30 s (with jitter).
+ * - Slow schedule: 60, 120, 300 s (with jitter, capped at 300 s) on `session-replaced` or 5 short drops.
+ * - Stability window: resets only after a connection stays alive for `min(30 s, keepaliveSeconds)`.
+ */
+internal class ExchangeReconnectBackoff(
+    private val jitterFactor: () -> Double = {
+        kotlin.random.Random.nextDouble(JITTER_MIN, JITTER_MAX)
+    },
+) {
+    private var normalStep = 0
+    private var slowStep = 0
+    private var shortDropCount = 0
+    private var slowMode = false
+
+    val isSlowMode: Boolean get() = slowMode
+    val consecutiveShortDrops: Int get() = shortDropCount
+
+    fun reset() {
+        normalStep = 0
+        slowStep = 0
+        shortDropCount = 0
+        slowMode = false
+    }
+
+    fun onSessionReplaced(): Long {
+        slowMode = true
+        val base = SLOW_STEPS_MS[slowStep]
+        if (slowStep < SLOW_STEPS_MS.lastIndex) slowStep++
+        return applyJitter(base, MAX_SLOW_BACKOFF_MS)
+    }
+
+    fun onDisconnect(livedMs: Long, keepaliveSeconds: Int?): Long {
+        val windowMs = ExchangeKeepalivePacer.stabilityWindowMs(keepaliveSeconds)
+        return if (livedMs >= windowMs) {
+            reset()
+            nextNormalDelay()
+        } else {
+            shortDropCount++
+            if (slowMode || shortDropCount >= SHORT_DROP_ESCALATION_COUNT) {
+                slowMode = true
+                val base = SLOW_STEPS_MS[slowStep]
+                if (slowStep < SLOW_STEPS_MS.lastIndex) slowStep++
+                applyJitter(base, MAX_SLOW_BACKOFF_MS)
+            } else {
+                nextNormalDelay()
+            }
+        }
+    }
+
+    private fun nextNormalDelay(): Long {
+        val base = NORMAL_STEPS_MS[normalStep]
+        if (normalStep < NORMAL_STEPS_MS.lastIndex) normalStep++
+        return applyJitter(base, MAX_NORMAL_BACKOFF_MS)
+    }
+
+    private fun applyJitter(baseMs: Long, capMs: Long): Long =
+        (baseMs * jitterFactor()).toLong().coerceIn(MIN_BACKOFF_MS, capMs)
+
+    companion object {
+        const val SHORT_DROP_ESCALATION_COUNT = 5
+        const val MIN_BACKOFF_MS = 500L
+        const val MAX_NORMAL_BACKOFF_MS = 30_000L
+        const val MAX_SLOW_BACKOFF_MS = 300_000L
+        private const val JITTER_MIN = 0.8
+        private const val JITTER_MAX = 1.2
+        val NORMAL_STEPS_MS = longArrayOf(1_000L, 2_000L, 4_000L, 8_000L, 16_000L, 30_000L)
+        val SLOW_STEPS_MS = longArrayOf(60_000L, 120_000L, 300_000L)
     }
 }

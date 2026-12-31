@@ -146,28 +146,6 @@ class BrowseCacheManager(
      * @return Filtered list of files
      */
     fun applyFilter(files: List<MediaFile>, filter: FileFilter): List<MediaFile> {
-        return files.filter { file ->
-            val matchesName = filter.nameContains == null || 
-                file.name.contains(filter.nameContains, ignoreCase = true)
-            
-            val matchesMinDate = filter.minDate == null || 
-                file.createdDate >= filter.minDate
-            
-            val matchesMaxDate = filter.maxDate == null || 
-                file.createdDate <= filter.maxDate
-            
-            val fileSizeMb = file.size / (1024f * 1024f)
-            val matchesMinSize = filter.minSizeMb == null || 
-                fileSizeMb >= filter.minSizeMb
-            
-            val matchesMaxSize = filter.maxSizeMb == null || 
-                fileSizeMb <= filter.maxSizeMb
-            
-            val matchesType = filter.mediaTypes == null || 
-                filter.mediaTypes.contains(file.type)
-            
-            matchesName && matchesMinDate && matchesMaxDate && 
-                matchesMinSize && matchesMaxSize && matchesType
-        }
+        return files.filter(filter::matches)
     }
 }

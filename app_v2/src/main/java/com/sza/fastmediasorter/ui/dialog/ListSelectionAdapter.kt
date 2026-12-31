@@ -4,10 +4,8 @@ import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
-import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.databinding.ItemListSelectionBinding
 
 /**
  * RecyclerView adapter rendering a selectable list of items via `item_list_selection.xml`.
@@ -27,36 +25,44 @@ class ListSelectionAdapter<T>(
 ) : RecyclerView.Adapter<ListSelectionAdapter<T>.ViewHolder>() {
 
     /**
-     * Maps a domain item to its display name and optional leading icon.
+     * Maps a domain item to its display name, optional secondary subtitle, and optional leading icon.
      */
     interface ItemFormatter<T> {
         fun getDisplayName(item: T): String
+        fun getSubtitle(item: T): String? = null
         fun getIcon(item: T): Drawable? = null
     }
 
-    inner class ViewHolder(val row: View) : RecyclerView.ViewHolder(row) {
-        val label: TextView = row.findViewById(R.id.item_label)
-        val icon: ImageView = row.findViewById(R.id.item_icon)
-        val check: ImageView = row.findViewById(R.id.item_check)
-    }
+    inner class ViewHolder(val binding: ItemListSelectionBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_list_selection, parent, false)
-        return ViewHolder(view)
+        val binding = ItemListSelectionBinding.inflate(
+            LayoutInflater.from(parent.context),
+            parent,
+            false,
+        )
+        return ViewHolder(binding)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
-        holder.label.text = formatter.getDisplayName(item)
+        val binding = holder.binding
+        binding.itemLabel.text = formatter.getDisplayName(item)
+        val subtitleText = formatter.getSubtitle(item)
+        if (subtitleText.isNullOrBlank()) {
+            binding.itemSubtitle.visibility = View.GONE
+        } else {
+            binding.itemSubtitle.text = subtitleText
+            binding.itemSubtitle.visibility = View.VISIBLE
+        }
         val selected = isSelected(item)
         // isActivated drives both the highlighted row background and the on-highlight label colour.
-        holder.row.isActivated = selected
-        holder.check.visibility = if (selected) View.VISIBLE else View.GONE
+        binding.root.isActivated = selected
+        binding.itemCheck.visibility = if (selected) View.VISIBLE else View.GONE
         val leadingIcon = formatter.getIcon(item)
-        holder.icon.setImageDrawable(leadingIcon)
-        holder.icon.visibility = if (leadingIcon != null) View.VISIBLE else View.GONE
-        holder.row.setOnClickListener { onClick(item) }
+        binding.itemIcon.setImageDrawable(leadingIcon)
+        binding.itemIcon.visibility = if (leadingIcon != null) View.VISIBLE else View.GONE
+        binding.root.setOnClickListener { onClick(item) }
     }
 
     override fun getItemCount(): Int = items.size

@@ -69,9 +69,11 @@ import com.sza.fastmediasorter.wear.ui.common.ReceiverListDialog
 import com.sza.fastmediasorter.wear.ui.common.ScreenTitle
 import com.sza.fastmediasorter.wear.ui.common.SingleColumnTileCell
 import com.sza.fastmediasorter.wear.ui.common.ThumbnailCell
+import com.sza.fastmediasorter.wear.ui.common.WEAR_LIST_NO_ANCHOR
 import com.sza.fastmediasorter.wear.ui.common.WEAR_SEARCH_INPUT_KEY
 import com.sza.fastmediasorter.wear.ui.common.WearFileActionsDialog
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
+import com.sza.fastmediasorter.wear.ui.common.WearListSnapToTop
 import com.sza.fastmediasorter.wear.ui.common.WearRefineControlHeader
 import com.sza.fastmediasorter.wear.ui.common.WearRefineHeaderActions
 import com.sza.fastmediasorter.wear.ui.common.WearRefineHeaderHeight
@@ -128,7 +130,8 @@ fun PhoneResourceScreen(
         }
     }
 
-    val listState = rememberWearListState(positionKey = WearRoutes.PHONE_RESOURCE)
+    // FMSAND-5951: no opening anchor - centring a later row pushes the first entry under the overlaid header.
+    val listState = rememberWearListState(WEAR_LIST_NO_ANCHOR, WearRoutes.PHONE_RESOURCE)
     val scrolls = WearScreenScrolls(list = listState, stateBlock = rememberScrollState())
 
     // Held by the screen rather than the ViewModel: which menu is open is view state, and a rotation
@@ -615,6 +618,7 @@ private fun PhoneResourceList(
         // Decided here, for the whole loaded page, rather than per row: a picture that lands mid-scroll
         // must not re-size the glyph under the reading finger (strategic ADR-3). Only the cell path
         // ever swaps a glyph for a thumbnail, so the column count is what answers that question.
+        WearListSnapToTop(state = listState, active = true)
         WearListColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,

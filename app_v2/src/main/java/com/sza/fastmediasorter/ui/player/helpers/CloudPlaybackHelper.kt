@@ -36,7 +36,6 @@ internal suspend fun VideoPlayerManager.playCloudVideo(path: String, playWhenRea
 
     // FMSAND-5674: the account of the file is acquired here, on a coroutine, because ExoPlayer reopens the
     // stream on its own thread and the data source may only look up a client that is already signed in.
-    Timber.d("FMSAND-5674: playback pin named=${prepareCloudPlaybackStream.hasNamedAccount(path)}")
     val dataSourceFactory = when (val prepared = prepareCloudPlaybackStream(path)) {
         is CloudPlaybackStreamResult.Ready -> prepared.dataSourceFactory
         is CloudPlaybackStreamResult.AuthRequired -> {

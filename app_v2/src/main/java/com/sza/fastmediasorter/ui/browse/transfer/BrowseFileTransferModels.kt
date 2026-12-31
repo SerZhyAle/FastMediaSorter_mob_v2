@@ -64,8 +64,13 @@ sealed interface BrowseFileTransferTerminalEvent {
         val skippedCount: Int = 0,
         val skippedNames: List<String> = emptyList(),
         val destinationName: String? = null,
+        val destinationResourceId: Long? = null,
         // Files the provider could not move into the trash and were deleted permanently instead.
         val softDeleteFallbackCount: Int = 0,
+        // Files that went into Android's own trash, which this app cannot undo.
+        val systemTrashCount: Int = 0,
+        val dateNotPreservedRemote: Boolean = false,
+        val dateNotPreservedLocal: Boolean = false,
     ) : BrowseFileTransferTerminalEvent
 
     data class PartialSuccess(
@@ -82,9 +87,13 @@ sealed interface BrowseFileTransferTerminalEvent {
         val hostKeyExpected: String? = null,
         val hostKeyActual: String? = null,
         val destinationName: String? = null,
+        val destinationResourceId: Long? = null,
         val softDeleteFallbackCount: Int = 0,
+        val systemTrashCount: Int = 0,
         val pinRefused: Boolean = false,
         val pinRefusedResourceId: Long? = null,
+        val dateNotPreservedRemote: Boolean = false,
+        val dateNotPreservedLocal: Boolean = false,
     ) : BrowseFileTransferTerminalEvent
 
     data class Failure(
@@ -113,6 +122,8 @@ sealed interface BrowseFileTransferTerminalEvent {
         val pendingIntent: PendingIntent? = null,
         // Not stored: a replayed payload has no PendingIntent either, so it never launches a prompt.
         val grantOnly: Boolean = false,
+        // Not stored for the same reason; a "no" to the prompt removes them.
+        val pendingCopies: List<String> = emptyList(),
     ) : BrowseFileTransferTerminalEvent
 
     data class Cancelled(
@@ -155,10 +166,15 @@ data class BrowseFileTransferTerminalPayload(
     @SerializedName("hostKeyExpected") val hostKeyExpected: String? = null,
     @SerializedName("hostKeyActual") val hostKeyActual: String? = null,
     @SerializedName("destinationName") val destinationName: String? = null,
+    // Nullable for the S1326 reason above: an earlier build's blob lacks this key.
+    @SerializedName("destinationResourceId") val destinationResourceId: Long? = null,
     // A blob written before this key existed reads as 0 (JVM default under Unsafe allocation): no fallback.
     @SerializedName("softDeleteFallbackCount") val softDeleteFallbackCount: Int = 0,
+    @SerializedName("systemTrashCount") val systemTrashCount: Int = 0,
     @SerializedName("pinRefused") val pinRefused: Boolean = false,
     @SerializedName("pinRefusedResourceId") val pinRefusedResourceId: Long? = null,
+    @SerializedName("dateNotPreservedRemote") val dateNotPreservedRemote: Boolean = false,
+    @SerializedName("dateNotPreservedLocal") val dateNotPreservedLocal: Boolean = false,
 )
 
 // S1638: none of these types has a no-arg constructor, so Gson allocates the instance directly and leaves
@@ -206,6 +222,7 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         skippedCount = skippedCount,
         skippedNames = skippedNames,
         destinationName = destinationName,
+        destinationResourceId = destinationResourceId,
         undoSourceFiles = undoOperation?.sourceFiles.orEmpty(),
         undoDestinationFolder = undoOperation?.destinationFolder,
         undoCopiedFiles = undoOperation?.copiedFiles.orEmpty(),
@@ -213,6 +230,9 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         undoCopiedDirectories = undoOperation?.copiedDirectories,
         undoTimestamp = undoOperation?.timestamp ?: 0L,
         softDeleteFallbackCount = softDeleteFallbackCount,
+        systemTrashCount = systemTrashCount,
+        dateNotPreservedRemote = dateNotPreservedRemote,
+        dateNotPreservedLocal = dateNotPreservedLocal,
     )
     is BrowseFileTransferTerminalEvent.PartialSuccess -> BrowseFileTransferTerminalPayload(
         kind = KIND_PARTIAL,
@@ -224,6 +244,7 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         skippedCount = skippedCount,
         skippedNames = skippedNames,
         destinationName = destinationName,
+        destinationResourceId = destinationResourceId,
         undoSourceFiles = undoOperation?.sourceFiles.orEmpty(),
         undoDestinationFolder = undoOperation?.destinationFolder,
         undoCopiedFiles = undoOperation?.copiedFiles.orEmpty(),
@@ -233,8 +254,11 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         hostKeyExpected = hostKeyExpected,
         hostKeyActual = hostKeyActual,
         softDeleteFallbackCount = softDeleteFallbackCount,
+        systemTrashCount = systemTrashCount,
         pinRefused = pinRefused,
         pinRefusedResourceId = pinRefusedResourceId,
+        dateNotPreservedRemote = dateNotPreservedRemote,
+        dateNotPreservedLocal = dateNotPreservedLocal,
     )
     is BrowseFileTransferTerminalEvent.Failure -> BrowseFileTransferTerminalPayload(
         kind = KIND_FAILURE,
@@ -280,7 +304,11 @@ fun BrowseFileTransferTerminalPayload.toEvent(
             skippedCount = skippedCount,
             skippedNames = skippedNames.orEmpty(),
             destinationName = destinationName,
+            destinationResourceId = destinationResourceId,
             softDeleteFallbackCount = softDeleteFallbackCount,
+            systemTrashCount = systemTrashCount,
+            dateNotPreservedRemote = dateNotPreservedRemote,
+            dateNotPreservedLocal = dateNotPreservedLocal,
         )
         KIND_PARTIAL -> BrowseFileTransferTerminalEvent.PartialSuccess(
             workId = workId,
@@ -294,9 +322,13 @@ fun BrowseFileTransferTerminalPayload.toEvent(
             hostKeyExpected = hostKeyExpected,
             hostKeyActual = hostKeyActual,
             destinationName = destinationName,
+            destinationResourceId = destinationResourceId,
             softDeleteFallbackCount = softDeleteFallbackCount,
+            systemTrashCount = systemTrashCount,
             pinRefused = pinRefused,
             pinRefusedResourceId = pinRefusedResourceId,
+            dateNotPreservedRemote = dateNotPreservedRemote,
+            dateNotPreservedLocal = dateNotPreservedLocal,
         )
         KIND_FAILURE -> BrowseFileTransferTerminalEvent.Failure(
             workId = workId,

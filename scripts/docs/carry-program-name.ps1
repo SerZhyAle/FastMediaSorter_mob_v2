@@ -50,7 +50,12 @@ param(
     [string] $ReportPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $extensions = @('.md', '.html', '.htm', '.xml', '.json', '.jsonl', '.txt')
 $followers = 'Watch|watch|VR|LITE|Lite|Web|Widgets|for Windows'
@@ -122,12 +127,12 @@ foreach ($p in $Paths) {
     foreach ($single in ($p -split ',')) {
         $item = $single.Trim()
         if (-not $item) { continue }
-        if (-not (Test-Path -LiteralPath $item)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $item)) {
             Write-Error "carry-program-name: path not found: $item" -ErrorAction Continue
             exit 2
         }
         if ((Get-Item -LiteralPath $item).PSIsContainer) {
-            Get-ChildItem -LiteralPath $item -Recurse -File |
+            Get-FmsFileDoChildItem -LiteralPath $item -Recurse -File |
                 Where-Object { $extensions -contains $_.Extension.ToLowerInvariant() } |
                 ForEach-Object { $files.Add($_.FullName) }
         } else {
@@ -142,7 +147,7 @@ $reportLines = [System.Collections.Generic.List[string]]::new()
 $rewritableTotal = 0
 
 foreach ($file in ($files | Sort-Object -Unique)) {
-    $bytes = [System.IO.File]::ReadAllBytes($file)
+    $bytes = (Get-FmsFileDoBytes $file)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $offset = if ($hasBom) { 3 } else { 0 }
     $text = $utf8.GetString($bytes, $offset, $bytes.Length - $offset)
@@ -171,15 +176,15 @@ foreach ($file in ($files | Sort-Object -Unique)) {
         }
         $outBytes = $utf8.GetBytes($builder.ToString())
         if ($hasBom) { $outBytes = [byte[]](0xEF, 0xBB, 0xBF) + $outBytes }
-        [System.IO.File]::WriteAllBytes($file, $outBytes)
+        (Write-FmsFileDoBytes ($file) ($outBytes))
     }
     $results.Add([pscustomobject]@{ path = $relative; rewritable = $hits.Count; ambiguous = $ambiguous.Count })
 }
 
 if ($ReportPath) {
     $dir = Split-Path -Parent $ReportPath
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    [System.IO.File]::WriteAllLines($ReportPath, [string[]]$reportLines, $utf8)
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+    (Write-FmsFileDoLines ($ReportPath) ([string[]]$reportLines) ($utf8))
 }
 
 $mode = if ($Check) { 'check' } else { 'write' }

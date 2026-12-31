@@ -2,7 +2,9 @@ package com.sza.fastmediasorter.data.transfer
 
 import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.capability.RemoteSourceId
+import com.sza.fastmediasorter.domain.model.StorageVolumeInfo
 import com.sza.fastmediasorter.domain.transfer.FileOperationErrorHandler
+import com.sza.fastmediasorter.domain.usecase.GetDestinationFreeSpaceUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -23,6 +25,7 @@ class UnifiedFileOperationHandlerDirectoryGuardTest {
     private val treeTransferManager: DirectoryTreeTransferManager = mockk(relaxed = true)
 
     private val localStrategy: FileOperationStrategy = mockk()
+    private val getDestinationFreeSpace: GetDestinationFreeSpaceUseCase = mockk()
 
     private lateinit var handler: UnifiedFileOperationHandler
 
@@ -33,6 +36,9 @@ class UnifiedFileOperationHandlerDirectoryGuardTest {
         // routing and nesting rules rather than capacity.
         coEvery { localStrategy.getDirectoryInfo(any()) } returns
             Result.failure(UnsupportedOperationException("not measured in this test"))
+        // S1378: an unmeasurable destination is the "proceed" branch, so the fit check stays out
+        // of the way of these assertions, which are about routing and guards, not capacity.
+        coEvery { getDestinationFreeSpace(any()) } returns null
         handler = UnifiedFileOperationHandler(
             errorHandler = errorHandler,
             operationStrategies = mapOf("local" to localStrategy),
@@ -41,11 +47,7 @@ class UnifiedFileOperationHandlerDirectoryGuardTest {
                 every { anyCloudEnabled() } returns true
             },
             directoryTreeTransferManager = treeTransferManager,
-            // S1378: an unmeasurable destination is the "proceed" branch, so the fit check stays out
-            // of the way of these assertions, which are about routing and guards, not capacity.
-            getDestinationFreeSpace = mockk {
-                coEvery { this@mockk(any()) } returns null
-            },
+            getDestinationFreeSpace = getDestinationFreeSpace,
         )
     }
 
@@ -125,5 +127,42 @@ class UnifiedFileOperationHandlerDirectoryGuardTest {
         assertTrue("the refusal was lifted together with SafOperationStrategy", result.isSuccess)
         assertEquals(4, result.getOrThrow())
         coVerify(exactly = 0) { localStrategy.copyDirectory(any(), any(), any()) }
+    }
+
+    @Test
+    fun `insufficient space refusal carries volume id and removable flag for render-time localization`() = runTest {
+        val neededBytes = 5_000L
+        val freeBytes = 1_000L
+        val primaryVolume = StorageVolumeInfo(
+            id = StorageVolumeInfo.PRIMARY_VOLUME_ID,
+            displayName = "Internal storage",
+            isRemovable = false,
+            isMounted = true,
+            mountPath = "/storage/emulated/0",
+            totalBytes = 10_000L,
+            availableBytes = freeBytes,
+        )
+        coEvery { localStrategy.getDirectoryInfo("/storage/Trip") } returns
+            Result.success(
+                DirectoryInfo(
+                    path = "/storage/Trip",
+                    name = "Trip",
+                    childCount = 1,
+                    totalSize = neededBytes,
+                    lastModified = 0L,
+                ),
+            )
+        coEvery { getDestinationFreeSpace("/storage/emulated/0/Backup") } returns freeBytes
+        coEvery { getDestinationFreeSpace.volumeFor("/storage/emulated/0/Backup") } returns primaryVolume
+
+        val refusal = refusalOf(
+            handler.executeCopyDirectory("/storage/Trip", "/storage/emulated/0/Backup"),
+        )
+
+        assertEquals(DirectoryOperationRefusal.Reason.INSUFFICIENT_SPACE, refusal.reason)
+        assertEquals(StorageVolumeInfo.PRIMARY_VOLUME_ID, refusal.destinationVolumeId)
+        assertEquals(false, refusal.destinationIsRemovable)
+        assertEquals("Internal storage", refusal.destinationLabel)
+        assertEquals(neededBytes - freeBytes, refusal.missingBytes)
     }
 }

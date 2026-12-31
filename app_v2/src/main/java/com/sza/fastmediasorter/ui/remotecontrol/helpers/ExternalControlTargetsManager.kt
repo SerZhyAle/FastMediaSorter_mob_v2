@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.remotecontrol.helpers
 
 import android.content.Context
 import android.content.DialogInterface
+import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
@@ -27,6 +28,7 @@ import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlActivity
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlTargetsState
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlTargetsViewModel
 import com.sza.fastmediasorter.ui.remotecontrol.TargetVerbKey
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.settings.helpers.RemoteCommandLogText
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -61,13 +63,29 @@ internal class ExternalControlTargetsManager(
     private var spinnerTargets = emptyList<RemoteControlTarget>()
     private var updatingSpinner = false
     private var shownSent: List<RemoteSentCommand>? = null
+    private var pendingTargetDeviceId: String? = null
     var onPanelAvailabilityChanged: ((Boolean) -> Unit)? = null
+
+    fun setPendingTargetDeviceId(deviceId: String?) {
+        pendingTargetDeviceId = deviceId?.takeIf(String::isNotBlank)
+    }
 
     fun bind() {
         sections.externalControlTargetVerbRows.addView(panelView.root, LinearLayout.LayoutParams(MATCH, WRAP))
         setupPicker()
         bindSections()
+        bindOpenExchange()
         activity.collectOnLifecycle(viewModel.state, block = ::render)
+    }
+
+    private fun bindOpenExchange() {
+        val button = sections.btnExternalControlC1OpenExchange
+        button.setContractElementId(ExternalControlElementIds.C1_OPEN_EXCHANGE)
+        button.setOnClickListener {
+            activity.startActivity(
+                SettingsActivity.openExchangeSectionIntent(activity).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            )
+        }
     }
 
     fun onViewBecameActive() {
@@ -138,8 +156,11 @@ internal class ExternalControlTargetsManager(
         val targets = if (transient && directory.targets.isEmpty()) lastTargets else directory.targets
         lastTargets = targets
 
+        val account = directory.controllerAccount
         val label = when {
             targets.isNotEmpty() -> null
+            account == ControllerAccount.NONE_WITH_CHANNEL -> R.string.external_control_c1_no_account_channel
+            account == ControllerAccount.NONE -> R.string.external_control_c1_no_account
             !directory.checked -> R.string.remote_control_controllers_loading
             directory.supported && !directory.reachable -> R.string.remote_control_controllers_failed
             else -> R.string.external_control_c1_empty
@@ -147,8 +168,15 @@ internal class ExternalControlTargetsManager(
         sections.textExternalControlTargets.isVisible = label != null
         label?.let(sections.textExternalControlTargets::setText)
         sections.textExternalControlTargets.setContractElementId(
-            ExternalControlElementIds.C1_EMPTY.takeIf { label == R.string.external_control_c1_empty },
+            when (label) {
+                R.string.external_control_c1_empty -> ExternalControlElementIds.C1_EMPTY
+                R.string.external_control_c1_no_account -> ExternalControlElementIds.C1_NO_ACCOUNT
+                R.string.external_control_c1_no_account_channel -> ExternalControlElementIds.C1_NO_ACCOUNT_CHANNEL
+                else -> null
+            },
         )
+        sections.btnExternalControlC1OpenExchange.isVisible =
+            targets.isEmpty() && account != ControllerAccount.IN_USE
 
         sections.spinnerExternalControlTarget.isVisible = targets.isNotEmpty()
         if (targets.isNotEmpty()) {
@@ -161,8 +189,18 @@ internal class ExternalControlTargetsManager(
 
     private fun bindPickerItems(targets: List<RemoteControlTarget>, state: ExternalControlTargetsState) {
         val currentPicked = state.session.pickedId
-        val resolvedTarget = resolveSelectedTarget(targets, currentPicked, state.lastPickedTargetId)
-        if (resolvedTarget != null &&
+        val requestedId = pendingTargetDeviceId
+        val resolvedTarget = resolveSelectedTarget(targets, currentPicked, state.lastPickedTargetId, requestedId)
+        val matchedRequested = requestedId != null && resolvedTarget?.device?.deviceId == requestedId
+        if (matchedRequested) {
+            pendingTargetDeviceId = null
+            if (ExternalControlUiPolicy.isTargetPickable(requireNotNull(resolvedTarget))) {
+                viewModel.pick(resolvedTarget, currentLangTag(), persistPick = true)
+                revealTargetCommands()
+            }
+        } else if (requestedId != null && state.directory.checked && state.directory.driveChecked) {
+            pendingTargetDeviceId = null
+        } else if (resolvedTarget != null &&
             ExternalControlUiPolicy.isTargetPickable(resolvedTarget) &&
             resolvedTarget.device.deviceId != currentPicked
         ) {
@@ -178,16 +216,31 @@ internal class ExternalControlTargetsManager(
         renderC1StateLine(resolvedTarget, state)
     }
 
+    private fun revealTargetCommands() {
+        val header = sections.headerExternalControlTargetCommands
+        header.setExpanded(true)
+        binding.externalControlScroll.post {
+            val bounds = android.graphics.Rect()
+            header.getDrawingRect(bounds)
+            binding.externalControlScroll.offsetDescendantRectToMyCoords(header, bounds)
+            binding.externalControlScroll.scrollTo(0, bounds.top)
+            header.requestFocus()
+        }
+    }
+
     private fun resolveSelectedTarget(
         targets: List<RemoteControlTarget>,
         currentPickedId: String?,
         rememberedId: String?,
+        requestedId: String?,
     ): RemoteControlTarget? {
+        val requested = requestedId?.let { id -> targets.firstOrNull { it.device.deviceId == id } }
         val current = targets.firstOrNull { it.device.deviceId == currentPickedId }
             ?.takeIf(ExternalControlUiPolicy::isTargetPickable)
         val remembered = targets.firstOrNull { it.device.deviceId == rememberedId }
             ?.takeIf(ExternalControlUiPolicy::isTargetPickable)
-        return current
+        return requested
+            ?: current
             ?: remembered
             ?: targets.firstOrNull(ExternalControlUiPolicy::isTargetPickable)
             ?: targets.firstOrNull()
@@ -241,7 +294,7 @@ internal class ExternalControlTargetsManager(
         val line = if (waiting) {
             RemoteDeviceWords.waiting(activity, target.transport)
         } else {
-            list?.failure?.let { RemoteTargetAnswerText.text(activity, it, target.device.product) }
+            list?.failure?.let { RemoteTargetAnswerText.listText(activity, it, target.device.product) }
         }
         sections.textExternalControlTargetState.isVisible = line != null
         sections.textExternalControlTargetState.text = line.orEmpty()
@@ -336,7 +389,7 @@ internal class ExternalControlTargetsManager(
             activity.getString(R.string.external_control_summary_count, 0)
         } else {
             val online = targets.count { it.device.isOnline }
-            activity.getString(R.string.external_control_summary_targets, online, targets.size)
+            activity.getString(R.string.external_control_summary_targets_of, online, targets.size)
         }
         sections.headerExternalControlTargets.setSummary(summary)
     }

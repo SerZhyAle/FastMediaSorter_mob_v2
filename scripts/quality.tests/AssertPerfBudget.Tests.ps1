@@ -18,8 +18,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:pass = 0
 $script:fail = 0
@@ -42,15 +47,15 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-perf-budget.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("perf-budget-fixture-{0}" -f $PID)
 $budgetPath = Join-Path $fixtureRoot 'perf-budgets.json'
 $measuredPath = Join-Path $fixtureRoot 'measured.json'
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
-    New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $fixtureRoot -Force | Out-Null
 }
 
 function Set-Budget {
@@ -59,7 +64,7 @@ function Set-Budget {
     if (-not $MeasuredOn) { $MeasuredOn = (Get-Date).ToString('yyyy-MM-dd') }
 
     if ($NoBudgets) {
-        '{ "version": 1, "staleAfterDays": 90, "budgets": [] }' | Set-Content -LiteralPath $budgetPath -Encoding utf8NoBOM
+        '{ "version": 1, "staleAfterDays": 90, "budgets": [] }' | Set-FmsFileDoContent -LiteralPath $budgetPath -Encoding utf8NoBOM
         return
     }
 
@@ -80,7 +85,7 @@ function Set-Budget {
     }
 
     ([ordered]@{ version = 1; staleAfterDays = 90; budgets = @($row) } | ConvertTo-Json -Depth 6) |
-        Set-Content -LiteralPath $budgetPath -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $budgetPath -Encoding utf8NoBOM
 }
 
 function Set-Measurement {
@@ -89,7 +94,7 @@ function Set-Measurement {
     ([ordered]@{
             measuredOn   = (Get-Date).ToString('yyyy-MM-dd')
             measurements = @([ordered]@{ metric = $Metric; value = $Value; unit = $Unit; source = 'fixture' })
-        } | ConvertTo-Json -Depth 6) | Set-Content -LiteralPath $measuredPath -Encoding utf8NoBOM
+        } | ConvertTo-Json -Depth 6) | Set-FmsFileDoContent -LiteralPath $measuredPath -Encoding utf8NoBOM
 }
 
 function Invoke-Budget {
@@ -186,14 +191,45 @@ try {
     }
 
     Test-Case 'the live budget file parses and judges itself' {
+        # Freshness of the live baseline is enforced by assert-release-scope-gates.ps1 at release
+        # time; this contract suite must stay deterministic across the calendar while still proving
+        # that scripts/quality/perf-budgets.json parses, has every required field and valid dates,
+        # and evaluates cleanly against measurements.
         $argv = @('-NoProfile', '-NonInteractive', '-File', $gate, '-Gate', '-Quiet')
         $output = & $pwshExe @argv 2>&1 | Out-String
         $code = [int]$LASTEXITCODE
-        if ($code -ne 0) { throw "the shipped scripts/quality/perf-budgets.json did not pass its own gate - exit $code, output: $output" }
+        if ($code -eq 2) {
+            $findingLines = @($output -split "`r?`n" | Where-Object { $_ -match '^\s+[^|]+\|' })
+            $nonStale = @($findingLines | Where-Object { $_ -notmatch 'past the \d+-day horizon' })
+            if ($findingLines.Count -eq 0 -or $nonStale.Count -gt 0) {
+                throw "the shipped scripts/quality/perf-budgets.json failed schema or date validation - exit $code, output: $output"
+            }
+        }
+        elseif ($code -ne 0) {
+            throw "the shipped scripts/quality/perf-budgets.json did not pass its own gate - exit $code, output: $output"
+        }
+
+        Reset-Fixture
+        $liveBudgetDoc = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/quality/perf-budgets.json') -Raw | ConvertFrom-Json
+        $liveMeasurements = @(foreach ($b in @($liveBudgetDoc.budgets)) {
+            [ordered]@{ metric = $b.metric; value = [double]$b.budget; unit = $b.unit; source = 'fixture' }
+        })
+        $liveMeasuredPath = Join-Path $fixtureRoot 'live-measured.json'
+        ([ordered]@{
+                measuredOn   = (Get-Date).ToString('yyyy-MM-dd')
+                measurements = $liveMeasurements
+            } | ConvertTo-Json -Depth 6) | Set-FmsFileDoContent -LiteralPath $liveMeasuredPath -Encoding utf8NoBOM
+
+        $mArgv = @('-NoProfile', '-NonInteractive', '-File', $gate, '-Gate', '-Quiet', '-Measured', $liveMeasuredPath)
+        $mOutput = & $pwshExe @mArgv 2>&1 | Out-String
+        $mCode = [int]$LASTEXITCODE
+        if ($mCode -ne 0) {
+            throw "the shipped scripts/quality/perf-budgets.json failed with matching measurements - exit $mCode, output: $mOutput"
+        }
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "AssertPerfBudget.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

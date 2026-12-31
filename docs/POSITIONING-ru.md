@@ -75,7 +75,7 @@
 - **Радио и ТВ-трансляции** - каталог общедоступных бесплатных радио- и ТВ-трансляций плюс собственные ссылки пользователя; флаг `SUPPORT_STREAMS`; каталог собирает `scripts/streams/collect-stream-candidates.ps1`.
 - **Компаньон на Wear OS** - модуль `wear/`; флаг `SUPPORT_WEAR_COMPANION`.
 - **Мониторинг устройства** - флаг `SUPPORT_NETWORK_MONITOR` и программы столпа 7.
-- **Охват Android 6.0** - редакции с `minSdk` 23 в `docs/FLAVOR_MATRIX.md`; основная линия работает на Android 8.0 и новее.
+- **Охват Android 6.0 и 7.0** - редакции с `minSdk` 23 и 24 в `docs/FLAVOR_MATRIX.md`; основная линия работает на Android 8.0 и новее.
 
 ### 4.4 Ценность
 

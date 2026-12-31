@@ -20,14 +20,14 @@ permalink: /docs/QUICK_START-it.html
 
 ## Scegli la tua versione 📱
 
-Fast Media Sorter & Organizer viene distribuito in **cinque versioni per telefoni e tablet di uso quotidiano** - Standard, Lite, Photos, Legacy, FOSS - più **due build per visori e sideload**, VR e noLegal. Sette in totale; la griglia esatta delle funzionalità è generata dalla build in [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md). Scegli quella più adatta alle tue esigenze:
+Fast Media Sorter & Organizer viene distribuito in **cinque versioni per telefoni e tablet di uso quotidiano** - Standard, Lite, Photos, Legacy, FOSS - più **due build per visori e sideload**, VR e noLegal. Sette in totale; la griglia esatta delle funzionalità è generata dalla build in [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md). Scegli quella più adatta alle tue esigenze:
 
 | Versione | Ideale per | Funzionalità principali |
 |--------|----------|--------------|
 | **Standard** ⭐ | Tutti | Funzionalità complete: video, foto, audio, documenti, archiviazione cloud, traduzione + radio Internet / Streams |
 | **Lite** | Download più leggeri | Foto, video e file audio locali; nessun cloud, nessuna cartella di rete, nessuno Stream Internet, nessun documento o traduzione, e l'audio si interrompe quando l'app lascia il primo piano |
 | **Photos** | Appassionati di foto | Solo immagini, con archiviazione cloud e cartelle di rete; nessun video, nessun audio, nessuno Streams |
-| **Legacy** | Android meno recente (API 23+) | Media completi + SMB/FTP/SFTP e cloud; realizzata per Android meno recente (API 23+) |
+| **Legacy** | Android meno recente (API 24+) | Media completi + SMB/FTP/SFTP e cloud; realizzata per Android meno recente (API 24+) |
 | **FOSS** | Utenti F-Droid | Video, foto, audio, documenti ed EPUB dal dispositivo e da SMB/FTP/SFTP; nessun SDK proprietario, quindi nessun cloud, nessuno Streams, nessun OCR e nessuna traduzione |
 | **VR / noLegal** | Visore XR / sideload | VR è la build per visori pulita per gli store; noLegal è la build per sideload che aggiunge il player immersivo ed extra riservati al sideload |
 

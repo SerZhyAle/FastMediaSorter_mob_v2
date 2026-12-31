@@ -65,7 +65,6 @@ object SubProgramAccentCatalog {
     private val accents: Map<String, Int> = mapOf(
         // Recognition and voice: what the program reads or hears.
         InternalRouteCatalog.KEY_OCR to R.color.color_program_accent_red,
-        InternalRouteCatalog.KEY_TAKE_PHOTO_OCR_TRANSLATE to R.color.color_program_accent_red,
         InternalRouteCatalog.KEY_QUICK_VOICE to R.color.color_program_accent_red,
         // S3216: red rather than the light family's amber, although the signal is half a strobe. The
         // palette is narrow by ADR-3 and red is the only tone in it that reads as an alarm, which is
@@ -113,6 +112,7 @@ object SubProgramAccentCatalog {
         InternalRouteCatalog.KEY_QUICK_CAMERA to R.color.color_program_accent_blue,
         InternalRouteCatalog.KEY_TAKE_PHOTO_SEND_TO to R.color.color_program_accent_blue,
         InternalRouteCatalog.KEY_TAKE_PHOTO_EDIT to R.color.color_program_accent_blue,
+        InternalRouteCatalog.KEY_TAKE_PHOTO_OCR_TRANSLATE to R.color.color_program_accent_blue,
         InternalRouteCatalog.KEY_CAMERA_PHOTOS to R.color.color_program_accent_blue,
         InternalRouteCatalog.KEY_CAMERA_LAUNCH to R.color.color_program_accent_blue,
 

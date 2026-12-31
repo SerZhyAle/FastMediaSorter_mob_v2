@@ -18,6 +18,11 @@
 
 # --- Private helpers ---------------------------------------------------------
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:RulePromptExcludeSegments = @(
     'temp/'
     'DOWNLOADS/'
@@ -66,7 +71,7 @@ function Get-RulePromptSources {
     $canonicalRel = [string]$Manifest.Canonical
     if (-not [string]::IsNullOrWhiteSpace($canonicalRel)) {
         $canonicalAbs = Join-Path $RepoRoot $canonicalRel
-        if (Test-Path -LiteralPath $canonicalAbs -PathType Leaf) {
+        if (Test-FmsFileDoPath -LiteralPath $canonicalAbs -PathType Leaf) {
             $results += [pscustomobject]@{
                 path    = (Resolve-Path -LiteralPath $canonicalAbs).Path
                 relPath = (Convert-ToRelPath -AbsolutePath $canonicalAbs -RepoRoot $RepoRoot)
@@ -83,8 +88,8 @@ function Get-RulePromptSources {
 
         if ($surfacePath -match '[\*\?]') {
             # Glob - expand to concrete files.
-            $matches = @(Get-ChildItem -Path $absPattern -File -ErrorAction SilentlyContinue)
-        } elseif (Test-Path -LiteralPath $absPattern -PathType Leaf) {
+            $matches = @(Get-FmsFileDoChildItem -Path $absPattern -File -ErrorAction SilentlyContinue)
+        } elseif (Test-FmsFileDoPath -LiteralPath $absPattern -PathType Leaf) {
             $matches = @(Get-Item -LiteralPath $absPattern)
         } else {
             $matches = @()
@@ -124,11 +129,11 @@ function Get-RulePromptScriptInventory {
 
     foreach ($root in $Manifest.ScriptRoots) {
         $absRoot = Join-Path $RepoRoot ([string]$root)
-        if (-not (Test-Path -LiteralPath $absRoot -PathType Container)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $absRoot -PathType Container)) { continue }
         # S1850: .sh as well as .ps1. Find-MissingDocumentedScript matches both extensions, so an
         # inventory of .ps1 alone made every documented .sh a structural false positive - there was no
         # arrangement of the tree under which scripts/ci/fetch-prebuilt-libs.sh could ever resolve.
-        $files = @(Get-ChildItem -Path $absRoot -Recurse -File -ErrorAction SilentlyContinue |
+        $files = @(Get-FmsFileDoChildItem -Path $absRoot -Recurse -File -ErrorAction SilentlyContinue |
             Where-Object { $_.Extension -in @('.ps1', '.sh') })
         foreach ($f in $files) {
             $rel = Convert-ToRelPath -AbsolutePath $f.FullName -RepoRoot $RepoRoot

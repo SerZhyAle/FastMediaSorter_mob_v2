@@ -118,6 +118,22 @@ class NetworkAudioCopyManagerTest {
     }
 
     @Test
+    fun `a cancelled hand-over releases its extra hold without discarding the active copy`() = runTest {
+        val manager = manager(this)
+        val copy = manager.start(selection())
+        manager.handOver(copy)
+        manager.cancelHandOver(copy)
+        advanceUntilIdle()
+
+        assertTrue("the screen still holds the copy", copy.content.file.exists())
+
+        manager.release(copy)
+        advanceUntilIdle()
+
+        assertFalse("cancelling the unclaimed hand-over left no extra hold behind", copy.content.file.exists())
+    }
+
+    @Test
     fun `two copies of one track never share a file and keep its extension`() = runTest {
         val manager = manager(this)
         val first = manager.start(selection("song.FLAC"))

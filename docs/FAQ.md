@@ -6,7 +6,7 @@ permalink: /docs/FAQ.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.12.10 19:20</sub>
+<sub class="doc-stamp">26.12.24 17:04</sub>
 
 <div lang="en" markdown="1">
 
@@ -28,7 +28,8 @@ Yes! Fast Media Sorter & Organizer is completely free and open-source.
 Minimum installation versions in the current source configuration are listed below. A compatible headset/runtime is additionally needed for immersive VR/XR use; **noLegal is not restricted to headsets**. A source variant does not guarantee a published APK.
 
 - standard / noLegal / lite / photos: Android 8.0 / API 26
-- legacy / foss: Android 6.0 / API 23
+- legacy: Android 7.0 / API 24
+- foss: Android 6.0 / API 23
 - vr: Android 10 / API 29
 - xr: Android 8.0 / API 26
 - Wear OS app: API 28
@@ -103,7 +104,7 @@ Use an authorized NAS/Windows account and a reachable SMB share. Allow TCP **445
 1. Tap **"+"** → **Cloud** → **Google Drive**
 2. Tap "Sign in with Google"
 3. Grant permissions when prompted
-4. Your Drive folders will appear
+4. In Google Play editions (`standard`, `photos`, `legacy`, `xr`), the app can access only folders and files it created itself (`drive.file`): tap **Create app folder** in the picker to make a folder and add it as a resource. In sideload editions (`noLegal`, `vr`), you can browse and pick any Drive folder.
 
 Files open on demand, but viewing, thumbnails or playback may download data into the app's cache. This is not automatic synchronization of your whole Drive.
 

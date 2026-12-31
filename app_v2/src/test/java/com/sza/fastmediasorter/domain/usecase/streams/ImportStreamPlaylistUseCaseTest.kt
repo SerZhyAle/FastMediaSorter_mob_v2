@@ -1,9 +1,10 @@
 package com.sza.fastmediasorter.domain.usecase.streams
 
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
-import com.sza.fastmediasorter.data.repository.M3uPlaylistParser
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.streams.catalog.M3uPlaylistParser
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -239,6 +240,23 @@ class ImportStreamPlaylistUseCaseTest {
             listOf("World News HD", "Jazz Radio", "Plain Fallback Station"),
             written.captured.map { it.title }
         )
+    }
+
+    @Test
+    fun `a file that is no playlist is refused and writes nothing`() = runTest {
+        val text = "this is not a playlist at all\n<<<>>>".toByteArray()
+
+        val result = useCaseServing(text, contentType = "text/plain")(PLAYLIST_URL)
+
+        assertEquals(ImportStreamPlaylistUseCase.ImportResult.NotPlaylist, result)
+        coVerify(exactly = 0) { repository.addAllIgnoringDuplicates(any()) }
+    }
+
+    @Test
+    fun `a playlist with a header and no entries is empty`() = runTest {
+        val result = useCaseServing("#EXTM3U".toByteArray())(PLAYLIST_URL)
+
+        assertEquals(ImportStreamPlaylistUseCase.ImportResult.Empty, result)
     }
 
     private fun assertMediaRefusal(result: ImportStreamPlaylistUseCase.ImportResult, named: String) {

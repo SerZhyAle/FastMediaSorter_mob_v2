@@ -20,24 +20,31 @@ class TtsReadAloudManager(
 ) : TextToSpeech.OnInitListener {
 
     enum class TtsState {
-        IDLE,        // Not reading
+        IDLE, // Not reading
         INITIALIZING, // TTS engine initializing
-        READING,     // Currently reading aloud
-        PAUSED,      // Paused (API 21 doesn't support pause well, so we stop and track position)
-        ERROR        // Initialization error
+        READING, // Currently reading aloud
+        PAUSED, // Paused (the engine has no pause, so we stop and keep the unread remainder)
+        ERROR // Initialization error
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
+
     // S0871: writes confined to main via updateState's post; volatile so off-main readers
     // (utterance/init callbacks, getState) observe the latest value.
     @Volatile private var state = TtsState.IDLE
     private var currentText: String = ""
+
     // S0871: written in onInit (may arrive off the main thread), read in startReading.
     @Volatile private var isInitialized = false
 
     // S5128: id of the final chunk of the last speakInternal call; only its completion ends the reading.
     @Volatile private var lastChunkId: String? = null
+
+    // Start of each queued chunk inside the spoken text, and the last position the engine reported.
+    @Volatile private var chunkOffsets: List<Int> = emptyList()
+
+    @Volatile private var spokenOffset = 0
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
@@ -52,7 +59,13 @@ class TtsReadAloudManager(
 
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
+                    chunkOffset(utteranceId)?.let { spokenOffset = it }
                     updateState(TtsState.READING)
+                }
+
+                // Optional engine callback (API 26+); without it resume restarts the current chunk.
+                override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                    chunkOffset(utteranceId)?.let { spokenOffset = it + start }
                 }
 
                 override fun onDone(utteranceId: String?) {
@@ -121,6 +134,21 @@ class TtsReadAloudManager(
         updateState(TtsState.IDLE)
     }
 
+    /** Stop the engine and keep the unread remainder for [resume]. */
+    fun pause() {
+        if (state != TtsState.READING) return
+        // An engine may report the interrupted last chunk as done; that must not end the pause.
+        lastChunkId = null
+        tts?.stop()
+        currentText = currentText.substring(spokenOffset.coerceIn(0, currentText.length))
+        updateState(TtsState.PAUSED)
+    }
+
+    fun resume() {
+        if (state != TtsState.PAUSED) return
+        speakInternal(currentText)
+    }
+
     /**
      * Toggle reading: start if idle, stop if reading.
      */
@@ -153,6 +181,8 @@ class TtsReadAloudManager(
         val maxChunk = 3500
         val chunks = splitTextAtBoundaries(text, maxChunk)
         lastChunkId = "tts_chunk_${chunks.lastIndex}"
+        chunkOffsets = chunks.runningFold(0) { offset, chunk -> offset + chunk.length }
+        spokenOffset = 0
 
         tts?.speak(chunks.first(), TextToSpeech.QUEUE_FLUSH, null, "tts_chunk_0")
         chunks.drop(1).forEachIndexed { index, chunk ->
@@ -162,13 +192,13 @@ class TtsReadAloudManager(
         updateState(TtsState.READING)
         Timber.d("TTS: Started reading ${text.length} chars in ${chunks.size} chunks")
     }
-    
+
     /**
      * Split text into chunks at word/sentence boundaries to avoid breaking words mid-utterance.
      */
     private fun splitTextAtBoundaries(text: String, maxChunk: Int): List<String> {
         if (text.length <= maxChunk) return listOf(text)
-        
+
         val chunks = mutableListOf<String>()
         var start = 0
         while (start < text.length) {
@@ -199,6 +229,9 @@ class TtsReadAloudManager(
         }
         return chunks
     }
+
+    private fun chunkOffset(utteranceId: String?): Int? =
+        utteranceId?.substringAfterLast('_')?.toIntOrNull()?.let(chunkOffsets::getOrNull)
 
     private fun updateState(newState: TtsState) {
         // S0871: utterance-progress callbacks fire on a binder thread; post the state write and the

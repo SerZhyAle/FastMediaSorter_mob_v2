@@ -493,8 +493,12 @@ class SafOperationStrategy @Inject constructor(
     /** The document at [path], or null when it does not exist or the path is not a content URI. */
     private fun resolveExisting(path: String): DocumentFile? {
         if (!SafHelper.isContentUri(path)) return null
-        val uri = SafHelper.parseUri(path)
-        return SafHelper.getDocumentFileFromUri(context, uri)?.takeIf { it.exists() }
+        // DocumentFile.fromTreeUri silently drops appended names and answers with the tree root,
+        // so they are split off and walked child by child.
+        val (base, childNames) = splitAppendedSafPath(SafHelper.normalizeContentUri(path))
+        var document = SafHelper.getDocumentFileFromUri(context, SafHelper.parseUri(base))
+        for (name in childNames) document = document?.findFile(name)
+        return document?.takeIf { it.exists() }
     }
 
     /** A document that does not exist yet, expressed as its parent directory plus a display name. */

@@ -119,7 +119,12 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
@@ -130,7 +135,7 @@ if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..'
 . (Join-Path $PSScriptRoot 'lib/gate-placement-registry.ps1')
 
 $fixedInputLib = Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1'
-if (Test-Path -LiteralPath $fixedInputLib) { . $fixedInputLib }
+if (Test-FmsFileDoPath -LiteralPath $fixedInputLib) { . $fixedInputLib }
 
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
@@ -144,7 +149,7 @@ if (Test-Path -LiteralPath $fixedInputLib) { . $fixedInputLib }
 # so the absence of a gitignored root there is that caller's own arrangement, not this repository's
 # publishing rule. Skipping it anyway made all eleven fixture cases answer "cannot verify".
 if (-not $PSBoundParameters.ContainsKey('RepoRoot') -and
-    -not (Test-Path -LiteralPath (Join-Path $RepoRoot '.claude'))) {
+    -not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot '.claude'))) {
     Exit-InputAbsent -Gate 'assert-gate-placement' -Path '.claude/' `
         -Reason 'gitignored, and it carries two of the runners whose wiring this gate reads' -Allow:$AllowAbsentInput
 }
@@ -184,7 +189,7 @@ $knownScopes = @(Get-GatePlacementPrecedence) + @('hand-run', 'stage', 'runner')
 $knownKinds = @('gate', 'runner', 'forwarder', 'stage', 'closure-step')
 
 $gateDir = Join-Path $RepoRoot 'scripts/quality'
-$onDisk = @(Get-ChildItem -LiteralPath $gateDir -Filter 'assert-*.ps1' -File -Depth 1 | Sort-Object Name | ForEach-Object { $_.Name })
+$onDisk = @(Get-FmsFileDoChildItem -LiteralPath $gateDir -Filter 'assert-*.ps1' -File -Depth 1 | Sort-Object Name | ForEach-Object { $_.Name })
 
 $findings = [System.Collections.Generic.List[string]]::new()
 
@@ -274,8 +279,8 @@ foreach ($r in $records) {
 #    against sandbox roots, and the baseline is part of the judged tree, like the registry.
 $baselinePath = Join-Path $RepoRoot 'scripts/quality/gate-placement-seeded-baseline.txt'
 $baseline = @()
-if (Test-Path -LiteralPath $baselinePath) {
-    $baseline = @(Get-Content -LiteralPath $baselinePath | Where-Object { $_.Trim() -and -not $_.StartsWith('#') })
+if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
+    $baseline = @(Get-FmsFileDoContent -LiteralPath $baselinePath | Where-Object { $_.Trim() -and -not $_.StartsWith('#') })
 }
 
 foreach ($r in $records) {
@@ -316,10 +321,10 @@ foreach ($name in $baseline) {
 $classMapPath = Join-Path $RepoRoot 'scripts/quality/gate-placement-classes.jsonl'
 $contractClasses = @('per-change', 'agent-closure', 'build', 'release', 'hand-run')
 $classMapWorkflows = [System.Collections.Generic.List[string]]::new()
-if (Test-Path -LiteralPath $classMapPath) {
+if (Test-FmsFileDoPath -LiteralPath $classMapPath) {
     $mapRows = @{}
     $lineNo = 0
-    foreach ($raw in (Get-Content -LiteralPath $classMapPath)) {
+    foreach ($raw in (Get-FmsFileDoContent -LiteralPath $classMapPath)) {
         $lineNo++
         if (-not $raw.Trim()) { continue }
         try { $row = $raw | ConvertFrom-Json -ErrorAction Stop }
@@ -351,7 +356,7 @@ if (Test-Path -LiteralPath $classMapPath) {
         if ($row.workflow) {
             $wfPath = Join-Path $RepoRoot "$($row.workflow)"
             $classMapWorkflows.Add($wfPath)
-            if (-not (Test-Path -LiteralPath $wfPath)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $wfPath)) {
                 $findings.Add("gate-placement-classes.jsonl: '$class' names workflow $($row.workflow), which is not on disk.")
                 continue
             }

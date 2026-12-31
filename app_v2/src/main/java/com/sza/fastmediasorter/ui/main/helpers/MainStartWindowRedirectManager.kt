@@ -19,7 +19,7 @@ class MainStartWindowRedirectManager(
         returnToSettingsRequested: Boolean,
     ): Boolean {
         val eligible = !returnToSettingsRequested &&
-            isPlainColdLaunch(intent, savedInstanceState) &&
+            isPlainIconLaunch(intent, savedInstanceState) &&
             !isResumingAudio() &&
             startWindowManager.isEnabled()
         val startWindow = if (eligible) contract.startWindowIntent(activity) else null
@@ -30,9 +30,12 @@ class MainStartWindowRedirectManager(
         return startWindow != null
     }
 
-    private fun isPlainColdLaunch(intent: Intent?, savedInstanceState: Bundle?): Boolean =
-        savedInstanceState == null &&
-            intent?.action == Intent.ACTION_MAIN &&
-            intent.data == null &&
-            intent.extras == null
+    companion object {
+        /** A new instance started the way the app icon starts it, with no destination of its own. */
+        fun isPlainIconLaunch(intent: Intent?, savedInstanceState: Bundle?): Boolean =
+            savedInstanceState == null &&
+                intent?.action == Intent.ACTION_MAIN &&
+                intent.data == null &&
+                intent.extras == null
+    }
 }

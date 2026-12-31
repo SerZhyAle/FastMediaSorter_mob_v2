@@ -137,7 +137,7 @@
     <string name="setting_confirm_delete_desc">Запитувати підтвердження перед видаленням файлів</string>
     <string name="setting_confirm_delete_player_desc">Запитувати підтвердження перед видаленням файлів у плеєрі</string>
     <string name="setting_confirm_move_desc">Запитувати підтвердження перед переміщенням файлів</string>
-    <string name="setting_crop_images_to_fullscreen_desc">Заповнює весь екран, але обрізаючи краї зображення</string>
+    <string name="setting_crop_images_to_fullscreen_desc">Заповнює весь екран, обрізаючи краї зображення</string>
     <string name="setting_default_grid_mode_desc">Браузер файлів відкривається у режимі сітки замість списку</string>
     <string name="setting_default_remember_file_list_desc">Кешувати списки файлів локально для прискорення завантаження нових ресурсів</string>
     <string name="setting_detailed_errors_desc">Показувати повні деталі помилок замість спрощених повідомлень</string>
@@ -180,7 +180,7 @@
     <string name="setting_show_video_thumbnails_desc">Створює прев\'ю-кадри для відеофайлів у браузері файлів</string>
     <string name="setting_skip_camera_filename_dialog">Не питати ім\'я файлу результату зйомки</string>
     <string name="setting_skip_camera_filename_dialog_summary">Використовувати ім\'я за часом зйомки без діалогу</string>
-    <string name="setting_slideshow_background_music_desc">Список аудіо під час перегляду (обираєш зображення - слухаєш аудіо)</string>
+    <string name="setting_slideshow_background_music_desc">Тихо відтворювати фонову музику під час слайдшоу з фото</string>
     <string name="setting_small_controls_desc">Зменшує кнопки керування внизу плеєра для економії місця</string>
     <string name="setting_support_audio_desc">Відтворення MP3, FLAC, AAC, OGG та інших аудіоформатів</string>
     <string name="setting_support_epub_desc">Читає EPUB-книги із закладками та змістом</string>
@@ -306,4 +306,8 @@
     <string name="setting_video_recording_destination_default_camera">За замовчуванням: якщо поточний ресурс недоступний, папка камери пристрою</string>
     <string name="setting_translation_desc_without_ocr">Перекладає текст у документах і книгах. Переклад із камери на цьому пристрої недоступний.</string>
     <string name="settings_category_statistics_logs">Статистика та логи</string>
+    <string name="skip_videos_in_slideshow">Пропускати відео під час слайдшоу</string>
+    <string name="setting_skip_videos_in_slideshow_desc">Автоматично пропускати відеофайли під час переходу в слайдшоу</string>
+    <string name="settings_category_sorting_slideshow_summary">Порядок, інтервал і музика слайд-шоу</string>
+    <string name="background_audio_group_summary">Продовжувати звук, коли застосунок згорнуто</string>
 </resources>

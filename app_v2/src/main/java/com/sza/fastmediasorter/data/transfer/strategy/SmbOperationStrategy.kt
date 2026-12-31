@@ -68,7 +68,8 @@ class SmbOperationStrategy @Inject constructor(
                 sourceInfo.connectionInfo.server == destInfo.connectionInfo.server &&
                 sourceInfo.connectionInfo.shareName == destInfo.connectionInfo.shareName
             if (sameSmbShare) {
-                when (val result = smbClient.moveFile(getConnectionInfo(sourceInfo!!), sourceInfo.remotePath, destInfo!!.remotePath)) {
+                val connectionInfo = getConnectionInfo(sourceInfo!!)
+                when (val result = moveWithinShare(connectionInfo, sourceInfo.remotePath, destInfo!!.remotePath)) {
                     is SmbResult.Success -> Result.success(Unit)
                     is SmbResult.Error -> Result.failure(Exception(result.message))
                 }
@@ -84,6 +85,21 @@ class SmbOperationStrategy @Inject constructor(
         }
     }
     
+    /** A new name in the same folder is a server-side rename: atomic, with no bytes moved. */
+    private suspend fun moveWithinShare(
+        connectionInfo: SmbConnectionInfo,
+        sourcePath: String,
+        destPath: String
+    ): SmbResult<Unit> {
+        val from = sourcePath.trim('/')
+        val to = destPath.trim('/')
+        return if (from.substringBeforeLast('/', "") == to.substringBeforeLast('/', "")) {
+            smbClient.renameFile(connectionInfo, from, to.substringAfterLast('/'))
+        } else {
+            smbClient.moveFile(connectionInfo, from, to)
+        }
+    }
+
     override suspend fun deleteFile(path: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             if (path.startsWith("smb:", ignoreCase = true)) {
@@ -260,7 +276,7 @@ class SmbOperationStrategy @Inject constructor(
                 
                 when (val result = smbClient.listFiles(connectionInfo, pathInfo.remotePath)) {
                     is SmbResult.Success -> {
-                        val baseUrl = "smb://${connectionInfo.server}/${connectionInfo.shareName}"
+                        val baseUrl = shareUrlOf(connectionInfo)
                         Result.success(result.data.map { "$baseUrl/${it.path}" })
                     }
                     is SmbResult.Error -> Result.failure(Exception(result.message))
@@ -288,7 +304,7 @@ class SmbOperationStrategy @Inject constructor(
             val connectionInfo = getConnectionInfo(pathInfo)
             when (val result = smbClient.listFiles(connectionInfo, pathInfo.remotePath)) {
                 is SmbResult.Success -> {
-                    val baseUrl = "smb://${connectionInfo.server}/${connectionInfo.shareName}"
+                    val baseUrl = shareUrlOf(connectionInfo)
                     Result.success(
                         result.data.map { info ->
                             com.sza.fastmediasorter.data.transfer.DirectoryEntry(
@@ -542,6 +558,9 @@ class SmbOperationStrategy @Inject constructor(
         }
     }
     
+    private fun shareUrlOf(info: SmbConnectionInfo): String =
+        SmbPathUtils.buildShareUrl(info.server, info.shareName, info.port)
+
     private suspend fun getConnectionInfo(pathInfo: SmbPathUtils.SmbPathInfo): SmbConnectionInfo {
         val info = pathInfo.connectionInfo
         val lookupPath = "smb://${info.server}:${info.port}/${info.shareName}/${pathInfo.remotePath}"
@@ -676,7 +695,7 @@ class SmbOperationStrategy @Inject constructor(
             
             val connectionInfo = getConnectionInfo(oldInfo)
             
-            when (val result = smbClient.moveFile(connectionInfo, oldInfo.remotePath, newInfo.remotePath)) {
+            when (val result = moveWithinShare(connectionInfo, oldInfo.remotePath, newInfo.remotePath)) {
                 is SmbResult.Success -> {
                     Timber.d("SmbOperationStrategy: Renamed directory $oldPath -> $newPath")
                     Result.success(newPath)
@@ -716,7 +735,7 @@ class SmbOperationStrategy @Inject constructor(
                 progressCallback?.invoke(copiedCount, totalCount, filePath.substringAfterLast('/'))
                 val parentDir = destFilePath.substringBeforeLast('/')
                 if (parentDir != destination) createDirectory(parentDir)
-                val fullSourcePath = "smb://${sourceInfo.connectionInfo.server}/${sourceInfo.connectionInfo.shareName}/$filePath"
+                val fullSourcePath = "${shareUrlOf(sourceInfo.connectionInfo)}/$filePath"
                 copyFile(fullSourcePath, destFilePath, overwrite = true, progressCallback = null)
                     .onSuccess { copiedCount++ }
                     .onFailure { if (firstFailure == null) firstFailure = it }

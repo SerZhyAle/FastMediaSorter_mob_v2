@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.usecase.streams
 import com.sza.fastmediasorter.data.repository.StreamCollectionRepository
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
 import com.sza.fastmediasorter.data.repository.settings.StreamsSessionStore
+import com.sza.fastmediasorter.domain.streams.marks.StreamMarksRecordStore
 import javax.inject.Inject
 
 /**
@@ -16,13 +17,17 @@ class ClearStreamsDatabaseUseCase @Inject constructor(
     private val streamSourceRepository: StreamSourceRepository,
     private val streamCollectionRepository: StreamCollectionRepository,
     private val streamsSessionStore: StreamsSessionStore,
+    private val marks: StreamMarksRecordStore,
 ) {
     suspend operator fun invoke(): Int {
+        // A wipe is not a removal: a sync that runs meanwhile must neither publish it nor keep what it had read.
+        marks.forget()
         val removed = streamSourceRepository.inTransaction {
             val count = streamSourceRepository.deleteAll()
             streamCollectionRepository.clearAll()
             count
         }
+        marks.forget()
         streamsSessionStore.clear()
         return removed
     }

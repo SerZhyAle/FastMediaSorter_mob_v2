@@ -17,15 +17,20 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/quality/lib/flavor-source-map.ps1')
 
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-shared-test-flavor-scope.ps1'
 $completenessScript = Join-Path $repoRoot 'scripts/quality/assert-test-suite-complete.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -178,11 +183,11 @@ function New-FixtureRepo {
         [Parameter(Mandatory)][string]$Suffix
     )
     $root = Join-Path $repoRoot "temp/scratch/s1453-fixture-$PID-$Suffix"
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
-    New-Item -ItemType Directory -Path (Join-Path $root 'app_v2') -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $root 'app_v2/build.gradle.kts') -Value $Gradle -Encoding UTF8
+    if (Test-FmsFileDoPath -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'app_v2') -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'app_v2/build.gradle.kts') -Value $Gradle -Encoding UTF8
     foreach ($dir in $SourceDirs) {
-        New-Item -ItemType Directory -Path (Join-Path $root "app_v2/src/$dir") -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root "app_v2/src/$dir") -Force | Out-Null
     }
     return $root
 }
@@ -228,16 +233,16 @@ try {
         -SourceDirs @('main/java/com/x', 'test/java/com/x', 'test/java/com/y', 'testStandard/java/com/x', 'testStandard/java/com/y', 'sharedOne/java/com/x', 'standard/java/com/x', 'lite/java/com/x')
     $fixtures += $gateRoot
 
-    Set-Content -LiteralPath (Join-Path $gateRoot 'app_v2/src/sharedOne/java/com/x/StreamProbe.kt') `
+    Set-FmsFileDoContent -LiteralPath (Join-Path $gateRoot 'app_v2/src/sharedOne/java/com/x/StreamProbe.kt') `
         -Value "package com.x`n`nclass StreamProbe" -Encoding UTF8
     # A flavor-scoped name deliberately colliding with a platform type's simple name.
-    Set-Content -LiteralPath (Join-Path $gateRoot 'app_v2/src/sharedOne/java/com/x/KeyEvent.kt') `
+    Set-FmsFileDoContent -LiteralPath (Join-Path $gateRoot 'app_v2/src/sharedOne/java/com/x/KeyEvent.kt') `
         -Value "package com.x`n`nclass KeyEvent" -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $gateRoot 'app_v2/src/main/java/com/x/MainProbe.kt') `
+    Set-FmsFileDoContent -LiteralPath (Join-Path $gateRoot 'app_v2/src/main/java/com/x/MainProbe.kt') `
         -Value "package com.x`n`nclass MainProbe" -Encoding UTF8
     # The S1455 shape: one FQCN with a copy in every flavor, so every flavor can see it.
     foreach ($flavor in @('standard', 'lite')) {
-        Set-Content -LiteralPath (Join-Path $gateRoot "app_v2/src/$flavor/java/com/x/EveryFlavorCatalog.kt") `
+        Set-FmsFileDoContent -LiteralPath (Join-Path $gateRoot "app_v2/src/$flavor/java/com/x/EveryFlavorCatalog.kt") `
             -Value "package com.x`n`nobject EveryFlavorCatalog" -Encoding UTF8
     }
 
@@ -249,14 +254,16 @@ try {
         @{ Name = 'G5 narrow test home for a main subject fails'; Path = 'testStandard/java/com/y/MainProbeTest.kt'; Body = "package com.y`n`nimport com.x.MainProbe`n`nclass MainProbeTest"; Expected = 1 }
         @{ Name = 'G6 narrow test home matching its single-flavor subject passes'; Path = 'testStandard/java/com/y/StreamProbeTest.kt'; Body = "package com.y`n`nimport com.x.StreamProbe`n`nclass StreamProbeTest"; Expected = 0 }
         @{ Name = 'G7 same-package scoped subject overrides a misleading test file name'; Path = 'testStandard/java/com/x/MainProbeTest.kt'; Body = "package com.x`n`nclass MainProbeTest { val probe = StreamProbe() }"; Expected = 0 }
+        @{ Name = 'G8 shared test mentioning a flavor-scoped type only in comments passes'; Path = 'test/java/com/x/CommentOnlyTest.kt'; Body = "package com.x`n`n/** Prose mentioning StreamProbe */`nclass CommentOnlyTest {`n    // Matches StreamProbe behavior.`n    val x = 1 /* StreamProbe */`n}"; Expected = 0 }
+        @{ Name = 'G9 shared test with real code after comment mentioning scoped type still fails'; Path = 'test/java/com/x/CommentAndCodeTest.kt'; Body = "package com.x`n`nclass CommentAndCodeTest {`n    // StreamProbe comment`n    val probe = StreamProbe()`n}"; Expected = 1 }
     )
 
     foreach ($case in $gateCases) {
         $testFile = Join-Path $gateRoot "app_v2/src/$($case.Path)"
-        Set-Content -LiteralPath $testFile -Value $case.Body -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $testFile -Value $case.Body -Encoding UTF8
         & $pwshExe -NoProfile -File $gateScript -Gate -Quiet -RepoRoot $gateRoot | Out-Null
         $actual = $LASTEXITCODE
-        Remove-Item -LiteralPath $testFile -Force
+        Remove-FmsFileDoItem -Path $testFile -Permanent
         Assert-That $case.Name ($actual -eq $case.Expected) "expected exit $($case.Expected), got $actual"
     }
 
@@ -299,8 +306,8 @@ try {
     $catalogRelativePath = 'app_v2/src/{0}/java/com/sza/fastmediasorter/data/common/OfficeDocumentFamilyCatalog.kt'
     $nonEmptyCatalog = "package com.sza.fastmediasorter.data.common`n`nobject OfficeDocumentFamilyCatalog { val entries = setOf('doc') }"
     $emptyCatalog = "package com.sza.fastmediasorter.data.common`n`nobject OfficeDocumentFamilyCatalog { val entries = emptySet(); val aliases = emptyMap() }"
-    Set-Content -LiteralPath ($catalogRelativePath -f 'standard' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Value $nonEmptyCatalog -Encoding UTF8
-    Set-Content -LiteralPath ($catalogRelativePath -f 'lite' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Value $nonEmptyCatalog -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath ($catalogRelativePath -f 'standard' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Value $nonEmptyCatalog -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath ($catalogRelativePath -f 'lite' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Value $nonEmptyCatalog -Encoding UTF8
 
     & $pwshExe -NoProfile -File $gateScript -Gate -Quiet -RepoRoot $capabilityRoot 2>&1 | Out-Null
     $capabilityDriftExit = $LASTEXITCODE
@@ -308,14 +315,14 @@ try {
         ($capabilityDriftExit -eq 1) `
         "expected exit 1 when lite has a non-empty catalog but no test mount, got $capabilityDriftExit"
 
-    Set-Content -LiteralPath ($catalogRelativePath -f 'lite' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Value $emptyCatalog -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath ($catalogRelativePath -f 'lite' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Value $emptyCatalog -Encoding UTF8
     & $pwshExe -NoProfile -File $gateScript -Gate -Quiet -RepoRoot $capabilityRoot 2>&1 | Out-Null
     $capabilityEmptyExit = $LASTEXITCODE
     Assert-That 'C2 empty catalog without a test mount passes' `
         ($capabilityEmptyExit -eq 0) `
         "expected exit 0 when lite catalog is empty and unmounted, got $capabilityEmptyExit"
 
-    Remove-Item -LiteralPath ($catalogRelativePath -f 'lite' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Force
+    Remove-FmsFileDoItem -Path ($catalogRelativePath -f 'lite' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Permanent
     & $pwshExe -NoProfile -File $gateScript -Gate -Quiet -RepoRoot $capabilityRoot 2>&1 | Out-Null
     $capabilityMissingExit = $LASTEXITCODE
     Assert-That 'C3 missing catalog copy exits could-not-verify' `
@@ -329,14 +336,14 @@ try {
         -SourceDirs @('main/java', 'test/java/com/y', 'testStandard/java', 'testShared/java/com/z', 'standard/java', 'lite/java')
     $fixtures += $denominatorRoot
 
-    Set-Content -LiteralPath (Join-Path $denominatorRoot 'app_v2/src/test/java/com/y/OneTest.kt') `
+    Set-FmsFileDoContent -LiteralPath (Join-Path $denominatorRoot 'app_v2/src/test/java/com/y/OneTest.kt') `
         -Value "package com.y`n`nclass OneTest" -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $denominatorRoot 'app_v2/src/testShared/java/com/z/TwoTest.kt') `
+    Set-FmsFileDoContent -LiteralPath (Join-Path $denominatorRoot 'app_v2/src/testShared/java/com/z/TwoTest.kt') `
         -Value "package com.z`n`nclass TwoTest" -Encoding UTF8
 
     $reportDir = Join-Path $denominatorRoot 'app_v2/build/test-results/testStandardDebugUnitTest'
-    New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $reportDir 'TEST-com.y.OneTest.xml') `
+    New-FmsFileDoItem -ItemType Directory -Path $reportDir -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $reportDir 'TEST-com.y.OneTest.xml') `
         -Value '<testsuite name="com.y.OneTest" tests="1" failures="0"/>' -Encoding UTF8
 
     # With the old single-root denominator this reads 1 report for 1 class and passes. It can only
@@ -347,7 +354,7 @@ try {
     ($missingReportExit -eq 1) `
         "expected exit 1 with com.z unreported, got $missingReportExit"
 
-    Set-Content -LiteralPath (Join-Path $reportDir 'TEST-com.z.TwoTest.xml') `
+    Set-FmsFileDoContent -LiteralPath (Join-Path $reportDir 'TEST-com.z.TwoTest.xml') `
         -Value '<testsuite name="com.z.TwoTest" tests="1" failures="0"/>' -Encoding UTF8
     & $pwshExe -NoProfile -File $completenessScript -TaskDir 'testStandardDebugUnitTest' -RepoRoot $denominatorRoot | Out-Null
     $absentRootExit = $LASTEXITCODE
@@ -364,16 +371,16 @@ android {
 }
 '@
     $flavorlessRoot = Join-Path $repoRoot "temp/scratch/s1732-fixture-$PID-flavorless"
-    if (Test-Path -LiteralPath $flavorlessRoot) { Remove-Item -LiteralPath $flavorlessRoot -Recurse -Force }
+    if (Test-FmsFileDoPath -LiteralPath $flavorlessRoot) { Remove-FmsFileDoItem -Path $flavorlessRoot -Permanent }
     $fixtures += $flavorlessRoot
-    New-Item -ItemType Directory -Path (Join-Path $flavorlessRoot 'wear/src/test/java/com/w') -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $flavorlessRoot 'wear/build.gradle.kts') -Value $flavorlessGradle -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $flavorlessRoot 'wear/src/test/java/com/w/WearTest.kt') `
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $flavorlessRoot 'wear/src/test/java/com/w') -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $flavorlessRoot 'wear/build.gradle.kts') -Value $flavorlessGradle -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $flavorlessRoot 'wear/src/test/java/com/w/WearTest.kt') `
         -Value "package com.w`n`nclass WearTest" -Encoding UTF8
 
     $flavorlessReportDir = Join-Path $flavorlessRoot 'wear/build/test-results/testDebugUnitTest'
-    New-Item -ItemType Directory -Path $flavorlessReportDir -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $flavorlessReportDir 'TEST-com.w.WearTest.xml') `
+    New-FmsFileDoItem -ItemType Directory -Path $flavorlessReportDir -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $flavorlessReportDir 'TEST-com.w.WearTest.xml') `
         -Value '<testsuite name="com.w.WearTest" tests="1" failures="0"/>' -Encoding UTF8
 
     & $pwshExe -NoProfile -File $completenessScript -Module 'wear' -TaskDir 'testDebugUnitTest' -RepoRoot $flavorlessRoot | Out-Null
@@ -382,7 +389,7 @@ android {
     ($flavorlessPassExit -eq 0) `
         "expected exit 0 for flavorless module, got $flavorlessPassExit"
 
-    Remove-Item -LiteralPath (Join-Path $flavorlessReportDir 'TEST-com.w.WearTest.xml') -Force
+    Remove-FmsFileDoItem -Path (Join-Path $flavorlessReportDir 'TEST-com.w.WearTest.xml') -Permanent
     & $pwshExe -NoProfile -File $completenessScript -Module 'wear' -TaskDir 'testDebugUnitTest' -RepoRoot $flavorlessRoot 2>&1 | Out-Null
     $flavorlessMissingExit = $LASTEXITCODE
     Assert-That 'D4 flavorless module with missing reports fails' `
@@ -390,9 +397,7 @@ android {
         "expected exit 1 for flavorless module missing report, got $flavorlessMissingExit"
 }
 finally {
-    foreach ($fixture in $fixtures) {
-        if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
-    }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent
 }
 
 Write-Host ''

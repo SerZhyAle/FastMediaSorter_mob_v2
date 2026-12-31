@@ -92,7 +92,7 @@ sealed class ExtensionStatus {
      * build carries - a newer (or simply other) version is what the app now expects.
      */
     object UpdateAvailable : ExtensionStatus()
-    data class Downloading(val percent: Int) : ExtensionStatus()
+    data class Downloading(val percent: Int, val waitingForNetwork: Boolean = false) : ExtensionStatus()
     data class Failed(val error: String) : ExtensionStatus()
 }
 

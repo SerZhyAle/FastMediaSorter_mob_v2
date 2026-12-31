@@ -31,6 +31,9 @@ param(
     [switch] $AsBootstrapWarning
 )
 
+$fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -44,7 +47,7 @@ $driftDir = Join-Path $PSScriptRoot 'doc-drift'
 . (Join-Path $driftDir 'Output.ps1')
 
 $manifestPath = Join-Path $driftDir 'pins.psd1'
-if (-not (Test-Path -LiteralPath $manifestPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) {
     throw "Pin manifest not found at $manifestPath"
 }
 $manifest = Import-PowerShellDataFile -LiteralPath $manifestPath

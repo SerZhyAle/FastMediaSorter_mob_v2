@@ -32,4 +32,9 @@
     <string name="filler_estimate_calculating">%1$d%% виконано, залишилось: рахується..</string>
     <string name="filler_reserve_slider_description">Місце, що залишається вільним для системи</string>
     <string name="filler_confirm_reserve_lowered">Це менше за звичні %1$s, тому в системи й інших застосунків залишається менше місця, поки триває заповнення.</string>
+    <string name="filler_volume_internal">Внутрішнє спільне сховище</string>
+    <string name="filler_location_app">Тека застосунку на носії %1$s</string>
+    <string name="filler_confirm_message_app">У теку застосунку на носії %2$s буде записано близько %1$s тимчасових файлів, вільними залишаться %3$s. Файли видаляються, коли заповнення завершиться або буде зупинено.</string>
+    <string name="filler_estimate_with_speed">%1$d%% виконано, %2$s/с, залишилось: %3$s</string>
+    <string name="filler_keep_open_warning">Не закривайте застосунок під час заповнення. Вихід з екрана зупинить запис і видалить тимчасові файли; якщо застосунок закриється аварійно, залишені файли можна видалити тут наступного разу.</string>
 </resources>

@@ -24,10 +24,15 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $lib = Join-Path $PSScriptRoot '..\logcat-snapshot.ps1'
-if (-not (Test-Path -LiteralPath $lib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $lib)) {
     Write-Error "declaration not found: $lib" -ErrorAction Continue
     exit 1
 }
@@ -40,11 +45,11 @@ $fakeAdb = Join-Path $fixture 'fake-adb.ps1'
 $argsFile = Join-Path $fixture 'last-args.txt'
 $failures = 0
 
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
-New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $fixture -Force | Out-Null
 
 # No param block: every argument, `-s` included, lands in $args untouched.
-Set-Content -LiteralPath $fakeAdb -Encoding utf8 -Value @'
+Set-FmsFileDoContent -LiteralPath $fakeAdb -Encoding utf8 -Value @'
 Set-Content -LiteralPath $env:FMS_FAKE_ADB_ARGS -Value ($args -join ' ') -Encoding utf8
 $code = [int]$env:FMS_FAKE_ADB_EXIT
 if ($code -ne 0) { exit $code }
@@ -78,16 +83,16 @@ Assert-Case 'C1 a snapshot writes a non-empty file and reports its line count' {
     $out = Join-Path $fixture 'logcat_standard_c1.log'
     $snap = Save-DeviceLogcatSnapshot -Adb $fakeAdb -Serial 'RFCR110NBQJ' -Path $out -SettleSeconds 0
     if (-not $snap.Ok) { return "expected Ok, got ExitCode $($snap.ExitCode)" }
-    if (-not (Test-Path -LiteralPath $out)) { return "no file at $out" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $out)) { return "no file at $out" }
     if ($snap.Lines -ne 2) { return "expected 2 lines, got $($snap.Lines)" }
-    if ((Get-Item -LiteralPath $out).Length -le 0) { 'file is empty' }
+    if ((Get-FmsFileDoItemFact -LiteralPath $out).Length -le 0) { 'file is empty' }
 }
 
 Assert-Case 'C2 the call is a bounded dump, not a stream' {
     $env:FMS_FAKE_ADB_EXIT = '0'
     $out = Join-Path $fixture 'logcat_standard_c2.log'
     $null = Save-DeviceLogcatSnapshot -Adb $fakeAdb -Serial 'RFCR110NBQJ' -Path $out -Lines 1500 -SettleSeconds 0
-    $seen = Get-Content -LiteralPath $argsFile -Raw
+    $seen = Get-FmsFileDoContent -LiteralPath $argsFile -Raw
     if ($seen -notmatch '(^|\s)-d(\s|$)') { return "argument list carries no -d: $seen" }
     if ($seen -notmatch '(^|\s)-t\s+1500(\s|$)') { return "argument list carries no -t 1500: $seen" }
     if ($seen -notmatch '(^|\s)-s\s+RFCR110NBQJ(\s|$)') { "argument list does not target the serial: $seen" }
@@ -98,7 +103,7 @@ Assert-Case 'C3 a missing parent directory is created' {
     $out = Join-Path $fixture 'nested/deeper/logcat_standard_c3.log'
     $snap = Save-DeviceLogcatSnapshot -Adb $fakeAdb -Serial 'RFCR110NBQJ' -Path $out -SettleSeconds 0
     if (-not $snap.Ok) { return "expected Ok, got ExitCode $($snap.ExitCode)" }
-    if (-not (Test-Path -LiteralPath $out)) { "no file at $out" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $out)) { "no file at $out" }
 }
 
 Assert-Case 'C4 a refusing device returns a failure instead of throwing' {
@@ -111,7 +116,7 @@ Assert-Case 'C4 a refusing device returns a failure instead of throwing' {
 }
 
 Assert-Case 'C5 the library starts no background process' {
-    $source = Get-Content -LiteralPath $lib -Raw
+    $source = Get-FmsFileDoContent -LiteralPath $lib -Raw
     # Comments are stripped before the search because the library's own header explains the
     # Start-Process block it replaces, and a check that cannot tell a warning from a call would
     # fail on the very documentation that records the defect.
@@ -126,7 +131,7 @@ Assert-Case 'C5 the library starts no background process' {
 
 $env:FMS_FAKE_ADB_ARGS = $null
 $env:FMS_FAKE_ADB_EXIT = $null
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 
 if ($failures -gt 0) {
     Write-Host "logcat-snapshot: $failures case(s) failed." -ForegroundColor Red

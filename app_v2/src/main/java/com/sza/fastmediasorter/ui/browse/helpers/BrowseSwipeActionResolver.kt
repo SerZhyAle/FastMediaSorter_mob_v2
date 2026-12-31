@@ -5,7 +5,7 @@ import com.sza.fastmediasorter.domain.model.BrowseSwipeAction
 import com.sza.fastmediasorter.domain.model.BrowseSwipeDirection
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
-import com.sza.fastmediasorter.domain.model.allowsWriteOperations
+import com.sza.fastmediasorter.domain.model.allowsChangingListedFiles
 
 /**
  * S2533: decides whether a horizontal swipe may start on a row, and which action it would run.
@@ -37,7 +37,7 @@ class BrowseSwipeActionResolver {
         val action = direction.actionOf(settings)
         if (action == BrowseSwipeAction.NONE) return null
         if (!BrowseItemOperationPolicy.supports(operationFor(action), file)) return null
-        if (action.requiresWriteAccess && resource?.allowsWriteOperations() != true) return null
+        if (action.requiresWriteAccess && resource?.allowsChangingListedFiles() != true) return null
         if (!isEnabledBySettings(action, file, settings, hasDestinations)) return null
         return action
     }

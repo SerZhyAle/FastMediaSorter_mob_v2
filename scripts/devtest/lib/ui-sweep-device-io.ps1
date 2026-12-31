@@ -21,6 +21,9 @@
   Sourced, never executed directly, so it declares no exit codes of its own.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 . (Join-Path $PSScriptRoot 'invoke-child-pwsh.ps1')
 . (Join-Path $PSScriptRoot 'rotation-lock.ps1')
 
@@ -51,7 +54,7 @@ function Write-Timeline {
     if (-not $script:timelinePath) { return }
     $line = [ordered]@{ t = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss.fffzzz'); kind = $Kind; detail = $Detail }
     if ($Extra) { foreach ($k in $Extra.Keys) { $line[$k] = $Extra[$k] } }
-    Add-Content -LiteralPath $script:timelinePath -Value ($line | ConvertTo-Json -Compress) -Encoding UTF8
+    Add-FmsFileDoText -Path $script:timelinePath -Value ($line | ConvertTo-Json -Compress)
 }
 
 # A negative exit is an NTSTATUS from the Windows loader, never an adb.ps1 code (those are 0..9), so
@@ -114,7 +117,7 @@ function Read-UiDumpFast {
     if (-not $script:dev) { return $null }
     if (-not $script:adbExe) {
         $candidate = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
-        if (-not (Test-Path -LiteralPath $candidate)) { return $null }
+        if (-not (Test-FmsFileDoPath -LiteralPath $candidate)) { return $null }
         $script:adbExe = $candidate
     }
     try {
@@ -125,9 +128,9 @@ function Read-UiDumpFast {
         if ($start -lt 0 -or $end -lt 0) { return $null }
         $xmlText = $raw.Substring($start, $end - $start + '</hierarchy>'.Length)
         $scratch = Join-Path $repoRoot 'temp/scratch'
-        New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $scratch -Force | Out-Null
         $file = Join-Path $scratch ("uitree_{0}_{1}.xml" -f $script:dev, (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
-        [System.IO.File]::WriteAllText($file, $xmlText, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($file) ($xmlText) ([System.Text.UTF8Encoding]::new($false)))
         $nodes = [System.Collections.Generic.List[object]]::new()
         foreach ($m in [regex]::Matches($xmlText, '<node [^>]*>')) {
             $tag = $m.Value
@@ -159,8 +162,8 @@ function Dismiss-ImmersiveClingIfPresent {
     # If Android's ImmersiveModeConfirmation dialog ("Viewing full screen" / "Got it") is on top,
     # tap its android:id/ok button so the app underneath is readable again. Returns $true when dismissed.
     param([string]$DumpFile)
-    if (-not $DumpFile -or -not (Test-Path -LiteralPath $DumpFile)) { return $false }
-    $raw = Get-Content -LiteralPath $DumpFile -Raw -Encoding UTF8
+    if (-not $DumpFile -or -not (Test-FmsFileDoPath -LiteralPath $DumpFile)) { return $false }
+    $raw = Get-FmsFileDoContent -LiteralPath $DumpFile -Raw -Encoding UTF8
     if ($raw -notmatch 'immersive_cling_title') { return $false }
     foreach ($m in [regex]::Matches($raw, '<node [^>]*>')) {
         $tag = $m.Value
@@ -171,7 +174,7 @@ function Dismiss-ImmersiveClingIfPresent {
         $y = [int](([int]$b.Groups[2].Value + [int]$b.Groups[4].Value) / 2)
         Invoke-Shell "input tap $x $y" | Out-Null
         Write-Timeline -Kind 'dismiss-cling' -Detail 'immersive_cling_title' -Extra @{ x = $x; y = $y; device = $script:dev }
-        Start-Sleep -Milliseconds 600
+        Wait-FmsFileDoDuration -Milliseconds 600
         return $true
     }
     return $false
@@ -205,9 +208,9 @@ function Get-Haystack {
     # and in none of its 45 parsed nodes, so the walk refused the whole matrix from the start screen.
     param($Dump)
     $parts = @($Dump.nodes | ForEach-Object { "$($_.label) $($_.desc) $($_.resId)" })
-    if ($Dump.file -and (Test-Path -LiteralPath $Dump.file)) {
+    if ($Dump.file -and (Test-FmsFileDoPath -LiteralPath $Dump.file)) {
         try {
-            $raw = Get-Content -LiteralPath $Dump.file -Raw -Encoding UTF8
+            $raw = Get-FmsFileDoContent -LiteralPath $Dump.file -Raw -Encoding UTF8
             $parts += @([regex]::Matches($raw, 'resource-id="([^"]+)"') |
                 ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
         } catch {
@@ -228,7 +231,7 @@ function Get-CheckedState {
     # saves: the parsed nodes carry no checked attribute, and the sweep must READ a toggle before
     # tapping it - a blind tap flips a switch that may already be in the target position.
     param([Parameter(Mandatory)][string]$DumpFile, [Parameter(Mandatory)][string]$RowId)
-    try { $xml = [xml](Get-Content -LiteralPath $DumpFile -Raw -Encoding UTF8) } catch { return $null }
+    try { $xml = [xml](Get-FmsFileDoContent -LiteralPath $DumpFile -Raw -Encoding UTF8) } catch { return $null }
     $rows = @($xml.SelectNodes("//*[@resource-id]") | Where-Object {
         $_.GetAttribute('resource-id') -match ('/' + [regex]::Escape($RowId) + '$')
     })
@@ -248,7 +251,7 @@ function Get-ToggleTapPoint {
     # The centre of the switch inside a toggle row, from the same dump the checked state was read
     # from; $null when the row or its switch is not in that tree, so the caller falls back to the row.
     param([Parameter(Mandatory)][string]$DumpFile, [Parameter(Mandatory)][string]$RowId)
-    try { $xml = [xml](Get-Content -LiteralPath $DumpFile -Raw -Encoding UTF8) } catch { return $null }
+    try { $xml = [xml](Get-FmsFileDoContent -LiteralPath $DumpFile -Raw -Encoding UTF8) } catch { return $null }
     $row = @($xml.SelectNodes("//*[@resource-id]") | Where-Object {
         $_.GetAttribute('resource-id') -match ('/' + [regex]::Escape($RowId) + '$')
     }) | Select-Object -First 1

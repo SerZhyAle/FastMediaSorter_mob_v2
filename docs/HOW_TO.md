@@ -4,7 +4,7 @@ title: "How-To Guides"
 description: "Step-by-step guides for everyday tasks in Fast Media Sorter & Organizer: real-life scenarios first, then a reference of single-feature recipes."
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.12.16 10:58</sub>
+<sub class="doc-stamp">26.12.25 12:22</sub>
 
 <a id="-how-to-guides"></a>
 
@@ -23,7 +23,7 @@ Every resource list also has its own help page: press the `?` button or F1 insid
 
 ## Note: Feature Availability by Flavor
 
-Some features are only available in specific flavors. The table below is derived from [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), which is generated from the build itself.
+Some features are only available in specific flavors. The table below is derived from [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md), which is generated from the build itself.
 
 | Feature | Standard | Lite | Photos | Legacy | VR / XR | noLegal | FOSS |
 |---------|----------|------|--------|--------|---------|---------|------|
@@ -1195,7 +1195,7 @@ On a brand-new install there is a shortcut: tick **Use as home screen** on the f
 **The taskbar and the Start menu:**
 
 - The taskbar sits along the bottom edge and holds the Start button, the apps you used recently, the ones you pinned, and a small tray with the clock, battery, network and SIM signal.
-- Prefer it along the top? **Settings → General → System launcher settings → Taskbar → Taskbar position (portrait)** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
+- Prefer it along the top? **Settings → General → Launcher settings → Taskbar → Taskbar position (portrait)** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
 - The Start button opens the menu: open Fast Media Sorter & Organizer, your resources, add a resource, Android settings, app settings, launcher settings, edit desktop contents, and at the end restart, power off and **Exit launcher mode**. Restart and power off only work if your device lets an ordinary app do that - on most phones they will simply do nothing.
 
 **Your apps:** the app grid groups apps into sections, each with a small header. Tap a header to collapse a section you rarely open; collapsed headers tuck in next to each other, so the desktop gets shorter instead of leaving gaps. A fresh desktop splits the apps it seeds in two: a **Google** section for the Google apps you already have installed, and an **Apps** section for your own - messengers, games and whatever else you put on the device. No app lands in both. Long-press any app in the list for **Put on desktop** and **Pin to taskbar**.
@@ -1210,13 +1210,13 @@ On a brand-new install there is a shortcut: tick **Use as home screen** on the f
 
 **Portrait and landscape are two separate desktops.** What you arrange upright is not what you get when you turn the device sideways - each orientation keeps its own layout and its own collapsed sections. The app mentions this once, the first time you rotate a desktop you have arranged. The settings themselves - taskbar position, density, wallpaper - are shared by both.
 
-**Fitting more, or less, on the screen:** **Settings → General → System launcher settings → Desktop → Grid density** offers **Sparse**, **Standard**, **Dense** and **Very dense** - roomier cells, or more shortcuts per screen.
+**Fitting more, or less, on the screen:** **Settings → General → Launcher settings → Desktop → Grid density** offers **Sparse**, **Standard**, **Dense** and **Very dense** - roomier cells, or more shortcuts per screen.
 
 **Going back to your old home screen** - any of these three:
 
 - Open the Start menu, choose **Exit launcher mode**, and confirm.
 - Turn **Make this app the home screen** off in **Settings → General**.
-- Go straight to Android's own list of home apps: **Settings → General → System launcher settings → System → Change home screen**.
+- Go straight to Android's own list of home apps: **Settings → General → Launcher settings → System → Change home screen**.
 
 Your desktop layout is kept either way, so switching the mode back on brings it back exactly as you left it.
 
@@ -1230,7 +1230,7 @@ Fast Media Sorter & Organizer runs on any Android TV box or set-top box (Xiaomi 
 
 **What you need:**
 
-- Android TV box running Android 8.0+ (Standard/Lite/Photos) or Android 6.0+ (Legacy flavor)
+- Android TV box running Android 8.0+ (Standard/Lite/Photos) or Android 7.0+ (Legacy flavor)
 - TV remote with D-pad, or a Bluetooth keyboard
 - Optional: home NAS (SMB), USB drive, or SD card with media
 
@@ -1489,7 +1489,7 @@ The programs menu also keeps fixed entries at the top (**Streams**, **VR Cinema*
 - **Record watch audio** - record audio from the paired watch (follows the Wear Companion switch).
 - **Send the clipboard to the server** - send your current clipboard to your connected exchange server.
 - **Get the clipboard from the server** - pull the latest clipboard item from your connected exchange server.
-- **Storage filler** - fills the free space of a chosen folder on built-in storage or a memory card with temporary files, keeps the part reserved for the system free (1 GB by default; a slider above **Start filling** lowers it down to 10 MB for the next run only, and the start confirmation names it), and deletes the files when it stops; **Delete remaining files** clears what a stop or a removed card left behind. Its row in the additional-programs card of the Operations settings switches the program on or off; while files of an interrupted run remain, it stays in the list.
+- **Storage filler** - fills the free space of a chosen folder on built-in storage or a memory card with temporary files, keeps the part reserved for the system free (1 GB by default; a slider above **Start filling** lowers it down to 10 MB for the next run only, and the start confirmation names it), and deletes the files when it stops; **Delete remaining files** clears what a stop or a removed card left behind. Its row in the additional-programs card of the Operations settings switches the program on or off; while files of an interrupted run remain, it stays in the list. A separate app of the same family, [Filler for Android](https://play.google.com/store/apps/details?id=com.sza.filler) ([landing page](https://serzhyale.github.io/Filler_Android/)), fills free storage without the launcher and the file manager.
 - **Front flashlight** - turns the screen itself into a lamp: it opens white at full window brightness, a vertical swipe changes the brightness, a small top-left button picks and remembers another colour, and a single tap closes it. Only the window brightness is touched, so your device setting is unchanged afterwards.
 - **Camera flashlight** - switches the rear camera LED torch on and off.
 - **Water flashlight** - the same light for wet hands. It lights the camera flash and the screen together, then locks the screen: the time and a short reminder are all you see, and touching the glass does nothing at all - a volume button closes it. The system bars go too, so a wet hand does not meet a navigation button; a deliberate swipe can still bring them back. Made for rain and for the shower - the two places where the glass reacts to water rather than to you. Leaving through a system gesture turns the light off as well, so it never stays burning in a pocket. On the watch there is no flash, so the display alone is the light. It does not replace the water-lock mode built into a watch or a phone; no app can switch that one on.

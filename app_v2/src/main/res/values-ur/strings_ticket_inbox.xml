@@ -3,11 +3,11 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">ٹکٹ جمع کریں</string>
-    <string name="ticket_inbox_row_subtitle">خود کو وائس نوٹ، اسکرین شاٹس اور لاگز کے ساتھ ایک کام بھیجیں - یہ آپ کے اکاؤنٹ، شیئر کیے گئے فولڈر یا Google Drive کے ذریعے آپ کے کمپیوٹر تک پہنچتا ہے</string>
+    <string name="ticket_inbox_row_subtitle">وائس نوٹ، اسکرین شاٹس اور لاگز کے ساتھ خود کو ایک کام بھیجیں - وہ آپ کے کمپیوٹر پر پہنچ جاتا ہے</string>
     <string name="ticket_inbox_text_hint">کیا کرنا ہے</string>
     <string name="ticket_inbox_project_label">پروجیکٹ</string>
     <string name="ticket_inbox_project_none">کوئی پروجیکٹ نہیں - اسے PC پر ترتیب دیں</string>
-    <string name="ticket_inbox_projects_unavailable">پروجیکٹ کی فہرست ابھی Drive پر نہیں ہے، اس لیے ٹکٹ بغیر پروجیکٹ کے جائے گا</string>
+    <string name="ticket_inbox_projects_unavailable">یہاں آپ کے کمپیوٹر کی کوئی پروجیکٹ فہرست نہیں ہے، اس لیے ٹکٹ بغیر پروجیکٹ کے جائے گا</string>
     <string name="ticket_inbox_record_voice">مائیکروفون سے وائس نوٹ ریکارڈ کریں</string>
     <string name="ticket_inbox_stop_voice">ریکارڈنگ روکیں</string>
     <string name="ticket_inbox_recording">ریکارڈنگ ہو رہی ہے..</string>
@@ -87,4 +87,6 @@
     <string name="ticket_inbox_duplicate_send_anyway">پھر بھی بھیجیں</string>
     <string name="ticket_inbox_state_sending">بھیجا جا رہا ہے..</string>
     <string name="ticket_inbox_state_sending_progress">بھیجا جا رہا ہے: %2$s میں سے %1$s</string>
+    <string name="ticket_inbox_state_drive_unavailable">ایپ کا یہ ورژن Google Drive کے ذریعے ٹکٹ نہیں بھیج سکتا۔ ٹکٹ پر ٹیپ کریں، منتخب کریں کہ اسے کہاں پہنچانا ہے اور دوبارہ بھیجیں۔</string>
+    <string name="ticket_inbox_state_drive_no_answer">پہلے Google Drive کے ذریعے بھیجا گیا تھا۔ ایپ کا یہ ورژن وہاں جواب نہیں پڑھ سکتا - ٹکٹ کو کمپیوٹر پر تلاش کریں۔</string>
 </resources>

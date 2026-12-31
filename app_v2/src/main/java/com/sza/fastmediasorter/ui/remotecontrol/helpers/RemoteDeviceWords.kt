@@ -12,21 +12,32 @@ import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
 /** How a device of the account is named in the External control window, in both roles. */
 internal object RemoteDeviceWords {
 
-    /** The program name of DEVICE-EXCHANGE item CX. */
+    /**
+     * The program name of DEVICE-EXCHANGE item CX, or raw `product` when unknown (section 6.1 and
+     * 1.44 section 68 item JA DN-3). Falls back to "Another program" only when [product] is blank.
+     */
     fun program(context: Context, product: String): String =
-        context.getString(programNameRes(product))
+        knownProgramNameRes(product)?.let(context::getString)
+            ?: product.trim().takeIf(String::isNotEmpty)
+            ?: context.getString(R.string.external_control_program_other)
 
     @StringRes
-    internal fun programNameRes(product: String): Int = when (product) {
+    internal fun knownProgramNameRes(product: String): Int? = when (product) {
         "fms-android" -> R.string.external_control_program_fms_android
         "fms-wear" -> R.string.external_control_program_fms_wear
         "fms-windows" -> R.string.external_control_program_fms_windows
         "fms-web" -> R.string.external_control_program_fms_web
-        "streamsplayer-android", "streamsplayer-wear" -> R.string.external_control_program_streamsplayer_android
+        "streamsplayer-android" -> R.string.external_control_program_streamsplayer_android
+        "streamsplayer-wear" -> R.string.external_control_program_streamsplayer_wear
         "streamsplayer-windows" -> R.string.external_control_program_streamsplayer_windows
         "cyrflip-windows" -> R.string.external_control_program_cyrflip_windows
-        else -> R.string.external_control_program_other
+        "filedo-windows" -> R.string.external_control_program_filedo_windows
+        else -> null
     }
+
+    @StringRes
+    internal fun programNameRes(product: String): Int =
+        knownProgramNameRes(product) ?: R.string.external_control_program_other
 
     /** `transport-server` or `transport-via-gd` of WINDOW.md section 6, the carrier beside a C1 row. */
     fun transport(context: Context, transport: RemoteTransport): String = when (transport) {

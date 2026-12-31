@@ -45,6 +45,7 @@ object TouristTileLayoutResolver {
 
     val DAY_HIKE_TILES: List<TouristTileType> = listOf(
         TouristTileType.COMPASS,
+        TouristTileType.WAYPOINTS,
         TouristTileType.ALTITUDE,
         TouristTileType.COORDINATES,
         TouristTileType.TRIP_DISTANCE,

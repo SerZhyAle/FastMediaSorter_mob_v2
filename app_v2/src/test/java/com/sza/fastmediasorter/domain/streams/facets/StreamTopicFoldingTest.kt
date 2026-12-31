@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.streams.facets
 
+import com.sza.streams.catalog.facets.StreamTopicFolding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

@@ -12,8 +12,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $testsRoot = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $testsRoot '..' '..')).Path
@@ -55,10 +60,10 @@ Assert-Equal 'Select clean-only matches -> 0'  0 $noMatch.Count
 
 # --- Measure-ChangedFileGrowth: CSV total equals array total (new-file counts all occurrences) --
 $scratch = Join-Path $repoRoot 'temp/S1184/qtest'
-if (Test-Path $scratch) { Remove-Item -Recurse -Force $scratch }
-New-Item -ItemType Directory -Force $scratch | Out-Null
-Set-Content -LiteralPath (Join-Path $scratch 'a.kt') -Value "GlobalScope`nGlobalScope" -NoNewline
-Set-Content -LiteralPath (Join-Path $scratch 'b.kt') -Value "GlobalScope" -NoNewline
+if (Test-FmsFileDoPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
+New-FmsFileDoItem -ItemType Directory -Force $scratch | Out-Null
+Set-FmsFileDoContent -LiteralPath (Join-Path $scratch 'a.kt') -Value "GlobalScope`nGlobalScope" -NoNewline
+Set-FmsFileDoContent -LiteralPath (Join-Path $scratch 'b.kt') -Value "GlobalScope" -NoNewline
 $countFn = { param($t) ([regex]::Matches($t, 'GlobalScope')).Count }
 $csvFiles = @("$scratch/a.kt,$scratch/b.kt")
 $arrFiles = @("$scratch/a.kt", "$scratch/b.kt")
@@ -67,7 +72,28 @@ $gArr = (Measure-ChangedFileGrowth -ChangedFiles $arrFiles -RepoRoot $repoRoot -
 Assert-Equal 'Measure array growth -> 3'      3 $gArr
 Assert-Equal 'Measure CSV growth -> 3'        3 $gCsv
 Assert-Equal 'Measure CSV == array growth'    $gArr $gCsv
-Remove-Item -Recurse -Force $scratch
+Remove-FmsFileDoItem -Path $scratch -Permanent
+
+# --- FMSAND-5704: per-path memoization must not serve a stale working copy or a stale HEAD ------
+$memoScratch = Join-Path $repoRoot 'temp/FMSAND-5704/memo'
+if (Test-FmsFileDoPath $memoScratch) { Remove-FmsFileDoItem -Path $memoScratch -Permanent }
+New-FmsFileDoItem -ItemType Directory -Force $memoScratch | Out-Null
+$memoFile = Join-Path $memoScratch 'c.kt'
+Set-FmsFileDoContent -LiteralPath $memoFile -Value 'GlobalScope' -NoNewline
+$first = (Measure-ChangedFileGrowth -ChangedFiles @($memoFile) -RepoRoot $repoRoot -Extensions @('.kt') -CountInText $countFn).Growth
+Set-FmsFileDoContent -LiteralPath $memoFile -Value "GlobalScope`nGlobalScope`nGlobalScope" -NoNewline
+$second = (Measure-ChangedFileGrowth -ChangedFiles @($memoFile) -RepoRoot $repoRoot -Extensions @('.kt') -CountInText $countFn).Growth
+Assert-Equal 'Memo: first read of new file -> 1'            1 $first
+Assert-Equal 'Memo: edited file is re-read, not cached -> 3' 3 $second
+
+$headFile = 'scripts/quality/lib/changed-files.ps1'
+Clear-ChangedFileDeltaCache
+$headA = Get-GitHeadText -RepoRoot $repoRoot -RelPath $headFile
+$headB = Get-GitHeadText -RepoRoot $repoRoot -RelPath $headFile
+Assert-Equal 'Memo: tracked file HEAD text is non-empty'    $true ($headA.Length -gt 0)
+Assert-Equal 'Memo: repeated HEAD read returns same text'   $true ($headA -ceq $headB)
+Assert-Equal 'Memo: untracked path has empty HEAD'          '' (Get-GitHeadText -RepoRoot $repoRoot -RelPath 'temp/FMSAND-5704/memo/c.kt')
+Remove-FmsFileDoItem -Path $memoScratch -Permanent
 
 Write-Host "changed-files-normalizer.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

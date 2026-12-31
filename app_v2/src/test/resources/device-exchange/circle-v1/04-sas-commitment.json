@@ -1,0 +1,117 @@
+{
+  "contract": "DEVICE-EXCHANGE",
+  "version": "1.43",
+  "spec": "PERSONAL-ACCESS-CIRCLE-2026-12-26.md section 5",
+  "context": "circle-join:RAU0TJohUNEvdikTB-OVow",
+  "valid": {
+    "expected": "ACCEPT",
+    "sessionId": "RAU0TJohUNEvdikTB-OVow",
+    "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+    "approverDeviceId": "cvICdUgbsDuahhItEKwSOg",
+    "approverKem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+    "joinerDeviceId": "AKk0ezqEzqIl49NMi8S2bg",
+    "joinerKem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo",
+    "nonceA": "jdokls6O0Sadim7To4r4YK486CNdj3StB_preo56zZY",
+    "nonceB": "J9JEsrRl_mqKGfQv19z4UAEdNLSRVcr44VTV-sgi-bU",
+    "commitB": "HF6KjABOINu7-J1s9X3-JtS1UtYd12VGWcjoLx0mJNE",
+    "sasDigest": "vXsvidNMejzLfn2SIS3G6ZM98nQNr4Ykxck7QhlTus4",
+    "sasCode": "820 220",
+    "frames": {
+      "start": {
+        "type": "circle-sas-start",
+        "schemaVersion": 2,
+        "toDeviceId": "cvICdUgbsDuahhItEKwSOg",
+        "sessionId": "RAU0TJohUNEvdikTB-OVow",
+        "commit": "HF6KjABOINu7-J1s9X3-JtS1UtYd12VGWcjoLx0mJNE"
+      },
+      "accept": {
+        "type": "circle-sas-accept",
+        "schemaVersion": 2,
+        "toDeviceId": "AKk0ezqEzqIl49NMi8S2bg",
+        "sessionId": "RAU0TJohUNEvdikTB-OVow",
+        "nonce": "jdokls6O0Sadim7To4r4YK486CNdj3StB_preo56zZY"
+      },
+      "reveal": {
+        "type": "circle-sas-reveal",
+        "schemaVersion": 2,
+        "toDeviceId": "cvICdUgbsDuahhItEKwSOg",
+        "sessionId": "RAU0TJohUNEvdikTB-OVow",
+        "nonce": "J9JEsrRl_mqKGfQv19z4UAEdNLSRVcr44VTV-sgi-bU"
+      },
+      "boxPut": {
+        "type": "circle-box-put",
+        "schemaVersion": 2,
+        "boxId": "szpS3c2ki7BNWQU8op5hUQ",
+        "kind": "join",
+        "contextRef": "RAU0TJohUNEvdikTB-OVow",
+        "toDeviceIds": [
+          "AKk0ezqEzqIl49NMi8S2bg"
+        ],
+        "box": {
+          "v": 1,
+          "from": "cvICdUgbsDuahhItEKwSOg",
+          "fromKey": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+          "n": "CuFQa9QCYpmaZpPM",
+          "ct": "2QSDdR4CN1_C7wAI888_C8mRUk-W8GrlRKo5pjvpMUnPtDx_1o-Jo7MEA1DvpZ3J6jcp12O0H25C2Z29IjltAdw530OIUgnXg5Ca965kO71cMOpUE3kHLTd9qIpObC1QJRtBYgLHoX6HkdqZRh4PHjd3UO2VPzyouxH8w4nApxd0h30QzZYASOAfBKPv6ghNCN2A_CGywD6mlIxlUdrzNvEuTG-qPMPng9sG9GkTwh20k1bUP4BL88eiw0ngFKchjLQkTtVItx9L3fF46tiSKO47iTlI_AqRG6fRSVgEFn9OR9CtvoEEA_ptoFRU1SxNNXVuVkmWqoTMDTKSzIco28VzGWPwoxD4iwFU",
+          "keys": [
+            {
+              "to": "AKk0ezqEzqIl49NMi8S2bg",
+              "enc": "BMWFzQv2c6nyg-brgNG6zXcIXYYXuwAfsAdaMuEpxbmoqjZqX58e2DtX2624v1p89FOhE6qyHkKKG43TOKVflYM",
+              "wk": "KrWK4putPpK4ZrMJWo4d3AaAPoyrt_ORfrZIX3Pig_ixiIyRBt2EgceJtNUi_Eqv"
+            }
+          ]
+        }
+      }
+    },
+    "expectedClearPayload": {
+      "v": 1,
+      "linkId": "RAU0TJohUNEvdikTB-OVow",
+      "method": "sas",
+      "circleId": "24Ns3GBEVMb94CSQCJMrog",
+      "epoch": 1,
+      "circleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+      "proof": "vXsvidNMejzLfn2SIS3G6ZM98nQNr4Ykxck7QhlTus4",
+      "issuedAt": "2026-12-26T12:00:00Z"
+    }
+  },
+  "negative": [
+    {
+      "name": "mismatched-commitment",
+      "expected": "ABORT",
+      "reason": "mismatch",
+      "commitB": "HF6KjABOINu7-J1s9X3-JtS1UtYd12VGWcjoLx0mJNE",
+      "revealedNonceB": "J9JEsrRl_mqKGfQv19z4UAEdNLSRVcr44VTV-sgi-bQ",
+      "recomputedCommit": "rHRrDsgK19fQuHcvVDRrBiYgPn5SrTz4HUluRzk3reQ",
+      "abortFrame": {
+        "type": "circle-sas-abort",
+        "schemaVersion": 2,
+        "toDeviceId": "AKk0ezqEzqIl49NMi8S2bg",
+        "sessionId": "RAU0TJohUNEvdikTB-OVow",
+        "reason": "mismatch"
+      },
+      "note": "SHA-256(M_commit) for revealed nonceB does not match commitB; approver enters 60 s cooldown and shows no code."
+    },
+    {
+      "name": "altered-approver-key",
+      "expected": "REJECT",
+      "reason": "sas-proof-mismatch",
+      "alteredApproverKem": "BHhH2wXzk95qCFjuLBy0n3uYA2r1g4ZMS2jL0bYOc_Cxg-v_6GFgqgGTQtbgHY5xpFaWkWXbAwd7HOHxNJBDCLI",
+      "recomputedSasDigest": "Qmv-ltzwk1ytczpEx3d94O_XXtjx64B245bh9_ONVGE",
+      "recomputedSasCode": "587 356",
+      "expectedSasDigest": "vXsvidNMejzLfn2SIS3G6ZM98nQNr4Ykxck7QhlTus4",
+      "expectedSasCode": "820 220",
+      "note": "Substituting approverKem changes sasDigest and fails join box proof verification."
+    },
+    {
+      "name": "altered-joiner-key",
+      "expected": "REJECT",
+      "reason": "sas-proof-mismatch",
+      "alteredJoinerKem": "BHhH2wXzk95qCFjuLBy0n3uYA2r1g4ZMS2jL0bYOc_Cxg-v_6GFgqgGTQtbgHY5xpFaWkWXbAwd7HOHxNJBDCLI",
+      "recomputedSasDigest": "ypurm0f3xu-UQ3aLMr8NP8Uw05ESXINKxTCNlVy4gSc",
+      "recomputedSasCode": "295 983",
+      "expectedSasDigest": "vXsvidNMejzLfn2SIS3G6ZM98nQNr4Ykxck7QhlTus4",
+      "expectedSasCode": "820 220",
+      "note": "Substituting joinerKem changes commitB and sasDigest."
+    }
+  ]
+}

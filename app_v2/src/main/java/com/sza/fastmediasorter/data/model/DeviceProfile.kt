@@ -55,7 +55,12 @@ data class DeviceProfile(
     val presetVersion: Int,           // Version of preset matrix applied (if any)
     val appliedAtInstallTime: Boolean, // True if preset was applied on fresh install or Settings change
     val lastModified: Long             // Unix milliseconds UTC
-)
+) {
+    /** True when this profile was assigned automatically without high-confidence hardware signals. */
+    val isWeakAutomaticGuess: Boolean
+        get() = (source == DeviceProfileSource.AUTO_DETECTED || source == DeviceProfileSource.AUTO_SKIPPED) &&
+            (confidence == DetectionConfidence.MEDIUM || confidence == DetectionConfidence.LOW)
+}
 
 /**
  * Detector signal record - tracks which Android signals fired during detection.

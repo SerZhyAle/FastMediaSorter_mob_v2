@@ -63,6 +63,9 @@ param(
     [string] $CensusOut
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 # Configurations whose artifacts reach a distributed build. releaseImplementation and
@@ -86,11 +89,11 @@ function Get-OssFlavorNames {
     param([string] $Root = $RepoRoot)
 
     $snapshot = Join-Path $Root 'docs/flavors/flavor-matrix.json'
-    if (-not (Test-Path -LiteralPath $snapshot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $snapshot)) {
         Write-Error "flavor snapshot not found: $snapshot - run scripts/docs/generate-flavor-matrix.ps1" -ErrorAction Continue
         exit 2
     }
-    $flavors = (Get-Content -LiteralPath $snapshot -Raw | ConvertFrom-Json).flavors
+    $flavors = (Get-FmsFileDoContent -LiteralPath $snapshot -Raw | ConvertFrom-Json).flavors
     if (-not $flavors -or $flavors.Count -lt 1) {
         Write-Error "flavor snapshot carries no flavors: $snapshot" -ErrorAction Continue
         exit 2
@@ -133,7 +136,7 @@ function Get-OssDependencies {
         [string[]] $Flavors
     )
 
-    if (-not (Test-Path -LiteralPath $GradleFile)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $GradleFile)) {
         Write-Error "build file not found: $GradleFile" -ErrorAction Continue
         exit 2
     }
@@ -142,8 +145,8 @@ function Get-OssDependencies {
     # S2875: build a lookup from accessor -> (group, artifact) by reading the version catalog.
     $catalogLookup = @{}
     $tomlPath = Join-Path $RepoRoot 'gradle/libs.versions.toml'
-    if (Test-Path -LiteralPath $tomlPath) {
-        $tomlText = Get-Content -LiteralPath $tomlPath -Raw
+    if (Test-FmsFileDoPath -LiteralPath $tomlPath) {
+        $tomlText = Get-FmsFileDoContent -LiteralPath $tomlPath -Raw
         $rxLib = '([a-z0-9][a-z0-9-]*)\s*=\s*\{\s*(?:group\s*=\s*"([^"]+)"\s*,\s*name\s*=\s*"([^"]+)"|module\s*=\s*"([^"]+):([^"]+)")'
         foreach ($m in [regex]::Matches($tomlText, $rxLib, [System.Text.RegularExpressions.RegexOptions]::Multiline)) {
             $alias = $m.Groups[1].Value
@@ -156,7 +159,7 @@ function Get-OssDependencies {
         }
     }
 
-    $lines = Get-Content -LiteralPath $GradleFile
+    $lines = Get-FmsFileDoContent -LiteralPath $GradleFile
     $inBlock = $false
     $inConstraints = $false
     $constraintsStartDepth = 0
@@ -286,8 +289,8 @@ if ($Census) {
     $text | Write-Output
     if ($CensusOut) {
         $dir = Split-Path -Parent $CensusOut
-        if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-        Set-Content -LiteralPath $CensusOut -Value $text -Encoding utf8
+        if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+        Set-FmsFileDoContent -LiteralPath $CensusOut -Value $text -Encoding utf8
     }
     exit 0
 }

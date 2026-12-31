@@ -28,6 +28,11 @@ class DeviceActionHandler @Inject constructor() {
     @Volatile
     private var torchEnabled = false
 
+    // OFF must reach the unit ON used, and the camera list can come back empty while the camera
+    // provider restarts.
+    @Volatile
+    private var litCameraId: String? = null
+
     /**
      * S2776: the shade shortcut renders "lit" or "dark" and this is the only place that knows which.
      * Read-only on purpose - the state is written by [setTorch] and [reportTorchState] only, and a
@@ -70,7 +75,9 @@ class DeviceActionHandler @Inject constructor() {
      */
     fun setTorch(context: Context, enabled: Boolean): Boolean {
         val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
-        val flashCameraId = cameraManager?.let(::findFlashCameraId)
+        val flashCameraId = cameraManager?.let { manager ->
+            litCameraId.takeUnless { enabled } ?: findFlashCameraId(manager)
+        }
         return when {
             cameraManager == null -> {
                 Timber.w("DeviceActionHandler: CameraManager unavailable, flashlight ignored")
@@ -83,6 +90,7 @@ class DeviceActionHandler @Inject constructor() {
             else -> runCatching {
                 cameraManager.setTorchMode(flashCameraId, enabled)
                 torchEnabled = enabled
+                litCameraId = flashCameraId.takeIf { enabled }
                 true
             }.onFailure { Timber.w(it, "DeviceActionHandler: setTorchMode failed") }.getOrDefault(false)
         }

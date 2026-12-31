@@ -4,7 +4,7 @@ title: "Terms of Service"
 description: "Terms of Service for Fast Media Sorter & Organizer: acceptance, your responsibilities, network and cloud services, warranty and liability limits, contact."
 permalink: /docs/TERMS_OF_SERVICE.html
 ---
-<sub class="doc-stamp">26.12.01 17:51</sub>
+<sub class="doc-stamp">26.12.24 17:04</sub>
 
 # Terms of Service
 
@@ -128,7 +128,7 @@ We are not responsible for:
 
 ### 8.3 Cloud API Terms
 
-- **Google Drive (play-services-auth):** Sensitive and restricted OAuth scopes (such as `.../drive` and `.../drive.file`) require app verification by Google. If the app is not verified, users will see a warning screen. This is a mandatory security measure.
+- **Google Drive (play-services-auth):** Google Play editions (`standard`, `photos`, `legacy`, `xr`) use non-sensitive `.../drive.file` and `.../drive.appdata` scopes (app-created folders and files only). Direct-download editions (`noLegal`, `vr`) use `.../drive`, `.../drive.readonly`, and `.../drive.appdata`, which may display Google's unverified-app warning screen on unverified OAuth projects.
 - **OneDrive (MSAL 6.0.1):** Registration in Microsoft Entra (Azure AD) is mandatory. It is free, but explicit consent to Microsoft Identity Platform Terms is required.
 - **Dropbox SDK (5.4.5):** The Dropbox Developer Agreement applies. There are traffic quotas on the free tier. For monetization or high traffic, a paid plan for the developer account may be required if quotas are exceeded.
 

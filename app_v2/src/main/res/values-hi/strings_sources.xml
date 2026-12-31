@@ -80,4 +80,8 @@
     <string name="media_exchange_portal_link">डिवाइस के बीच मीडिया एक्सचेंज</string>
     <string name="media_exchange_portal_open">मीडिया एक्सचेंज पोर्टल खोलें</string>
     <string name="broadcast_portal_help">डिवाइस के बीच ब्रॉडकास्टिंग कैसे काम करती है</string>
+    <string name="drive_app_folder_info">Google Drive में ऐप को केवल वही फ़ोल्डर और फ़ाइलें दिखती हैं जो उसने खुद बनाई हैं। यहाँ एक फ़ोल्डर बनाएँ, फिर ऐप से अपनी फ़ाइलें उसमें कॉपी करें।</string>
+    <string name="drive_app_folder_create">ऐप फ़ोल्डर बनाएँ</string>
+    <string name="drive_app_folder_default_name">FastMediaSorter मीडिया</string>
+    <string name="drive_app_folder_notice">ऐप अब केवल वही Google Drive फ़ोल्डर खोल सकता है जो उसने खुद बनाए हैं, इसलिए यह फ़ोल्डर खाली दिखता है। ऐप ने आपकी फ़ाइलें नहीं मिटाई हैं। यहाँ Google Drive का उपयोग जारी रखने के लिए एक ऐप फ़ोल्डर बनाएँ और उसमें फ़ाइलें कॉपी करें।</string>
 </resources>

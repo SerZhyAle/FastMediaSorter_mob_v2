@@ -26,11 +26,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $subject = Join-Path $repoRoot 'scripts/ci/ensure-prebuilt-libs.ps1'
 
 $script:pass = 0
@@ -56,13 +61,13 @@ function Invoke-Subject {
 
 $run = Get-Date -Format 'yyyyMMdd-HHmmss'
 $sandbox = Join-Path $repoRoot "temp/S3029/ensure-prebuilt-tests/$run"
-try { New-Item -ItemType Directory -Path (Join-Path $sandbox 'app_v2/libs') -Force | Out-Null }
+try { New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'app_v2/libs') -Force | Out-Null }
 catch { Write-Host "ensure-prebuilt-libs tests: fixture could not be prepared - $_" -ForegroundColor Red; exit 2 }
 
 function New-Manifest {
     param([string] $Name, [string[]] $Lines)
     $path = Join-Path $sandbox $Name
-    Set-Content -LiteralPath $path -Value $Lines -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $path -Value $Lines -Encoding utf8
     return $path
 }
 
@@ -70,8 +75,8 @@ function New-Aar {
     param([string] $Relative, [int] $Bytes = 16)
     $path = Join-Path $sandbox $Relative
     $dir = Split-Path -Parent $path
-    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    [System.IO.File]::WriteAllBytes($path, (New-Object byte[] $Bytes))
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+    (Write-FmsFileDoBytes ($path) ((New-Object byte[] $Bytes)))
     return $path
 }
 
@@ -115,7 +120,7 @@ try {
     Assert-That 'no sandbox run reported a path under the real app_v2/libs' (-not ($sandboxed -match [regex]::Escape($realLibs))) $sandboxed
 }
 finally {
-    Remove-Item -LiteralPath (Split-Path -Parent $sandbox) -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path (Split-Path -Parent $sandbox) -Permanent -IgnoreErrors
 }
 
 Write-Host ''

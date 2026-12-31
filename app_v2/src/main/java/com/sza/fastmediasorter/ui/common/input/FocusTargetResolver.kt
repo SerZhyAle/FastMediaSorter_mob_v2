@@ -40,6 +40,10 @@ object FocusTargetResolver {
         ) {
             return view
         }
+        // A clickable list row or card is a target of its own: redirecting to its child would put
+        // D-pad focus on the overflow button, and OK would open the menu instead of the item. Limited
+        // to list items so a clickable screen root or fragment host still gets redirected.
+        if (view.parent is RecyclerView && view.isFocusable && view.isClickable) return view
 
         val candidates = ArrayList<View>()
         // FOCUSABLES_ALL (not the touch-mode-filtered default): this guard only runs for non-touch

@@ -27,6 +27,18 @@ class BdTsPlaybackHelperTest {
     }
 
     @Test
+    fun `mts maps to M2TS_TS_CANDIDATE for local and remote paths`() {
+        assertEquals(
+            NetworkPlaybackContainerHint.M2TS_TS_CANDIDATE,
+            NetworkPlaybackContainerHint.fromPath("sftp://host/camcorder/00001.mts")
+        )
+        assertEquals(
+            NetworkPlaybackContainerHint.M2TS_TS_CANDIDATE,
+            NetworkPlaybackContainerHint.fromPath("smb://nas/camcorder/00002.MTS")
+        )
+    }
+
+    @Test
     fun `vob maps to DVD_PS_VOB`() {
         assertEquals(
             NetworkPlaybackContainerHint.DVD_PS_VOB,
@@ -64,6 +76,28 @@ class BdTsPlaybackHelperTest {
             NetworkPlaybackContainerHint.OTHER,
             NetworkPlaybackContainerHint.fromPath("/movies/film.mp4")
         )
+    }
+
+    // ── localBdTsFormat ───────────────────────────────────────────────────
+
+    @Test
+    fun `local camcorder name is stripped when the probe sees 192 byte packets`() {
+        assertEquals(TsPacketFormat.BD_192, localBdTsFormat("clip.MTS", TsPacketFormat.BD_192))
+    }
+
+    @Test
+    fun `local camcorder name is stripped when the probe is inconclusive`() {
+        assertEquals(TsPacketFormat.BD_192, localBdTsFormat("clip.mts", TsPacketFormat.UNKNOWN))
+    }
+
+    @Test
+    fun `local camcorder name with plain packets is not stripped`() {
+        assertFalse(shouldUseBdTsStripper(localBdTsFormat("clip.m2ts", TsPacketFormat.STANDARD_188)))
+    }
+
+    @Test
+    fun `ordinary file name is never stripped`() {
+        assertFalse(shouldUseBdTsStripper(localBdTsFormat("two_audio.mkv", TsPacketFormat.BD_192)))
     }
 
     // ── shouldUseBdTsStripper ─────────────────────────────────────────────

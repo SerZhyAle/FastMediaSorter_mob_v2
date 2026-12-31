@@ -80,6 +80,9 @@ param(
     [switch] $Overwrite
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -233,12 +236,12 @@ try {
         $localeDir = $entry.Locale
         $srcName   = $entry.File
         $srcPath   = Join-Path $WhatsNewRoot $srcName
-        if (-not (Test-Path -LiteralPath $srcPath)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $srcPath)) {
             Write-Host "[gen_fastlane_changelog] skip ${localeDir}: $srcName not found"
             continue
         }
 
-        $lines = Get-Content -LiteralPath $srcPath
+        $lines = Get-FmsFileDoContent -LiteralPath $srcPath
         $block = Extract-CurrentReleaseBlock -Lines $lines -VersionName $VersionName `
             -CurrentReleasePrefix $entry.CurrentReleasePrefix
         if ($block.Count -eq 0) {
@@ -258,8 +261,8 @@ try {
         }
 
         $outDir  = Join-Path (Join-Path $FastlaneRoot $localeDir) "changelogs"
-        if (-not (Test-Path -LiteralPath $outDir)) {
-            New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+        if (-not (Test-FmsFileDoPath -LiteralPath $outDir)) {
+            New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null
         }
         $outPath = Join-Path $outDir "$VersionCode.txt"
         $body = $trimmed + "`n"
@@ -270,8 +273,8 @@ try {
         # collided on the file. Identical content still writes silently - a re-run of the same
         # release must stay idempotent - and a first write is untouched; only a DIFFERING rewrite
         # has to be asked for.
-        if (Test-Path -LiteralPath $outPath) {
-            $existing = [System.IO.File]::ReadAllText($outPath)
+        if (Test-FmsFileDoPath -LiteralPath $outPath) {
+            $existing = (Read-FmsFileDoText ($outPath))
             if ($existing -ne $body -and -not $Overwrite) {
                 Write-Host "[gen_fastlane_changelog] FAIL ${localeDir}: $outPath already holds different notes for versionCode $VersionCode."
                 Write-Host "[gen_fastlane_changelog]   A published version's notes are not replaced by accident - pass -Overwrite to replace them deliberately."
@@ -280,7 +283,7 @@ try {
         }
 
         # UTF-8 without BOM (consistent with other text artefacts).
-        [System.IO.File]::WriteAllText($outPath, $body, (New-Object System.Text.UTF8Encoding $false))
+        (Write-FmsFileDoText ($outPath) ($body) ((New-Object System.Text.UTF8Encoding $false)))
 
         Write-Host "[gen_fastlane_changelog] wrote ${localeDir}: $outPath ($($trimmed.Length) chars)"
         $produced++

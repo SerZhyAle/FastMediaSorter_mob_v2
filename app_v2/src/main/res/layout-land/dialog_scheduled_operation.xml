@@ -275,7 +275,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="HH"
+                            android:hint="@string/scheduled_ops_hours_hint"
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
                             <com.google.android.material.textfield.TextInputEditText
@@ -299,7 +299,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="MM"
+                            android:hint="@string/scheduled_ops_minutes_hint"
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
                             <com.google.android.material.textfield.TextInputEditText
@@ -338,7 +338,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_small"
-                        android:text="@string/scheduled_ops_col_schedule"
+                        android:text="@string/scheduled_ops_repeat_every"
                         android:textAppearance="?attr/textAppearanceCaption"
                         android:alpha="0.7" />
 
@@ -352,7 +352,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="@string/scheduled_ops_every_hours"
+                            android:hint="@string/scheduled_ops_hours_hint"
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
                             <com.google.android.material.textfield.TextInputEditText
@@ -370,7 +370,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="@dimen/margin_tiny"
-                            android:hint="@string/scheduled_ops_every_minutes"
+                            android:hint="@string/scheduled_ops_minutes_hint"
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
                             <com.google.android.material.textfield.TextInputEditText
@@ -590,7 +590,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/dialog_action_button_gap"
-            android:text="@string/scheduled_ops_save" />
+            android:text="@string/save" />
 
     </LinearLayout>
 

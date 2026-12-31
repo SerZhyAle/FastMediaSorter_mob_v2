@@ -59,7 +59,6 @@ class ResourceVrCinemaLaunchManager @Inject constructor(
     /** Opens [resource] in the immersive browser; the use-case preflights XR availability. */
     fun launch(resource: MediaResource) {
         if (resource.type != ResourceType.LOCAL) {
-            Timber.d("FMSAND-5595: blocked non-local type=%s", resource.type)
             Toast.makeText(context, R.string.vr_cinema_local_only, Toast.LENGTH_LONG).show()
             return
         }

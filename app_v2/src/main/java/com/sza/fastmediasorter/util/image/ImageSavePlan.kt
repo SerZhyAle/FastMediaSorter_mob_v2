@@ -47,17 +47,21 @@ object ImageSavePlan {
     fun isWritable(fileName: String): Boolean = extensionOf(fileName) in WRITABLE_EXTENSIONS
 
     /** The reason [path] cannot be overwritten, or null when it can. A network path or a URI is judged by name only. */
-    fun blockFor(path: String): ImageSaveBlock? {
+    fun blockFor(path: String, canRequestWriteConsent: (String) -> Boolean = { false }): ImageSaveBlock? {
         val file = File(path)
         val isLocal = "://" !in path && !PathUtils.isNetworkPath(path)
         return when {
             isLocal && !file.exists() -> ImageSaveBlock.MISSING
             !isWritable(path) -> ImageSaveBlock.FORMAT_NOT_WRITABLE
-            isLocal && !file.canWrite() -> ImageSaveBlock.READ_ONLY
+            isLocal && !file.canWrite() && !canRequestWriteConsent(path) -> ImageSaveBlock.READ_ONLY
             isLocal && isMultiFrame(file) -> ImageSaveBlock.MULTI_FRAME
             else -> null
         }
     }
+
+    /** Variant of [blockFor] that allows MediaStore write-consent requests for shared-storage files on API 30+. */
+    fun blockFor(context: Context, path: String): ImageSaveBlock? =
+        blockFor(path) { MediaStoreWriteConsent.findConsentUriIfNeeded(context, it) != null }
 
     /** The extension for an edited copy: the source's own when it can be written. */
     fun copyExtension(fileName: String): String = when (val extension = extensionOf(fileName)) {

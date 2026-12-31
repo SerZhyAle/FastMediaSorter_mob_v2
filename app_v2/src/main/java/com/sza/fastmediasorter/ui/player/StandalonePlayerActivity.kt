@@ -524,8 +524,10 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
             rebindLayoutForOrientation()
         }
         // Re-apply insets after orientation change so panels don't overlap OS bars
-        binding.topCommandPanel.post {
-            binding.topCommandPanel.requestApplyInsets()
+        // Local value: a posted block must not read `binding` after onDestroy nulls it (FMSAND-6169).
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post {
+            commandPanel.requestApplyInsets()
             Timber.d("StandalonePlayer: insets reapplied after orientation change")
         }
         // S1693: stays findViewById - this player rebinds to trimmed layouts (S1549 family), where
@@ -574,6 +576,12 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
      * bound to the discarded tree.
      */
     private fun rebindLayoutForOrientation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+            isInPictureInPictureMode &&
+            pipManager?.isInPipMode != true
+        ) {
+            pipManager?.onPictureInPictureModeChanged(true)
+        }
         val panelWasVisible = binding.topCommandPanel.isVisible
         rebindContentView()
         viewManager.rebindLayoutRoot(binding.root)
@@ -586,18 +594,21 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
         setupPdfButtons()
         setupEpubButtons()
         setupSearchControls()
-        // S3761: the outgoing manager registered its PiP receiver lazily - release it, or the
-        // receiver stays registered on the activity until process death
-        pipManager?.release()
-        pipManager = PictureInPictureManager(
-            activity = this,
-            playerView = binding.playerView,
-            chromeToHide = listOf(binding.toolbar, binding.topCommandPanel),
-            getPlayer = { viewManager.getExoPlayer() },
-            onPlay = { viewManager.play() },
-            onPause = { viewManager.pause() },
-            isVideoPlaying = { viewManager.isMediaPlaying() }
-        )
+        val chromeToHide = listOf(binding.toolbar, binding.topCommandPanel)
+        val existingPip = pipManager
+        if (existingPip != null) {
+            existingPip.rebind(binding.playerView, chromeToHide)
+        } else {
+            pipManager = PictureInPictureManager(
+                activity = this,
+                playerView = binding.playerView,
+                chromeToHide = chromeToHide,
+                getPlayer = { viewManager.getExoPlayer() },
+                onPlay = { viewManager.play() },
+                onPause = { viewManager.pause() },
+                isVideoPlaying = { viewManager.isMediaPlaying() }
+            )
+        }
         if (currentMediaType() == MediaType.VIDEO) {
             viewManager.getExoPlayer()?.let { player -> tracksChangedListener?.let(player::removeListener) }
             setupVideoControls(binding.playerView)
@@ -691,7 +702,8 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
             view.setPadding(leftPadding, topPadding, rightPadding, view.paddingBottom)
             insets
         }
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
 
         // bottomPanelsContainer: pad for nav bar (bottom + sides) - only exists in landscape layout
         // S1693: stays findViewById - same S1549 trimmed-layout rebinding reason as above.

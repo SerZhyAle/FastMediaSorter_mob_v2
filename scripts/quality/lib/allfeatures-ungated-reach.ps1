@@ -25,6 +25,9 @@
 Exit codes: none - this file is a library and exits nothing.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 function Get-FlagRowGroup {
     <#
     .SYNOPSIS
@@ -183,7 +186,7 @@ function Read-UngatedReachBaseline {
     #>
     param([Parameter(Mandatory)][string]$Path)
     $ids = [System.Collections.Generic.List[string]]::new()
-    foreach ($row in (Get-Content -LiteralPath $Path -Encoding UTF8)) {
+    foreach ($row in (Get-FmsFileDoContent -LiteralPath $Path -Encoding UTF8)) {
         $t = $row.Trim()
         if ($t.Length -eq 0 -or $t.StartsWith('#')) { continue }
         $ids.Add($t)

@@ -194,34 +194,28 @@
         android:paddingBottom="@dimen/token_spacing_4"
         android:visibility="gone">
 
-        <LinearLayout
+        <!-- Count and refresh sit on separate lines: side by side the button label cut the count off. -->
+        <TextView
+            android:id="@+id/tvResultSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+            android:textColor="?android:attr/textColorSecondary" />
 
-            <TextView
-                android:id="@+id/tvResultSummary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
-                android:textColor="?android:attr/textColorSecondary" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRefreshOnline"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/focus_button_background"
-                android:text="@string/unified_search_refresh_online"
-                android:visibility="gone"
-                app:icon="@drawable/ic_refresh" />
-        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRefreshOnline"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/focus_button_background"
+            android:text="@string/unified_search_refresh_online"
+            android:visibility="gone"
+            app:icon="@drawable/ic_refresh" />
 
         <TextView
             android:id="@+id/tvSkippedSources"
@@ -254,14 +248,33 @@
                 android:orientation="vertical"
                 android:padding="@dimen/token_spacing_12">
 
-                <TextView
-                    android:id="@+id/tvLandingHint"
+                <LinearLayout
+                    android:id="@+id/layoutLandingHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/token_spacing_12"
-                    android:text="@string/unified_search_landing_hint"
-                    android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
-                    android:textColor="?android:attr/textColorSecondary" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvLandingHint"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/unified_search_landing_hint"
+                        android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+                        android:textColor="?android:attr/textColorSecondary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDismissLandingHint"
+                        style="@style/Widget.FastMediaSorter.Button.Icon"
+                        android:layout_width="@dimen/token_touch_target_min"
+                        android:layout_height="@dimen/token_touch_target_min"
+                        android:contentDescription="@string/close"
+                        android:focusable="true"
+                        app:icon="@drawable/ic_clear"
+                        app:iconTint="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
 
                 <!-- Saved Searches section -->
                 <LinearLayout

@@ -60,6 +60,8 @@ data class StreamInlineAudioCallbacks(
     // Fired whenever the active station's audio stalls, is lost or flows again, so its row does not keep
     // claiming playback while nothing is heard.
     val onSignalChanged: (StreamSignal) -> Unit = {},
+    // Fired when the station starts or stops connecting, so its row does not claim playback before audio.
+    val onConnectingChanged: (Boolean) -> Unit = {},
 )
 
 /**

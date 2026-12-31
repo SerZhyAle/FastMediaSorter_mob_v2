@@ -25,8 +25,13 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Get-NonEmptyLineCount {
     param([string[]] $Paths)
@@ -34,8 +39,8 @@ function Get-NonEmptyLineCount {
     $count = 0
     foreach ($relativePath in $Paths) {
         $fullPath = Join-Path $RepoRoot ($relativePath -replace '/', [IO.Path]::DirectorySeparatorChar)
-        if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) { continue }
-        foreach ($line in [IO.File]::ReadAllLines($fullPath)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $fullPath -PathType Leaf)) { continue }
+        foreach ($line in @(Read-FmsFileDoLines ($fullPath))) {
             if (-not [string]::IsNullOrWhiteSpace($line)) { $count++ }
         }
     }
@@ -45,9 +50,9 @@ function Get-NonEmptyLineCount {
 function Get-UniqueDependencyCount {
     $coordinates = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $catalogPath = Join-Path $RepoRoot 'gradle/libs.versions.toml'
-    if (Test-Path -LiteralPath $catalogPath) {
+    if (Test-FmsFileDoPath -LiteralPath $catalogPath) {
         $inLibraries = $false
-        foreach ($line in [IO.File]::ReadAllLines($catalogPath)) {
+        foreach ($line in @(Read-FmsFileDoLines ($catalogPath))) {
             if ($line -match '^\s*\[([^]]+)\]') {
                 $inLibraries = $Matches[1] -eq 'libraries'
                 continue
@@ -63,8 +68,8 @@ function Get-UniqueDependencyCount {
         }
     }
 
-    foreach ($buildFile in Get-ChildItem -LiteralPath $RepoRoot -Filter '*.gradle.kts' -Recurse -File) {
-        foreach ($match in [regex]::Matches([IO.File]::ReadAllText($buildFile.FullName),
+    foreach ($buildFile in Get-FmsFileDoChildItem -LiteralPath $RepoRoot -Filter '*.gradle.kts' -Recurse -File) {
+        foreach ($match in [regex]::Matches((Read-FmsFileDoText ($buildFile.FullName)),
                 '(?m)\b(?:implementation|api|compileOnly|runtimeOnly|kapt|ksp|testImplementation|androidTestImplementation|debugImplementation|releaseImplementation)\s*\(\s*"([^":]+:[^":]+):[^"]+"')) {
             [void]$coordinates.Add($match.Groups[1].Value)
         }
@@ -134,7 +139,7 @@ try {
     $tracked = @(& git -C $RepoRoot ls-files --cached --others --exclude-standard)
     if ($LASTEXITCODE -ne 0 -or $tracked.Count -eq 0) { throw 'git ls-files returned no project files.' }
     $projectFiles = @($tracked | Where-Object {
-        Test-Path -LiteralPath (Join-Path $RepoRoot ($_ -replace '/', [IO.Path]::DirectorySeparatorChar)) -PathType Leaf
+        Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot ($_ -replace '/', [IO.Path]::DirectorySeparatorChar)) -PathType Leaf
     })
 
     $sourcePaths = @($projectFiles | Where-Object { $_ -match '^(app_v2|wear)/src/.+\.(kt|java)$' })
@@ -152,10 +157,10 @@ try {
     $todoFixmeMarkers = 0
     foreach ($sourcePath in $sourcePaths) {
         $fullPath = Join-Path $RepoRoot ($sourcePath -replace '/', [IO.Path]::DirectorySeparatorChar)
-        $todoFixmeMarkers += [regex]::Matches([IO.File]::ReadAllText($fullPath), '(?i)\b(?:TODO|FIXME)\b').Count
+        $todoFixmeMarkers += [regex]::Matches((Read-FmsFileDoText ($fullPath)), '(?i)\b(?:TODO|FIXME)\b').Count
     }
 
-    $settingsText = [IO.File]::ReadAllText((Join-Path $RepoRoot 'settings.gradle.kts'))
+    $settingsText = (Read-FmsFileDoText ((Join-Path $RepoRoot 'settings.gradle.kts')))
     $moduleCount = [regex]::Matches($settingsText, 'include\(\s*"(:[^"]+)"\s*\)').Count
     $now = [DateTime]::UtcNow
     $current = [pscustomobject][ordered]@{
@@ -185,12 +190,12 @@ try {
     $statisticsDir = Join-Path $RepoRoot 'docs/project-statistics'
     $historyPath = Join-Path $statisticsDir 'history.jsonl'
     $reportPath = Join-Path $RepoRoot 'docs/PROJECT_STATISTICS.md'
-    [IO.Directory]::CreateDirectory($statisticsDir) | Out-Null
-    [IO.File]::AppendAllText($historyPath, (($current | ConvertTo-Json -Compress) + [Environment]::NewLine))
-    $history = @([IO.File]::ReadAllLines($historyPath) |
+    (New-FmsFileDoItem -ItemType Directory -Force -Path ($statisticsDir)) | Out-Null
+    Add-FmsFileDoText -Path $historyPath -Text (($current | ConvertTo-Json -Compress) + [Environment]::NewLine)
+    $history = @(@(Read-FmsFileDoLines ($historyPath)) |
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
         ForEach-Object { $_ | ConvertFrom-Json })
-    [IO.File]::WriteAllText($reportPath, (Get-ReportText -Current $current -History $history) + [Environment]::NewLine)
+    (Write-FmsFileDoText ($reportPath) ((Get-ReportText -Current $current -History $history) + [Environment]::NewLine))
     Write-Host "project-statistics: recorded $($current.measured_at) in docs/PROJECT_STATISTICS.md" -ForegroundColor Green
     exit 0
 } catch {

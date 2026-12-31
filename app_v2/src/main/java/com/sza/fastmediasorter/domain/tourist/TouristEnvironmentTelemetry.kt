@@ -62,7 +62,7 @@ class TouristEnvironmentTelemetry @Inject constructor(
                     gpsAltitudeM = fix?.altitudeMeters,
                     gpsVerticalAccuracyM = fix?.verticalAccuracyMeters,
                 )
-                tripTracker.onElevation(baro.metres, ElevationSource.BAROMETER)
+                tripTracker.onElevation(baro.standardMetres, ElevationSource.BAROMETER, reading.takenAtMillis)
                 state.update { prev ->
                     prev.copy(
                         pressure = prev.pressure.copy(

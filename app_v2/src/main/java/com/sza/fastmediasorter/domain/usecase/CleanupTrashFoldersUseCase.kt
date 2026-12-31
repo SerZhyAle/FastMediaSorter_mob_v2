@@ -103,7 +103,8 @@ class CleanupTrashFoldersUseCase @Inject constructor(
             val children = directory.listFiles() ?: return
 
             for (child in children) {
-                if (!child.isDirectory) continue
+                // A folder in Android's trash is not ours to clean inside.
+                if (!child.isDirectory || TrashFolderContract.isSystemTrashed(child.name)) continue
                 try {
                     when {
                         TrashFolderContract.isContainerDir(child.name) -> {

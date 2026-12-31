@@ -113,6 +113,10 @@ class LocalOperationStrategy @Inject constructor(
             }
             
             if (!sourceFile.delete()) {
+                // The original stays, so the copy would be a duplicate of a file that was never moved.
+                if (sourceFile.exists() && !destFile.delete()) {
+                    Timber.w("LocalOperationStrategy: Could not remove the copy left at $destination")
+                }
                 return@withContext Result.failure(Exception("Copied but failed to delete source"))
             }
             
@@ -179,6 +183,13 @@ class LocalOperationStrategy @Inject constructor(
         // run and then fails to delete them via the consent path (S0710).
         if (canDeleteDirectly()) {
             return@withContext directDeleteAndUnindex(filePath)
+        }
+
+        // From Android 11 on a plain delete removes the app's own files without a question and refuses
+        // everybody else's. Asking for an own file would leave it on disk in a run without a screen.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && File(filePath).delete()) {
+            Timber.d("LocalOperationStrategy: Deleted own file directly: $filePath")
+            return@withContext true
         }
         
         var cursor: android.database.Cursor? = null
@@ -667,7 +678,29 @@ class LocalOperationStrategy @Inject constructor(
     internal fun requiresDeleteConsent(path: String): Boolean =
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q &&
             isSharedStoragePath(path) &&
-            !canDeleteDirectly()
+            !canDeleteDirectly() &&
+            !isOwnMediaRow(path)
+
+    /** Android 11+ deletes a file this app wrote without a question; a reinstall drops the ownership. */
+    private fun isOwnMediaRow(path: String): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return false
+        val owner = android.provider.MediaStore.MediaColumns.OWNER_PACKAGE_NAME
+        return try {
+            context.contentResolver.query(
+                android.provider.MediaStore.Files.getContentUri("external"),
+                arrayOf(owner),
+                "${android.provider.MediaStore.MediaColumns.DATA} = ?",
+                arrayOf(path),
+                null
+            )?.use { it.moveToFirst() && it.getString(0) == context.packageName } == true
+        } catch (e: IllegalArgumentException) {
+            Timber.w(e, "LocalOperationStrategy: owner of $path is unknown")
+            false
+        } catch (e: SecurityException) {
+            Timber.w(e, "LocalOperationStrategy: owner of $path is not readable")
+            false
+        }
+    }
 
     companion object {
         /** Deepest directory level the recursive walk descends into before it gives up. */

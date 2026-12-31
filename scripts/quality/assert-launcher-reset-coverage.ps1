@@ -71,6 +71,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -105,13 +108,13 @@ function Fail-CannotVerify([string]$message) {
 }
 
 foreach ($path in @($groupFile, $resetFile)) {
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         Fail-CannotVerify "source file not found: $path"
     }
 }
 
-$groupText = Get-Content -LiteralPath $groupFile -Raw
-$resetText = Get-Content -LiteralPath $resetFile -Raw
+$groupText = Get-FmsFileDoContent -LiteralPath $groupFile -Raw
+$resetText = Get-FmsFileDoContent -LiteralPath $resetFile -Raw
 
 # `    val wallpaperMode: String = ..,` - the declaration form LauncherSettings uses for every field.
 $declared = @([regex]::Matches($groupText, '(?m)^\s*val\s+([A-Za-z][A-Za-z0-9_]*)\s*:') |

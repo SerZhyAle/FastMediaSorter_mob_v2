@@ -9,8 +9,9 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(SCRIPTS))
+sys.path[:0] = [str(SCRIPTS), str(Path(__file__).resolve().parent)]
 import play_publishing as play
+from bundle_fixture import write_bundle
 
 SPEC = importlib.util.spec_from_file_location("play_release", SCRIPTS / "publish-play-release.py")
 release = importlib.util.module_from_spec(SPEC)
@@ -23,9 +24,9 @@ class BatchTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.package = release.PACKAGE_NAME
-        self.phone = self.root / "phone.aab"
+        self.phone = write_bundle(self.root / "phone.aab", 261222174, "2.61.2221.743", 26)
+        self.legacy = write_bundle(self.root / "legacy.aab", 26122217, "2.61.2221.743-Legacy", 24)
         self.wear = self.root / "wear.aab"
-        self.phone.write_bytes(b"phone")
         self.wear.write_bytes(b"wear")
         (self.root / "phone-notes.txt").write_text("<en-US>Phone notes</en-US>", encoding="utf-8")
         (self.root / "wear-notes.txt").write_text("<uk-UA>Wear notes</uk-UA>", encoding="utf-8")
@@ -37,11 +38,13 @@ class BatchTest(unittest.TestCase):
         self.icon = locale / "images" / "icon.png"
         self.icon.write_bytes(b"same image")
         self.releases = [
-            {"track": "production", "aab": "phone.aab", "versionCode": 7,
-             "versionName": "2.7 phone", "notesFile": "phone-notes.txt"},
+            {"track": "production", "notesFile": "phone-notes.txt", "artifacts": [
+                {"aab": "phone.aab", "versionCode": 261222174, "versionName": "2.61.2221.743"},
+                {"aab": "legacy.aab", "versionCode": 26122217, "versionName": "2.61.2221.743-Legacy"},
+            ]},
             {"track": "wear:production", "aab": "wear.aab", "versionCode": 8,
              "versionName": "2.8 wear", "status": "draft", "notesFile": "wear-notes.txt"},
-            {"track": "internal", "aab": "wear.aab", "versionCode": 8,
+            {"track": "wear:internal", "aab": "wear.aab", "versionCode": 8,
              "versionName": "2.8 wear", "notesFile": "wear-notes.txt"},
         ]
         self.batch = self.root / "batch.json"
@@ -63,11 +66,12 @@ class BatchTest(unittest.TestCase):
         self.edits.insert.return_value.execute.return_value = {"id": "edit-batch"}
         self.edits.commit.return_value.execute.return_value = {"id": "edit-batch"}
         self.bundles.list.return_value.execute.return_value = {
-            "bundles": [{"versionCode": 7, "sha256": play.file_sha256(self.phone)}]
+            "bundles": [{"versionCode": 261222174, "sha256": play.file_sha256(self.phone)}]
         }
-        self.bundles.upload.return_value.next_chunk.return_value = (
-            None, {"versionCode": 8, "sha256": play.file_sha256(self.wear)}
-        )
+        self.legacy_uploaded = (None, {"versionCode": 26122217, "sha256": play.file_sha256(self.legacy)})
+        self.wear_uploaded = (None, {"versionCode": 8, "sha256": play.file_sha256(self.wear)})
+        self.next_chunk = self.bundles.upload.return_value.next_chunk
+        self.next_chunk.side_effect = [self.legacy_uploaded, self.wear_uploaded]
         self.listings.list.return_value.execute.return_value = {"listings": [
             {"language": "en-US", "title": "Old", "shortDescription": "Same",
              "fullDescription": "Same full", "video": "existing video"}
@@ -109,15 +113,17 @@ class BatchTest(unittest.TestCase):
         self.edits.commit.return_value.execute.assert_called_once_with(http=None)
         confirm.assert_called_once()
         self.edits.delete.assert_not_called()
-        self.bundles.upload.assert_called_once()
-        self.bundles.upload.return_value.next_chunk.assert_called_once_with(num_retries=play.API_NUM_RETRIES)
+        # The standard bundle is already in the library and is attached; legacy and the watch are uploaded once.
+        self.assertEqual(self.bundles.upload.call_count, 2)
+        self.next_chunk.assert_called_with(num_retries=play.API_NUM_RETRIES)
         changes = [call.kwargs for call in self.tracks.update.call_args_list]
-        self.assertEqual([call["track"] for call in changes], ["production", "wear:production", "internal"])
+        self.assertEqual([call["track"] for call in changes], ["production", "wear:production", "wear:internal"])
         for update, expected in zip(changes, self.releases):
             self.assertEqual((update["packageName"], update["editId"]), (self.package, "edit-batch"))
             staged = update["body"]["releases"][0]
-            self.assertEqual(staged["versionCodes"], [str(expected["versionCode"])])
-            self.assertEqual(staged["name"], expected["versionName"])
+            artifacts = expected.get("artifacts", [expected])
+            self.assertEqual(staged["versionCodes"], [str(artifact["versionCode"]) for artifact in artifacts])
+            self.assertEqual(staged["name"], artifacts[0]["versionName"])
             self.assertEqual(staged["status"], expected.get("status", "completed"))
             notes = Path(self.root / expected["notesFile"])
             self.assertEqual(staged["releaseNotes"], release.read_notes_file(notes))
@@ -125,7 +131,71 @@ class BatchTest(unittest.TestCase):
                                                    language="en-US", body={"title": "New title"})
         self.listings.update.assert_not_called()
         self.images.deleteall.assert_not_called()
-        self.assertEqual(out.count("PLAY-COMMITTED"), 3)
+        self.assertEqual(out.count("PLAY-COMMITTED"), 4)
+        self.assertIn("PLAY-COMMITTED versionCode=26122217 versionName=2.61.2221.743-Legacy "
+                      f"package={self.package} track=production status=completed held=0", out)
+
+    def test_a_failed_second_phone_upload_leaves_the_edit_uncommitted(self):
+        self.bundles.list.return_value.execute.return_value = {"bundles": []}
+        phone_uploaded = (None, {"versionCode": 261222174, "sha256": play.file_sha256(self.phone)})
+        self.next_chunk.side_effect = [phone_uploaded, ValueError("rejected legacy bundle")]
+        code, out, err, _, _ = self.run_release()
+        self.assertEqual(code, 1, err)
+        self.assertEqual(self.bundles.upload.call_count, 2)
+        self.tracks.update.assert_not_called()
+        self.edits.commit.assert_not_called()
+        self.edits.delete.assert_called_once_with(packageName=self.package, editId="edit-batch")
+        self.assertNotIn("PLAY-COMMITTED", out)
+
+    def test_anything_but_one_matching_pair_is_rejected_before_the_api(self):
+        standard, legacy = self.releases[0]["artifacts"]
+        write_bundle(self.root / "old-legacy.aab", 26122216, "2.61.2221.643-Legacy", 24)
+        write_bundle(self.root / "renamed.aab", 26122217, "2.61.2221.643-Legacy", 24)
+        write_bundle(self.root / "api26.aab", 26122217, "2.61.2221.743-Legacy", 26)
+        write_bundle(self.root / "other-app.aab", 26122217, "2.61.2221.743-Legacy", 24, "com.other.app")
+        flat = {"track": "production", "notesFile": "phone-notes.txt", **standard}
+        cases = {
+            "standard alone": ({"artifacts": [standard]}, "exactly two artifacts"),
+            "duplicate": ({"artifacts": [standard, standard]}, "minSdk"),
+            "reversed": ({"artifacts": [legacy, standard]}, "minSdk"),
+            "three": ({"artifacts": [standard, legacy, legacy]}, "exactly two artifacts"),
+            "plan names another code": ({"artifacts": [standard, {**legacy, "versionCode": 26122216}]}, "carries versionCode"),
+            "legacy of an earlier hour": ({"artifacts": [standard, {
+                "aab": "old-legacy.aab", "versionCode": 26122216, "versionName": "2.61.2221.643-Legacy"}]},
+                "belongs with legacy 26122217"),
+            "legacy of another build": ({"artifacts": [standard, {
+                **legacy, "aab": "renamed.aab", "versionName": "2.61.2221.643-Legacy"}]}, "not one release"),
+            "legacy raised to API 26": ({"artifacts": [standard, {**legacy, "aab": "api26.aab"}]}, "minSdk"),
+            "another application": ({"artifacts": [standard, {**legacy, "aab": "other-app.aab"}]}, "built for com.other.app"),
+            "missing file": ({"artifacts": [standard, {**legacy, "aab": "absent.aab"}]}, "AAB file not found"),
+            "no bundle": ({"artifacts": [standard, {**legacy, "aab": "wear.aab"}]}, "Cannot read the package"),
+        }
+        for name, (change, reason) in {**cases, "flat entry": (None, "exactly two artifacts")}.items():
+            with self.subTest(case=name):
+                entry = flat if change is None else {**self.releases[0], **change}
+                self.write_batch(releases=[entry])
+                code, _, err, connect, _ = self.run_release(approve=False)
+                self.assertEqual(code, 1, err)
+                self.assertIn(reason, err)
+                connect.assert_not_called()
+
+    def test_a_watch_track_and_another_app_keep_the_single_bundle_shape(self):
+        self.write_batch(releases=[{"track": "wear:production", "artifacts": self.releases[0]["artifacts"],
+                                    "notesFile": "wear-notes.txt"}])
+        code, _, err, connect, _ = self.run_release(approve=False)
+        self.assertEqual(code, 1, err)
+        self.assertIn("carries one bundle", err)
+        connect.assert_not_called()
+
+    def test_the_single_track_form_takes_the_pair_and_refuses_half_of_it(self):
+        base = ["production", "completed", "--aab", str(self.phone), "--version-code", "261222174",
+                "--notes-file", str(self.root / "phone-notes.txt"), "--dry-run"]
+        code, _, err, _, _ = self.run_release(base, approve=False)
+        self.assertEqual(code, 1, err)
+        self.assertIn("pass --legacy-aab", err)
+        code, out, err, _, _ = self.run_release([*base, "--legacy-aab", str(self.legacy)], approve=False)
+        self.assertEqual(code, 0, err)
+        self.assertIn("production@261222174+26122217", out)
 
     def test_library_mismatch_stops_before_any_payload(self):
         self.bundles.list.return_value.execute.return_value = {
@@ -140,9 +210,9 @@ class BatchTest(unittest.TestCase):
         self.edits.delete.assert_called_once_with(packageName=self.package, editId="edit-batch")
 
     def test_upload_version_mismatch_stops_before_any_track_update(self):
-        self.bundles.upload.return_value.next_chunk.return_value = (
-            None, {"versionCode": 9, "sha256": play.file_sha256(self.wear)}
-        )
+        self.next_chunk.side_effect = [
+            self.legacy_uploaded, (None, {"versionCode": 9, "sha256": play.file_sha256(self.wear)})
+        ]
         code, _, err, _, _ = self.run_release()
         self.assertEqual(code, 1, err)
         self.assertIn("expects 8", err)
@@ -161,7 +231,7 @@ class BatchTest(unittest.TestCase):
     def test_a_publication_without_the_go_names_the_line_and_never_connects(self):
         code, out, err, connect, _ = self.run_release(self.argv[:-2])
         self.assertEqual(code, 2, err)
-        self.assertIn("production@7 wear:production@8 internal@8 listing", out)
+        self.assertIn("production@261222174+26122217 wear:production@8 wear:internal@8 listing", out)
         self.assertIn("Record the owner's go there as this line", err)
         connect.assert_not_called()
 

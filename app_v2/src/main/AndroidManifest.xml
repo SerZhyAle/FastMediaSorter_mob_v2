@@ -249,6 +249,10 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
         </intent>
+        <!-- FMSAND-6073: discover same-phone family apps supporting interactive circle handover (API 30+). -->
+        <intent>
+            <action android:name="com.sza.action.CIRCLE_LOCAL_HANDOVER" />
+        </intent>
     </queries>
 
     <application android:name=".FastMediaSorterApp" android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:banner="@drawable/tv_banner" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:largeHeap="true" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.FastMediaSorter" android:networkSecurityConfig="@xml/network_security_config" android:localeConfig="@xml/locales_config" android:enableOnBackInvokedCallback="true" tools:targetApi="34">
@@ -260,7 +264,7 @@
             <meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup" tools:node="remove" />
         </provider>
 
-        <activity android:name=".ui.main.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+        <activity android:name=".ui.main.MainActivity" android:exported="true" android:theme="@style/Theme.FastMediaSorter.Launcher" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
             <!--
               <layout> provides the initial large landscape window size when the app is launched
               on a VR headset (Quest) in panel mode for any product flavor (standard/lite/photos/legacy).
@@ -323,7 +327,8 @@
              system recreate it is what makes its layout-land variant apply at all. -->
         <activity android:name=".ui.game.GameHelpActivity" android:exported="false" android:label="@string/game_help_title" android:configChanges="screenLayout|keyboardHidden" android:parentActivityName=".ui.game.GameActivity" />
 
-        <activity android:name=".ui.player.PlayerActivity" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.FastMediaSorter.FullScreen" />
+        <!-- Isolate PiP/widget player tasks from MainActivity's default affinity so launching MainActivity never reuses a pinned PiP stack; keep standard launchMode for S0184 tear-off multi-window and ActivityResult callers. -->
+        <activity android:name=".ui.player.PlayerActivity" android:exported="true" android:supportsPictureInPicture="true" android:taskAffinity="${applicationId}.player.inapp" android:autoRemoveFromRecents="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.FastMediaSorter.FullScreen" />
         <activity android:name=".ui.trim.ClipTrimActivity" android:exported="false" android:label="@string/clip_trim_title" android:configChanges="keyboardHidden" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.FastMediaSorter.FullScreen" />
 
         <!-- S1549: no orientation|screenSize - the selected tab is restored by the framework, so recreation
@@ -450,9 +455,77 @@
             android:parentActivityName=".ui.exchange.MyDevicesActivity"
             android:excludeFromRecents="true"
             android:configChanges="keyboardHidden" />
+        <activity
+            android:name=".ui.exchange.OfferedStoragesActivity"
+            android:exported="false"
+            android:label="@string/offered_screen"
+            android:parentActivityName=".ui.exchange.MyDevicesActivity"
+            android:configChanges="keyboardHidden" />
+        <!-- FMSAND-6111/FMSAND-6128: LinkDeviceActivity handles unambiguous file:// and typeless .fmslink
+             intents plus SEND application/x-fmslink. Typed content:// .fmslink and application/octet-stream
+             VIEW intents go through CompanionConfigImportActivity so "Open with" lists the app once.
+             lite sets android:exported="false" because it has no remote network support. -->
+        <activity
+            android:name=".ui.exchange.LinkDeviceActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:label="@string/link_screen"
+            android:parentActivityName=".ui.exchange.MyDevicesActivity"
+            android:configChanges="keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/x-fmslink" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.fmslink" />
+                <data android:pathPattern=".*\\..*\\.fmslink" />
+                <data android:pathPattern=".*\\..*\\..*\\.fmslink" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.fmslink" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:pathPattern=".*\\.fmslink" />
+                <data android:pathPattern=".*\\..*\\.fmslink" />
+                <data android:pathPattern=".*\\..*\\..*\\.fmslink" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.fmslink" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-fmslink" />
+            </intent-filter>
+        </activity>
+        <!-- FMSAND-6073: interactive Activity-result handover for same-phone family apps (DEVICE-EXCHANGE 1.43
+             items IU/IX). No sharedUserId, no signature permission, no certificate allowlist; explicit P8 prompt
+             guards sealing. -->
+        <activity
+            android:name=".ui.exchange.CircleLocalHandoverActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.FastMediaSorter.Transparent"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="com.sza.action.CIRCLE_LOCAL_HANDOVER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- S0473 Phase 04: opt-in statistics dashboard launched from General settings (visible only when the toggle is on). -->
-        <activity android:name=".ui.statistics.StatisticsActivity" android:exported="false" android:label="@string/statistics_title" android:configChanges="orientation|screenSize|keyboardHidden" android:parentActivityName=".ui.settings.SettingsActivity" />
+        <activity android:name=".ui.statistics.StatisticsActivity" android:exported="false" android:label="@string/statistics_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.settings.SettingsActivity" />
 
         <!-- S1781: full-screen picker of the resources that get transferred to the watch. -->
         <activity android:name=".ui.wearresources.WearResourceSelectionActivity" android:exported="false" android:label="@string/wear_resource_selection_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.settings.SettingsActivity" />
@@ -770,6 +843,13 @@
 
         <!-- S4701: Allow / Decline of a request from another device of the account (REMOTE-CONTROL rule 10) -->
         <activity android:name=".ui.remotecontrol.RemoteCommandConsentActivity" android:exported="false" android:theme="@style/Theme.FastMediaSorter.Transparent" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true" />
+        <!-- FMSAND-5622: device ask answers; the activity takes a tap that needs unlocking, the receiver dismissal and lock-screen taps -->
+        <activity android:name=".ui.remotecontrol.DeviceQuestionAnswerActivity" android:exported="false" android:theme="@style/Theme.FastMediaSorter.Transparent" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true" />
+        <receiver android:name=".core.notification.DeviceQuestionReceiver" android:exported="false" />
+        <receiver android:name=".core.notification.CircleJoinNoticeReceiver" android:exported="false" />
+
+        <!-- FMSAND-5693: Allow / Decline of a remote-schedule request from another device (DEVICE-EXCHANGE 1.15 item FT) -->
+        <activity android:name=".ui.scheduledops.RemoteScheduleConsentActivity" android:exported="false" android:theme="@style/Theme.FastMediaSorter.Transparent" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true" />
 
         <!-- Quick Camera Capture: per-widget target configuration activity (S0369) -->
         <activity android:name=".widget.CameraQuickCaptureConfigActivity" android:exported="true">
@@ -937,12 +1017,11 @@
             </intent-filter>
         </activity>
 
-        <!-- S0984: companion `.fmscfg` SFTP-access receiver. VIEW (tap an attachment) + SEND (share sheet).
-             The vendor MIME is what our own export sets, giving a reliable friend-to-friend SEND path.
+        <!-- S0984/FMSAND-6128: sole content:// application/octet-stream and typed content:// .fmslink VIEW
+             receiver. Unlabelled so the system "Open with" chooser displays a single "Fast Media Sorter"
+             entry and dispatches .fmsbcast, .fmslink, .fmsexch, and .fmscfg inside onCreate.
              application/octet-stream on VIEW IS registered here on purpose (owner requirement 2026-07-10
-             23:37 "import on tap"): Telegram/email deliver `.fmscfg` as octet-stream, so tap-to-import is
-             impossible without it. This reverses the S0422 chooser-noise decision for `.fmscfg` only;
-             non-config files are rejected by CompanionConfigParser content validation in the activity. -->
+             23:37 "import on tap"): Telegram/email/Files deliver unknown extensions as octet-stream. -->
         <activity android:name=".ui.companionimport.CompanionConfigImportActivity" android:exported="true" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|locale|layoutDirection|density" android:theme="@style/Theme.FastMediaSorter.Transparent">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -950,6 +1029,25 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" />
                 <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-fmslink" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.fmslink" />
+                <data android:pathPattern=".*\\..*\\.fmslink" />
+                <data android:pathPattern=".*\\..*\\..*\\.fmslink" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.fmslink" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -974,17 +1072,11 @@
             </intent-filter>
         </activity>
 
-        <!-- S4155: exchange connection string intake receiver. VIEW (.fmsexch); shared text arrives through
-             the .ExchangeTextSender alias below or is forwarded by ReceiveShareActivity (S5093).
+        <!-- S4155/FMSAND-6128: exchange connection string intake receiver for vendor MIME and file:// .fmsexch.
+             Generic content:// application/octet-stream arrives through CompanionConfigImportActivity so the
+             chooser shows the app once; shared text arrives through .ExchangeTextSender or ReceiveShareActivity.
              Transparent host: shows the quick sign-in dialog over the calling app; invalid strings are rejected. -->
         <activity android:name=".ui.exchange.ExchangeSignInActivity" android:exported="true" android:icon="@drawable/ic_exchange_mark" android:label="@string/share_target_exchange_label" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|locale|layoutDirection|density" android:theme="@style/Theme.FastMediaSorter.Transparent">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:mimeType="application/octet-stream" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -1031,8 +1123,6 @@
                 <data android:mimeType="audio/opus" />
                 <data android:mimeType="audio/3gpp" />
                 <data android:mimeType="audio/midi" />
-                <data android:mimeType="audio/wav" />
-                <data android:mimeType="audio/x-wav" />
                 <data android:mimeType="audio/x-matroska" />
                 <data android:mimeType="audio/*" />
             </intent-filter>

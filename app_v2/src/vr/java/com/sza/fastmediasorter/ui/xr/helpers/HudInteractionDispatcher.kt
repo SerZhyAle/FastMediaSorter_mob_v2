@@ -30,6 +30,9 @@ class HudInteractionDispatcher(
         // actions but ends nothing, so it is a plain no-op default like them.
         fun onHelpClick() {}
 
+        // Back to the folder grid; reported only while the renderer shows the button.
+        fun onGridClick() {}
+
         // S1239: a scrub previews continuously and seeks exactly once, on release (owner,
         // 2026-07-28). Seeking per ray sample would re-buffer a 44 GB network file dozens of times
         // across one drag.
@@ -151,8 +154,8 @@ class HudInteractionDispatcher(
      * S1232: hide and exit. Checked before the ordinary controls and reported as consumed, so a
      * terminal press can never also fall through to a transport button underneath it.
      *
-     * S1223: help joined them. All three live in the header band and share that precedence; only
-     * two of them are terminal, which is why the name undersells what this now dispatches.
+     * S1223: help joined them, and grid after it. All of them live in the header band and share that
+     * precedence, which is why the name undersells what this now dispatches.
      */
     private fun dispatchTerminalClick(px: Float, py: Float): Boolean {
         return when {
@@ -166,6 +169,10 @@ class HudInteractionDispatcher(
             }
             renderer.exitRect.contains(px, py) -> {
                 listener.onExitClick()
+                true
+            }
+            renderer.gridButtonVisible && renderer.gridRect.contains(px, py) -> {
+                listener.onGridClick()
                 true
             }
             else -> false

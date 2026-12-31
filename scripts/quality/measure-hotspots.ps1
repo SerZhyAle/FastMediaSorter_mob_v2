@@ -30,8 +30,13 @@ param(
     [int]$Top = 15
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $mainRoot = Join-Path $repoRoot 'app_v2/src/main/java'
@@ -44,9 +49,9 @@ $extractRx = [regex]'(?i)extracted to keep|split to keep|keep .*under (the )?cap
 
 $rows = [System.Collections.Generic.List[object]]::new()
 
-$files = Get-ChildItem -LiteralPath $mainRoot -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue
+$files = Get-FmsFileDoChildItem -LiteralPath $mainRoot -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue
 foreach ($file in $files) {
-    $lines = [System.IO.File]::ReadAllLines($file.FullName)
+    $lines = @(Read-FmsFileDoLines ($file.FullName))
     if ($lines.Count -lt $Floor) { continue }
 
     $publicApi = 0; $collaborators = 0; $callbackSites = 0; $extractMarkers = 0

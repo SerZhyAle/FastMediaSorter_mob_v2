@@ -22,7 +22,7 @@
     <string name="image_resolution_label">分辨率：%1$dx%2$d</string>
     <string name="image_scroll_too_fast">请慢点走。</string>
     <string name="image_size_limit">图片尺寸限制</string>
-    <string name="image_size_limits">图片大小限制（MB）</string>
+    <string name="image_size_limits">图片大小限制（KB）</string>
     <string name="images">图片</string>
     <string name="images_i">图片（I）</string>
     <string name="gif_animations">GIF动画</string>

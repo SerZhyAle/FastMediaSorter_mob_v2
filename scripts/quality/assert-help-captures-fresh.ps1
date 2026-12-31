@@ -63,6 +63,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -79,28 +82,28 @@ function Stop-CannotVerify([string]$Reason) {
 if ([string]::IsNullOrWhiteSpace($Root)) {
     $Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'app_v2'; scope = 'help-captures-fresh'; files = 'app_v2/src/main/assets/help/img' })
 
 $libPath = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path 'scripts/docs/lib/help-captures.ps1'
-if (-not (Test-Path -LiteralPath $libPath -PathType Leaf)) { Stop-CannotVerify "library missing: $libPath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $libPath -PathType Leaf)) { Stop-CannotVerify "library missing: $libPath" }
 . $libPath
 
 $imageRoot = Join-Path $Root 'app_v2/src/main/assets/help/img'
-if (-not (Test-Path -LiteralPath $imageRoot -PathType Container)) { Stop-CannotVerify "help image folder not found: $imageRoot" }
+if (-not (Test-FmsFileDoPath -LiteralPath $imageRoot -PathType Container)) { Stop-CannotVerify "help image folder not found: $imageRoot" }
 
 $gradlePath = Join-Path $Root 'app_v2/build.gradle.kts'
 $sentinel = ''
-if (Test-Path -LiteralPath $gradlePath -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $gradlePath -PathType Leaf) {
     try { $sentinel = Get-HelpSentinelVersion -GradlePath $gradlePath }
     catch { Stop-CannotVerify $_.Exception.Message }
 }
 
 $capturesPath = Join-Path $imageRoot 'captures.json'
-if (-not (Test-Path -LiteralPath $capturesPath -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $capturesPath -PathType Leaf)) {
     if ($AllowNoCaptures) {
         Write-Output 'assert-help-captures-fresh: NOT APPLICABLE (captures.json absent; run capture-help-screenshots.ps1 at release)'
         exit 0

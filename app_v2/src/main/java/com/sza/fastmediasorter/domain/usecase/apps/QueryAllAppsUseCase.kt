@@ -17,8 +17,13 @@ import javax.inject.Inject
  * The surface receives a finished list and decides nothing about its contents (strategic 5.1).
  */
 class QueryAllAppsUseCase @Inject constructor(
-    private val repository: InstalledAppsRepository
+    private val repository: InstalledAppsRepository,
+    private val refreshInstalledApps: RefreshInstalledAppsUseCase
 ) {
+
+    suspend fun ensurePopulated() {
+        refreshInstalledApps.refreshIfStale()
+    }
 
     operator fun invoke(
         query: String,

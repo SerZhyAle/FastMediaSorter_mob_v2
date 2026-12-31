@@ -64,35 +64,45 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $modulePath = Join-Path $repoRoot $Module
 
-if (-not (Test-Path -LiteralPath $modulePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $modulePath)) {
     Write-Host "assert-no-orphan-merged-resources: COULD NOT VERIFY - no module at $modulePath" -ForegroundColor Yellow
     exit 2
 }
 
 $mergedRoot = Join-Path $modulePath 'build/intermediates/merged_res'
-if (-not (Test-Path -LiteralPath $mergedRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $mergedRoot)) {
     if (-not $Quiet) { Write-Host "assert-no-orphan-merged-resources: PASS - nothing built in $Module." -ForegroundColor Green }
     exit 0
 }
 
 $resRoots = @(
-    Get-ChildItem -LiteralPath (Join-Path $modulePath 'src') -Directory -ErrorAction SilentlyContinue |
+    Get-FmsFileDoChildItem -LiteralPath (Join-Path $modulePath 'src') -Directory -ErrorAction SilentlyContinue |
         ForEach-Object { Join-Path $_.FullName 'res' } |
-        Where-Object { Test-Path -LiteralPath $_ }
+        Where-Object { Test-FmsFileDoPath -LiteralPath $_ }
 )
+
+# One listing instead of a question per merged file and source set: tens of thousands of lookups.
+$sourceFiles = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+if ($resRoots.Count -gt 0) {
+    foreach ($source in (Get-FmsFileDoChildItem -LiteralPath $resRoots -Recurse -File -Force)) { [void]$sourceFiles.Add($source.FullName) }
+}
 
 # A source path is looked up in every source set, because a flavor may own the file the main set lacks.
 function Test-HasSource {
     param([string]$Folder, [string]$File)
 
     foreach ($root in $resRoots) {
-        if (Test-Path -LiteralPath (Join-Path $root (Join-Path $Folder $File))) { return $true }
+        if ($sourceFiles.Contains([System.IO.Path]::GetFullPath((Join-Path $root (Join-Path $Folder $File))))) { return $true }
     }
     return $false
 }
@@ -105,14 +115,14 @@ function Test-IsGenerated {
     # S5143: static shortcuts are written per variant by generateStaticShortcuts<Variant> into a generated
     # res directory, so no src/*/res file exists for them; the template is their source.
     if ($Folder -eq 'xml' -and $File -eq 'shortcuts.xml' -and
-        (Test-Path -LiteralPath (Join-Path $modulePath 'shortcuts/shortcuts.template.xml'))) { return $true }
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $modulePath 'shortcuts/shortcuts.template.xml'))) { return $true }
     return $false
 }
 
 $orphans = [System.Collections.Generic.List[object]]::new()
 
-foreach ($variantDir in (Get-ChildItem -LiteralPath $mergedRoot -Directory)) {
-    foreach ($flat in (Get-ChildItem -LiteralPath $variantDir.FullName -Recurse -Filter '*.flat' -ErrorAction SilentlyContinue)) {
+foreach ($variantDir in (Get-FmsFileDoChildItem -LiteralPath $mergedRoot -Directory)) {
+    foreach ($flat in (Get-FmsFileDoChildItem -LiteralPath $variantDir.FullName -Recurse -Filter '*.flat' -ErrorAction SilentlyContinue -File)) {
         $name = $flat.Name -replace '\.flat$', ''
         $split = $name.IndexOf('_')
         if ($split -lt 1) { continue }
@@ -160,7 +170,7 @@ if (-not $Quiet) {
 
 if ($Fix) {
     foreach ($orphan in $orphans) {
-        Remove-Item -LiteralPath $orphan.Path -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $orphan.Path -Permanent -IgnoreErrors
     }
     # The merge state lists the artifacts it wrote, so it goes with them - a state that still names a
     # deleted artifact is what makes the next incremental merge inconsistent rather than corrective.
@@ -172,7 +182,7 @@ if ($Fix) {
         $packageTask = $orphan.MergeTask -replace '^merge', 'package'
         foreach ($task in @($orphan.MergeTask, $packageTask)) {
             $stateDir = Join-Path $incremental (Join-Path $orphan.Variant $task)
-            Remove-Item -LiteralPath $stateDir -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $stateDir -Permanent -IgnoreErrors
         }
     }
     Write-Host "assert-no-orphan-merged-resources: removed $($orphans.Count) artifact(s) and the incremental merge state - rebuild to re-merge." -ForegroundColor Yellow

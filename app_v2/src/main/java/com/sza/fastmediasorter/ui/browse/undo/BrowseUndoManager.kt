@@ -61,7 +61,7 @@ class BrowseUndoManager(
     }
 
     companion object {
-        private const val UNDO_EXPIRY_MS = 10_000L // 10 seconds
+        internal const val UNDO_EXPIRY_MS = 10_000L // 10 seconds
     }
 
     /**

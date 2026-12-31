@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.data.network.exceptions.LocalNetworkPermissionDen
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
 import com.sza.fastmediasorter.data.network.model.SmbResult
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
+import com.sza.fastmediasorter.domain.model.FileAttributes
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
@@ -504,8 +505,9 @@ class SmbMediaScanner @Inject constructor(
     ): List<MediaFile> = withContext(Dispatchers.IO) {
         try {
             val connectionInfo = parseSmbPath(path, credentialsId) ?: run {
-                Timber.w("Invalid SMB path format: $path")
-                return@withContext emptyList()
+                val msg = "Invalid SMB path format: $path"
+                Timber.w(msg)
+                throw IllegalArgumentException(msg)
             }
 
             val isAllFilesMode = supportedTypes.size >= 7
@@ -525,6 +527,16 @@ class SmbMediaScanner @Inject constructor(
                         if (!showHiddenFiles && fileInfo.name.startsWith(".")) return@mapNotNull null
                         if (fileInfo.isDirectory && TrashFolderContract.matchesTrashSegment(fileInfo.name)) return@mapNotNull null
 
+                        val fileAttributes = if (fileInfo.isReadOnly || fileInfo.isHidden || fileInfo.isSystem) {
+                            FileAttributes(
+                                readOnly = fileInfo.isReadOnly,
+                                hidden = fileInfo.isHidden,
+                                system = fileInfo.isSystem
+                            )
+                        } else {
+                            null
+                        }
+
                         if (fileInfo.isDirectory) {
                             val fullPath = buildFullSmbPath(connectionInfo, fileInfo.path)
                             val safeFields = MediaFileIntegrity.sanitize(
@@ -533,20 +545,6 @@ class SmbMediaScanner @Inject constructor(
                                 type = MediaType.IMAGE,
                                 sourcePath = fullPath
                             )
-                            // For directories, count immediate children (including subdirectories)
-                            val childCount = smbClient.scanMediaFiles(
-                                connectionInfo = connectionInfo.connectionInfo,
-                                remotePath = if (connectionInfo.remotePath.isEmpty()) fileInfo.name else "${connectionInfo.remotePath}/${fileInfo.name}",
-                                extensions = null,
-                                scanSubdirectories = false,
-                                progressCallback = null,
-                                includeDirectories = true,
-                            ).let { scanResult ->
-                                when (scanResult) {
-                                    is SmbResult.Success -> scanResult.data.size
-                                    is SmbResult.Error -> 0
-                                }
-                            }
 
                             MediaFile(
                                 name = safeFields.name,
@@ -555,7 +553,8 @@ class SmbMediaScanner @Inject constructor(
                                 createdDate = fileInfo.lastModified,
                                 type = safeFields.type, // Placeholder for folders
                                 isDirectory = true,
-                                childCount = childCount,
+                                childCount = null,
+                                attributes = fileAttributes,
                                 metadataState = safeFields.metadataState
                             )
                         } else {
@@ -576,6 +575,7 @@ class SmbMediaScanner @Inject constructor(
                                         createdDate = fileInfo.lastModified,
                                         type = safeFields.type,
                                         isDirectory = false,
+                                        attributes = fileAttributes,
                                         metadataState = safeFields.metadataState
                                     )
                                 } else null
@@ -587,17 +587,64 @@ class SmbMediaScanner @Inject constructor(
                             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                     )
                 }
+                // An unanswered share must not read as an empty folder: the caller shows the failure
+                // and keeps the list it has, the same as for a flat scan.
                 is SmbResult.Error -> {
-                    Timber.e("Error listing SMB directory contents: ${result.message}")
-                    emptyList()
+                    val ex = result.exception ?: Exception(result.message)
+                    if (ex !is CancellationException) {
+                        Timber.e("Error listing SMB directory contents: ${result.message}")
+                    }
+                    throw ex
                 }
             }
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Error listing SMB directory contents: $path")
-            emptyList()
+            throw e
         }
     }
+    override suspend fun countDirectoryChildren(
+        path: String,
+        credentialsId: String?,
+        showHiddenFiles: Boolean
+    ): Int? = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasLocalNetworkPermission(context)) {
+            return@withContext null
+        }
+        try {
+            val connectionInfo = parseSmbPath(path, credentialsId) ?: return@withContext null
+            val resourceKey = "smb://${connectionInfo.connectionInfo.server}:${connectionInfo.connectionInfo.port}"
+            val result = ConnectionThrottleManager.withThrottle(
+                protocol = ConnectionThrottleManager.ProtocolLimits.SMB_HEADER,
+                resourceKey = resourceKey,
+                highPriority = false
+            ) {
+                smbClient.scanMediaFiles(
+                    connectionInfo = connectionInfo.connectionInfo,
+                    remotePath = connectionInfo.remotePath,
+                    extensions = null,
+                    scanSubdirectories = false,
+                    progressCallback = null,
+                    includeDirectories = true
+                )
+            }
+            when (result) {
+                is SmbResult.Success -> result.data.count { entry ->
+                    (showHiddenFiles || !entry.name.startsWith(".")) &&
+                        !(entry.isDirectory && TrashFolderContract.matchesTrashSegment(entry.name))
+                }
+                is SmbResult.Error -> {
+                    Timber.w("SMB countDirectoryChildren failed for %s: %s", path, result.message)
+                    null
+                }
+            }
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.w(e, "SMB countDirectoryChildren error for %s", path)
+            null
+        }
+    }
+
     override suspend fun isWritable(path: String, credentialsId: String?): Boolean = withContext(Dispatchers.IO) {
         try {
             val pathInfo = parseSmbPath(path, credentialsId) ?: return@withContext false

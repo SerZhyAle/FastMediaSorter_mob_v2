@@ -34,4 +34,9 @@
     <string name="filler_estimate_calculating">%1$d%% مکمل، باقی وقت: حساب ہو رہا ہے..</string>
     <string name="filler_reserve_slider_description">سسٹم کے لیے خالی رکھی گئی جگہ</string>
     <string name="filler_confirm_reserve_lowered">یہ معمول کی %1$s سے کم ہے، اس لیے عمل کے دوران سسٹم اور دوسری ایپس کے لیے کم جگہ ہو گی۔</string>
+    <string name="filler_volume_internal">اندرونی مشترکہ اسٹوریج</string>
+    <string name="filler_location_app">%1$s پر ایپ فولڈر</string>
+    <string name="filler_confirm_message_app">%2$s پر ایپ فولڈر میں تقریباً %1$s عارضی فائلیں لکھی جائیں گی، اور %3$s خالی رہے گی۔ بھرنا مکمل ہونے یا رکنے پر فائلیں حذف کر دی جاتی ہیں۔</string>
+    <string name="filler_estimate_with_speed">%1$d%% مکمل، %2$s/سیکنڈ، باقی وقت: %3$s</string>
+    <string name="filler_keep_open_warning">بھرنے کے دوران ایپ کھلی رکھیں۔ اسکرین چھوڑنے سے عمل رک جاتا ہے اور عارضی فائلیں حذف ہو جاتی ہیں؛ اگر ایپ اچانک بند ہو جائے تو اگلی بار آپ بچی ہوئی فائلیں یہاں حذف کر سکتے ہیں۔</string>
 </resources>

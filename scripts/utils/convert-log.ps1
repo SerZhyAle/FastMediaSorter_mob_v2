@@ -55,6 +55,9 @@ param(
     [string]$AppId = "com.sza.fastmediasorter"
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
@@ -62,7 +65,7 @@ $ErrorActionPreference = "Stop"
 if (-not [System.IO.Path]::IsPathRooted($InputFile)) {
     $InputFile = Join-Path (Get-Location) $InputFile
 }
-if (-not (Test-Path $InputFile)) {
+if (-not (Test-FmsFileDoPath $InputFile)) {
     Write-Error "Input file not found: $InputFile"
     exit 1
 }
@@ -71,14 +74,14 @@ if (-not (Test-Path $InputFile)) {
 if ($OutputFile -eq "") {
     $baseName = [System.IO.Path]::GetFileNameWithoutExtension($InputFile)
     $tempDir = Join-Path (Get-Location) "temp"
-    if (-not (Test-Path $tempDir)) { New-Item -ItemType Directory -Path $tempDir -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath $tempDir)) { New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null }
     $OutputFile = Join-Path $tempDir "$baseName.normalized.log"
 }
 
 # ─── Format detection ─────────────────────────────────────────────────────────
 # Reads first few lines to identify the format.
 function Get-LogFormat([string]$path) {
-    $preview = Get-Content -Path $path -TotalCount 10
+    $preview = Get-FmsFileDoContent -Path $path -TotalCount 10
     $firstNonEmpty = $preview | Where-Object { $_.Trim() -ne "" } | Select-Object -First 1
     if (-not $firstNonEmpty) { return "UNKNOWN" }
 
@@ -114,7 +117,7 @@ function ConvertTo-LevelChar([string]$level) {
 # ─── JSON converter ───────────────────────────────────────────────────────────
 function Convert-JsonLogcat([string]$path) {
     Write-Host "  Parsing JSON..." -ForegroundColor DarkGray
-    $json = Get-Content -Path $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $json = Get-FmsFileDoContent -Path $path -Raw -Encoding UTF8 | ConvertFrom-Json
 
     $lines = [System.Collections.Generic.List[string]]::new()
 
@@ -160,7 +163,7 @@ $TimberRegex = '^(?<ts>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}\.\d+)\s+(?<lvl>[VDIW
 
 function Convert-TimberLog([string]$path, [string]$appPkg) {
     Write-Host "  Parsing Timber format..." -ForegroundColor DarkGray
-    $raw = Get-Content -Path $path -Encoding UTF8
+    $raw = Get-FmsFileDoContent -Path $path -Encoding UTF8
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add("# Converted from Timber device export by convert-log.ps1")
     $lines.Add("# App package: $appPkg")
@@ -191,7 +194,7 @@ function Convert-TimberLog([string]$path, [string]$appPkg) {
 # ─── LOGCAT pass-through ─────────────────────────────────────────────────────
 function Convert-Logcat([string]$path) {
     Write-Host "  Format is already standard logcat - copying as-is." -ForegroundColor DarkGray
-    return [string[]](Get-Content -Path $path -Encoding UTF8)
+    return [string[]](Get-FmsFileDoContent -Path $path -Encoding UTF8)
 }
 
 # ─── Main ─────────────────────────────────────────────────────────────────────
@@ -211,10 +214,10 @@ $outputLines = switch ($format) {
 }
 
 $outDir = Split-Path $OutputFile -Parent
-if ($outDir -and -not (Test-Path $outDir)) {
-    New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+if ($outDir -and -not (Test-FmsFileDoPath $outDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null
 }
-$outputLines | Out-File -FilePath $OutputFile -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath $OutputFile -Value @($outputLines) -Encoding UTF8
 
 $lineCount = @($outputLines).Count
 Write-Host "Done: $lineCount lines written to $OutputFile" -ForegroundColor Green

@@ -39,6 +39,9 @@ param(
     [switch] $AllowMissingArtifact
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 function Write-FailLine([string] $m) { Write-Error $m -ErrorAction Continue }
@@ -53,7 +56,7 @@ function Stop-CouldNotVerify([string] $Why) {
 # scripts/quality -> scripts -> repo root
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+. (Join-Path $repoRoot 'scripts\utils\filedo-cli.ps1')
 
 # --- Resolve the threshold date from the shared catalog ----------------------
 $thresholds = Import-PowerShellDataFile (Join-Path $repoRoot 'scripts/quality/store-prepublish-thresholds.psd1')
@@ -68,7 +71,7 @@ if ($PSBoundParameters.ContainsKey('ApkPath')) {
     if ([string]::IsNullOrWhiteSpace($ApkPath)) {
         Stop-CouldNotVerify 'Usage error: -ApkPath was passed empty.'
     }
-    if (-not (Test-Path $ApkPath)) {
+    if (-not (Test-FmsFileDoPath $ApkPath)) {
         Stop-CouldNotVerify "Usage error: -ApkPath not found: $ApkPath"
     }
     $apk = (Resolve-Path $ApkPath).Path
@@ -76,7 +79,7 @@ if ($PSBoundParameters.ContainsKey('ApkPath')) {
 else {
     # House convention: wear/build/outputs/apk/<flavor>/<buildType>/wear-<flavor>-<buildType>.apk
     $apkRoot = Join-Path $repoRoot 'wear/build/outputs/apk'
-    $apk = Get-ChildItem -Path $apkRoot -Recurse -Filter *.apk -File -ErrorAction SilentlyContinue |
+    $apk = Get-FmsFileDoChildItem -Path $apkRoot -Recurse -Filter *.apk -File -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -match '[\\/]release[\\/]' } |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1 -ExpandProperty FullName
@@ -92,20 +95,15 @@ else {
 
 # --- List lib/ ABIs from the zip central directory ---------------------------
 try {
-    $zip = [System.IO.Compression.ZipFile]::OpenRead($apk)
+    $entries = @(Get-FmsFileDoZipEntries -Archive $apk)
 }
 catch {
     Stop-CouldNotVerify "Usage error: cannot open $apk as a zip archive: $($_.Exception.Message)"
 }
-try {
-    $abis = $zip.Entries.FullName |
-        Where-Object { $_ -match '^lib/([^/]+)/' } |
-        ForEach-Object { $Matches[1] } |
-        Sort-Object -Unique
-}
-finally {
-    $zip.Dispose()
-}
+$abis = @($entries |
+    Where-Object { $_.FullName -match '^lib/([^/]+)/' } |
+    ForEach-Object { $Matches[1] } |
+    Sort-Object -Unique)
 
 if ($abis.Count -eq 0) {
     Write-FailLine "[wearabi] FAIL $apk carries no lib/<abi> entries at all - cannot prove 64-bit support."

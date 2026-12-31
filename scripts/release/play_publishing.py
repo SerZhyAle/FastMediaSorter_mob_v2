@@ -26,6 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 _UTILS_DIR = str(Path(__file__).resolve().parents[1] / "utils")
 if _UTILS_DIR not in sys.path:
     sys.path.insert(0, _UTILS_DIR)
+from filedo_cli import list_files, wait_for  # noqa: E402
 from ticket_id_grammar import get_ticket_id_exact_regex  # noqa: E402
 
 GO_TICKET = get_ticket_id_exact_regex(REPO_ROOT)
@@ -167,7 +168,7 @@ def app_lock(package, wait=0.0):
                 lock.close()
             if time.monotonic() >= deadline:
                 raise PlayStop(describe_lock_refusal(root, package, lock_path)) from exc
-        time.sleep(LOCK_POLL_SECONDS)
+        wait_for(LOCK_POLL_SECONDS)
     with lock:
         # The record sits beside the lock, never inside it: a Windows byte-range lock makes that byte unreadable.
         record_holder(holder)
@@ -222,7 +223,9 @@ def go_targets(operations):
     targets = []
     for operation in operations:
         if "track" in operation:
-            targets.append(f"{operation['track']}@{operation['versionCode']}")
+            # A phone release carries two bundles; the go names both, so approval of one is not approval of the pair.
+            artifacts = operation.get("artifacts") or [operation]
+            targets.append(f"{operation['track']}@{'+'.join(str(item['versionCode']) for item in artifacts)}")
         elif "listing" in operation:
             targets.append("listing")
         elif "clearTrack" in operation:
@@ -241,7 +244,8 @@ def go_line_template(package, operations):
 def go_files(reference):
     if get_ticket_id_exact_regex(REPO_ROOT).fullmatch(reference):
         plan = REPO_ROOT / "PLAN"
-        return sorted([*plan.glob(f"{reference}_*.md"), *plan.glob(f"archive/{reference}_*.md")])
+        return sorted(Path(found) for folder in (plan, plan / "archive")
+                      for found in list_files(folder, f"{reference}_*.md", depth=1))
     path = Path(reference).expanduser().resolve()
     return [path] if path.is_file() else []
 
@@ -470,7 +474,7 @@ def read_answer_file(path, challenge):
         if time.monotonic() >= deadline:
             raise PlayStop(f"No Publishing overview confirmation arrived in {path} within "
                            f"{format_age(CONFIRM_WAIT_SECONDS)}. This commit request was not sent.")
-        time.sleep(LOCK_POLL_SECONDS)
+        wait_for(LOCK_POLL_SECONDS)
 
 
 def confirm_overview(package, edit_id, mode, evidence):

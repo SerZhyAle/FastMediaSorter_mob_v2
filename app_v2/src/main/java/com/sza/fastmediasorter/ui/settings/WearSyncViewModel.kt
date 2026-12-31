@@ -123,7 +123,7 @@ data class WearBackgroundPreview(val path: String, val stamp: Long)
  */
 sealed class WearWatchResourceEvent {
     data class Created(val name: String) : WearWatchResourceEvent()
-    data class Open(val resourceId: Long) : WearWatchResourceEvent()
+    data class Open(val resourceId: Long, val revealFileName: String? = null) : WearWatchResourceEvent()
     data object Failed : WearWatchResourceEvent()
 }
 
@@ -156,7 +156,11 @@ data class ClipboardSendOutcomeText(@StringRes val res: Int, val arg: String? = 
  * [browseResourceId] is null when the picture lies outside every registered resource, in which case
  * the row states the time and offers no button.
  */
-data class LastWatchScreenshot(val capturedAtEpochMillis: Long, val browseResourceId: Long?)
+data class LastWatchScreenshot(
+    val capturedAtEpochMillis: Long,
+    val browseResourceId: Long?,
+    val fileName: String? = null
+)
 
 // Every parameter is a distinct collaborator this screen needs (sync legs, watch resource ops,
 // listening, settings mirror) - S2731 added settingsRepository for the one read-only unitSystem value.
@@ -878,7 +882,11 @@ class WearSyncViewModel @Inject constructor(
             _screenshotRequestOutcome.value = screenshotWording(outcome)
             if (outcome is WatchScreenshotOutcome.Captured) {
                 _lastWatchScreenshot.value =
-                    LastWatchScreenshot(outcome.capturedAtEpochMillis, outcome.browseResourceId)
+                    LastWatchScreenshot(
+                        outcome.capturedAtEpochMillis,
+                        outcome.browseResourceId,
+                        outcome.fileName
+                    )
             }
         }
     }
@@ -891,9 +899,10 @@ class WearSyncViewModel @Inject constructor(
      * picture lies outside every resource: the row does not offer the button then either.
      */
     fun openLastWatchScreenshots() {
-        val resourceId = _lastWatchScreenshot.value?.browseResourceId ?: return
+        val shot = _lastWatchScreenshot.value ?: return
+        val resourceId = shot.browseResourceId ?: return
         viewModelScope.launch {
-            _watchResourceEvents.send(WearWatchResourceEvent.Open(resourceId))
+            _watchResourceEvents.send(WearWatchResourceEvent.Open(resourceId, shot.fileName))
         }
     }
 

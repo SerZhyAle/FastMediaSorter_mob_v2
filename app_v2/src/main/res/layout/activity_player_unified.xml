@@ -110,9 +110,6 @@
 
             <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnUndoCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:contentDescription="@string/undo" android:src="@drawable/ic_undo" android:visibility="gone" />
 
-            <!-- Overflow Menu Button (visible in portrait mode, width = 2 buttons) -->
-            <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnOverflowMenu" android:layout_width="@dimen/player_cmd_overflow_width" android:layout_height="@dimen/player_cmd_button_size" android:contentDescription="@string/more_actions" android:src="@drawable/ic_more_vert" android:visibility="gone" />
-
         </LinearLayout>
 
         <!-- Animated image play/pause - fixed anchor before slideshow/nav, visible only for decoded animated images -->
@@ -132,6 +129,9 @@
             <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnNextCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:contentDescription="@string/next_item" android:src="@drawable/ic_skip_next" android:visibility="gone" />
 
         </LinearLayout>
+
+        <!-- Overflow Menu Button anchored at the trailing edge -->
+        <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnOverflowMenu" android:layout_width="@dimen/player_cmd_overflow_width" android:layout_height="@dimen/player_cmd_button_size" android:contentDescription="@string/more_actions" android:src="@drawable/ic_more_vert" android:visibility="gone" />
 
     </LinearLayout>
 
@@ -162,10 +162,10 @@
         <include android:id="@+id/videoErrorOverlayContainer" layout="@layout/player_video_error_overlay_content" />
 
         <!-- Vinyl record playback indicator (rotating during audio playback) -->
-        <ImageView android:id="@+id/vinylIndicator" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="top|end" android:layout_margin="16dp" android:elevation="8dp" android:src="@drawable/ic_vinyl_record" android:visibility="gone" android:contentDescription="@string/vinyl_indicator_description" />
+        <ImageView android:id="@+id/vinylIndicator" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="top|end" android:layout_margin="16dp" android:elevation="@dimen/elevation_player_indicator" android:src="@drawable/ic_vinyl_record" android:visibility="gone" android:contentDescription="@string/vinyl_indicator_description" />
 
         <!-- Sleep timer remaining time badge -->
-        <TextView android:id="@+id/sleepTimerBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="68dp" android:layout_marginEnd="12dp" android:elevation="8dp" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/bg_rounded_badge" android:textColor="@color/white" android:textSize="11sp" android:visibility="gone" />
+        <TextView android:id="@+id/sleepTimerBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="68dp" android:layout_marginEnd="12dp" android:elevation="@dimen/elevation_player_indicator" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/bg_rounded_badge" android:textColor="@color/white" android:textSize="11sp" android:visibility="gone" />
 
         <!-- Audio file info overlay (visible only for audio files) -->
         <LinearLayout android:id="@+id/audioInfoOverlay" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:orientation="vertical" android:padding="@dimen/player_audio_overlay_padding" android:layout_marginBottom="@dimen/player_audio_overlay_margin_bottom" android:background="@color/activity_player_unified_audioInfoOverlay_background" android:elevation="@dimen/elevation_player_overlay" android:clickable="true" android:focusable="true" android:visibility="gone">
@@ -192,6 +192,8 @@
         <com.sza.fastmediasorter.ui.player.views.TranslationOverlayView android:id="@+id/translationLensOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:elevation="@dimen/elevation_player_overlay" android:clickable="true" android:focusable="true" />
 
         <include layout="@layout/player_search_panel_content" />
+
+        <include layout="@layout/player_epub_read_aloud_bar_content" />
 
         <include layout="@layout/player_text_viewer_container_content" />
 
@@ -284,23 +286,6 @@
 
         <include layout="@layout/player_pdf_fullscreen_overlay_content" />
 
-        <!-- Touch Zones Help button (?) - visible in fullscreen touch zone mode for IMAGE/GIF.
-             Positioned top-end to avoid conflict with toolbar back button. -->
-        <ImageButton
-            android:id="@+id/btnTouchZonesHelp"
-            android:layout_width="@dimen/player_cmd_button_size"
-            android:layout_height="@dimen/player_cmd_button_size"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="@dimen/player_epub_button_margin_top"
-            android:layout_marginEnd="@dimen/player_epub_button_margin_end"
-            android:background="@drawable/bg_circle_dark"
-            android:src="@drawable/ic_help_outline"
-            android:contentDescription="@string/touch_zones_help"
-            android:scaleType="fitCenter"
-            android:padding="@dimen/player_epub_button_padding"
-            android:elevation="@dimen/elevation_player_overlay"
-            android:visibility="gone" />
-
         <!-- S5338: photo slideshow controls, inflated on the first photo show. -->
         <ViewStub android:id="@+id/slideshowControlsStub" android:inflatedId="@+id/slideshowControlsRoot" android:layout="@layout/player_slideshow_controls_content" android:layout_width="match_parent" android:layout_height="match_parent" />
 
@@ -325,6 +310,8 @@
             android:clickable="false"
             android:visibility="gone"
             tools:text="60 fps" />
+
+        <include layout="@layout/player_transfer_feedback_bar_content" />
 
     </FrameLayout>
 

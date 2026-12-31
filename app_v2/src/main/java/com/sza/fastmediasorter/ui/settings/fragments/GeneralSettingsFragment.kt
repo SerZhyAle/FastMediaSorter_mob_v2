@@ -43,6 +43,7 @@ import com.sza.fastmediasorter.ui.delivery.ExtensionsManagerFragment
 import com.sza.fastmediasorter.ui.exchange.MyDevicesActivity
 import com.sza.fastmediasorter.ui.settings.BackupRestoreViewModel
 import com.sza.fastmediasorter.ui.settings.DataTransferDialogFragment
+import com.sza.fastmediasorter.ui.settings.LauncherSettingsViewModel
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.settings.SettingsProfileViewModel
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
@@ -70,6 +71,7 @@ import com.sza.fastmediasorter.utils.viewScoped
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.Locale
 import javax.inject.Inject
 
 // S1161: extends BaseSettingsFragment so the two-column grid for collapsed groups is installed here too.
@@ -129,6 +131,7 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
     // S0200 Phase 06: ViewModel for the new "Google Account" Settings card.
     private val googleAccountViewModel: com.sza.fastmediasorter.ui.settings.GoogleAccountSettingsViewModel by viewModels()
     private val profileViewModel: SettingsProfileViewModel by viewModels()
+    private val launcherViewModel: LauncherSettingsViewModel by viewModels()
 
     @Inject lateinit var cctChecker: com.sza.fastmediasorter.data.browser.CctAvailabilityChecker
 
@@ -334,7 +337,15 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         )
     }
     private val profileHelper by viewScoped {
-        GeneralSettingsProfileHelper(binding, profileViewModel, this)
+        GeneralSettingsProfileHelper(
+            binding = binding,
+            viewModel = profileViewModel,
+            launcherViewModel = launcherViewModel,
+            launcherModeContract = launcherModeContract,
+            launcherPrimaryWindowManager = launcherPrimaryWindowManager,
+            launcherRoleManager = launcherRoleManager,
+            fragment = this,
+        )
     }
     private val launcherHelper by viewScoped {
         GeneralSettingsLauncherHelper(
@@ -372,7 +383,6 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
             if (googleSignInAvailable) {
                 googleAccountHelper.bind(card)
             } else {
-                Timber.d("FMSAND-5596: hiding Google Account card because Google sign-in is unavailable")
                 card.visibility = View.GONE
             }
         }
@@ -401,9 +411,11 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         }
         backupHelper.setupExportImportButtons()
         backupHelper.observeExportImportState()
+        importExportHelper.restoreImportPrompt()
         collectOnLifecycle(viewModel.deviceStorage) { state ->
             val text = when (state) {
-                is DeviceStorageState.Success -> String.format("%.1f GB", state.availableGb)
+                is DeviceStorageState.Success ->
+                    getString(R.string.unit_size_gb, String.format(Locale.getDefault(), "%.1f", state.availableGb))
                 is DeviceStorageState.Error -> state.message
             }
             binding.textDeviceStorageValue?.text = text
@@ -461,6 +473,7 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
     }
 
     override fun onDestroyView() {
+        profileHelper.release()
         observersHelper.dismissManualSyncProgressDialog()
         sectionsManager.clear()
         super.onDestroyView()

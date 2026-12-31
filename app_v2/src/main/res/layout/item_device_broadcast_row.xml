@@ -20,7 +20,7 @@
         android:gravity="center_vertical"
         android:clickable="true"
         android:focusable="true"
-        android:nextFocusRight="@id/btnBroadcastKeep">
+        android:nextFocusRight="@id/btnBroadcastCast">
 
         <TextView
             android:id="@+id/tvBroadcastTitle"
@@ -42,6 +42,19 @@
     </LinearLayout>
 
     <ImageButton
+        android:id="@+id/btnBroadcastCast"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:src="@drawable/ic_cast"
+        app:tint="?attr/colorControlNormal"
+        android:background="@drawable/item_focus_selector"
+        android:clickable="true"
+        android:focusable="true"
+        android:nextFocusLeft="@id/broadcastRowPlayArea"
+        android:nextFocusRight="@id/btnBroadcastKeep"
+        android:contentDescription="@string/exchange_cast_send" />
+
+    <ImageButton
         android:id="@+id/btnBroadcastKeep"
         android:layout_width="@dimen/touch_target_min_height"
         android:layout_height="@dimen/touch_target_min_height"
@@ -50,6 +63,6 @@
         android:background="@drawable/item_focus_selector"
         android:clickable="true"
         android:focusable="true"
-        android:nextFocusLeft="@id/broadcastRowPlayArea"
+        android:nextFocusLeft="@id/btnBroadcastCast"
         android:contentDescription="@string/streams_device_broadcast_keep" />
 </LinearLayout>

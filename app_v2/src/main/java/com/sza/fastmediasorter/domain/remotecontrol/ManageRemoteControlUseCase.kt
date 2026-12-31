@@ -81,6 +81,9 @@ class ManageRemoteControlUseCase @Inject constructor(
 
     val grants: Flow<List<RemoteControllerGrant>> get() = repository.grants
 
+    val newDeviceTemplates: Flow<Map<RemoteTransport, Map<String, RemoteAccessLevel>>>
+        get() = repository.newDeviceTemplates
+
     val recentLog: Flow<List<RemoteCommandLogEntry>> get() = repository.recentLog
 
     val firstSignInPrompted: Flow<Boolean> get() = repository.firstSignInPrompted
@@ -100,6 +103,8 @@ class ManageRemoteControlUseCase @Inject constructor(
         get() = accounts.entries.map { entries -> entries.any(DeviceExchangeAccountEntry::acceptsCommands) }
 
     suspend fun setListening(on: Boolean) = repository.setListening(on)
+
+    suspend fun isPersonalMode(): Boolean = repository.isPersonalMode()
 
     suspend fun setLastView(view: String) = repository.setLastView(view)
 
@@ -142,8 +147,25 @@ class ManageRemoteControlUseCase @Inject constructor(
     suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) =
         repository.applyCommandLevels(updates)
 
+    suspend fun applyGrantChanges(
+        updates: List<RemoteControllerVerbUpdate>,
+        templateUpdates: List<RemoteNewDeviceTemplateUpdate>,
+    ) = repository.applyGrantChanges(updates, templateUpdates)
+
     suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>) =
         repository.restoreGrants(snapshots)
+
+    suspend fun restoreGrantSnapshots(
+        grantSnapshots: Map<RemoteControllerKey, RemoteControllerGrant?>,
+        templateSnapshots: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+    ) = repository.restoreGrantSnapshots(grantSnapshots, templateSnapshots)
+
+    suspend fun reconcileControllers(
+        transport: RemoteTransport,
+        trusted: List<RemoteTrustedController>,
+        changedKeyDeviceIds: Set<String>,
+        complete: Boolean,
+    ): List<RemoteControllerGrant> = repository.reconcileControllers(transport, trusted, changedKeyDeviceIds, complete)
 
     /**
      * REMOTE-CONTROL 0.15 rule 8 "Yes": turns listening on and grants current `e2e-v1` devices `safe` / `always`

@@ -655,6 +655,14 @@
 -keepclassmembernames enum com.sza.fastmediasorter.widget.networkmonitor.NetworkMonitorIndicator {
     <fields>;
 }
+# StreamMarksAccountStore writes both names into its stored account and last-outcome records and reads
+# them back by name, so a remap drops the sync accounts and their last result after an update.
+-keepclassmembernames enum com.sza.fastmediasorter.data.streams.StreamMarksAccountKind {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.streams.marks.MarksFailure {
+    <fields>;
+}
 # S2569: two enums that shipped without a rule, both restoring a persisted value by matching a
 # stored string against a constant name and both degrading to a default instead of throwing - so an
 # R8 rename resets the user's choice silently. BrowseSwipeAction arrived with S2533 (Browse row
@@ -830,5 +838,36 @@
     <fields>;
 }
 -keepclassmembernames enum com.sza.fastmediasorter.ui.player.VideoPosterExtractor$Source {
+    <fields>;
+}
+# FMSAND-5714: auto-sort rules, clip kinds and the hike source are persisted by member name.
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.autosort.AutoSortAction {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.autosort.AutoSortNameMatchMode {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.autosort.AutoSortSubfolderMode {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.ClipMediaKind {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.tourist.TouristHikeSource {
+    <fields>;
+}
+# FMSAND-5988: DrawSaveMode and WriteConsentKind round-trip through a Bundle by member name in
+# ImageWriteConsentManager (toBundle / toPendingWriteConsent) and can outlive process death across
+# an app update.
+-keepclassmembernames enum com.sza.fastmediasorter.ui.player.helpers.DrawSaveMode {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.ui.player.helpers.WriteConsentKind {
+    <fields>;
+}
+# FMSAND-5988: StreamSyncErrorKind is in-memory UI state in StreamsViewModel.kt, credited by
+# assert-enum-persistence-contract because that file also matches SortMode/MediaKindFilter/
+# DisplayMode by `values().firstOrNull { it.name == this }`. Rule satisfies the contract.
+-keepclassmembernames enum com.sza.fastmediasorter.ui.streams.StreamSyncErrorKind {
     <fields>;
 }

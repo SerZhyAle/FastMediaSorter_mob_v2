@@ -28,6 +28,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
@@ -43,14 +46,14 @@ $rxEmoji = [regex]($emoji + ' ?')
 
 foreach ($file in 'index.html', 'index-ru.html', 'index-uk.html') {
     $path = Join-Path $RepoRoot $file
-    $text = [System.IO.File]::ReadAllText($path)
+    $text = (Read-FmsFileDoText ($path))
     $before = $text
 
     $n = $rxEmoji.Matches($text).Count
     $text = $rxEmoji.Replace($text, '')
 
     if ($text -ne $before) {
-        [System.IO.File]::WriteAllText($path, $text, $utf8)
+        (Write-FmsFileDoText ($path) ($text) ($utf8))
     }
     Write-Host ("strip: {0} - {1} emoji removed" -f $file, $n)
 }

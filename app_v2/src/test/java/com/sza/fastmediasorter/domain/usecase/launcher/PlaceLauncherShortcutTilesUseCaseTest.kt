@@ -201,8 +201,44 @@ class PlaceLauncherShortcutTilesUseCaseTest {
         assertEquals(listOf(LauncherOrientation.PORTRAIT), desktop.sectionPlacements.map { it.orientation })
     }
 
+    @Test
+    fun `resources section moved to another screen receives tiles on that screen per orientation`() = runBlocking {
+        val desktop = FakeLauncherDesktopRepository()
+        desktop.seedExisting(
+            LauncherOrientation.PORTRAIT,
+            listOf(sectionHeaderOf(LauncherOrientation.PORTRAIT, screenIndex = 1)),
+        )
+        desktop.seedExisting(
+            LauncherOrientation.LANDSCAPE,
+            listOf(sectionHeaderOf(LauncherOrientation.LANDSCAPE, screenIndex = 2)),
+        )
+
+        val placed = useCaseWith(desktop)(listOf(TARGET_ADD_RESOURCE), sectionOnly = true)
+
+        assertTrue(placed)
+        assertEquals(
+            mapOf(LauncherOrientation.PORTRAIT to 1, LauncherOrientation.LANDSCAPE to 2),
+            desktop.sectionPlacements.associate { it.orientation to it.screenIndex },
+        )
+        assertTrue(desktop.freeSlotPlacements.isEmpty())
+    }
+
     private fun useCaseWith(desktop: LauncherDesktopRepository) =
         PlaceLauncherShortcutTilesUseCase(desktop, ResolveLauncherColumnsUseCase(desktop))
+
+    private fun sectionHeaderOf(orientation: LauncherOrientation, screenIndex: Int): LauncherCell = LauncherCell(
+        id = 100L + screenIndex,
+        orientation = orientation,
+        screenIndex = screenIndex,
+        rowIndex = 0,
+        colIndex = 0,
+        spanW = 2,
+        spanH = 1,
+        kind = LauncherCellKind.SECTION,
+        target = LauncherCellCommand.Section(LauncherCellCommand.SECTION_RESOURCES).encode(),
+        labelOverride = null,
+        addedAt = 0L,
+    )
 
     private fun cellOf(orientation: LauncherOrientation): LauncherCell = LauncherCell(
         id = 7L,

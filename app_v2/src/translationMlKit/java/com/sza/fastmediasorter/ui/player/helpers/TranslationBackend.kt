@@ -12,6 +12,7 @@ import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.data.delivery.DeliveredNativeLibraryIncompatibleException
 import com.sza.fastmediasorter.data.delivery.DeliveredNativeLibraryLoader
 import com.sza.fastmediasorter.domain.delivery.DeliverableCapabilityRepository
@@ -270,7 +271,7 @@ class TranslationBackend(
             Timber.i("Deleted corrupted translation model: $targetLang")
 
             // Prompt for re-download and wait (race-free) for the user's decision.
-            if (!awaitModelDownloadConfirmation(TranslationTextUtils.getLanguageName(targetLang))) {
+            if (!awaitModelDownloadConfirmation(languageName(targetLang))) {
                 Timber.d("Translation model re-download declined by user")
                 resetTranslator()
                 return Result.success(null)
@@ -305,8 +306,8 @@ class TranslationBackend(
             modelManager.isModelDownloaded(TranslateRemoteModel.Builder(code).build()).await()
         }
         if (missing.isEmpty()) return true
-        val targetName = TranslationTextUtils.getLanguageName(targetLang)
-        val others = missing.filter { it != targetLang }.map { TranslationTextUtils.getLanguageName(it) }
+        val targetName = languageName(targetLang)
+        val others = missing.filter { it != targetLang }.map { languageName(it) }
         val label = if (others.isEmpty()) {
             targetName
         } else {
@@ -314,6 +315,10 @@ class TranslationBackend(
         }
         return awaitModelDownloadConfirmation(label)
     }
+
+    /** The prompt is a sentence in the app's language, so the languages in it are named in that language. */
+    private fun languageName(code: String): String =
+        TranslationTextUtils.getLanguageName(code, Locale.forLanguageTag(LocaleHelper.getLanguage(context)))
 
     /**
      * Suspend until the user confirms or declines downloading a translation model.

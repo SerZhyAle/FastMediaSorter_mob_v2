@@ -97,7 +97,7 @@ class DeviceExchangeAccountStore @Inject constructor(
     suspend fun remove(identity: String) = mutate { current -> current.filterNot { it.identity == identity } }
 
     /** The entry the device publishes and broadcasts through (item AC); null only while no entry may produce (DS). */
-    suspend fun outgoing(): DeviceExchangeAccountEntry? = snapshot().firstOrNull { it.outgoing }
+    suspend fun outgoing(): DeviceExchangeAccountEntry? = snapshot().firstOrNull { it.outgoing && it.isLive }
 
     /**
      * Moves the outgoing flag to the entry of [identity] in one edit. Null clears it only while no entry may produce:
@@ -105,6 +105,17 @@ class DeviceExchangeAccountStore @Inject constructor(
      */
     suspend fun setOutgoing(identity: String?) = mutate { current ->
         current.map { held -> held.copy(outgoing = held.identity == identity) }
+    }
+
+    /** Marks [identity] revoked in one edit, clearing outgoing and notes sync so live entries take over. */
+    suspend fun markRevoked(identity: String) = mutate { current ->
+        current.map { held ->
+            if (held.identity == identity) {
+                held.copy(revoked = true, outgoing = false, syncNotes = false)
+            } else {
+                held
+            }
+        }
     }
 
     /**
@@ -138,6 +149,21 @@ class DeviceExchangeAccountStore @Inject constructor(
 
     override suspend fun record(identity: String, leaf: String, key: String) = recordPin(identity, leaf, key)
 
+    /** Records that [identity]'s server returned a valid response at [nowMs], throttled to reduce writes. */
+    suspend fun recordAnswered(identity: String, nowMs: Long) {
+        dataStore.edit { preferences ->
+            val current = decode(preferences[keyEntries])
+            val index = current.indexOfFirst { it.identity == identity }
+            if (index < 0) return@edit
+            val previous = current[index].lastAnsweredAtMs
+            if (previous != null && (nowMs - previous) < ANSWERED_THROTTLE_MS) return@edit
+            val updated = current.mapIndexed { i, held ->
+                if (i == index) held.copy(lastAnsweredAtMs = nowMs) else held
+            }
+            preferences[keyEntries] = encode(DeviceExchangeOutgoingRule.normalize(updated))
+        }
+    }
+
     private suspend fun mutate(change: (List<DeviceExchangeAccountEntry>) -> List<DeviceExchangeAccountEntry>) {
         dataStore.edit { preferences ->
             // Item DS: enrollment, removal, a guest demotion through update() and a restore all keep an outgoing entry.
@@ -153,8 +179,8 @@ class DeviceExchangeAccountStore @Inject constructor(
         val decoded = array.mapNotNull { element ->
             element.takeIf(JsonElement::isJsonObject)?.asJsonObject?.let(::entryOf)
         }
-        val first = decoded.indexOfFirst { it.outgoing }
-        val notes = decoded.indexOfFirst { it.syncNotes }
+        val first = decoded.indexOfFirst { it.outgoing && it.isLive }
+        val notes = decoded.indexOfFirst { it.syncNotes && it.isLive }
         val oneFlag = decoded.mapIndexed { i, entry -> entry.copy(outgoing = i == first, syncNotes = i == notes) }
         return DeviceExchangeOutgoingRule.normalize(oneFlag)
     }
@@ -193,6 +219,9 @@ class DeviceExchangeAccountStore @Inject constructor(
             pinnedKey = pinnedKey,
             syncNotes = json.flag(KEY_SYNC_NOTES),
             serverVersion = json.text(KEY_SERVER_VERSION),
+            deviceName = json.text(KEY_DEVICE_NAME),
+            lastAnsweredAtMs = json.long(KEY_LAST_ANSWERED_AT_MS),
+            revoked = json.flag(KEY_REVOKED),
         )
     }
 
@@ -214,6 +243,9 @@ class DeviceExchangeAccountStore @Inject constructor(
                     entry.accountKind?.let { addProperty(KEY_ACCOUNT_KIND, it) }
                     entry.pinnedKey?.let { addProperty(KEY_PINNED_KEY, it) }
                     entry.serverVersion?.let { addProperty(KEY_SERVER_VERSION, it) }
+                    entry.deviceName?.let { addProperty(KEY_DEVICE_NAME, it) }
+                    entry.lastAnsweredAtMs?.let { addProperty(KEY_LAST_ANSWERED_AT_MS, it) }
+                    if (entry.revoked) addProperty(KEY_REVOKED, true)
                 }
             )
         }
@@ -231,6 +263,9 @@ class DeviceExchangeAccountStore @Inject constructor(
     private fun JsonObject.flag(key: String): Boolean =
         get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: false
 
+    private fun JsonObject.long(key: String): Long? =
+        get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
+
     private companion object {
         val keyEntries = stringPreferencesKey("device_exchange_account_entries")
         const val KEY_HOST = "host"
@@ -247,5 +282,12 @@ class DeviceExchangeAccountStore @Inject constructor(
         const val KEY_ACCOUNT_KIND = "accountKind"
         const val KEY_PINNED_KEY = "pinnedKey"
         const val KEY_SERVER_VERSION = "serverVersion"
+        const val KEY_DEVICE_NAME = "deviceName"
+        const val KEY_LAST_ANSWERED_AT_MS = "lastAnsweredAtMs"
+        const val KEY_REVOKED = "revoked"
+        private const val MINUTES_PER_HOUR = 60L
+        private const val SECONDS_PER_MINUTE = 60L
+        private const val MILLIS_PER_SECOND = 1_000L
+        const val ANSWERED_THROTTLE_MS = MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MILLIS_PER_SECOND
     }
 }

@@ -16,6 +16,8 @@ import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityEditAppLaunchPanelBinding
 import com.sza.fastmediasorter.domain.model.APP_LAUNCH_PANEL_SLOT_COUNT
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTileUi
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -31,6 +33,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class EditAppLaunchPanelActivity : BaseActivity<ActivityEditAppLaunchPanelBinding>() {
 
     private val viewModel: EditAppLaunchPanelViewModel by viewModels()
+    private val hintManager by lazy { OneTimeHintManager(this) }
     private lateinit var tileAdapter: EditAppLaunchPanelTileAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +54,12 @@ class EditAppLaunchPanelActivity : BaseActivity<ActivityEditAppLaunchPanelBindin
     override fun setupViews() {
         binding.backButton.setOnClickListener { finish() }
         binding.resetButton.setOnClickListener { showResetConfirm() }
+        hintManager.bind(
+            hintId = OneTimeHintIds.EDIT_APP_LAUNCH_PANEL,
+            container = binding.layoutEditHint,
+            closeButton = binding.btnDismissEditHint,
+            focusFallback = { binding.recyclerView },
+        )
         binding.btnHelpHeader.setOnClickListener {
             com.sza.fastmediasorter.ui.common.help.HelpOpenManager.openIfPresent(
                 this,

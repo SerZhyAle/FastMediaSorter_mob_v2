@@ -68,6 +68,8 @@ class IncomingTransferFileStore @Inject constructor(
         File.createTempFile(prefix, PART_SUFFIX, partialDir)
     }
 
+    override fun checkpointDirectory(): File = File(directory, PARTIAL_DIRECTORY).apply { mkdirs() }
+
     override suspend fun placeStagedBatch(stagedFiles: List<Pair<File, String>>): IncomingBatchResult =
         withContext(Dispatchers.IO) {
             if (stagedFiles.isEmpty() || stagedFiles.any { (file, name) ->

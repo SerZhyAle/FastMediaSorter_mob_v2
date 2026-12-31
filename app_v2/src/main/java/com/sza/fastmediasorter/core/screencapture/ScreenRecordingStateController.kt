@@ -70,8 +70,14 @@ class ScreenRecordingStateController @Inject constructor() {
         accumulatedPausedMs = 0L
     }
 
-    fun notifySaved(path: String, displayName: String) {
+    /**
+     * Returns true when an in-app collector (a started host showing its own confirmation) receives the
+     * event, so the service must not announce the same save a second time.
+     */
+    fun notifySaved(path: String, displayName: String): Boolean {
+        val shownInApp = _lastSaved.subscriptionCount.value > 0
         _lastSaved.tryEmit(SavedScreenRecording(path, displayName))
+        return shownInApp
     }
 
     /** Elapsed recording time excluding any paused span(s), recomputed from stored instants. */

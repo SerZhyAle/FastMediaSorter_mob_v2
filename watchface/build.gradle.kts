@@ -3,39 +3,77 @@
 // A resource-only module: no Kotlin, no Java, no dependencies, and the manifest declares
 // android:hasCode="false". The renderer lives in the Wear OS system image, so the package ships
 // nothing but a declarative XML description and the resources it references.
+import com.sza.build.conventions.CodeRule
+import com.sza.build.conventions.PackageFamilyRule
+import com.sza.build.conventions.ReleaseSigning
+import com.sza.build.conventions.SigningLookupSpec
+import com.sza.build.conventions.VersionSource
+import com.sza.build.conventions.VersionStamp
 import java.io.File
-import java.io.FileInputStream
-import java.util.Properties
 
 plugins {
     id("com.android.application")
+    // FMSAND-6058: shared version-stamping and release-signing guard convention plugin.
+    alias(libs.plugins.sza.android.conventions)
 }
 
-// S4009: the face is its own Play app, so its versionCode only has to rise inside its own package.
-// It still takes the shared stamp - the watch-derived code and the shared name - so one Wear release
-// stamps the watch and the face from one instant. Order: passed property, in-build stamp, sentinel.
-apply(from = rootProject.file("gradle/build-version-stamp.gradle.kts"))
-
-val stampedFaceVersionCode = extra.properties["fmsStampedWearVersionCode"] as Int?
-val stampedFaceVersionName = extra.properties["fmsStampedVersionName"] as String?
-val overrideFaceVersionCode = providers.gradleProperty("fms.versionCode").orNull?.let { raw ->
-    raw.toIntOrNull() ?: throw GradleException("Invalid -Pfms.versionCode value: '$raw'")
-}
-val overrideFaceVersionName = providers.gradleProperty("fms.versionName").orNull
-
+// S4009 / FMSAND-6058: the face is its own Play app, so its versionCode only has to rise inside its
+// own package. It still takes the shared stamp - the watch-derived code and the shared name - via
+// com.sza.build:android-conventions. Order: passed property, in-build stamp, sentinel (1 / "1.0.0").
 // The same keystore properties file the wear module reads, so every bundle carries the one pinned
 // upload fingerprint. Absent on a machine without the key: debug builds must still configure.
 val watchfaceSecretsRoot: File = File(
-    System.getenv("SZA_SECRETS_ROOT")?.takeIf { it.isNotBlank() }
+    providers.environmentVariable("SZA_SECRETS_ROOT").orNull?.takeIf { it.isNotBlank() }
         ?: File(System.getProperty("user.home"), ".sza/secrets").path,
     "FastMediaSorter_mob_v2"
 )
+// Keep the existing 3-path lookup order while delegating parsing and validation to ReleaseSigning.
 val faceKeystorePropertiesFile: File? =
-    listOf(
-        File(watchfaceSecretsRoot, "keystore.properties"),
-        rootProject.file(".secrets/keystore.properties"),
-        rootProject.file("keystore.properties")
-    ).firstOrNull(File::exists)
+    ReleaseSigning.locate(
+        rootDir = watchfaceSecretsRoot,
+        spec = SigningLookupSpec(
+            rootFileName = ReleaseSigning.DEFAULT_FILE_NAME,
+            allowRootFallback = true,
+        ),
+    ) ?: ReleaseSigning.locate(
+        rootDir = rootProject.projectDir,
+        spec = SigningLookupSpec(
+            rootFileName = ".secrets/keystore.properties",
+            allowRootFallback = true,
+        ),
+    ) ?: ReleaseSigning.locate(
+        rootDir = rootProject.projectDir,
+        spec = SigningLookupSpec(
+            rootFileName = ReleaseSigning.DEFAULT_FILE_NAME,
+            allowRootFallback = true,
+        ),
+    )
+val releaseSigning = faceKeystorePropertiesFile?.let { file ->
+    ReleaseSigning.load(file, uploadPrefix = "").appSigning
+}
+val hasReleaseKeystore = releaseSigning != null
+val skipSigning = providers.environmentVariable("SKIP_SIGNING").orNull.equals("true", ignoreCase = true)
+
+val watchfaceVersionFamily = PackageFamilyRule(name = "watchface", rule = CodeRule.FIFTEEN_MIN)
+
+androidConventions {
+    family(watchfaceVersionFamily.name, watchfaceVersionFamily.rule)
+    pinVersionNameProperty = "fms.versionName"
+    pinVersionCodeProperty = "fms.versionCode"
+    stableVersionProperty = "fms.stableVersion"
+    sentinelInstant = "2609012140"
+    signingLookup = SigningLookupSpec(
+        directoryEnvVar = "SZA_SECRETS_ROOT",
+        rootFileName = ReleaseSigning.DEFAULT_FILE_NAME,
+        allowRootFallback = true,
+    )
+    refuseUnsignedRelease = !skipSigning
+    signingResolvedOverride = { hasReleaseKeystore }
+}
+
+val resolvedFaceVersion = androidConventions.resolveVersion(project, watchfaceVersionFamily)
+val faceVersionCode = if (resolvedFaceVersion.source == VersionSource.SENTINEL) 1 else resolvedFaceVersion.code
+val faceVersionName = if (resolvedFaceVersion.source == VersionSource.SENTINEL) "1.0.0" else resolvedFaceVersion.name
 
 android {
     // No Kotlin toolchain: the module has no sources to compile, and leaving the toolchain on
@@ -57,28 +95,17 @@ android {
         minSdk = 36
         targetSdk = 36
 
-        versionCode = overrideFaceVersionCode ?: stampedFaceVersionCode ?: 1
-        versionName = overrideFaceVersionName ?: stampedFaceVersionName ?: "1.0.0"
+        versionCode = faceVersionCode
+        versionName = faceVersionName
     }
 
     signingConfigs {
         create("release") {
-            val keystorePropertiesFile = faceKeystorePropertiesFile
-            if (keystorePropertiesFile != null) {
-                val keystoreProperties = Properties()
-                FileInputStream(keystorePropertiesFile).use { inputStream ->
-                    keystoreProperties.load(inputStream)
-                }
-                val rawStoreFile = keystoreProperties["storeFile"] as String
-                val directStoreFile = File(rawStoreFile)
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = if (directStoreFile.isAbsolute) {
-                    directStoreFile
-                } else {
-                    File(keystorePropertiesFile.parentFile, rawStoreFile).normalize()
-                }
-                storePassword = keystoreProperties["storePassword"] as String
+            releaseSigning?.let { key ->
+                keyAlias = key.keyAlias
+                keyPassword = key.keyPassword
+                storeFile = key.storeFile
+                storePassword = key.storePassword
             }
         }
     }
@@ -103,7 +130,7 @@ android {
             // code - so every drawable the watch face markup names looks unused and would be
             // stripped out of the shipped bundle.
             isShrinkResources = false
-            if (faceKeystorePropertiesFile != null) {
+            if (releaseSigning != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }

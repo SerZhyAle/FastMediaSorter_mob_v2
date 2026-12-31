@@ -73,6 +73,7 @@ class BroadcastLandscapeVideoManager {
         val fullscreen = BroadcastEntryUi.showsFullscreenPreview(landscape, pictureOnScreen, controlsShown)
         // Declared by the landscape layout alone: data binding wants the root element's id to agree across
         // variants, and the portrait root is the scrolling column itself, with no panel to hide.
+        binding.toolbar.isVisible = !fullscreen
         binding.controlsScroll?.isVisible = !fullscreen
         applyPictureMargin(binding, fullscreen)
         applySystemBars(activity, binding.root, hidden = fullscreen)

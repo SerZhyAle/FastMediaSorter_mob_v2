@@ -55,6 +55,34 @@ class StreamsFilterTest {
     private fun ids(result: FilteredStreams) = ordered(result).map { it.id }.toSet()
 
     @Test
+    fun `query words match across punctuation and every one is required`() {
+        val sources = listOf(
+            source("kiss", title = "Kiss FM (Ukraine)", language = "ukrainian", topic = "Music"),
+            source("other", title = "Kiss FM", language = "english", topic = "Pop"),
+        )
+        assertEquals(
+            setOf("kiss"),
+            ids(StreamsViewModel.applyFilter(sources, StreamsFilter(query = "kiss fm ukraine"))),
+        )
+        assertEquals(
+            setOf("kiss", "other"),
+            ids(StreamsViewModel.applyFilter(sources, StreamsFilter(query = "fm, kiss"))),
+        )
+        assertEquals(
+            setOf("kiss"),
+            ids(StreamsViewModel.applyFilter(sources, StreamsFilter(query = "kiss music"))),
+        )
+        assertEquals(
+            emptySet<String>(),
+            ids(StreamsViewModel.applyFilter(sources, StreamsFilter(query = "kiss rock"))),
+        )
+        assertEquals(
+            emptySet<String>(),
+            ids(StreamsViewModel.applyFilter(sources, StreamsFilter(query = "+"))),
+        )
+    }
+
+    @Test
     fun `pinnedOnly keeps only pinned rows`() {
         val sources = listOf(
             source("p1", pinned = true),

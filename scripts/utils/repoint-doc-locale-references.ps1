@@ -31,11 +31,16 @@ param(
     [string]$Scope = 'Scripts'
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 . (Join-Path $PSScriptRoot 'code-lock-scope.ps1')
-if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot 'docs') -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot 'docs') -PathType Container)) {
     # -ErrorAction Continue keeps the exit line reachable under the script-wide 'Stop' preference.
     Write-Error "Not a valid checkout - docs/ not found under '$RepoRoot'." -ErrorAction Continue
     exit 2
@@ -78,9 +83,9 @@ $rules = @(
 $targets = [System.Collections.Generic.List[string]]::new()
 foreach ($root in $roots) {
     $full = Join-Path $RepoRoot $root
-    if (-not (Test-Path -LiteralPath $full)) { continue }
-    if (Test-Path -LiteralPath $full -PathType Leaf) { $targets.Add($full); continue }
-    Get-ChildItem -LiteralPath $full -Recurse -File |
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
+    if (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf) { $targets.Add($full); continue }
+    Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File |
         Where-Object { $textExtensions -contains $_.Extension.ToLowerInvariant() } |
         ForEach-Object { $targets.Add($_.FullName) }
 }
@@ -88,7 +93,7 @@ if ($Scope -eq 'Scripts') {
     foreach ($loose in @('index.html', 'index-ru.html', 'index-uk.html', 'nolegal.html',
                          'nolegal-ru.html', 'nolegal-uk.html', 'README.md', '.gitignore')) {
         $p = Join-Path $RepoRoot $loose
-        if (Test-Path -LiteralPath $p) { $targets.Add($p) }
+        if (Test-FmsFileDoPath -LiteralPath $p) { $targets.Add($p) }
     }
 }
 
@@ -100,7 +105,7 @@ foreach ($path in $targets) {
 
     # Read as raw bytes-to-text without re-encoding: these files carry Cyrillic, Ukrainian and CRLF
     # seams, and a rewrite that normalises either one turns a one-token fix into a whole-file diff.
-    $text = [System.IO.File]::ReadAllText($path)
+    $text = (Read-FmsFileDoText ($path))
     $updated = $text
     foreach ($rule in $rules) { $updated = [regex]::Replace($updated, $rule.From, $rule.To) }
     if ($updated -eq $text) { continue }
@@ -118,7 +123,7 @@ if ($pendingWrites.Count -gt 0) {
         $scope = Enter-CodeLockOrExit -Path @($pendingWrites | ForEach-Object { $_.Relative }) `
             -Reason "repoint-doc-locale-references.ps1 -Scope $Scope"
         foreach ($write in $pendingWrites) {
-            [System.IO.File]::WriteAllText($write.Path, $write.Text)
+            (Write-FmsFileDoText ($write.Path) ($write.Text))
         }
     }
     finally { Exit-CodeLockScope -Scope $scope }

@@ -47,8 +47,13 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 
@@ -73,7 +78,7 @@ catch {
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $canonHarness -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $canonHarness -PathType Container)) {
     Write-Host '  This is normal on any machine but the canon author its. Set SZA_CANON_ROOT to compare.' -ForegroundColor DarkGray
     Write-Host "assert-harness-drift: COULD NOT VERIFY (no canon checkout at $canonHarness)" -ForegroundColor DarkGray
     exit 2
@@ -84,7 +89,7 @@ function Get-NormalisedHash([string]$Path) {
     # CRLF after git touches it, and the plugin package normalises again on install, so a raw hash
     # reports every harness file as drifted on every machine and the gate becomes noise on its
     # first run. What matters is whether the CODE differs.
-    $text = (Get-Content -LiteralPath $Path -Raw -ErrorAction Stop) -replace "`r`n", "`n"
+    $text = (Get-FmsFileDoContent -LiteralPath $Path -Raw -ErrorAction Stop) -replace "`r`n", "`n"
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($text)
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try { return [System.BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '') }
@@ -92,16 +97,16 @@ function Get-NormalisedHash([string]$Path) {
 }
 
 $drift = @()
-foreach ($canonFile in @(Get-ChildItem -LiteralPath $canonHarness -Recurse -File -Filter '*.ps1' -ErrorAction SilentlyContinue)) {
+foreach ($canonFile in @(Get-FmsFileDoChildItem -LiteralPath $canonHarness -Recurse -File -Filter '*.ps1' -ErrorAction SilentlyContinue)) {
     $relative = $canonFile.FullName.Substring($canonHarness.Length).TrimStart('\', '/')
     $shippedPath = Join-Path $runningHarness $relative
-    if (-not (Test-Path -LiteralPath $shippedPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $shippedPath -PathType Leaf)) {
         $drift += [pscustomobject]@{ File = $relative; State = 'absent from the running harness' }
         continue
     }
     try {
         if ((Get-NormalisedHash $canonFile.FullName) -ne (Get-NormalisedHash $shippedPath)) {
-            $newer = if ($canonFile.LastWriteTimeUtc -gt (Get-Item -LiteralPath $shippedPath).LastWriteTimeUtc) { 'canon is newer' } else { 'running copy is newer' }
+            $newer = if ($canonFile.LastWriteTimeUtc -gt (Get-FmsFileDoItemFact -LiteralPath $shippedPath).LastWriteTimeUtc) { 'canon is newer' } else { 'running copy is newer' }
             $drift += [pscustomobject]@{ File = $relative; State = "differs ($newer)" }
         }
     }

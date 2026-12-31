@@ -30,7 +30,12 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $daSuiteRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('da-access-suite-' + [guid]::NewGuid().ToString('N'))
 $daLibDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'lib'
 $daRepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
@@ -53,8 +58,8 @@ function U {
 function Write-TestText {
     param([string]$Path, [string]$Text)
     $dir = Split-Path -Parent $Path
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    [System.IO.File]::WriteAllText($Path, $Text, [System.Text.UTF8Encoding]::new($false))
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+    (Write-FmsFileDoText ($Path) ($Text) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 # ---- synthetic uiautomator dumps -------------------------------------------------------------
@@ -197,7 +202,7 @@ function Get-CopyCheck {
 
 $daSavedState = $env:DA_STATE_DIR
 try {
-    New-Item -ItemType Directory -Path $daSuiteRoot -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $daSuiteRoot -Force | Out-Null
     $env:DA_STATE_DIR = Join-Path $daSuiteRoot 'state'
     $libPath = Join-Path $daLibDir 'da-access.ps1'
 
@@ -207,7 +212,7 @@ try {
     $nonFn = @($ast.EndBlock.Statements | Where-Object { $_ -isnot [System.Management.Automation.Language.FunctionDefinitionAst] })
     Assert-Case 'library parses' ($errs.Count -eq 0)
     Assert-Case 'library holds functions only at script scope' ($nonFn.Count -eq 0 -and $null -eq $ast.ParamBlock)
-    $libText = [System.IO.File]::ReadAllText($libPath)
+    $libText = (Read-FmsFileDoText ($libPath))
     Assert-Case 'library is ASCII only' (-not [regex]::IsMatch($libText, '[^\x00-\x7F]'))
     Assert-Case 'library calls exit nowhere' (-not [regex]::IsMatch($libText, '(?m)^\s*exit\b'))
     Assert-Case 'library names the communication policy' ($libText.Contains('COMMUNICATION_POLICY'))
@@ -255,7 +260,7 @@ try {
     $reports = Join-Path $daSuiteRoot 'out/reports'
     $w1 = @(Write-DaUCards -RepoRoot $repo -AuditRoot $audit -ReportsRoot $reports)
     $w2 = @(Write-DaUCards -RepoRoot $repo -AuditRoot $audit -ReportsRoot $reports)
-    Assert-Case 'two files written' ($w1.Count -eq 2 -and (Test-Path -LiteralPath (Join-Path $audit 'ucards.json')) -and (Test-Path -LiteralPath (Join-Path $reports 'u-protocol.md')))
+    Assert-Case 'two files written' ($w1.Count -eq 2 -and (Test-FmsFileDoPath -LiteralPath (Join-Path $audit 'ucards.json')) -and (Test-FmsFileDoPath -LiteralPath (Join-Path $reports 'u-protocol.md')))
     Assert-Case 're-run is byte-identical' ($w1[0].Sha256 -eq $w2[0].Sha256 -and $w1[1].Sha256 -eq $w2[1].Sha256)
     foreach ($f in @((Join-Path $audit 'ucards.json'), (Join-Path $reports 'u-protocol.md'))) {
         $bytes = [System.IO.File]::ReadAllBytes($f)
@@ -263,9 +268,9 @@ try {
         Assert-Case "$name has no BOM" (-not ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF))
         Assert-Case "$name has no CR and ends with LF" (-not ($bytes -contains 13) -and $bytes[-1] -eq 10)
     }
-    $parsed = [System.IO.File]::ReadAllText((Join-Path $audit 'ucards.json')) | ConvertFrom-Json -Depth 32
+    $parsed = (Read-FmsFileDoText ((Join-Path $audit 'ucards.json'))) | ConvertFrom-Json -Depth 32
     Assert-Case 'ucards.json is valid JSON with three cards' (@($parsed.cards).Count -eq 3 -and $parsed.cards[0].sectionId -eq 'audio')
-    $proto = [System.IO.File]::ReadAllText((Join-Path $reports 'u-protocol.md'))
+    $proto = (Read-FmsFileDoText ((Join-Path $reports 'u-protocol.md')))
     foreach ($needle in @('non-representative', '15 attempts', 'en, ru, uk, ar', 'TalkBack', 'D-pad', 'Restore', 'cannot prove the 90 percent threshold', 'U-audio', 'U-zeta')) {
         Assert-Case "protocol states '$needle'" ($proto.Contains($needle))
     }
@@ -290,7 +295,7 @@ try {
     Assert-Case 'malformed manifest throws' $threw
 
     # 2c. the live manifest: one card per distinct section, computed independently
-    $liveManifest = [System.IO.File]::ReadAllText((Join-Path $daRepoRoot 'docs/settings/settings-manifest.json')) | ConvertFrom-Json -Depth 32
+    $liveManifest = (Read-FmsFileDoText ((Join-Path $daRepoRoot 'docs/settings/settings-manifest.json'))) | ConvertFrom-Json -Depth 32
     $liveToggles = @($liveManifest.entries | Where-Object { $_.kind -eq 'TOGGLE_ROW' })
     $liveSections = @($liveToggles | ForEach-Object { [string]$_.sectionId } | Select-Object -Unique)
     $liveDoc = New-DaUCards -RepoRoot $daRepoRoot
@@ -466,7 +471,7 @@ try {
 
     # 10. envelope gate through the real state directory override
     $stateDir = $env:DA_STATE_DIR
-    New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $stateDir -Force | Out-Null
     $env1 = Assert-DaAccessEnvelope -Package 'com.sza.fastmediasorter.debug'
     Assert-Case 'envelope: no checkpoint is refused' ($env1.Code -eq 2 -and $env1.Reason -like '*BeginMutation*')
     $manifestPath = Join-Path $daSuiteRoot 'backup/manifest.json'
@@ -491,7 +496,7 @@ try {
     Write-DaJson -Path $manifestPath -InputObject (& $mkManifest 'verified' $pkg $true)
     & $mkPending 'com.other'
     Assert-Case 'envelope: a checkpoint for another package is refused' ((Assert-DaAccessEnvelope -Package $pkg).Code -eq 2)
-    Remove-Item -LiteralPath (Join-Path $stateDir 'restore-pending.json') -Force
+    Remove-FmsFileDoItem -Path (Join-Path $stateDir 'restore-pending.json') -Permanent
 
     # 11. the probe end to end against the fake device
     $allowed = @(
@@ -517,7 +522,7 @@ try {
     Assert-Case 'probe: large text findings (edge and glass)' ($kinds -contains 'outside-display' -and $kinds -contains 'off-glass')
     Assert-Case 'probe: font scale restored and read back' ($pr.Restore.FontScale.Ok -and $null -eq $script:fake.Font)
     Assert-Case 'probe: locale restored and read back' ($pr.Restore.Locale.Ok -and $script:fake.Tag -eq '')
-    Assert-Case 'probe: the durable record is gone after a verified restore' (-not (Test-Path -LiteralPath $recordPath))
+    Assert-Case 'probe: the durable record is gone after a verified restore' (-not (Test-FmsFileDoPath -LiteralPath $recordPath))
     Assert-Case 'probe: never claims a TalkBack pass' ($pr.TalkBackPass -eq $false -and $pr.Statement -like '*not claimed*' -and (@($pr.Open | Where-Object { $_ -like 'TalkBack pass*' }).Count -eq 1) -and $pr.Rung -eq 'V')
     $outside = @($script:fake.Calls | Where-Object { $c = $_; -not (@($allowed | Where-Object { $c -match $_ }).Count) })
     Assert-Case 'probe: only dump, direction key, font scale and locale calls were sent' ($outside.Count -eq 0) ($outside -join ' | ')
@@ -545,12 +550,12 @@ try {
     $prStuck = New-FakeDevice -IgnoreDelete
     $pr6 = Invoke-FakeProbe -Fake $prStuck
     Assert-Case 'probe: a restore that does not read back is code 2' ($pr6.Code -eq 2 -and $pr6.Reason -like 'restore incomplete*' -and -not $pr6.Restore.FontScale.Ok)
-    Assert-Case 'probe: the durable record is kept after a failed restore' (Test-Path -LiteralPath $recordPath)
+    Assert-Case 'probe: the durable record is kept after a failed restore' (Test-FmsFileDoPath -LiteralPath $recordPath)
     $rec = Invoke-DaAccessRecover -Adb $script:fakeAdb
-    Assert-Case 'recover: a stuck restore stays incomplete and keeps the record' (-not $rec.Ok -and (Test-Path -LiteralPath $recordPath))
+    Assert-Case 'recover: a stuck restore stays incomplete and keeps the record' (-not $rec.Ok -and (Test-FmsFileDoPath -LiteralPath $recordPath))
     $script:fake.IgnoreDelete = $false
     $rec2 = Invoke-DaAccessRecover -Adb $script:fakeAdb
-    Assert-Case 'recover: restores from the record and removes it' ($rec2.Ok -and $null -eq $script:fake.Font -and -not (Test-Path -LiteralPath $recordPath)) ($rec2.Steps -join ';')
+    Assert-Case 'recover: restores from the record and removes it' ($rec2.Ok -and $null -eq $script:fake.Font -and -not (Test-FmsFileDoPath -LiteralPath $recordPath)) ($rec2.Steps -join ';')
     Assert-Case 'recover: nothing to do without a record' ((Invoke-DaAccessRecover -Adb $script:fakeAdb).Ok)
 
     $prTree = New-FakeDevice -TreeBroken
@@ -568,7 +573,7 @@ try {
     $prThrow = New-FakeDevice -Font '1.15' -Tag 'en-US'
     $pr11 = Invoke-FakeProbe -Fake $prThrow -Clip { param($scale) throw 'clip runner exploded' }
     Assert-Case 'probe: an exception mid-walk restores both values and is code 2' ($pr11.Code -eq 2 -and $pr11.Reason -like '*exploded*' -and $prThrow.Font -eq '1.15' -and $prThrow.Tag -eq 'en-US' -and $pr11.Restore.FontScale.Ok -and $pr11.Restore.Locale.Ok)
-    Assert-Case 'probe: the record of a restored run is removed after an exception' (-not (Test-Path -LiteralPath $recordPath))
+    Assert-Case 'probe: the record of a restored run is removed after an exception' (-not (Test-FmsFileDoPath -LiteralPath $recordPath))
 
     $pr10 = Invoke-DaAccessProbe -Serial 'emulator-5554' -Adb $script:fakeAdb -ClipCheck $script:clipRunner -EnvelopeGate $script:gateOk -FontScales @(3.0) -SettleMs 0
     Assert-Case 'probe: a font scale outside the range is refused up front' ($pr10.Code -eq 2 -and $pr10.Reason -like '*outside*')
@@ -672,7 +677,7 @@ try {
 }
 finally {
     $env:DA_STATE_DIR = $daSavedState
-    if (Test-Path -LiteralPath $daSuiteRoot) { Remove-Item -LiteralPath $daSuiteRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-FmsFileDoPath -LiteralPath $daSuiteRoot) { Remove-FmsFileDoItem -Path $daSuiteRoot -Permanent -IgnoreErrors }
 }
 
 Write-Host "da-access.tests: $(if ($script:daFailed.Count) { 'FAIL' } else { 'PASS' }) (run=$($script:daPassed + $script:daFailed.Count) skipped=0)"

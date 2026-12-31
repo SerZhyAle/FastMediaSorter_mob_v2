@@ -56,6 +56,9 @@ param(
     [int] $TimeoutSec = 90
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; Set-Alias -Name Save-FmsFileDoUrl -Value Invoke-WebRequest }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
@@ -80,8 +83,8 @@ function Stop-Unverified {
 
 function Test-Digest {
     param([Parameter(Mandatory)][string] $Path, [Parameter(Mandatory)][string] $Sha256)
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
-    return (Get-FileDoSha256 -Path $Path) -eq $Sha256
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { return $false }
+    return (Get-FmsFileDoSha256 -Path $Path) -eq $Sha256
 }
 
 # JAVA_HOME can point at a JDK that is no longer installed, so each candidate is tested for the
@@ -89,28 +92,28 @@ function Test-Digest {
 function Resolve-Java {
     $candidates = @()
     if ($env:JAVA_HOME) { $candidates += Join-Path $env:JAVA_HOME 'bin/java.exe' }
-    $onPath = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $onPath = Find-FmsFileDoProgram java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($onPath) { $candidates += $onPath.Source }
     if ($env:ProgramFiles) {
-        $candidates += Get-ChildItem -Path (Join-Path $env:ProgramFiles 'Java') -Directory -ErrorAction SilentlyContinue |
+        $candidates += Get-FmsFileDoChildItem -Path (Join-Path $env:ProgramFiles 'Java') -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object { Join-Path $_.FullName 'bin/java.exe' }
     }
-    return $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    return $candidates | Where-Object { $_ -and (Test-FmsFileDoPath -LiteralPath $_) } | Select-Object -First 1
 }
 
 try {
     foreach ($required in @($XmlPath, $ManifestPath, $PinFile)) {
-        if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { Stop-Unverified "file not found: $required" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $required -PathType Leaf)) { Stop-Unverified "file not found: $required" }
     }
     $xmlFull = (Resolve-Path -LiteralPath $XmlPath).Path
 
-    $pin = Get-Content -LiteralPath $PinFile -Raw | ConvertFrom-Json -AsHashtable
+    $pin = Get-FmsFileDoContent -LiteralPath $PinFile -Raw | ConvertFrom-Json -AsHashtable
     $url = [string]$pin['url']
     $sha = ([string]$pin['sha256']).ToLowerInvariant()
     if (-not $url -or $sha -notmatch '^[0-9a-f]{64}$') { Stop-Unverified "pin file needs url and a 64-digit sha256: $PinFile" }
 
-    [xml]$manifest = Get-Content -LiteralPath $ManifestPath -Raw
+    [xml]$manifest = Get-FmsFileDoContent -LiteralPath $ManifestPath -Raw
     $versionNode = $manifest.SelectSingleNode(
         "//property[@*[local-name()='name']='com.google.wear.watchface.format.version']/@*[local-name()='value']")
     if (-not $versionNode -or $versionNode.Value -notmatch '^\d+$') {
@@ -124,30 +127,30 @@ try {
     $jarDir = Join-Path $CacheDir $sha
     $jar = Join-Path $jarDir 'wff-validator.jar'
     if (-not (Test-Digest -Path $jar -Sha256 $sha)) {
-        New-Item -ItemType Directory -Path $jarDir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $jarDir -Force | Out-Null
         # Per-process name: a sibling session may be fetching into the same folder.
         $part = Join-Path $jarDir "wff-validator.$PID.part"
         try {
             Write-Host "Fetching the WFF validator from $url .."
             try {
-                if (Test-Path -LiteralPath $url -PathType Leaf) {
-                    Copy-FileDoItem -Source $url -Destination $part -Replace -Permanent
+                if (Test-FmsFileDoPath -LiteralPath $url -PathType Leaf) {
+                    Copy-FmsFileDoItem -Source $url -Destination $part -Replace -Permanent
                 }
                 else {
-                    Invoke-WebRequest -Uri $url -OutFile $part -TimeoutSec $TimeoutSec -MaximumRedirection 8
+                    Save-FmsFileDoUrl -Uri $url -OutFile $part -TimeoutSec $TimeoutSec -MaximumRedirection 8
                 }
             }
             catch {
                 Stop-Unverified "the validator cannot be fetched from ${url}: $($_.Exception.Message)"
             }
             if (-not (Test-Digest -Path $part -Sha256 $sha)) {
-                $actual = Get-FileDoSha256 -Path $part
+                $actual = Get-FmsFileDoSha256 -Path $part
                 Stop-Unverified "the fetched validator differs from the pin - pinned $sha, got $actual from $url; review the upstream build and update $PinFile"
             }
-            Move-FileDoItem -Source $part -Destination $jar -Replace -Permanent
+            Move-FmsFileDoItem -Source $part -Destination $jar -Replace -Permanent
         }
         finally {
-            if (Test-Path -LiteralPath $part) { Remove-FileDoItem -Path $part -Permanent -IgnoreErrors }
+            if (Test-FmsFileDoPath -LiteralPath $part) { Remove-FmsFileDoItem -Path $part -Permanent -IgnoreErrors }
         }
     }
 

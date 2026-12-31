@@ -18,15 +18,18 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-watchface-listing-live.ps1'
-if (-not (Test-Path -LiteralPath $gate)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gate)) {
     Write-Error "gate not found: $gate" -ErrorAction Continue
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $failures = 0
 
 function Invoke-Gate {

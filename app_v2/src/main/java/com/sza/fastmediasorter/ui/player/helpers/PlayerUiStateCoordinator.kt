@@ -74,6 +74,7 @@ class PlayerUiStateCoordinator(
 
         fun getUseTouchZones(): Boolean
         fun isCurrentAnimatedContent(): Boolean = false
+        fun isInPipMode(): Boolean = false
 
         fun displayImage(path: String)
         fun playVideo(path: String)
@@ -98,12 +99,14 @@ class PlayerUiStateCoordinator(
         /** True on TV / remote-only experience where touch-zone tap hints do not apply. */
         fun isTvExperience(): Boolean = false
 
+        /** True when a playback error overlay or error dialog is currently visible. */
+        fun isPlaybackErrorVisible(): Boolean = false
+
         fun showSlideshowEnabledMessage()
         fun toggleSlideShow()
         fun startSlideshow(intervalSeconds: Int)
         fun getLatestState(): PlayerViewModel.PlayerState
         fun enterAudioSlideshowPhotoModeIfNeeded()
-        fun updateTouchZonesHelpButtonVisibility(visible: Boolean)
 
         /** Called after a new file is displayed and panel visibility is set. */
         fun onFilenameOverlayFileShown(type: MediaType)
@@ -122,10 +125,11 @@ class PlayerUiStateCoordinator(
         nineZoneGridEnabled: Boolean
     ): TouchZoneHintType? {
         if (currentFile == null) return null
-        // Documents have touch zones disabled - no hint needed
-        if (currentFile.type.isDocumentFile()) return null
+        // Documents and audio disable touch zones and expose explicit controls; a dark tap-zone
+        // hint over running music would cover playback controls without helping the user.
+        if (currentFile.type.isDocumentFile() || currentFile.type == MediaType.AUDIO) return null
         if (showCommandPanel) return TouchZoneHintType.COMMAND_PANEL_3ZONE
-        val isMedia = currentFile.type in listOf(MediaType.VIDEO, MediaType.AUDIO)
+        val isMedia = currentFile.type == MediaType.VIDEO
         // S0620: grid off -> fullscreen images use the 3-zone layout, so show the 3-zone hint
         // instead of the 9-zone grid hint. Video/audio keep the bottom-reserved hint either way.
         if (!nineZoneGridEnabled && !isMedia) return TouchZoneHintType.COMMAND_PANEL_3ZONE
@@ -203,7 +207,10 @@ class PlayerUiStateCoordinator(
                         // The intent auto-start puts a photo slideshow up at 300 ms. A hint shown into
                         // it would wait for a tap nobody owes it, so it stays unshown and unmarked and
                         // appears on the next plain open instead.
-                        if (callback.getLatestState().isPhotoSlideshowActive) return@launch
+                        // Defer the first-run hint (without marking it shown) while an error is on screen.
+                        if (callback.getLatestState().isPhotoSlideshowActive || callback.isPlaybackErrorVisible()) {
+                            return@launch
+                        }
                         Timber.d("PlayerUiStateCoordinator.updateUI: Showing touch zone hint overlay type=$hintType")
                         callback.showTouchZoneHintOverlay(hintType)
                         settingsRepository.setTouchZoneHintShown(hintType, true)
@@ -298,37 +305,15 @@ class PlayerUiStateCoordinator(
         previousIsPaused = state.isPaused
 
         val canShowControlsOverlay = !callback.getUseTouchZones() || callback.isCurrentAnimatedContent()
-        val shouldShowControls = !state.showCommandPanel && state.showControls && canShowControlsOverlay
+        val shouldShowControls =
+            !callback.isInPipMode() && !state.showCommandPanel && state.showControls && canShowControlsOverlay
         binding.controlsOverlay.isVisible = shouldShowControls
 
-        val currentFile = state.currentFile
         syncTouchZonesOverlay(state, callback.getCurrentSettings())
 
         callback.updatePlayPauseButton()
         callback.updateSlideShowButton()
         callback.updateVolumeButtonsVisibility()
-
-        // Touch Zones Help button (?) - visible for first 3 IMAGE/GIF files since app launch.
-        // Counter resets on process death (in-memory only).
-        val isImageGif = currentFile != null &&
-            (currentFile.type == MediaType.IMAGE || currentFile.type == MediaType.GIF)
-        // A running slideshow draws its countdown in the same top-end corner, so the button stays
-        // hidden there and those views do not use up the hint quota.
-        val isFullscreenTouchZone = !state.showCommandPanel && callback.getUseTouchZones() &&
-            !state.isSlideShowActive
-
-        if (isFullscreenTouchZone && isImageGif) {
-            val path = currentFile!!.path
-            if (path != lastTrackedFilePath) {
-                lastTrackedFilePath = path
-                imageViewCount++
-                Timber.d("TouchZonesHelpButton: imageViewCount=$imageViewCount (max=$touchZonesHelpMaxViews)")
-            }
-        }
-
-        val showTouchZonesHelpButton = isFullscreenTouchZone && isImageGif &&
-            imageViewCount <= touchZonesHelpMaxViews
-        callback.updateTouchZonesHelpButtonVisibility(showTouchZonesHelpButton)
 
         // Note: updateAudioTouchZonesVisibility() is invoked inside updatePanelVisibility()
     }
@@ -363,25 +348,5 @@ class PlayerUiStateCoordinator(
                     currentFile?.type, isFullscreen = true, nineZoneGridEnabled = true
                 )
         }
-    }
-
-    /**
-     * Determine the current hint type based on latest state (for manual help button trigger).
-     * S0620: pass the live grid flag so the manual help overlay matches the active layout.
-     */
-    fun getCurrentHintType(
-        state: PlayerViewModel.PlayerState,
-        nineZoneGridEnabled: Boolean
-    ): TouchZoneHintType? {
-        return determineTouchZoneHintType(state.showCommandPanel, state.currentFile, nineZoneGridEnabled)
-    }
-
-    companion object {
-        // S4910: process lifetime. The coordinator is rebuilt on every player open, so instance
-        // fields restarted the "first images since app launch" counter each time.
-        /** Counts distinct IMAGE/GIF files shown since app launch. Resets on process death. */
-        private var imageViewCount = 0
-        private var lastTrackedFilePath: String? = null
-        private const val touchZonesHelpMaxViews = 2
     }
 }

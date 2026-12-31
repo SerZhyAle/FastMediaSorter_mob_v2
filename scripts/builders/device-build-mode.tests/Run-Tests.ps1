@@ -17,8 +17,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Set-FmsFileDoFileTime { param([Alias('LiteralPath')][string]$Path,[datetime]$Time,[switch]$Utc,[switch]$Force) if ($Utc) { (Get-Item -LiteralPath $Path -Force).LastWriteTimeUtc = $Time } else { (Get-Item -LiteralPath $Path -Force).LastWriteTime = $Time } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/builders/device-build-mode.ps1')
@@ -41,11 +46,11 @@ $sandbox = Join-Path $env:TEMP "device-build-mode.tests.$PID"
 function Write-SandboxFile([string]$rel, [string]$text) {
     $path = Join-Path $sandbox $rel
     $parent = Split-Path -Parent $path
-    if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+    if (-not (Test-FmsFileDoPath -LiteralPath $parent)) { New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null }
+    Set-FmsFileDoContent -LiteralPath $path -Value $text -Encoding utf8
     # Two writes inside one timer tick would keep the old write time and look unchanged; a moved
     # timestamp is what a real edit produces, so the suite forces one.
-    (Get-Item -LiteralPath $path).LastWriteTimeUtc = [DateTime]::UtcNow.AddSeconds((Get-Random -Minimum 1 -Maximum 100000))
+    Set-FmsFileDoFileTime -LiteralPath $path -Utc -Time ([DateTime]::UtcNow.AddSeconds((Get-Random -Minimum 1 -Maximum 100000)))
 }
 
 function Get-Baseline {
@@ -127,7 +132,7 @@ try {
     Assert-That 'a new entry point in a flavor source set chooses Full' ($newFile.Mode -eq 'Full') "reasons=$($newFile.Reasons -join '; ')"
 
     $removed = Get-ModeAfter {
-        Remove-Item -LiteralPath (Join-Path $sandbox 'app_v2/src/standard/java/demo/DemoActivity.kt')
+        Remove-FmsFileDoItem -Path (Join-Path $sandbox 'app_v2/src/standard/java/demo/DemoActivity.kt') -Permanent
     }
     Assert-That 'a removed Hilt file chooses Full' `
     ($removed.Mode -eq 'Full' -and ($removed.Reasons -join ' ') -match 'DemoActivity\.kt') "reasons=$($removed.Reasons -join '; ')"
@@ -173,7 +178,7 @@ try {
     ($forced.Mode -eq 'Full' -and ($forced.Reasons -join ' ') -match '-Full') "reasons=$($forced.Reasons -join '; ')"
 
     $statePath = Get-DeviceBuildStatePath -ProjectRoot $sandbox
-    Set-Content -LiteralPath $statePath -Value '{ torn' -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $statePath -Value '{ torn' -Encoding utf8
     $torn = Read-DeviceBuildState -Path $statePath 3>$null
     Assert-That 'an unreadable snapshot reads as none' ($null -eq $torn) 'a torn file was trusted'
 
@@ -224,7 +229,7 @@ try {
     Assert-That 'another app being displayed is no signal' ($otherApp -eq 'NoSignal') "outcome=$otherApp"
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ""

@@ -26,13 +26,14 @@ enum class RemoteControllerSummary {
     CUSTOM,
 }
 
-/** Whole-table actions in T3 (WINDOW.md 0.19 section 4 T3). */
+/** Whole-table actions in T3 (WINDOW.md 0.26 section 4 T3). */
 enum class RemoteBulkAction {
     NONE,
     SAFE,
     ASK,
     ALWAYS,
     COPY_TO_ALL,
+    ALL_TO_ALL,
 }
 
 /** Target controller reference passed into grant table planning, scoped by carrier key. */
@@ -52,6 +53,36 @@ data class RemoteGrantChangePlan(
     val undoable: Boolean,
     val beforeSnapshots: Map<RemoteControllerKey, RemoteControllerGrant?>,
     val affectedKeys: List<RemoteControllerKey>,
+    val templateUpdates: List<RemoteNewDeviceTemplateUpdate> = emptyList(),
+    val beforeTemplates: Map<RemoteTransport, Map<String, RemoteAccessLevel>> = emptyMap(),
+    val isAllToAll: Boolean = false,
+) {
+    val hasChanges: Boolean get() = updates.isNotEmpty() || templateUpdates.isNotEmpty()
+}
+
+/** Pure reconciliation outcome for one carrier scope (REMOTE-CONTROL 0.26 rule 9). */
+data class RemoteCarrierReconcileResult(
+    val grants: List<RemoteControllerGrant>,
+    val seen: Map<RemoteControllerKey, String>,
+    val blocked: Set<RemoteControllerKey>,
+    val offered: Set<String>,
+    val inheritedGrants: List<RemoteControllerGrant>,
+    val changed: Boolean,
+)
+
+/** Snapshot input for [RemoteCommandGrantTable.reconcileCarrierState]. */
+data class RemoteCarrierReconcileInput(
+    val transport: RemoteTransport,
+    val listening: Boolean,
+    val trustedControllers: List<RemoteTrustedController>,
+    val changedKeyDeviceIds: Set<String>,
+    val complete: Boolean,
+    val currentGrants: List<RemoteControllerGrant>,
+    val templatesByTransport: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+    val seenControllers: Map<RemoteControllerKey, String>,
+    val blockedAutoInherit: Set<RemoteControllerKey>,
+    val offeredDeviceIds: Set<String>,
+    val allSpecs: Collection<RemoteVerbSpec>,
 )
 
 /**
@@ -61,6 +92,7 @@ data class RemoteGrantChangePlan(
 object RemoteCommandGrantTable {
 
     const val ROW_ID_BASICS = "__basics__"
+    const val NEW_DEVICES_TEMPLATE_ID = "__new_devices__"
     val BASE_VERBS: Set<String> = setOf("commands", "version", "status", "exchange status")
 
     fun capLevel(confirm: RemoteConfirm, level: RemoteAccessLevel): RemoteAccessLevel =
@@ -70,11 +102,25 @@ object RemoteCommandGrantTable {
             level
         }
 
+    fun effectiveLevelForMode(
+        grant: RemoteControllerGrant?,
+        spec: RemoteVerbSpec,
+        allSpecs: Collection<RemoteVerbSpec>,
+        personalMode: Boolean,
+        circleVerified: Boolean,
+        circleRejected: Boolean = false,
+    ): RemoteAccessLevel = when {
+        personalMode && circleRejected -> RemoteAccessLevel.NO_ACCESS
+        personalMode && circleVerified -> RemoteAccessLevel.ALWAYS
+        else -> effectiveLevel(grant, spec, allSpecs)
+    }
+
     fun effectiveLevel(
         grant: RemoteControllerGrant?,
         spec: RemoteVerbSpec,
         allSpecs: Collection<RemoteVerbSpec>,
     ): RemoteAccessLevel {
+        if (grant?.personalCircleMember == true) return RemoteAccessLevel.ALWAYS
         val raw = when {
             grant == null -> RemoteAccessLevel.NO_ACCESS
             grant.verbs.isEmpty() -> {
@@ -374,6 +420,7 @@ object RemoteCommandGrantTable {
             RemoteBulkAction.ASK -> { _ -> RemoteAccessLevel.ASK }
             RemoteBulkAction.ALWAYS -> { _ -> RemoteAccessLevel.ALWAYS }
             RemoteBulkAction.COPY_TO_ALL -> { row -> rowLevel(row, sourceGrant, allSpecs) }
+            RemoteBulkAction.ALL_TO_ALL -> { _ -> RemoteAccessLevel.ALWAYS }
         }
         return planRows(
             rows = rows,
@@ -384,6 +431,151 @@ object RemoteCommandGrantTable {
             undoable = true,
         )
     }
+
+    fun templateAsGrant(
+        transport: RemoteTransport,
+        verbs: Map<String, RemoteAccessLevel>,
+    ): RemoteControllerGrant? = RemoteNewDeviceTemplatePolicy.templateAsGrant(transport, verbs)
+
+    fun applyTemplateUpdates(
+        currentVerbs: Map<String, RemoteAccessLevel>,
+        changes: Map<String, RemoteAccessLevel>,
+        allSpecs: Collection<RemoteVerbSpec>,
+    ): Map<String, RemoteAccessLevel> = RemoteNewDeviceTemplatePolicy.applyTemplateUpdates(
+        currentVerbs,
+        changes,
+        allSpecs,
+    )
+
+    fun resolveTemplateForNewDevice(
+        templateVerbs: Map<String, RemoteAccessLevel>,
+        allSpecs: Collection<RemoteVerbSpec>,
+    ): Map<String, RemoteAccessLevel> = RemoteNewDeviceTemplatePolicy.resolveTemplateForNewDevice(
+        templateVerbs,
+        allSpecs,
+    )
+
+    fun summarizeTemplates(
+        transports: List<RemoteTransport>,
+        templatesByTransport: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        groups: List<RemoteCommandTableGroup>,
+        allSpecs: Collection<RemoteVerbSpec>,
+    ): RemoteControllerSummary = RemoteNewDeviceTemplatePolicy.summarizeTemplates(
+        transports,
+        templatesByTransport,
+        groups,
+        allSpecs,
+    )
+
+    fun commonTemplateRowLevel(
+        row: RemoteCommandTableRow,
+        transports: List<RemoteTransport>,
+        templatesByTransport: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        allSpecs: Collection<RemoteVerbSpec>,
+    ): RemoteAccessLevel? = RemoteNewDeviceTemplatePolicy.commonTemplateRowLevel(
+        row,
+        transports,
+        templatesByTransport,
+        allSpecs,
+    )
+
+    fun commonTemplateGroupLevel(
+        group: RemoteCommandTableGroup,
+        transports: List<RemoteTransport>,
+        templatesByTransport: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        allSpecs: Collection<RemoteVerbSpec>,
+    ): RemoteAccessLevel? = RemoteNewDeviceTemplatePolicy.commonTemplateGroupLevel(
+        group,
+        transports,
+        templatesByTransport,
+        allSpecs,
+    )
+
+    fun planTemplateRowChange(
+        row: RemoteCommandTableRow,
+        targetLevel: RemoteAccessLevel,
+        transports: List<RemoteTransport>,
+        templatesByTransport: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        allSpecs: Collection<RemoteVerbSpec>,
+    ): RemoteGrantChangePlan = RemoteNewDeviceTemplatePolicy.planTemplateRowChange(
+        row,
+        targetLevel,
+        transports,
+        templatesByTransport,
+        allSpecs,
+    )
+
+    fun planTemplateGroupChange(
+        group: RemoteCommandTableGroup,
+        targetLevel: RemoteAccessLevel,
+        transports: List<RemoteTransport>,
+        templatesByTransport: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        allSpecs: Collection<RemoteVerbSpec>,
+    ): RemoteGrantChangePlan = RemoteNewDeviceTemplatePolicy.planTemplateGroupChange(
+        group,
+        targetLevel,
+        transports,
+        templatesByTransport,
+        allSpecs,
+    )
+
+    fun planTemplateBulkAction(
+        action: RemoteBulkAction,
+        groups: List<RemoteCommandTableGroup>,
+        transports: List<RemoteTransport>,
+        templatesByTransport: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        allSpecs: Collection<RemoteVerbSpec>,
+    ): RemoteGrantChangePlan = RemoteNewDeviceTemplatePolicy.planTemplateBulkAction(
+        action,
+        groups,
+        transports,
+        templatesByTransport,
+        allSpecs,
+    )
+
+    fun planAllToAll(
+        groups: List<RemoteCommandTableGroup>,
+        allControllers: List<RemoteControllerTargetRef>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
+        activeTransports: List<RemoteTransport>,
+        templatesByTransport: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        allSpecs: Collection<RemoteVerbSpec>,
+    ): RemoteGrantChangePlan {
+        val rows = groups.flatMap(RemoteCommandTableGroup::rows)
+        val devicesPlan = planRows(
+            rows = rows,
+            levelForRow = { RemoteAccessLevel.ALWAYS },
+            targetControllers = allControllers,
+            grantsByKey = grantsByKey,
+            allSpecs = allSpecs,
+            undoable = true,
+        )
+        val templatesPlan = RemoteNewDeviceTemplatePolicy.planTemplates(
+            rows = rows,
+            levelForRow = { RemoteAccessLevel.ALWAYS },
+            transports = activeTransports,
+            templatesByTransport = templatesByTransport,
+            allSpecs = allSpecs,
+        )
+        val changed = devicesPlan.changedCellCount + templatesPlan.changedCellCount
+        val raised = RemoteRiskClass.entries.filter {
+            it in devicesPlan.raisedNonSafeClasses || it in templatesPlan.raisedNonSafeClasses
+        }
+        return RemoteGrantChangePlan(
+            updates = devicesPlan.updates,
+            changedCellCount = changed,
+            raisedNonSafeClasses = raised,
+            undoable = changed > 0,
+            beforeSnapshots = devicesPlan.beforeSnapshots,
+            affectedKeys = devicesPlan.affectedKeys,
+            templateUpdates = templatesPlan.templateUpdates,
+            beforeTemplates = templatesPlan.beforeTemplates,
+            isAllToAll = true,
+        )
+    }
+
+    fun reconcileCarrierState(input: RemoteCarrierReconcileInput): RemoteCarrierReconcileResult =
+        RemoteNewDeviceTemplatePolicy.reconcileCarrierState(input)
 
     private fun planRows(
         rows: List<RemoteCommandTableRow>,

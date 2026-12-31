@@ -49,7 +49,10 @@ class CloudAccountClientsTest {
             val client: OneDriveRestClient = mockk(relaxed = true)
             every { client.isAuthenticated() } returns true
             every { client.getAccountEmail() } returns boundAccount
-            coEvery { client.tryRestoreForAccount(boundAccount) } returns oneDriveRestoreAnswer
+            // The real client compares the e-mail ignoring case, as OneDriveAuthCoordinator does.
+            coEvery {
+                client.tryRestoreForAccount(match { it.equals(boundAccount, ignoreCase = true) })
+            } returns oneDriveRestoreAnswer
             createdOneDrive[boundAccount] = client
             return client
         }

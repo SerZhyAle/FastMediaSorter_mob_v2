@@ -23,13 +23,14 @@ internal object DrawSaveReplaceability {
         isResourceReadOnly: Boolean = false,
         isStagedNewDrawing: Boolean = false,
         openContentHeader: ((String) -> ContentHeaderProbe)? = null,
+        canRequestWriteConsent: (String) -> Boolean = { false },
     ): ImageSaveBlock? {
         if (isStagedNewDrawing) return null
         val normalized = path.removePrefix("file://")
         val isLocal = "://" !in normalized && !PathUtils.isNetworkPath(normalized)
         return when {
             isLocal -> {
-                ImageSavePlan.blockFor(normalized)
+                ImageSavePlan.blockFor(normalized, canRequestWriteConsent)
                     ?: ImageSaveBlock.READ_ONLY.takeIf { isResourceReadOnly }
             }
             normalized.startsWith("content://") -> blockForContentUri(

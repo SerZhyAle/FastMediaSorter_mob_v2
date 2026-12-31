@@ -168,13 +168,34 @@ data class TicketOutboxEntry(
     val isUserBlocked: Boolean
         get() = state == TicketOutboxState.WAITING && failure in USER_BLOCKED_FAILURES
 
+    /** FMSAND-5828: the computer's answer can still arrive, so reading it again is worth a network call. */
+    val isAwaitingVerdict: Boolean
+        get() = isDelivered && failure != DRIVE_ROUTE_UNAVAILABLE_FAILURE
+
+    /** FMSAND-5828: nothing more happens to the packet by itself, so its row is history the user may clear. */
+    val isFinished: Boolean
+        get() = state == TicketOutboxState.PROCESSED ||
+            state == TicketOutboxState.FAILED ||
+            (isDelivered && !isAwaitingVerdict)
+
+    private val isDelivered: Boolean
+        get() = state == TicketOutboxState.SENT || state == TicketOutboxState.RECEIVED
+
     companion object {
         // Persisted in state.json, so the text is part of the on-disk format and must not be reworded.
         const val NOT_SIGNED_IN_FAILURE = "Google Drive is not signed in"
 
-        // S4909: only user action (Drive grant, reducing packet size, or switching account/server) clears these.
+        /**
+         * FMSAND-5828: this edition cannot see the computer's inbox on Drive. On a waiting packet nothing was
+         * sent; on a sent one an earlier edition delivered it and only the answer is out of reach.
+         * Persisted like the text above, so it must not be reworded.
+         */
+        const val DRIVE_ROUTE_UNAVAILABLE_FAILURE = "drive-route-unavailable"
+
+        // S4909: only user action (Drive grant, another destination, a smaller packet, another account) clears these.
         val USER_BLOCKED_FAILURES = setOf(
             NOT_SIGNED_IN_FAILURE,
+            DRIVE_ROUTE_UNAVAILABLE_FAILURE,
             TicketDirectFailureCodes.LIMIT_REACHED,
             TicketDirectFailureCodes.GUEST,
             TicketDirectFailureCodes.NOT_SUPPORTED,

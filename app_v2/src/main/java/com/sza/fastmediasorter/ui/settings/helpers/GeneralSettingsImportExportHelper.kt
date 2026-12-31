@@ -25,6 +25,11 @@ class GeneralSettingsImportExportHelper(
     private val fragment: Fragment,
     private val importSettingsFileLauncher: ActivityResultLauncher<String>,
 ) {
+    private val promptRestore = SettingsImportPromptRestoreManager(fragment.savedStateRegistry)
+
+    /** Shows again the restore prompt a rotation closed. */
+    fun restoreImportPrompt() = promptRestore.restore(::prepareImport)
+
     private fun getImportFailureMessage(error: Throwable): String {
         // Keep the missing-backup guidance specific without surfacing raw exception text.
         val fallback = if (error is FileNotFoundException) R.string.import_file_not_found else R.string.import_failed
@@ -83,32 +88,41 @@ class GeneralSettingsImportExportHelper(
     private fun prepareImport(uri: String?) {
         fragment.viewLifecycleOwner.lifecycleScope.launch {
             viewModel.importSettingsUseCase.prepare(uri)
-                .onSuccess(::confirmImport)
-                .onFailure(::showImportFailure)
+                .onSuccess { confirmImport(uri, it) }
+                .onFailure {
+                    promptRestore.closed()
+                    showImportFailure(it)
+                }
         }
     }
 
-    private fun confirmImport(prepared: ImportSettingsUseCase.PreparedImport) {
+    private fun confirmImport(source: String?, prepared: ImportSettingsUseCase.PreparedImport) {
+        promptRestore.opened(source)
+        val restore = { mode: SettingsRestoreMode ->
+            promptRestore.closed()
+            runImport { viewModel.importSettingsUseCase.apply(prepared, mode) }
+        }
         val preview = prepared.preview
         if (preview == null) {
-            confirmOverwrite(R.string.import_settings_confirm_title) {
-                runImport { viewModel.importSettingsUseCase.apply(prepared, SettingsRestoreMode.REPLACE) }
+            confirmOverwrite(R.string.import_settings_confirm_title, onCancel = promptRestore::closed) {
+                restore(SettingsRestoreMode.REPLACE)
             }
         } else {
             fragment.showSettingsRestorePreview(
                 preview = preview,
-                onCancel = {},
-                onConfirm = { mode -> runImport { viewModel.importSettingsUseCase.apply(prepared, mode) } }
+                onCancel = promptRestore::closed,
+                onConfirm = restore
             )
         }
     }
 
-    private fun confirmOverwrite(@StringRes title: Int, onConfirm: () -> Unit) {
+    private fun confirmOverwrite(@StringRes title: Int, onCancel: () -> Unit = {}, onConfirm: () -> Unit) {
         MaterialAlertDialogBuilder(fragment.requireContext())
             .setTitle(title)
             .setMessage(R.string.import_settings_confirm_message)
             .setPositiveButton(R.string.ok) { _, _ -> onConfirm() }
-            .setNegativeButton(R.string.cancel, null)
+            .setNegativeButton(R.string.cancel) { _, _ -> onCancel() }
+            .setOnCancelListener { onCancel() }
             .showBoundTo(fragment)
     }
 

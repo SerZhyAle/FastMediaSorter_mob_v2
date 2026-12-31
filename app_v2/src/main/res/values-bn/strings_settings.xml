@@ -137,7 +137,7 @@
     <string name="setting_confirm_delete_desc">ফাইল মোছার আগে নিশ্চিত করতে বলুন</string>
     <string name="setting_confirm_delete_player_desc">প্লেয়ারে ফাইল মোছার আগে নিশ্চিত করতে বলুন</string>
     <string name="setting_confirm_move_desc">ফাইল সরানোর আগে নিশ্চিত করতে বলুন</string>
-    <string name="setting_crop_images_to_fullscreen_desc">পুরো পর্দা ভরে, তবে ছবির কিনারা কেটে যায়</string>
+    <string name="setting_crop_images_to_fullscreen_desc">ছবির প্রান্ত কেটে পুরো স্ক্রিন ভরে দেয়</string>
     <string name="setting_default_grid_mode_desc">ফাইল ব্রাউজার তালিকার বদলে গ্রিড মোডে খোলে</string>
     <string name="setting_default_remember_file_list_desc">ফাইলের তালিকা স্থানীয়ভাবে রাখুন যাতে নতুন উৎস দ্রুত লোড হয়</string>
     <string name="setting_detailed_errors_desc">সরলীকৃত বার্তার বদলে ত্রুটির পূর্ণ বিবরণ দেখান</string>
@@ -180,7 +180,7 @@
     <string name="setting_show_video_thumbnails_desc">ফাইল ব্রাউজারে ভিডিও ফাইলের পূর্বরূপ ফ্রেম তৈরি করে</string>
     <string name="setting_skip_camera_filename_dialog">তোলা ছবি ও ভিডিওর জন্য ফাইলের নাম জিজ্ঞাসা করবেন না</string>
     <string name="setting_skip_camera_filename_dialog_summary">ধারণের পর না জিজ্ঞাসা করে সময়-চিহ্ন দিয়ে নাম দিন</string>
-    <string name="setting_slideshow_background_music_desc">দেখার সময় একটি অডিও তালিকা (ছবি বেছে নিন - অডিও শুনুন)</string>
+    <string name="setting_slideshow_background_music_desc">ফটো স্লাইডশো চলাকালে মৃদু ব্যাকগ্রাউন্ড মিউজিক চালান</string>
     <string name="setting_small_controls_desc">জায়গা বাঁচাতে প্লেয়ারের নিচের নিয়ন্ত্রণ বোতামগুলো ছোট করুন</string>
     <string name="setting_support_audio_desc">MP3, FLAC, AAC, OGG ও অন্যান্য অডিও ফরম্যাট চালানো</string>
     <string name="setting_support_epub_desc">বুকমার্ক ও সূচিপত্রসহ EPUB বই পড়ে</string>
@@ -305,4 +305,8 @@
     <string name="setting_video_recording_destination_default_camera">ডিফল্ট: বর্তমান রিসোর্স না পাওয়া গেলে ডিভাইসের ক্যামেরা ফোল্ডার</string>
     <string name="setting_translation_desc_without_ocr">ডকুমেন্ট ও বইয়ের টেক্সট অনুবাদ করে। এই ডিভাইসে ক্যামেরা অনুবাদক পাওয়া যায় না।</string>
     <string name="settings_category_statistics_logs">পরিসংখ্যান ও ডিবাগ লগ</string>
+    <string name="skip_videos_in_slideshow">স্লাইডশো চলাকালে ভিডিও বাদ দিন</string>
+    <string name="setting_skip_videos_in_slideshow_desc">স্লাইডশো এগোলে ভিডিও ফাইল স্বয়ংক্রিয়ভাবে বাদ দিন</string>
+    <string name="settings_category_sorting_slideshow_summary">সাজানোর ক্রম, বিরতি ও স্লাইডশো মিউজিক</string>
+    <string name="background_audio_group_summary">অ্যাপ মিনিমাইজ করা থাকলেও অডিও চালু রাখুন</string>
 </resources>

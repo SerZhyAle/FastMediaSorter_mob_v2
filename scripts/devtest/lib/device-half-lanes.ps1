@@ -151,7 +151,7 @@ function Invoke-Lanes {
             }
             break
         }
-        Start-Sleep -Milliseconds $PollMilliseconds
+        Wait-FmsFileDoDuration -Milliseconds $PollMilliseconds
     }
     return $codes
 }

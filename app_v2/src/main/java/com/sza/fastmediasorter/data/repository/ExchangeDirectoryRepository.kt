@@ -3,6 +3,9 @@ package com.sza.fastmediasorter.data.repository
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.data.cloud.GoogleDriveSftpRendezvousDataSource
+import com.sza.fastmediasorter.data.cloud.helpers.DriveAppDataFailure
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectoryWatcher
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeNotEnrolledException
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeRefusedException
@@ -24,7 +27,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -32,8 +38,10 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -53,6 +61,7 @@ class ExchangeDirectoryRepository internal constructor(
     private val sealed: ExchangeSealedContentOpener,
     scope: CoroutineScope,
     reconnect: DirectoryReconnectTrigger = DirectoryReconnectTrigger(),
+    private val circleChanges: Flow<String> = emptyFlow(),
 ) {
 
     @Inject
@@ -64,6 +73,7 @@ class ExchangeDirectoryRepository internal constructor(
         sealed: ExchangeSealedContentOpener,
         @ApplicationScope scope: CoroutineScope,
         networkStateMonitor: NetworkStateMonitor,
+        circleStore: DeviceExchangeCircleStore,
     ) : this(
         accounts = accounts,
         watcher = watcher,
@@ -75,6 +85,7 @@ class ExchangeDirectoryRepository internal constructor(
             signal = networkStateMonitor.reconnectSignal,
             ensureMonitoring = networkStateMonitor::ensureMonitoring,
         ),
+        circleChanges = circleStore.stateChanges,
     )
 
     internal var nowMs: () -> Long = System::currentTimeMillis
@@ -91,8 +102,9 @@ class ExchangeDirectoryRepository internal constructor(
         combine(accounts.entries, reconnect.signal, manualRefresh) { entries, _, _ -> entries }
             .onStart { reconnect.ensureMonitoring() }
             .flatMapLatest { entries ->
-                val sources: List<Flow<ExchangeDirectorySource?>> = entries.map(::serverSource) + driveSource()
-                combine(sources) { answered -> RawDirectorySnapshot(entries, answered.toList()) }
+                val liveEntries = entries.filter(DeviceExchangeAccountEntry::isLive)
+                val sources: List<Flow<SourceAnswer>> = liveEntries.map(::serverSource) + driveSource()
+                combine(sources) { answered -> RawDirectorySnapshot(liveEntries, answered.toList()) }
             }
             .shareIn(
                 scope = scope,
@@ -117,50 +129,79 @@ class ExchangeDirectoryRepository internal constructor(
         }
 
     private fun listing(
-        answered: List<ExchangeDirectorySource?>,
+        answered: List<SourceAnswer>,
         ownDeviceIds: Set<String>,
         playableModes: Set<String>,
     ): ExchangeDirectoryListing {
-        val ready = answered.filterNotNull()
+        val ready = answered.mapNotNull { (it as? SourceAnswer.Ready)?.source }
         return ExchangeDirectoryRules.listing(
             servers = ready.filter { it.key != ExchangeDirectorySource.DRIVE_SOURCE },
             drive = ready.firstOrNull { it.key == ExchangeDirectorySource.DRIVE_SOURCE },
             ownDeviceIds = ownDeviceIds,
             playableModes = playableModes,
-        ).copy(pending = ready.size < answered.size)
+        ).copy(pending = answered.any { it is SourceAnswer.Pending })
     }
 
     // A stream that ends cleanly - the producer took the control stream back - leaves its last directory in place.
     // Transient transport I/O errors mark the source unreachable and retry with bounded backoff; a network-change
     // signal or explicit refresh restarts flatMapLatest immediately.
-    private fun serverSource(entry: DeviceExchangeAccountEntry): Flow<ExchangeDirectorySource?> = flow {
-        emit(null)
+    private fun serverSource(entry: DeviceExchangeAccountEntry): Flow<SourceAnswer> = flow {
+        emit(SourceAnswer.Pending)
         var backoffMs = INITIAL_RETRY_MS
         while (currentCoroutineContext().isActive) {
             try {
-                watcher.watch(entry).collect { delivered ->
+                reopenOnCircleChange(entry, watcher.watch(entry)).collect { delivered ->
                     backoffMs = INITIAL_RETRY_MS
+                    accounts.recordAnswered(entry.identity)
                     val directory = sealed.open(entry, delivered)
                     emit(
-                        ExchangeDirectorySource(
-                            entry.identity,
-                            directory.devices,
-                            directory.resources,
-                            directory.broadcasts,
+                        SourceAnswer.Ready(
+                            ExchangeDirectorySource(
+                                entry.identity,
+                                directory.devices,
+                                directory.resources,
+                                directory.broadcasts,
+                            )
                         )
                     )
                 }
+                return@flow
+            } catch (_: DeviceExchangeNotEnrolledException) {
+                Timber.i("ExchangeDirectoryRepository: skipping unenrolled account entry")
+                emit(SourceAnswer.Absent)
                 return@flow
             } catch (failure: IOException) {
                 Timber.i(
                     "ExchangeDirectoryRepository: a server is not reachable (%s)",
                     failure.javaClass.simpleName,
                 )
-                emit(ExchangeDirectorySource.unreachable(entry.identity))
+                emit(SourceAnswer.Ready(ExchangeDirectorySource.unreachable(entry.identity)))
                 if (isPermanentFailure(failure)) return@flow
                 delay(backoffMs)
                 backoffMs = (backoffMs * RETRY_MULTIPLIER).coerceAtMost(MAX_RETRY_MS)
             }
+        }
+    }
+
+    // Re-emits the latest directory snapshot when circle membership or epoch rotates for [entry], so
+    // ExchangeSealedContentOpener immediately re-evaluates circle.tag and sealedAccess without a TLS reconnect.
+    private fun reopenOnCircleChange(
+        entry: DeviceExchangeAccountEntry,
+        upstream: Flow<DeviceExchangeDirectory>,
+    ): Flow<DeviceExchangeDirectory> = channelFlow {
+        val latest = AtomicReference<DeviceExchangeDirectory?>(null)
+        val reopenJob = launch {
+            circleChanges
+                .filter { it == entry.deviceId }
+                .collect { latest.get()?.let { send(it) } }
+        }
+        try {
+            upstream.collect { delivered ->
+                latest.set(delivered)
+                send(delivered)
+            }
+        } finally {
+            reopenJob.cancel()
         }
     }
 
@@ -170,33 +211,56 @@ class ExchangeDirectoryRepository internal constructor(
             failure is ExchangeCertificateChangedException ||
             failure is ExchangeCertificateUntrustedException
 
-    // No Google sign-in reads as an unreachable store: its attachments show unavailable, never gone.
-    private fun driveSource(): Flow<ExchangeDirectorySource?> = flow {
-        emit(null)
+    // No Google sign-in keeps DRIVE_SOURCE out of listedSources (so existing Drive attachments stay unavailable,
+    // never gone) without marking it an unreachable server.
+    private fun driveSource(): Flow<SourceAnswer> = flow {
+        emit(SourceAnswer.Pending)
         while (true) {
             val snapshot = drive.snapshot()
             val now = nowMs()
             emit(
                 snapshot.fold(
                     onSuccess = { held ->
-                        ExchangeDirectorySource(
-                            key = ExchangeDirectorySource.DRIVE_SOURCE,
-                            // An expired device record no longer vouches for presence (amendment 0.12 C).
-                            devices = held.devices.filter { it.record.isFreshAt(now, it.modifiedMs) }.map { it.record },
-                            resources = held.resources.map { it.record },
-                            broadcasts = emptyList(),
+                        SourceAnswer.Ready(
+                            ExchangeDirectorySource(
+                                key = ExchangeDirectorySource.DRIVE_SOURCE,
+                                // An expired device record no longer vouches for presence (amendment 0.12 C).
+                                devices = held.devices
+                                    .filter { it.record.isFreshAt(now, it.modifiedMs) }
+                                    .map { it.record },
+                                resources = held.resources.map { it.record },
+                                broadcasts = emptyList(),
+                            )
                         )
                     },
-                    onFailure = { ExchangeDirectorySource.unreachable(ExchangeDirectorySource.DRIVE_SOURCE) },
+                    onFailure = { error ->
+                        if (isDriveAuthAbsent(error)) {
+                            SourceAnswer.Absent
+                        } else {
+                            SourceAnswer.Ready(
+                                ExchangeDirectorySource.unreachable(ExchangeDirectorySource.DRIVE_SOURCE)
+                            )
+                        }
+                    },
                 )
             )
             delay(DRIVE_POLL_INTERVAL_MS)
         }
     }
 
+    private fun isDriveAuthAbsent(error: Throwable): Boolean =
+        generateSequence(error) { it.cause }
+            .any { it is DriveAppDataFailure.AuthRequired || it is DriveAppDataFailure.ConsentRequired }
+
+    private sealed interface SourceAnswer {
+        data object Pending : SourceAnswer
+        data object Absent : SourceAnswer
+        data class Ready(val source: ExchangeDirectorySource) : SourceAnswer
+    }
+
     private class RawDirectorySnapshot(
         val entries: List<DeviceExchangeAccountEntry>,
-        val answered: List<ExchangeDirectorySource?>,
+        val answered: List<SourceAnswer>,
     )
 
     internal class DirectoryReconnectTrigger(

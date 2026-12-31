@@ -66,6 +66,9 @@ param(
     [string]$AllowlistPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -74,7 +77,7 @@ $repoRootSlash = ($repoRoot -replace '\\', '/').TrimEnd('/')
 . (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
 
 $allowlistFile = if ($AllowlistPath) { $AllowlistPath } else { Join-Path $PSScriptRoot 'no-secrets-allowlist.txt' }
-if (-not (Test-Path -LiteralPath $allowlistFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $allowlistFile)) {
     Write-Error "assert-no-secrets: allowlist not found: $allowlistFile" -ErrorAction Continue
     Write-Host "assert-no-secrets: COULD NOT VERIFY (allowlist not found: $allowlistFile)"
     exit 2
@@ -89,7 +92,7 @@ $allowMatches = [System.Collections.Generic.List[string]]::new()
 $allowlistErrors = [System.Collections.Generic.List[string]]::new()
 
 $allowLineNo = 0
-foreach ($rawLine in (Get-Content -LiteralPath $allowlistFile)) {
+foreach ($rawLine in (Get-FmsFileDoContent -LiteralPath $allowlistFile)) {
     $allowLineNo++
     $line = ([string]$rawLine).Trim()
     if (-not $line -or $line.StartsWith('#')) { continue }
@@ -160,7 +163,7 @@ function Test-ScannablePath {
 $selection = [System.Collections.Generic.List[string]]::new()
 
 if ($Full) {
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    if (-not (Find-FmsFileDoProgram git -ErrorAction SilentlyContinue)) {
         Write-Error 'assert-no-secrets: -Full needs git on PATH to read the index.' -ErrorAction Continue
         Write-Host 'assert-no-secrets: COULD NOT VERIFY (-Full needs git on PATH to read the index)'
         exit 2
@@ -236,8 +239,8 @@ $findings = [System.Collections.Generic.List[pscustomobject]]::new()
 
 foreach ($rel in $selection) {
     $absolutePath = Join-Path $repoRoot $rel
-    if (-not (Test-Path -LiteralPath $absolutePath -PathType Leaf)) { continue }
-    $lines = @(Get-Content -LiteralPath $absolutePath -ErrorAction SilentlyContinue)
+    if (-not (Test-FmsFileDoPath -LiteralPath $absolutePath -PathType Leaf)) { continue }
+    $lines = @(Get-FmsFileDoContent -LiteralPath $absolutePath -ErrorAction SilentlyContinue)
     if ($lines.Count -eq 0) { continue }
 
     for ($i = 0; $i -lt $lines.Count; $i++) {

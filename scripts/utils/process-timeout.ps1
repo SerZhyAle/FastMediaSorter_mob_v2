@@ -21,6 +21,11 @@
     background job as it does at the top level.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'spawn-handle-isolation.ps1')
 
 <#
@@ -81,10 +86,10 @@ function Invoke-ProcessWithTimeout {
 
     $out = ''
     foreach ($f in @($stdoutFile, $stderrFile)) {
-        if (Test-Path -LiteralPath $f) {
-            $text = Get-Content -LiteralPath $f -Raw -ErrorAction SilentlyContinue
+        if (Test-FmsFileDoPath -LiteralPath $f) {
+            $text = Get-FmsFileDoContent -LiteralPath $f -Raw -ErrorAction SilentlyContinue
             if ($text) { $out += $text }
-            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $f -Permanent -IgnoreErrors
         }
     }
 

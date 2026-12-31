@@ -20,6 +20,11 @@
   Exit codes: none - a library defines functions and returns to its caller.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 function Get-HostLoadDir {
     if ($env:FMS_HOST_LOAD_DIR) { return $env:FMS_HOST_LOAD_DIR }
     $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -32,14 +37,14 @@ function Set-HostLoadMarker {
         [int]$ProcessId = $PID
     )
     $dir = Get-HostLoadDir
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     $path = Join-Path $dir ('{0}.{1}.json' -f $Role, $ProcessId)
     $record = [ordered]@{
         role       = $Role
         pid        = $ProcessId
         startTicks = (Get-Process -Id $ProcessId).StartTime.ToUniversalTime().Ticks
     }
-    Set-Content -LiteralPath $path -Value (ConvertTo-Json -InputObject $record -Compress) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $path -Value (ConvertTo-Json -InputObject $record -Compress) -Encoding utf8NoBOM
     return $path
 }
 
@@ -49,19 +54,20 @@ function Clear-HostLoadMarker {
         [int]$ProcessId = $PID
     )
     $path = Join-Path (Get-HostLoadDir) ('{0}.{1}.json' -f $Role, $ProcessId)
-    Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $path -Permanent -IgnoreErrors
 }
 
 # The first marker of $Role whose writing process is still running, or $null.
 function Get-LiveHostLoadMarker {
     param([Parameter(Mandatory)][ValidateSet('release-gates', 'device-walk')][string]$Role)
     $dir = Get-HostLoadDir
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return $null }
-    foreach ($file in @(Get-ChildItem -LiteralPath $dir -Filter "$Role.*.json" -File)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) { return $null }
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter "$Role.*.json" -File)) {
         try {
-            $marker = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
-            $process = Get-Process -Id ([int]$marker.pid) -ErrorAction Stop
-            if ($process.StartTime.ToUniversalTime().Ticks -eq [long]$marker.startTicks) { return $marker }
+            $marker = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+            $process = @(Get-FmsFileDoProcesses -ProcessId ([int]$marker.pid) -Details)[0]
+            # Within a second: an older FileDO answers whole seconds, and a reused id starts later than that.
+            if ($process -and [Math]::Abs($process.CreationDate.ToUniversalTime().Ticks - [long]$marker.startTicks) -lt [TimeSpan]::TicksPerSecond) { return $marker }
         }
         catch {
             # A dead process, an unreadable start time or a half-written file: none of them proves

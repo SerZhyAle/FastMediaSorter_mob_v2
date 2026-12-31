@@ -1,7 +1,10 @@
 package com.sza.fastmediasorter.ui.common.widget
 
 import android.content.Context
+import android.os.Bundle
+import android.os.Parcelable
 import android.util.AttributeSet
+import android.util.SparseArray
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
@@ -89,6 +92,19 @@ class FormCheckboxRow @JvmOverloads constructor(
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
         helpTarget.place()
+    }
+
+    override fun dispatchSaveInstanceState(container: SparseArray<Parcelable>) = dispatchFreezeSelfOnly(container)
+
+    override fun dispatchRestoreInstanceState(container: SparseArray<Parcelable>) = dispatchThawSelfOnly(container)
+
+    override fun onSaveInstanceState(): Parcelable =
+        RowSavedState.wrap(super.onSaveInstanceState()) { putBoolean(STATE_CHECKED, isChecked) }
+
+    // Not silent, as with a plain checkbox: a form shows and hides its dependent fields from the listener.
+    override fun onRestoreInstanceState(state: Parcelable?) {
+        super.onRestoreInstanceState(RowSavedState.superStateOf(state))
+        if (state is Bundle) isChecked = state.getBoolean(STATE_CHECKED, isChecked)
     }
 
     /**
@@ -206,5 +222,9 @@ class FormCheckboxRow @JvmOverloads constructor(
             help.applyInitialVisibility(typedArray.getBoolean(R.styleable.FormCheckboxRow_fcr_showHelp, false))
             checkBox.isChecked = typedArray.getBoolean(R.styleable.FormCheckboxRow_fcr_checked, false)
         }
+    }
+
+    private companion object {
+        const val STATE_CHECKED = "rowChecked"
     }
 }

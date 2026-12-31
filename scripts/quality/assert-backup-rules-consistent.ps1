@@ -57,6 +57,9 @@ param(
     [string]$Root
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -68,13 +71,13 @@ $androidNs = 'http://schemas.android.com/apk/res/android'
 function Read-RulesXml {
     param([string]$Path)
 
-    if (-not (Test-Path -LiteralPath $Path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
         Write-Error "assert-backup-rules-consistent: file not found - '$Path'." -ErrorAction Continue
         Write-Host "assert-backup-rules-consistent: COULD NOT VERIFY (file not found - '$Path')"
         exit 2
     }
     try {
-        return [xml](Get-Content -LiteralPath $Path -Raw)
+        return [xml](Get-FmsFileDoContent -LiteralPath $Path -Raw)
     } catch {
         Write-Error "assert-backup-rules-consistent: '$Path' is not well-formed XML - $($_.Exception.Message)" -ErrorAction Continue
         Write-Host "assert-backup-rules-consistent: COULD NOT VERIFY ('$Path' is not well-formed XML)"

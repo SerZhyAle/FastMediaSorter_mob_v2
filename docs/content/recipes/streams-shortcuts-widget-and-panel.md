@@ -69,10 +69,10 @@ steps:
       shot_id: streams.widget-channel-picker
       device_profile: phone
       screen_state: stream-widget-configure-search
-      alt: The channel picker of the Stream widget with a search field and radio and video channels listed separately
+      alt: The Choose a stream picker for the Stream widget with All, Audio and Video tabs, filters, a search field and matching channels
       caption: "Choose the channel for the Stream widget."
       title: "Screenshot: Stream widget channel picker"
-      desc: Stream widget configuration screen, a search typed, radio and video sections visible.
+      desc: Stream widget configuration screen with All, Audio and Video tabs, filters, search query and matching channels.
   - number: 4
     id: streams-panel-on
     title: Turn on the streams panel in the resource list
@@ -149,6 +149,6 @@ next_recipes:
     description: Take a station to your wrist or a channel to the TV.
 ---
 
-<sub class="doc-stamp">26.12.05 07:46</sub>
+<sub class="doc-stamp">26.12.20 04:25</sub>
 
 Your everyday stations, one tap away: a [shortcut](term:shortcut) or the **Stream** [widget](term:widget) on the Android home screen, or the [streams panel](term:streams-panel) with your pinned [channels](term:channel) on the Fast Media Sorter & Organizer resource list.

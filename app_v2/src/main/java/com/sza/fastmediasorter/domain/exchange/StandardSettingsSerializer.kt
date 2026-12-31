@@ -46,11 +46,18 @@ object StandardSettingsSerializer {
         "screen_dpi",
         "defaultUser",
         "defaultPassword",
-        "lastUsedResourceId"
+        "lastUsedResourceId",
+        "circle_secret",
+        "circleSecret",
+        "linkSecret"
     )
 
     private val EXCLUDED_PREFIXES = listOf(
         "device_exchange_token_",
+        "device_exchange_e2e_key_",
+        "device_exchange_e2e_trusted_",
+        "device_exchange_circle_",
+        "offered_storage_",
         "exchange_resource_pin_",
         "exchange_grant_password_",
         "network_credential_",

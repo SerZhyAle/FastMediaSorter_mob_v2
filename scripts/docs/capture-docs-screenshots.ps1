@@ -97,19 +97,23 @@ param (
     [string]$SourceFrame
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $repoRoot = (Resolve-Path "$PSScriptRoot/../..").Path
 $manifestPath = Join-Path $repoRoot 'docs/docs-screenshots-manifest.jsonl'
 if ([string]::IsNullOrWhiteSpace($OutRoot)) { $OutRoot = $repoRoot }
 elseif (-not [System.IO.Path]::IsPathRooted($OutRoot)) { $OutRoot = Join-Path $repoRoot $OutRoot }
 
-if (-not (Test-Path $manifestPath)) {
+if (-not (Test-FmsFileDoPath $manifestPath)) {
     Write-Host "capture-docs-screenshots: manifest missing at $manifestPath" -ForegroundColor Red
     exit 1
 }
 
 $shots = [System.Collections.Generic.List[object]]::new()
-Get-Content $manifestPath | ForEach-Object {
+Get-FmsFileDoContent $manifestPath | ForEach-Object {
     if (-not [string]::IsNullOrWhiteSpace($_)) { $shots.Add((ConvertFrom-Json $_)) }
 }
 
@@ -117,7 +121,7 @@ if ($List) {
     Write-Host "=== Registered Documentation Screenshot Scenarios ===" -ForegroundColor Cyan
     Write-Host "Total registered scenarios: $($shots.Count)`n"
     foreach ($s in $shots) {
-        $mark = if (Test-Path (Join-Path $repoRoot $s.expected_path)) { 'captured' } else { 'pending' }
+        $mark = if (Test-FmsFileDoPath (Join-Path $repoRoot $s.expected_path)) { 'captured' } else { 'pending' }
         Write-Host "[$($s.ticket)] $($s.shot_id) ($mark)" -ForegroundColor Yellow
         Write-Host "  Profile:  $($s.device_profile)"
         Write-Host "  Path:     $($s.expected_path)"
@@ -127,12 +131,12 @@ if ($List) {
 }
 
 function Resolve-Adb {
-    $cmd = Get-Command adb -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, (Join-Path $env:LOCALAPPDATA 'Android/Sdk'))) {
         if ([string]::IsNullOrWhiteSpace($root)) { continue }
         $candidate = Join-Path $root 'platform-tools/adb.exe'
-        if (Test-Path $candidate) { return $candidate }
+        if (Test-FmsFileDoPath $candidate) { return $candidate }
     }
     return $null
 }
@@ -166,7 +170,7 @@ if ([string]::IsNullOrWhiteSpace($ShotId) -or $DryRun) {
         ($Profile -eq 'all' -or $_.device_profile -eq $Profile) -and
         ([string]::IsNullOrWhiteSpace($ShotId) -or $_.shot_id -eq $ShotId)
     }
-    $pending = @($targetShots | Where-Object { -not (Test-Path (Join-Path $OutRoot $_.expected_path)) })
+    $pending = @($targetShots | Where-Object { -not (Test-FmsFileDoPath (Join-Path $OutRoot $_.expected_path)) })
     Write-Host "=== Documentation Screenshot Capture Harness ===" -ForegroundColor Cyan
     Write-Host "Profile: $Profile | matching: $(@($targetShots).Count) | pending under ${OutRoot}: $($pending.Count)"
     foreach ($s in $pending) {
@@ -183,18 +187,18 @@ if (-not $record) {
 }
 
 $target = Join-Path $OutRoot $record.expected_path
-if ((Test-Path $target) -and -not $Force) {
+if ((Test-FmsFileDoPath $target) -and -not $Force) {
     Write-Host "capture-docs-screenshots: $ShotId already exists at $target (pass -Force to overwrite)" -ForegroundColor Yellow
     exit 3
 }
 
 function Resolve-Ffmpeg {
-    $cmd = Get-Command ffmpeg -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram ffmpeg -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     # A winget install adds its Links directory to PATH only for shells started after it, so an agent
     # process that outlived the install does not see ffmpeg at all.
     $candidate = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Links/ffmpeg.exe'
-    if (Test-Path $candidate) { return $candidate }
+    if (Test-FmsFileDoPath $candidate) { return $candidate }
     return $null
 }
 
@@ -222,7 +226,7 @@ if ($Width -le 0) {
 }
 
 if ($SourceFrame) {
-    if (-not (Test-Path $SourceFrame)) {
+    if (-not (Test-FmsFileDoPath $SourceFrame)) {
         Write-Host "capture-docs-screenshots: source frame not found at $SourceFrame" -ForegroundColor Red
         exit 1
     }
@@ -234,7 +238,7 @@ if ($SourceFrame) {
     }
 
     $rawDir = Join-Path $repoRoot 'temp/scratch/docs-screenshots-raw'
-    New-Item -ItemType Directory -Force $rawDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force $rawDir | Out-Null
     $raw = Join-Path $rawDir "$ShotId.png"
     $remote = '/sdcard/docs-screenshot-capture.png'
 
@@ -243,26 +247,26 @@ if ($SourceFrame) {
     & $adbExe @serialArgs pull $remote $raw | Out-Null
     $pullExit = $LASTEXITCODE
     & $adbExe @serialArgs shell rm -f $remote | Out-Null
-    if ($pullExit -ne 0 -or -not (Test-Path $raw)) { Write-Host "capture-docs-screenshots: pull failed" -ForegroundColor Red; exit 1 }
+    if ($pullExit -ne 0 -or -not (Test-FmsFileDoPath $raw)) { Write-Host "capture-docs-screenshots: pull failed" -ForegroundColor Red; exit 1 }
 }
 
-New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null
 $stagedTarget = "$target.tmp.png"
 $scale = if ($Width -gt 0) { "scale=${Width}:-2:flags=lanczos," } else { '' }
 $filter = "${scale}split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a"
 & $ffmpeg -loglevel error -y -i $raw -vf $filter $stagedTarget
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $stagedTarget)) {
-    Remove-Item -LiteralPath $stagedTarget -Force -ErrorAction SilentlyContinue
+if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $stagedTarget)) {
+    Remove-FmsFileDoItem -Path $stagedTarget -Permanent -IgnoreErrors
     Write-Host "capture-docs-screenshots: ffmpeg encode failed for $ShotId" -ForegroundColor Red
     exit 1
 }
 
 $cleanGate = Join-Path $repoRoot 'scripts/quality/assert-docs-screenshots-clean.ps1'
-if (Test-Path -LiteralPath $cleanGate -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $cleanGate -PathType Leaf) {
     & pwsh -NoProfile -File $cleanGate -Files $stagedTarget -IgnoreBaseline -Quiet
     $cleanExit = $LASTEXITCODE
     if ($cleanExit -eq 1) {
-        Remove-Item -LiteralPath $stagedTarget -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $stagedTarget -Permanent -IgnoreErrors
         Write-Host "capture-docs-screenshots: REJECTED $ShotId - debug-build marks detected; recapture from standardRelease (com.sza.fastmediasorter)." -ForegroundColor Red
         exit 1
     } elseif ($cleanExit -eq 2) {
@@ -270,8 +274,8 @@ if (Test-Path -LiteralPath $cleanGate -PathType Leaf) {
     }
 }
 
-Move-Item -LiteralPath $stagedTarget -Destination $target -Force
+Move-FmsFileDoItem -Source $stagedTarget -Destination $target -Replace -Permanent
 
-$kb = [int]((Get-Item $target).Length / 1KB)
+$kb = [int]((Get-FmsFileDoItemFact $target).Length / 1KB)
 Write-Host "capture-docs-screenshots: CAPTURED $ShotId -> $($record.expected_path) ($kb KB, width $(if ($Width -gt 0) { $Width } else { 'native' }))" -ForegroundColor Green
 exit 0

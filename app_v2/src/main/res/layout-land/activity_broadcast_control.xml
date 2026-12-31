@@ -4,8 +4,22 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:padding="@dimen/padding_normal">
+    android:orientation="vertical">
+
+    <com.sza.fastmediasorter.ui.common.widget.StandardToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.FastMediaSorter.Toolbar.Flat"
+        android:layout_width="match_parent"
+        android:layout_height="?actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:stbTitleIcon="@drawable/ic_live_broadcast"
+        app:title="@string/broadcast_control_title" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
 
     <!-- S4418: while a live camera picture is on air this container is the fullscreen video rectangle and a
          tap on it brings the panel back; BroadcastLandscapeVideoManager sets clickable and focusable by code,
@@ -28,24 +42,14 @@
         android:layout_weight="1"
         android:fillViewport="true">
 
-        <!-- S5358: margins sit here because the root's padding is replaced by the window insets and the
-             fullscreen picture must stay unframed. The end padding keeps rows clear of the Help button. -->
+        <!-- S5358: padding sits here so the root carries only window insets and the fullscreen picture stays unframed. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingStart="@dimen/padding_normal"
-            android:paddingEnd="@dimen/broadcast_control_help_reserve">
-
-            <TextView
-                android:id="@+id/tvControlTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:text="@string/broadcast_control_title"
-                android:textAppearance="?attr/textAppearanceHeadlineSmall"
-                android:textColor="?attr/colorOnSurface" />
+            android:paddingEnd="@dimen/padding_normal">
 
             <TextView
                 android:id="@+id/tvListenerCount"
@@ -115,7 +119,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/margin_small"
                     app:sdr_title="@string/broadcast_entry_mode_label"
-                    app:sdr_valueAsText="true" />
+                    app:sdr_valueAsText="true"
+                    app:sdr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
                     android:id="@+id/rowLensSelection"
@@ -124,7 +129,8 @@
                     android:layout_marginBottom="@dimen/margin_small"
                     android:visibility="gone"
                     app:sdr_title="@string/broadcast_entry_lens_label"
-                    app:sdr_valueAsText="true" />
+                    app:sdr_valueAsText="true"
+                    app:sdr_pinChevronEnd="true" />
 
                 <!-- S5358: the idle start actions sit above the settings card and wrap side by side, so a phone
                      on its side shows them without scrolling. -->
@@ -228,9 +234,33 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/margin_normal">
 
-                    <include
-                        android:id="@+id/layoutBroadcastSettings"
-                        layout="@layout/fragment_settings_broadcast" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <include
+                            android:id="@+id/layoutBroadcastSettings"
+                            layout="@layout/fragment_settings_broadcast" />
+
+                        <!-- Keep the technical port input behind a collapsed group so first-time users only see
+                             plain broadcast controls; BroadcastControlManager reparents rowPort here on setup. -->
+                        <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                            android:id="@+id/headerBroadcastAdvanced"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="@dimen/margin_small"
+                            app:csh_title="@string/label_additional_options" />
+
+                        <LinearLayout
+                            android:id="@+id/containerBroadcastAdvanced"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="@dimen/margin_small"
+                            android:paddingBottom="@dimen/margin_small"
+                            android:visibility="gone" />
+                    </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
             </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>
@@ -682,5 +712,7 @@
 
         </LinearLayout>
     </ScrollView>
+
+    </LinearLayout>
 
 </LinearLayout>

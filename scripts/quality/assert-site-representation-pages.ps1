@@ -57,8 +57,13 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = "$Dimension/$Lang"; files = 'docs/content/recipes*' })
@@ -68,7 +73,7 @@ function Exit-CouldNotVerify([string]$Why) {
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) {
     Exit-CouldNotVerify "root not found: $Root"
 }
 $Root = (Resolve-Path -LiteralPath $Root).Path.TrimEnd('\', '/')
@@ -76,11 +81,11 @@ $Root = (Resolve-Path -LiteralPath $Root).Path.TrimEnd('\', '/')
 $manifestPath = Join-Path $Root 'docs/docs-screenshots-manifest.jsonl'
 $registeredShots = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 if ($Dimension -in 'figures', 'all') {
-    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath -PathType Leaf)) {
         Exit-CouldNotVerify "screenshot manifest missing: $manifestPath"
     }
     try {
-        foreach ($line in (Get-Content -LiteralPath $manifestPath -Encoding utf8)) {
+        foreach ($line in (Get-FmsFileDoContent -LiteralPath $manifestPath -Encoding utf8)) {
             if ([string]::IsNullOrWhiteSpace($line)) { continue }
             $rec = $line | ConvertFrom-Json
             if ($rec.shot_id) { $null = $registeredShots.Add([string]$rec.shot_id) }
@@ -106,7 +111,7 @@ function ConvertFrom-Scalar([string]$Value) {
 }
 
 function Read-RecipeModel([string]$FilePath) {
-    $raw = Get-Content -LiteralPath $FilePath -Raw -Encoding utf8
+    $raw = Get-FmsFileDoContent -LiteralPath $FilePath -Raw -Encoding utf8
     if ($raw -notmatch '^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$') {
         return $null
     }
@@ -303,10 +308,10 @@ $exemptCount = 0
 
 foreach ($loc in $targetLangs) {
     $dir = Join-Path $Root $langDirs[$loc]
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) {
         Exit-CouldNotVerify "recipe directory missing: $dir"
     }
-    $files = Get-ChildItem -LiteralPath $dir -Filter '*.md' | Sort-Object Name
+    $files = Get-FmsFileDoChildItem -LiteralPath $dir -Filter '*.md' -File | Sort-Object Name
     foreach ($f in $files) {
         $rel = ($f.FullName.Substring($Root.Length).TrimStart('\', '/') -replace '\\', '/')
         $model = Read-RecipeModel $f.FullName

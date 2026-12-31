@@ -26,8 +26,13 @@
       1 - at least one case failed
       2 - the suite could not run (stub call the table does not answer)
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $suiteDir = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $suiteDir '..\..\..')).Path
@@ -56,10 +61,10 @@ function Assert-Equal {
 # Rule 10.1: scratch under temp/. One directory per run holding the stub, the throwaway chat root and
 # the miss report, so nothing this suite does can reach a real working file.
 $runDir = Join-Path $repoRoot ("temp/scratch/device-ready-suite-{0}" -f $PID)
-Get-ChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'device-ready-suite-*' -Directory -ErrorAction SilentlyContinue |
-    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-New-Item -ItemType Directory -Path $runDir -Force | Out-Null
-Copy-Item -Path (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Recurse -Force
+Get-FmsFileDoChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'device-ready-suite-*' -Directory -ErrorAction SilentlyContinue |
+    ForEach-Object { Remove-FmsFileDoItem -Path $_.FullName -Permanent -IgnoreErrors }
+New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
+Copy-FmsFileDoItem -Source (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Replace -Permanent -KeepEmptyDirs
 $missFile = Join-Path $runDir 'stub-misses.txt'
 $chatRoot = Join-Path $runDir 'chat'
 
@@ -79,6 +84,7 @@ $chatRoot = Join-Path $runDir 'chat'
 # reach the same stub the probe uses.
 $env:ANDROID_HOME        = ''
 $env:ANDROID_SDK_ROOT    = ''
+$realLocalAppData        = $env:LOCALAPPDATA
 $env:LOCALAPPDATA        = $runDir
 $env:PATH                = (Join-Path $runDir 'stub') + [System.IO.Path]::PathSeparator + $env:PATH
 $env:FMS_STUB_HOME       = $runDir
@@ -110,6 +116,10 @@ function Invoke-Probe {
 
 $portfolioRoot = Join-Path ([IO.Path]::GetTempPath()) "fms-device-ready-$([guid]::NewGuid().ToString('N'))"
 $env:SZA_PORTFOLIO_ROOT = $portfolioRoot
+# The host allows one leased emulator by default. The AVD cases below hold two at once, so the throwaway
+# registry permits a second one whatever the free memory of this machine is.
+New-FmsFileDoItem -ItemType Directory -Path $portfolioRoot -Force | Out-Null
+(Write-FmsFileDoText ((Join-Path $portfolioRoot 'repos.json')) '{"repos":[],"resources":{"emulator":2,"emulatorSecondMinFreeGb":0.001}}')
 $leaseScript = Join-Path $repoRoot 'scripts/devtest/device-lease.ps1'
 
 try {
@@ -163,7 +173,7 @@ try {
         # The exact shape that caused the incident: a live finding about the WATCH, written by
         # another agent, matching the canonical request a no-DeviceId call builds.
         param([Parameter(Mandatory)][string]$Serial)
-        Remove-Item -LiteralPath $chatRoot -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $chatRoot -Permanent -IgnoreErrors
         $env:FMS_AGENT_ID = 'suite-other-agent'
         try {
             & pwsh -NoProfile -File $chatCli -Verb Post -Finding -Kind device -Topic "device:$Serial" `
@@ -229,19 +239,21 @@ try {
     Assert-Equal 'package-not-installed' $r.json.state 'absent package still reported'
 }
 finally {
-    if (Test-Path -LiteralPath $missFile) {
+    if (Test-FmsFileDoPath -LiteralPath $missFile) {
         Write-Host ''
         Write-Host 'Stub calls the table does not answer:' -ForegroundColor Red
-        Get-Content -LiteralPath $missFile | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+        Get-FmsFileDoContent -LiteralPath $missFile | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
         Write-Host 'A miss means the probe changed how it talks to adb - extend the stub, do not ignore it.' -ForegroundColor Red
         $script:failed = -1
     }
-    Remove-Item -LiteralPath $runDir -Recurse -Force -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $portfolioRoot -PathType Container) {
+    # FileDO keeps its own data under LOCALAPPDATA and refuses to delete a folder that holds it.
+    $env:LOCALAPPDATA = $realLocalAppData
+    Remove-FmsFileDoItem -Path $runDir -Permanent -IgnoreErrors
+    if (Test-FmsFileDoPath -LiteralPath $portfolioRoot -PathType Container) {
         $resolved = (Resolve-Path -LiteralPath $portfolioRoot).Path
         $expectedParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
         if ((Split-Path -Parent $resolved) -eq $expectedParent -and (Split-Path -Leaf $resolved) -like 'fms-device-ready-*') {
-            Remove-Item -LiteralPath $resolved -Recurse -Force
+            Remove-FmsFileDoItem -Path $resolved -Permanent
         }
     }
 }

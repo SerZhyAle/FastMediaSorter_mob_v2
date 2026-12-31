@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.repository
 import android.content.ContentResolver
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import com.sza.fastmediasorter.domain.model.MediaType
 import timber.log.Timber
@@ -16,6 +17,13 @@ import java.io.File
  */
 internal fun mediaStoreFolderPathArg(folderPath: String): String =
     if (folderPath.endsWith("/")) folderPath else "$folderPath/"
+
+/**
+ * MediaStore.Files indexes directories alongside regular files (MEDIA_TYPE_NONE, MIME_TYPE null or
+ * directory MIME). Exclude them so All Files mode never classifies a folder as MediaType.TEXT.
+ */
+internal fun isMediaStoreDirectoryRow(path: String, mime: String?): Boolean =
+    mime.equals(DocumentsContract.Document.MIME_TYPE_DIR, ignoreCase = true) || File(path).isDirectory
 
 /**
  * The DATA selection for rows under [pathArg]. A non-recursive listing also excludes `<folder>/%/%`, so
@@ -64,11 +72,14 @@ internal fun countMediaStoreDirectChildren(
         while (cursor.moveToNext()) {
             val path = cursor.getString(dataCol).orEmpty()
             if (!isVisibleDirectChild(path, pathArg, isTrashPath)) continue
-            val name = cursor.getString(nameCol) ?: File(path).name
-            val type = resolveType(name, cursor.getString(mimeCol), cursor.getInt(typeCol))
-            if (type != null && type in allowedTypes) {
-                count++
-                types += type
+            val mime = cursor.getString(mimeCol)
+            if (!isMediaStoreDirectoryRow(path, mime)) {
+                val name = cursor.getString(nameCol) ?: File(path).name
+                val type = resolveType(name, mime, cursor.getInt(typeCol))
+                if (type != null && type in allowedTypes) {
+                    count++
+                    types += type
+                }
             }
         }
     }
@@ -141,6 +152,7 @@ internal fun resolveMediaStoreRowType(
     mediaTypeInt: Int,
     isAllFilesMode: Boolean = false
 ): MediaType? = when {
+    mime.equals(DocumentsContract.Document.MIME_TYPE_DIR, ignoreCase = true) -> null
     mediaTypeInt == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE && name.endsWith(".gif", ignoreCase = true) ->
         MediaType.GIF
     mediaTypeInt == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE -> MediaType.IMAGE

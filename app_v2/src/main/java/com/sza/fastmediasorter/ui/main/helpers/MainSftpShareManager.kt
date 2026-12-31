@@ -38,7 +38,11 @@ class MainSftpShareManager(private val activity: Activity) {
             privateWarning.visibility = TextView.VISIBLE
         }
 
-        MaterialAlertDialogBuilder(activity)
+        // Use NeutralAction overlay so "Show QR" renders as outlined secondary action rather than pink Cancel.
+        MaterialAlertDialogBuilder(
+            activity,
+            R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_NeutralAction,
+        )
             .setTitle(R.string.sftp_share_export_title)
             .setView(view)
             .setPositiveButton(R.string.sftp_share_export_action) { _, _ ->

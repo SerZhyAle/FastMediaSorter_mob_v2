@@ -35,7 +35,7 @@
     <string name="audio_replaygain_track_label">ReplayGain (Track): %1$.2f dB</string>
     <string name="audio_sample_rate_label">Abtastrate: %1$d Hz</string>
     <string name="audio_size_limit">Größenbeschränkung für Audiodateien</string>
-    <string name="audio_size_limits">Audio-Größenbeschränkungen (KB)</string>
+    <string name="audio_size_limits">Größenlimits für Audio (MB)</string>
     <string name="audio_title_label">Titel: %1$s</string>
     <string name="audio_track">Audiospur</string>
 </resources>

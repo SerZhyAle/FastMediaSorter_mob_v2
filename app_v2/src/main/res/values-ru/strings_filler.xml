@@ -32,4 +32,9 @@
     <string name="filler_estimate_calculating">%1$d%% выполнено, осталось: считается..</string>
     <string name="filler_reserve_slider_description">Место, остающееся свободным для системы</string>
     <string name="filler_confirm_reserve_lowered">Это меньше обычных %1$s, поэтому у системы и других приложений остаётся меньше места, пока идёт заполнение.</string>
+    <string name="filler_volume_internal">Внутренний общий накопитель</string>
+    <string name="filler_location_app">Папка приложения на носителе %1$s</string>
+    <string name="filler_confirm_message_app">В папку приложения на носителе %2$s будет записано около %1$s временных файлов, свободными останутся %3$s. Файлы удаляются, когда заполнение завершится или будет остановлено.</string>
+    <string name="filler_estimate_with_speed">%1$d%% выполнено, %2$s/с, осталось: %3$s</string>
+    <string name="filler_keep_open_warning">Не закрывайте приложение во время заполнения. Выход с экрана остановит запись и удалит временные файлы; если приложение закроется аварийно, оставшиеся файлы можно удалить здесь при следующем открытии.</string>
 </resources>

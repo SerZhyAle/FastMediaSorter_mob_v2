@@ -65,7 +65,12 @@ param(
     [string]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 # JVMS 4.3.3 and the dex invoke-range encoding share this limit, so one number covers both.
@@ -119,7 +124,7 @@ function Measure-PrimaryConstructor {
 }
 
 $roots = @('app_v2/src', 'wear/src') | ForEach-Object { Join-Path $repoRoot $_ } |
-    Where-Object { Test-Path -LiteralPath $_ }
+    Where-Object { Test-FmsFileDoPath -LiteralPath $_ }
 if ($roots.Count -eq 0) {
     Write-Error "assert-ctor-arg-slots: no Kotlin source root found under $repoRoot" -ErrorAction Continue
     Write-Host 'assert-ctor-arg-slots: COULD NOT VERIFY (see the error above)'
@@ -136,11 +141,11 @@ $filesToMeasure = if ($scoped) {
     @($changedSet |
         Where-Object { $_ -like '*.kt' } |
         ForEach-Object { Join-Path $repoRoot $_ } |
-        Where-Object { Test-Path -LiteralPath $_ } |
+        Where-Object { Test-FmsFileDoPath -LiteralPath $_ } |
         ForEach-Object { Get-Item -LiteralPath $_ })
 }
 else {
-    @(foreach ($root in $roots) { Get-ChildItem -LiteralPath $root -Recurse -Filter '*.kt' -File })
+    @(foreach ($root in $roots) { Get-FmsFileDoChildItem -LiteralPath $root -Recurse -Filter '*.kt' -File })
 }
 
 if ($scoped -and $filesToMeasure.Count -eq 0) {
@@ -153,7 +158,7 @@ $measured = @()
 foreach ($file in $filesToMeasure) {
     # @() matters: Get-Content returns a bare string for a one-line file and $null for an empty
     # one, and both break the [string[]] parameter below.
-    $lines = @(Get-Content -LiteralPath $file.FullName)
+    $lines = @(Get-FmsFileDoContent -LiteralPath $file.FullName)
     if ($lines.Count -eq 0) { continue }
     for ($i = 0; $i -lt $lines.Count; $i++) {
         if ($lines[$i] -notmatch '^(?:internal |private |public |abstract |sealed |open )*(data )?class\s+(\w+)[^(]*\($') {

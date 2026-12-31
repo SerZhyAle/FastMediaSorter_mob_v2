@@ -100,8 +100,12 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -119,7 +123,7 @@ function Deny-Verify([string]$Message) {
 $discoveryRoot = if ($Root) { $Root } else { $repoRoot }
 $workTree = if ($GitRoot) { $GitRoot } else { $repoRoot }
 
-if (-not (Test-Path -LiteralPath $discoveryRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $discoveryRoot -PathType Container)) {
     Deny-Verify "discovery root not found: $discoveryRoot"
 }
 $discoveryRoot = (Resolve-Path -LiteralPath $discoveryRoot).Path
@@ -208,31 +212,17 @@ function Resolve-DotSourceTarget {
 }
 
 # --- discovery ---------------------------------------------------------------------------------
-# Excluded directories are pruned AT DESCENT, not filtered after the fact: `-Recurse` walks into
-# app_v2/build and wear/build first and hands back the whole generated tree for a Where-Object to
-# throw away. Measured 2026-09-06 over the same 595 scripts: 10.4 s filtered, 8.1 s pruned. The
-# remainder is the parse itself and not the walk, which is why a named changed set below addresses
-# its files directly rather than walking and narrowing - that path measures 639 ms.
+# One listing of the whole tree, judged by path afterwards: filedo answers it from the disk index in
+# about 70 ms (2026-12-24), while pruning folder by folder took one call per folder. The rest of the
+# price is the parse itself and not the walk, which is why a named changed set below addresses its
+# files directly rather than walking and narrowing - that path measures 639 ms.
 function Get-CandidateScript {
     param([Parameter(Mandatory)] [string] $RootPath)
 
     $found = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
-    $pending = [System.Collections.Generic.Stack[string]]::new()
-    $pending.Push($RootPath)
-
-    while ($pending.Count -gt 0) {
-        $directory = $pending.Pop()
-        foreach ($entry in @(Get-ChildItem -LiteralPath $directory -Force -ErrorAction SilentlyContinue)) {
-            $relative = $entry.FullName.Substring($RootPath.Length).TrimStart('\', '/') -replace '\\', '/'
-            if ($entry.PSIsContainer) {
-                # The trailing slash is what lets one predicate judge a directory and a file alike:
-                # the build/ rule is written as a path segment, not as a name.
-                if (-not (Test-PathExcluded "$relative/")) { $pending.Push($entry.FullName) }
-                continue
-            }
-            if ($entry.Extension -ine '.ps1') { continue }
-            if (-not (Test-PathExcluded $relative)) { $found.Add($entry) }
-        }
+    foreach ($path in (Get-FmsFileDoFilePath -Path $RootPath -Filter '*.ps1' | Sort-Object)) {
+        $relative = $path.Substring($RootPath.Length).TrimStart('\', '/') -replace '\\', '/'
+        if (-not (Test-PathExcluded $relative)) { $found.Add([System.IO.FileInfo]::new($path)) }
     }
     return $found
 }
@@ -273,7 +263,7 @@ try {
             $changedPaths.Values |
                 ForEach-Object {
                     $rooted = if ([System.IO.Path]::IsPathRooted($_)) { $_ } else { Join-Path $discoveryRoot $_ }
-                    if (Test-Path -LiteralPath $rooted -PathType Leaf) { Get-Item -LiteralPath $rooted }
+                    if (Test-FmsFileDoPath -LiteralPath $rooted -PathType Leaf) { Get-Item -LiteralPath $rooted }
                 } |
                 Where-Object { $_ -and $_.Extension -ieq '.ps1' -and -not (Test-NamedConsumerExcluded $_.FullName) }
         )
@@ -363,7 +353,7 @@ foreach ($file in $candidates) {
         }
         $consumer = '{0}:{1}' -f $consumerPath, $dotSource.Extent.StartLineNumber
 
-        if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
             $absentTargets.Add(('{0} -> {1}' -f $consumer, $full))
             continue
         }

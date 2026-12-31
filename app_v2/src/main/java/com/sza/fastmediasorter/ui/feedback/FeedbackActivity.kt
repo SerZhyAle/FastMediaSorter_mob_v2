@@ -4,7 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
@@ -17,12 +17,15 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.capability.CameraDevicePresence
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.theme.ColorThemePrefs
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.databinding.ActivityFeedbackBinding
 import com.sza.fastmediasorter.ui.common.helpers.DraftExitConfirmManager
 import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackFolderPanelManager
 import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackImageInputManager
+import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackLogPreviewManager
 import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackSendToManager
 import com.sza.fastmediasorter.ui.settings.ticket.TicketRow
 import com.sza.fastmediasorter.ui.settings.ticket.TicketRowAdapter
@@ -33,6 +36,7 @@ import com.sza.fastmediasorter.ui.share.SendToMenuManager
 import com.sza.fastmediasorter.utils.applySystemBarAndKeyboardInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -46,6 +50,10 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class FeedbackActivity : AppCompatActivity() {
+
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))
@@ -71,8 +79,9 @@ class FeedbackActivity : AppCompatActivity() {
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val file = pendingPhoto
         pendingPhoto = null
-        val source = file?.takeIf { saved }?.let(images::fromPhoto)
-        if (source != null) viewModel.addAttachments(listOf(source))
+        if (file != null && saved) {
+            lifecycleScope.launch { images.fromPhoto(file)?.let { viewModel.addAttachments(listOf(it)) } }
+        }
     }
 
     private val askMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -92,7 +101,10 @@ class FeedbackActivity : AppCompatActivity() {
         pendingPhoto = savedInstanceState?.getString(KEY_PENDING_PHOTO)?.let { File(it) }
 
         val inputs = binding.feedbackInputs
-        val attachments = TicketRowAdapter { row -> viewModel.removeAttachment(row.id) }
+        val logPreview = FeedbackLogPreviewManager(this, ioDispatcher)
+        val attachments = TicketRowAdapter(onOpen = { row -> logPreview.show(Uri.parse(row.id)) }) { row ->
+            viewModel.removeAttachment(row.id)
+        }
         inputs.feedbackAttachmentList.layoutManager = LinearLayoutManager(this)
         inputs.feedbackAttachmentList.adapter = attachments
         val exit = DraftExitConfirmManager(this, ::hasDraft)
@@ -102,7 +114,7 @@ class FeedbackActivity : AppCompatActivity() {
         inputs.feedbackPickButton.setOnClickListener {
             pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
-        val hasCamera = packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        val hasCamera = CameraDevicePresence.hasCameraDevice(this)
         inputs.feedbackPhotoButton.isEnabled = hasCamera
         if (!hasCamera) {
             val reason = getString(R.string.camera_capture_error_no_camera_app)
@@ -129,10 +141,13 @@ class FeedbackActivity : AppCompatActivity() {
         collectOnLifecycle(viewModel.state) { state ->
             attachments.submitList(
                 state.attachments.map { source ->
+                    val logSubtitle = source.logArchiveSubtitle(this)
+                    val openLabel = logSubtitle?.let { getString(R.string.feedback_logs_open) }
                     TicketRow(
                         id = source.uri,
                         title = source.displayName,
-                        subtitle = source.logArchiveSubtitle(this),
+                        subtitle = logSubtitle?.let { "$it\n$openLabel" },
+                        restoreLabel = openLabel,
                         removeLabel = getString(R.string.feedback_remove_attachment, source.displayName),
                     )
                 },

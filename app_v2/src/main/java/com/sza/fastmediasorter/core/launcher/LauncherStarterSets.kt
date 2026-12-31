@@ -113,7 +113,7 @@ object LauncherStarterSets {
         PACKAGE_CALENDAR,
     )
 
-    private val DIALER_CANDIDATES = listOf(
+    internal val DIALER_CANDIDATES = listOf(
         "com.google.android.dialer",
         "com.android.dialer",
         "com.samsung.android.dialer",
@@ -276,6 +276,7 @@ object LauncherStarterSets {
         thirdPartyApps: List<String> = emptyList(),
         resolvableOsShortcuts: Set<String> = allOsShortcutKeys,
         screenClass: LauncherScreenClass,
+        taskbarPinnedPackages: Set<String> = emptySet(),
     ): List<StarterItem> {
         val rule = LauncherStarterLayoutRules.ruleFor(screenClass)
         val groups = contentGroups(
@@ -286,6 +287,7 @@ object LauncherStarterSets {
             googleServicesAvailable = googleServicesAvailable,
             thirdPartyApps = thirdPartyApps,
             resolvableOsShortcuts = resolvableOsShortcuts,
+            taskbarPinnedPackages = taskbarPinnedPackages,
         )
         val seeded = unsectionedTop(profile, importedShortcuts) + emitGroups(groups, rule)
         return seeded
@@ -326,12 +328,19 @@ object LauncherStarterSets {
         googleServicesAvailable: Boolean,
         thirdPartyApps: List<String>,
         resolvableOsShortcuts: Set<String>,
+        taskbarPinnedPackages: Set<String> = emptySet(),
     ): Map<StarterSectionGroup, List<StarterItem>> {
         val streamsAvailable = routeLaunchable[InternalRouteCatalog.KEY_STREAMS] == true
 
         // S2385: the profile group is resolved first because its signature cell may be an application,
         // and every later owner of that package is defined by what the earlier ones already took.
-        val profileGroup = profileGadgetGroup(profile, resources, streamsAvailable, installedPackages)
+        val profileGroup = profileGadgetGroup(
+            profile,
+            resources,
+            streamsAvailable,
+            installedPackages,
+            taskbarPinnedPackages,
+        )
         val profileOwned = profileGroup.mapNotNullTo(mutableSetOf()) { appPackageOrNull(it.target) }
         val profileGadgetTargets = profileGroup
             .filter { it.kind == LauncherCellKind.GADGET }
@@ -339,7 +348,7 @@ object LauncherStarterSets {
 
         // S2015: the Google membership is resolved before the Android-apps group is built, never after,
         // because that group subtracts it (see the itemsFor KDoc and strategic ADR-1).
-        val googleOwned = googleSectionPackages(googleServicesAvailable, installedPackages)
+        val googleOwned = googleSectionPackages(googleServicesAvailable, installedPackages, taskbarPinnedPackages)
 
         return mapOf(
             StarterSectionGroup.PROFILE_GADGETS to profileGroup,
@@ -350,7 +359,12 @@ object LauncherStarterSets {
             StarterSectionGroup.SETTINGS_ENTRIES to settingsEntryGroup(),
             StarterSectionGroup.SYSTEM_SETTINGS to systemSettingsGroup(resolvableOsShortcuts),
             StarterSectionGroup.ANDROID_APPS to
-                androidAppsSection(profile, installedPackages, profileOwned + googleOwned, thirdPartyApps),
+                androidAppsSection(
+                    profile,
+                    installedPackages,
+                    profileOwned + googleOwned + taskbarPinnedPackages,
+                    thirdPartyApps,
+                ),
             // S2385: the exclusion the Apps section gets is the UNION, while this group loses only what
             // the profile took. Handing the Apps section the shrunk set instead would drop the profile's
             // package out of the Google section and straight back into commonThirdPartyApps below it.
@@ -358,7 +372,7 @@ object LauncherStarterSets {
                 (googleOwned - profileOwned).map { shortcut(LauncherCellCommand.App(it)) },
             StarterSectionGroup.UTILITY_WIDGETS to utilityWidgetGroup(routeLaunchable),
             StarterSectionGroup.MEDIA_WINDOWS to mediaWindowGroup(resources, profileGadgetTargets),
-            StarterSectionGroup.STREAMS to streamGroup(streamsAvailable),
+            StarterSectionGroup.STREAMS to streamGroup(streamsAvailable, profileGadgetTargets),
         )
     }
 
@@ -433,8 +447,9 @@ object LauncherStarterSets {
         resources: StarterResources,
         streamsAvailable: Boolean,
         installedPackages: Set<String>,
+        taskbarPinnedPackages: Set<String>,
     ): List<StarterItem> = buildList {
-        profileSignatureOrNull(profile, installedPackages)?.let(::add)
+        profileSignatureOrNull(profile, installedPackages, taskbarPinnedPackages)?.let(::add)
         addAll(profileGadgets(profile, resources, streamsAvailable))
         if (profile in LOCATION_TILE_PROFILES) {
             add(gadget(GADGET_COMPASS))
@@ -528,8 +543,12 @@ object LauncherStarterSets {
         resources.allAudioId?.let { add(gadget(GADGET_MEDIA_AUDIO_WINDOW, it)) }
     }.filterNot { it.target in excludedTargets }
 
-    private fun streamGroup(streamsAvailable: Boolean): List<StarterItem> = if (streamsAvailable) {
-        listOf(streams())
+    /** A profile that already opens with the Streams gadget gets no second one further down. */
+    private fun streamGroup(
+        streamsAvailable: Boolean,
+        excludedTargets: Set<String>,
+    ): List<StarterItem> = if (streamsAvailable) {
+        listOf(streams()).filterNot { it.target in excludedTargets }
     } else {
         emptyList()
     }
@@ -551,7 +570,7 @@ object LauncherStarterSets {
         val fixed = buildList {
             if (profile == DeviceProfileType.CAR_HEAD_UNIT) {
                 appIfInstalled(PACKAGE_MAPS, installedPackages, alreadySeeded)?.let(::add)
-                firstInstalled(FM_RADIO_CANDIDATES, installedPackages)?.let(::add)
+                firstInstalled(FM_RADIO_CANDIDATES, installedPackages, alreadySeeded)?.let(::add)
             } else if (profile in MAPS_PROFILES) {
                 appIfInstalled(PACKAGE_MAPS, installedPackages, alreadySeeded)?.let(::add)
             }
@@ -584,9 +603,10 @@ object LauncherStarterSets {
     private fun googleSectionPackages(
         googleServicesAvailable: Boolean,
         installedPackages: Set<String>,
+        taskbarPinnedPackages: Set<String> = emptySet(),
     ): Set<String> {
         val packages = if (googleServicesAvailable) {
-            GOOGLE_APP_PACKAGES.filterTo(linkedSetOf()) { it in installedPackages }
+            GOOGLE_APP_PACKAGES.filterTo(linkedSetOf()) { it in installedPackages && it !in taskbarPinnedPackages }
         } else {
             emptySet()
         }
@@ -605,7 +625,7 @@ object LauncherStarterSets {
         appIfInstalled(PACKAGE_YOUTUBE, installedPackages, excluded)?.let(::add)
         appIfInstalled(PACKAGE_YOUTUBE_MUSIC, installedPackages, excluded)?.let(::add)
         appIfInstalled(PACKAGE_CHROME, installedPackages, excluded)?.let(::add)
-        firstInstalled(DIALER_CANDIDATES, installedPackages)?.let(::add)
+        firstInstalled(DIALER_CANDIDATES, installedPackages, excluded)?.let(::add)
     }
 
     private fun appIfInstalled(
@@ -734,6 +754,7 @@ object LauncherStarterSets {
     private fun profileSignatureOrNull(
         profile: DeviceProfileType,
         installedPackages: Set<String>,
+        taskbarPinnedPackages: Set<String> = emptySet(),
     ): StarterItem? = when (profile) {
         DeviceProfileType.CAR_HEAD_UNIT -> StarterItem(
             LauncherCellKind.GADGET,
@@ -741,7 +762,7 @@ object LauncherStarterSets {
             spanW = SPAN_WIDE,
             spanH = SPAN_WIDE,
         )
-        DeviceProfileType.HOME_TABLET -> appIfInstalled(PACKAGE_YOUTUBE, installedPackages)
+        DeviceProfileType.HOME_TABLET -> appIfInstalled(PACKAGE_YOUTUBE, installedPackages, taskbarPinnedPackages)
         DeviceProfileType.PERSONAL_SMARTPHONE,
         DeviceProfileType.AUDIO_PLAYER,
         DeviceProfileType.MEDIA_PLAYER,
@@ -898,7 +919,8 @@ object LauncherStarterSets {
     private fun firstInstalled(
         candidates: List<String>,
         installedPackages: Set<String>,
-    ): StarterItem? = candidates.firstOrNull { it in installedPackages }
+        excluded: Set<String> = emptySet(),
+    ): StarterItem? = candidates.firstOrNull { it in installedPackages && it !in excluded }
         ?.let { shortcut(LauncherCellCommand.App(it)) }
 
     private fun firstFreeAnchor(
@@ -960,6 +982,7 @@ fun LauncherStarterSets.composeForGrid(
     thirdPartyApps: List<String> = emptyList(),
     resolvableOsShortcuts: Set<String> = allOsShortcutKeys,
     grid: LauncherMeasuredGrid,
+    taskbarPinnedPackages: Set<String> = emptySet(),
 ): LauncherStarterFitEngine.FittedStarterPlan {
     val rule = LauncherStarterLayoutRules.ruleFor(grid)
     val groups = contentGroups(
@@ -970,8 +993,19 @@ fun LauncherStarterSets.composeForGrid(
         googleServicesAvailable = googleServicesAvailable,
         thirdPartyApps = thirdPartyApps,
         resolvableOsShortcuts = resolvableOsShortcuts,
+        taskbarPinnedPackages = taskbarPinnedPackages,
     )
-    val present = rule.sectionOrder.filter { groups[it]?.isNotEmpty() == true }
+    val quickRow = LauncherStarterQuickRow.itemsFor(
+        profile = profile,
+        resources = resources,
+        routeLaunchable = routeLaunchable,
+        installedPackages = installedPackages,
+        taskbarPinnedPackages = taskbarPinnedPackages,
+        columns = grid.safeColumns,
+    )
+    val quickTargets = quickRow.mapTo(mutableSetOf()) { it.target }
+    val filteredGroups = groups.mapValues { (_, items) -> items.filterNot { it.target in quickTargets } }
+    val present = rule.sectionOrder.filter { filteredGroups[it]?.isNotEmpty() == true }
     val screenOf = assignScreens(present, rule)
     val slotsByScreen = present
         .groupBy { screenOf.getValue(it) to it.sectionKey }
@@ -981,14 +1015,15 @@ fun LauncherStarterSets.composeForGrid(
             valueTransform = { (slot, members) ->
                 val sectionItems = members.flatMap { group ->
                     val budget = rule.itemBudget[group] ?: Int.MAX_VALUE
-                    groups.getValue(group).take(budget)
+                    filteredGroups.getValue(group).take(budget)
                 }
                 LauncherStarterFitEngine.SectionSlot(slot.second, sectionItems)
             },
         )
+    val topItems = unsectionedTop(profile, emptyList()) + quickRow + importedShortcuts.map { it.copy(screenIndex = 0) }
     return LauncherStarterFitEngine.compose(
         profile = profile,
-        topItems = unsectionedTop(profile, importedShortcuts),
+        topItems = topItems,
         screen0Sections = slotsByScreen[0].orEmpty(),
         screen1Sections = slotsByScreen[1].orEmpty(),
         grid = grid,

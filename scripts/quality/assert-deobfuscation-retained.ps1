@@ -83,12 +83,16 @@ param(
     [switch] $Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 if ($Help) {
     & (Join-Path $PSScriptRoot '..\utils\help.ps1') -Name 'scripts/quality/assert-deobfuscation-retained.ps1'
     exit $LASTEXITCODE
 }
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Exit-Gate {
     param([Parameter(Mandatory)] [string] $Message, [Parameter(Mandatory)] [int] $Code)
@@ -111,7 +115,13 @@ function Exit-Gate {
 # (tag release/v2.60.8122.034).
 $RetentionBaselineVersionCode = 260815000
 
+# The first versionCode of a release that carries two phone bundles. From here `a.ps1 r` always builds
+# legacy beside standard, so a release without a retained legacy payload lost it; every earlier release
+# never had one and is judged from its manifests alone. 261223000 is 2026-12-23 00:00.
+$PairedPhoneBundleVersionCode = 261223000
+
 . "$PSScriptRoot\..\utils\project-paths.ps1"
+. "$PSScriptRoot\..\utils\build-version-stamp.ps1"
 
 if (-not $ArchiveRoot) {
     # An unreachable archive is the gate's own exit 2, not a pass: it means the evidence was
@@ -125,7 +135,7 @@ if (-not $ArchiveRoot) {
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $fetchScript = Join-Path $repoRoot 'scripts\release\fetch-deobfuscation.ps1'
-if (-not (Test-Path -LiteralPath $fetchScript)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $fetchScript)) {
     Exit-Gate -Message "fetch-deobfuscation.ps1 not found at $fetchScript - the gate cannot check anything." -Code 2
 }
 
@@ -182,17 +192,17 @@ if ($Watch) {
         Exit-Gate -Message '-Watch selects the release by its wear versionCode; it takes no -VersionName.' -Code 2
     }
     # Before the store read: without an archive there is nothing to compare its answer with.
-    if (-not (Test-Path -LiteralPath $ArchiveRoot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $ArchiveRoot)) {
         Exit-Gate -Message "archive root not found: $ArchiveRoot - retention cannot be confirmed or denied." -Code 2
     }
 
     $watchName = ''
     if ($WearVersionCode -le 0) {
         if ($TracksFile) {
-            if (-not (Test-Path -LiteralPath $TracksFile -PathType Leaf)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $TracksFile -PathType Leaf)) {
                 Exit-Gate -Message "track state file not found: $TracksFile" -Code 2
             }
-            $rawTracks = Get-Content -LiteralPath $TracksFile -Raw
+            $rawTracks = Get-FmsFileDoContent -LiteralPath $TracksFile -Raw
         }
         else {
             $rawTracks = & (Join-Path $repoRoot 'scripts\release\read-play-tracks.ps1') -Json
@@ -287,7 +297,7 @@ if ($versionCode -lt $RetentionBaselineVersionCode) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $ArchiveRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $ArchiveRoot)) {
     # Exit 2, not 1: an unreachable archive is not evidence that the release was
     # left unretained, and the two call for different operator actions.
     Exit-Gate -Message "archive root not found: $ArchiveRoot - retention cannot be confirmed or denied." -Code 2
@@ -309,13 +319,18 @@ if (-not (Test-Path -LiteralPath $ArchiveRoot)) {
 # it was found in, because that is what fetch-deobfuscation.ps1 -Verify is keyed
 # by.
 # ----------------------------------------------------------------------
-$targets = @([pscustomobject]@{ Variant = 'standard'; VersionCode = $versionCode })
+# Found stays false on a seed no manifest confirmed: the watch-only relaxation below must tell "assumed" from
+# "recorded", and the code alone cannot - a seed's real directory usually carries the very code it assumed.
+$targets = @([pscustomobject]@{ Variant = 'standard'; VersionCode = $versionCode; Found = $false })
+if ($versionCode -ge $PairedPhoneBundleVersionCode) {
+    $targets += [pscustomobject]@{ Variant = 'legacy'; VersionCode = (ConvertTo-LegacyVersionCode -AppVersionCode $versionCode); Found = $false }
+}
 
-foreach ($dir in @(Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue)) {
+foreach ($dir in @(Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue)) {
     $manifestPath = Join-Path $dir.FullName 'manifest.json'
-    if (-not (Test-Path -LiteralPath $manifestPath)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) { continue }
     try {
-        $manifest = [System.IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json
+        $manifest = (Read-FmsFileDoText ($manifestPath)) | ConvertFrom-Json
     }
     catch {
         # Unreadable rather than absent: an archive directory that cannot be parsed
@@ -334,9 +349,10 @@ foreach ($dir in @(Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorActi
             # 'standard' is seeded with the derived code before any manifest is read,
             # so its real directory replaces that assumption when found.
             $known.VersionCode = $dirCode
+            $known.Found = $true
         }
         else {
-            $targets += [pscustomobject]@{ Variant = $record.variant; VersionCode = $dirCode }
+            $targets += [pscustomobject]@{ Variant = $record.variant; VersionCode = $dirCode; Found = $true }
         }
     }
 }
@@ -349,13 +365,12 @@ foreach ($dir in @(Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorActi
 # 'standard' mandatory unconditionally. The relaxation needs every payload found to be a watch payload:
 # a phone release that lost its standard directory while keeping lite or vr still
 # fails.
-$foundStandard = $targets | Where-Object { $_.Variant -eq 'standard' -and $_.VersionCode -ne $versionCode }
-$onlyWear = @($targets | Where-Object { $_.Variant -ne 'standard' }).Count -gt 0 -and
-            @($targets | Where-Object { $_.Variant -ne 'standard' -and $_.Variant -ne 'wear' }).Count -eq 0
-if ($VersionName -and -not $foundStandard -and $onlyWear) {
-    $targets = @($targets | Where-Object { $_.Variant -ne 'standard' })
+$recorded = @($targets | Where-Object { $_.Found })
+$onlyWear = $recorded.Count -gt 0 -and @($recorded | Where-Object { $_.Variant -ne 'wear' }).Count -eq 0
+if ($VersionName -and $onlyWear) {
+    $targets = $recorded
     if (-not $Quiet) {
-        Write-Host "  standard : not published by this release - judging the watch payload alone" -ForegroundColor Yellow
+        Write-Host "  phone bundles : not published by this release - judging the watch payload alone" -ForegroundColor Yellow
     }
 }
 
@@ -389,7 +404,7 @@ if ($failures.Count -gt 0) {
     Write-Host ''
     Write-Host 'To repair, re-run retention against the shipped artifact for each failed variant:' -ForegroundColor Yellow
     foreach ($variant in $failures) {
-        $sourceFlag = if ($variant -eq 'standard') { '-Bundle <path-to-shipped.aab>' } else { '-Mapping <path-to-mapping.txt>' }
+        $sourceFlag = if ($variant -in 'standard', 'legacy') { '-Bundle <path-to-shipped.aab>' } else { '-Mapping <path-to-mapping.txt>' }
         # The code is the failed variant's own, not the release's phone code: the
         # watch mapping is filed under the wear code and repairing it under the
         # phone's would write a second directory nothing reads.

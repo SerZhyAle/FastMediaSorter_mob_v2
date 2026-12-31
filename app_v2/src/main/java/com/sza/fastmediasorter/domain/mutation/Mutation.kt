@@ -41,8 +41,15 @@ sealed class Mutation {
         val oldCanonicalPath: String,
         val newCanonicalPath: String,
         override val opId: String,
-        override val timestampMs: Long
-    ) : Mutation()
+        override val timestampMs: Long,
+        val document: Document? = null
+    ) : Mutation() {
+        /**
+         * The canonical form of a document URI is decoded and cannot be opened, and its tail need not
+         * be the file name, so a document rename carries what the provider answered.
+         */
+        data class Document(val address: String, val name: String)
+    }
 
     /** The file was rewritten in place: same path, new bytes and possibly new pixel dimensions. */
     data class Modify(

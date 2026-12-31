@@ -93,7 +93,11 @@ internal class AddResourceSftpKeyCoordinator(
                 Timber.d("SFTP SSH key connection test successful: ${testResult.message}")
                 bridge.emit(
                     AddResourceEvent.ShowTestResult(
-                        message = testResult.message,
+                        message = context.getString(
+                            R.string.sftp_test_success_key,
+                            testResult.host,
+                            testResult.port
+                        ),
                         isSuccess = true,
                         presentedFingerprint = testResult.presentedFingerprint
                     )

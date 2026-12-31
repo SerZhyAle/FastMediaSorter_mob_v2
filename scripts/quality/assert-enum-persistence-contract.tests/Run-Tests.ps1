@@ -25,12 +25,17 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-enum-persistence-contract.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -60,10 +65,10 @@ function New-Fixture {
     $root = Join-Path $repoRoot "temp/scratch/s2364-fixture-$PID-$Suffix"
     foreach ($relative in $Files.Keys) {
         $target = Join-Path $root "$Module/src/main/java/com/fixture/s2364/$relative"
-        New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
-        Set-Content -Path $target -Value $Files[$relative] -Encoding utf8
+        New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+        Set-FmsFileDoContent -Path $target -Value $Files[$relative] -Encoding utf8
     }
-    Set-Content -Path (Join-Path $root "$Module/proguard-rules.pro") -Value $Rules -Encoding utf8
+    Set-FmsFileDoContent -Path (Join-Path $root "$Module/proguard-rules.pro") -Value $Rules -Encoding utf8
     $script:roots.Add($root)
     return $root
 }
@@ -77,7 +82,7 @@ function Invoke-Gate {
     if ($Mapping) { $gateArgs += @('-Mapping', $Mapping) }
     & $pwshExe @gateArgs 2> $stderr | Out-Null
     $code = $LASTEXITCODE
-    $text = if (Test-Path -LiteralPath $stderr) { (Get-Content -LiteralPath $stderr -Raw) } else { '' }
+    $text = if (Test-FmsFileDoPath -LiteralPath $stderr) { (Get-FmsFileDoContent -LiteralPath $stderr -Raw) } else { '' }
     if ($null -eq $text) { $text = '' }
     return [pscustomobject]@{ Code = $code; Text = $text }
 }
@@ -295,9 +300,9 @@ class WatchStore {
     $root = New-Fixture -Suffix 'cross-module' -Files @{ 'Watch.kt' = $watchSource } `
         -Rules (New-KeepRule "$pkg.WatchSortOrder") -Module 'app_v2'
     $wearDir = Join-Path $root 'wear/src/main/java/com/fixture/s2364'
-    New-Item -ItemType Directory -Path $wearDir -Force | Out-Null
-    Set-Content -Path (Join-Path $wearDir 'Watch.kt') -Value $watchSource -Encoding utf8
-    Set-Content -Path (Join-Path $root 'wear/proguard-rules.pro') -Value '' -Encoding utf8
+    New-FmsFileDoItem -ItemType Directory -Path $wearDir -Force | Out-Null
+    Set-FmsFileDoContent -Path (Join-Path $wearDir 'Watch.kt') -Value $watchSource -Encoding utf8
+    Set-FmsFileDoContent -Path (Join-Path $root 'wear/proguard-rules.pro') -Value '' -Encoding utf8
     $result = Invoke-Gate -Root $root
     Assert-That 'the phone rule does not satisfy the watch' ($result.Code -eq 1) "exit $($result.Code)"
     Assert-That 'only the wear module is reported missing' `
@@ -312,8 +317,8 @@ class WatchStore {
     $plainMapping = Join-Path $root 'plain-mapping.txt'
     $metaMapping = Join-Path $root 'meta-mapping.txt'
     $memberLines = "    $pkg.WatchSortOrder DEFAULT -> a`n    $pkg.WatchSortOrder NAME_ASC -> b`n"
-    Set-Content -Path $plainMapping -Value "$pkg.WatchSortOrder -> m1:`n$memberLines" -Encoding utf8
-    Set-Content -Path $metaMapping -Value "$pkg.WatchSortOrder -> m1:`n# {`"id`":`"sourceFile`",`"fileName`":`"Watch.kt`"}`n$memberLines" -Encoding utf8
+    Set-FmsFileDoContent -Path $plainMapping -Value "$pkg.WatchSortOrder -> m1:`n$memberLines" -Encoding utf8
+    Set-FmsFileDoContent -Path $metaMapping -Value "$pkg.WatchSortOrder -> m1:`n# {`"id`":`"sourceFile`",`"fileName`":`"Watch.kt`"}`n$memberLines" -Encoding utf8
 
     $result = Invoke-Gate -Root $root -Module 'app_v2' -Mapping $plainMapping
     Assert-That 'a renamed constant fails against a mapping with no metadata line' `
@@ -325,7 +330,7 @@ class WatchStore {
     # A mapping naming the class but carrying no member line proves nothing and must not read as a
     # pass - the shape the class-only counter used to report as verified.
     $emptyMapping = Join-Path $root 'no-members-mapping.txt'
-    Set-Content -Path $emptyMapping -Value "$pkg.WatchSortOrder -> m1:`n" -Encoding utf8
+    Set-FmsFileDoContent -Path $emptyMapping -Value "$pkg.WatchSortOrder -> m1:`n" -Encoding utf8
     $result = Invoke-Gate -Root $root -Module 'app_v2' -Mapping $emptyMapping
     Assert-That 'a mapping with no member line cannot verify anything' ($result.Code -eq 2) "exit $($result.Code): $($result.Text)"
 
@@ -339,9 +344,7 @@ class WatchStore {
     Write-Host "assert-enum-persistence-contract.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 }
 finally {
-    foreach ($root in $script:roots) {
-        if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
-    }
+    Remove-FmsFileDoItem -Path $script:roots -Permanent -IgnoreErrors
 }
 
 if ($script:fail -gt 0) { exit 1 }

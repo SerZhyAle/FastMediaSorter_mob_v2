@@ -53,6 +53,9 @@ param(
     [switch] $KeepWorktree
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -78,8 +81,8 @@ $seedGlobs = @(
 )
 
 function Get-DirectorySizeMb([string] $Path) {
-    if (-not (Test-Path $Path)) { return 0 }
-    $bytes = (Get-ChildItem -LiteralPath $Path -Recurse -File -ErrorAction SilentlyContinue |
+    if (-not (Test-FmsFileDoPath $Path)) { return 0 }
+    $bytes = (Get-FmsFileDoChildItem -LiteralPath $Path -Recurse -File -ErrorAction SilentlyContinue |
         Measure-Object -Property Length -Sum).Sum
     return [math]::Round(($bytes / 1MB), 1)
 }
@@ -88,17 +91,17 @@ function Get-DirectorySizeMb([string] $Path) {
 # is exactly what has to be visible, and a set derived from the run's own output cannot show it.
 function Get-ExpectedRobolectricClasses([string] $Root) {
     $testRoot = Join-Path $Root 'app_v2\src\test'
-    return Get-ChildItem -LiteralPath $testRoot -Recurse -Filter '*.kt' |
-        Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match 'RobolectricTestRunner|@Config\(' } |
+    return Get-FmsFileDoChildItem -LiteralPath $testRoot -Recurse -Filter '*.kt' -File |
+        Where-Object { (Get-FmsFileDoContent -LiteralPath $_.FullName -Raw) -match 'RobolectricTestRunner|@Config\(' } |
         ForEach-Object { $_.BaseName } |
         Sort-Object -Unique
 }
 
 function Read-JUnitResults([string] $ResultsDir) {
     $results = @{}
-    if (-not (Test-Path $ResultsDir)) { return $results }
-    foreach ($file in Get-ChildItem -LiteralPath $ResultsDir -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue) {
-        [xml] $xml = Get-Content -LiteralPath $file.FullName -Raw
+    if (-not (Test-FmsFileDoPath $ResultsDir)) { return $results }
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $ResultsDir -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue -File) {
+        [xml] $xml = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         $suite = $xml.testsuite
         if (-not $suite) { continue }
         $simpleName = ($suite.name -split '\.')[-1]
@@ -125,11 +128,11 @@ if ($Version -notmatch '^\d+\.\d+(\.\d+)?$') {
     Write-Error "Invalid -Version '$Version' (expected a form like 4.16.1)." -ErrorAction Continue
     exit 2
 }
-if (-not (Test-Path $templatePath)) {
+if (-not (Test-FmsFileDoPath $templatePath)) {
     Write-Error "Probe template not found at $templatePath - step 01.1 of S1782 creates it." -ErrorAction Continue
     exit 2
 }
-if (Test-Path $worktreePath) {
+if (Test-FmsFileDoPath $worktreePath) {
     Write-Error "Worktree path already occupied: $worktreePath. Remove it with 'git worktree remove --force' first." -ErrorAction Continue
     exit 2
 }
@@ -149,7 +152,7 @@ if ($WhatIfPreference) {
     exit 0
 }
 
-New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $reportDir -Force | Out-Null
 $gradleLog = Join-Path $reportDir "gradle-$Version-$(Get-Date -Format 'yyyy-MM-dd-HHmmss').log"
 
 Write-Host "measure-robolectric-upgrade: creating worktree at $worktreePath"
@@ -167,39 +170,36 @@ try {
     # carries sdk.dir, and GenerateReleasedTicketsTask reads PLAN/RELEASE_QUEUE.md and PLAN/spec-catalog.jsonl.
     # Without them Gradle fails during configuration (pre-S3155) or emits an empty listing.
     foreach ($glob in $seedGlobs) {
-        foreach ($source in @(Get-ChildItem -Path (Join-Path $repoRoot $glob) -File -ErrorAction SilentlyContinue)) {
+        foreach ($source in @(Get-FmsFileDoChildItem -Path (Join-Path $repoRoot $glob) -File -ErrorAction SilentlyContinue)) {
             $relative = $source.FullName.Substring($repoRoot.Length).TrimStart('\', '/')
             $target = Join-Path $worktreePath $relative
-            New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
-            Copy-FileDoItem -Source $source.FullName -Destination $target -Replace -Permanent
+            New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+            Copy-FmsFileDoItem -Source $source.FullName -Destination $target -Replace -Permanent
             Write-Host "  seeded: $relative"
         }
     }
 
     $buildFile = Join-Path $worktreePath 'app_v2\build.gradle.kts'
-    $buildText = Get-Content -LiteralPath $buildFile -Raw
+    $buildText = Get-FmsFileDoContent -LiteralPath $buildFile -Raw
     $bumped = $buildText -replace 'org\.robolectric:robolectric:[\d.]+', "org.robolectric:robolectric:$Version"
     if ($bumped -eq $buildText) {
         Write-Error "No org.robolectric:robolectric coordinate found in $buildFile - nothing to measure." -ErrorAction Continue
         exit 1
     }
-    Set-Content -LiteralPath $buildFile -Value $bumped -NoNewline
+    Set-FmsFileDoContent -LiteralPath $buildFile -Value $bumped -NoNewline
 
     $probeDir = Join-Path $worktreePath 'app_v2\src\test\java\com\sza\fastmediasorter\ocrbench'
-    New-Item -ItemType Directory -Path $probeDir -Force | Out-Null
-    Copy-FileDoItem -Source $templatePath -Destination (Join-Path $probeDir 'NativeGraphicsProbeTest.kt') -Replace -Permanent
+    New-FmsFileDoItem -ItemType Directory -Path $probeDir -Force | Out-Null
+    Copy-FmsFileDoItem -Source $templatePath -Destination (Join-Path $probeDir 'NativeGraphicsProbeTest.kt') -Replace -Permanent
 
     . (Join-Path $repoRoot 'scripts\utils\agent-lock.ps1')
     Enter-BuildLockOrExit -Reason "measure-robolectric-upgrade.ps1 ($Version)" -Domain Build.Phone
     try {
         Write-Host "measure-robolectric-upgrade: running $gradleTask on robolectric $Version .."
-        Push-Location $worktreePath
-        try {
-            & .\gradlew.bat $gradleTask --no-daemon --continue 2>&1 | Tee-Object -FilePath $gradleLog | Write-Host
-            $gradleExit = $LASTEXITCODE
-        } finally {
-            Pop-Location
-        }
+        $gradleExe = Join-Path $worktreePath 'gradlew.bat'
+        $gradleExit = Invoke-FmsFileDoRunLogged -FilePath $gradleExe -ArgumentList @(
+            $gradleTask, '--no-daemon', '--continue'
+        ) -LogPath $gradleLog -WorkingDirectory $worktreePath
         $suiteRan = $true
     } finally {
         Exit-AgentLock -Name 'Build' -Domains @('Build.Phone')
@@ -213,8 +213,8 @@ try {
         # Print Gradle's own reason rather than matching one error shape. The first two failures here were a
         # missing task input and a missing prebuilt AAR - different messages, one cause: a build input the
         # worktree does not carry. Anything named below that lives in the main checkout belongs in $seedGlobs.
-        if (Test-Path $gradleLog) {
-            $logLines = Get-Content -LiteralPath $gradleLog
+        if (Test-FmsFileDoPath $gradleLog) {
+            $logLines = Get-FmsFileDoContent -LiteralPath $gradleLog
             for ($i = 0; $i -lt $logLines.Count; $i++) {
                 if ($logLines[$i] -notmatch '^\* What went wrong:') { continue }
                 Write-Host "  --- gradle said ---"
@@ -272,7 +272,7 @@ try {
     else { foreach ($name in $notRun) { $lines.Add("- ``$name``") } }
 
     $reportPath = Join-Path $reportDir "robolectric-upgrade-price-$stamp.md"
-    Set-Content -LiteralPath $reportPath -Value ($lines -join "`n") -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $reportPath -Value ($lines -join "`n") -Encoding utf8
     Write-Host ""
     Write-Host "measure-robolectric-upgrade: report written to $reportPath"
     Write-Host "  probe: $probeVerdict"
@@ -281,15 +281,11 @@ try {
     if (-not $KeepWorktree) {
         & git -C $repoRoot worktree remove --force $worktreePath 2>&1 | Write-Host
         # Gradle's intermediates nest deep enough to exceed Windows' path limit, and git then deregisters the
-        # worktree but leaves ~1 GB of files behind (measured 2026-08-25: "Filename too long"). robocopy
-        # addresses paths natively and is the only reliable emptier here; its exit codes 0-7 are all success.
-        if (Test-Path $worktreePath) {
-            $emptyDir = Join-Path $env:TEMP "ocrbench-empty-$PID"
-            New-Item -ItemType Directory -Path $emptyDir -Force | Out-Null
-            robocopy $emptyDir $worktreePath /MIR /NFL /NDL /NJH /NJS /NC /NS | Out-Null
-            Remove-FileDoItem -Path $worktreePath -Permanent -IgnoreErrors
-            Remove-FileDoItem -Path $emptyDir -Permanent -IgnoreErrors
-            if (Test-Path $worktreePath) { Write-Host "  worktree could not be removed: $worktreePath" }
+        # worktree but leaves ~1 GB of files behind (measured 2026-08-25: "Filename too long"). filedo deletes
+        # such paths (a path of 427 characters, 2026-12-24).
+        if (Test-FmsFileDoPath $worktreePath) {
+            Remove-FmsFileDoItem -Path $worktreePath -Permanent -IgnoreErrors
+            if (Test-FmsFileDoPath $worktreePath) { Write-Host "  worktree could not be removed: $worktreePath" }
         }
         & git -C $repoRoot worktree prune 2>&1 | Write-Host
     } else {

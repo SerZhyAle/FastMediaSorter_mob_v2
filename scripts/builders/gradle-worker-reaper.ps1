@@ -27,6 +27,10 @@
 # every consumer's whole scope - a side effect none of them asked for. Same reasoning as
 # gradle-run-verdict.ps1 and build-output-holder.ps1 next to it.
 
+if (-not (Get-Command Get-FmsFileDoProcesses -ErrorAction SilentlyContinue)) {
+    . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+}
+
 function Get-GradleWorkerIds {
     <#
     .SYNOPSIS
@@ -49,8 +53,7 @@ function Get-GradleWorkerIds {
     $candidates = $Processes
     if ($null -eq $candidates) {
         try {
-            $candidates = @(Get-CimInstance Win32_Process -Filter "Name='java.exe'" `
-                    -Property ProcessId, CommandLine -ErrorAction Stop)
+            $candidates = @(Get-FmsFileDoProcesses -Name 'java.exe' -Details)
         }
         catch {
             # Losing the process table is not a verdict about the build. The caller is in a finally
@@ -89,11 +92,11 @@ function Stop-GradleWorkerOrphan {
         [Parameter(Mandatory)][string]$Why
     )
 
-    $proc = Get-Process -Id $Id -ErrorAction SilentlyContinue
+    $proc = Get-FmsFileDoProcesses -ProcessId $Id | Select-Object -First 1
     if (-not $proc) { return $false }
 
     try {
-        Stop-Process -Id $Id -Force -ErrorAction Stop
+        Stop-FmsFileDoProcess -ProcessId $Id -Name $proc.Name
         Write-Host "Reaped orphaned Gradle test worker $Id - $Why" -ForegroundColor Yellow
         return $true
     }

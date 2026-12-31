@@ -1,16 +1,21 @@
 package com.sza.fastmediasorter.wear.di
 
-import android.os.Build
+import android.content.Context
 import com.sza.fastmediasorter.wear.BuildConfig
 import com.sza.fastmediasorter.wear.data.exchange.EncryptedWearBroadcastPassStore
 import com.sza.fastmediasorter.wear.data.exchange.EncryptedWearExchangeE2eStore
 import com.sza.fastmediasorter.wear.data.exchange.EncryptedWearExchangeEntryStore
 import com.sza.fastmediasorter.wear.data.exchange.EncryptedWearResourcePinStore
+import com.sza.fastmediasorter.wear.data.exchange.GmsWearCircleAutoJoinSender
+import com.sza.fastmediasorter.wear.data.exchange.KeystoreWearExchangeCircleStore
 import com.sza.fastmediasorter.wear.data.exchange.PinnedWearRelayStatusProbe
 import com.sza.fastmediasorter.wear.data.exchange.SocketWearLanEndpointProbe
 import com.sza.fastmediasorter.wear.data.exchange.TlsWearExchangeConnector
 import com.sza.fastmediasorter.wear.data.exchange.WearBroadcastPassStore
+import com.sza.fastmediasorter.wear.data.exchange.WearCircleAutoJoinSender
+import com.sza.fastmediasorter.wear.data.exchange.WearExchangeCircleStore
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeConnector
+import com.sza.fastmediasorter.wear.data.exchange.WearExchangeDeviceNamePolicy
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeDeviceProfile
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeE2eStore
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntryStore
@@ -25,6 +30,7 @@ import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 
 /** S4158: binds the watch's exchange entries - the TLS connector, the encrypted store, the device profile. */
@@ -41,6 +47,14 @@ abstract class WearExchangeModule {
     // S4240: the watch's device keys and trusted peer keys, in the same encrypted file.
     @Binds
     abstract fun bindE2eStore(impl: EncryptedWearExchangeE2eStore): WearExchangeE2eStore
+
+    // FMSAND-6069: watch circle secrets in dedicated Keystore-backed backup-excluded storage.
+    @Binds
+    abstract fun bindCircleStore(impl: KeystoreWearExchangeCircleStore): WearExchangeCircleStore
+
+    // FMSAND-6069: one-shot Data Layer sender requesting circle handover when watch opens after phone links.
+    @Binds
+    abstract fun bindCircleAutoJoinSender(impl: GmsWearCircleAutoJoinSender): WearCircleAutoJoinSender
 
     // S4228: the PINs of protected exchange folders, in the same encrypted file.
     @Binds
@@ -76,6 +90,9 @@ abstract class WearExchangeModule {
 object WearExchangeProfileModule {
 
     @Provides
-    fun provideDeviceProfile(): WearExchangeDeviceProfile =
-        WearExchangeDeviceProfile(deviceName = Build.MODEL, productVersion = BuildConfig.VERSION_NAME)
+    fun provideDeviceProfile(@ApplicationContext context: Context): WearExchangeDeviceProfile =
+        WearExchangeDeviceProfile(
+            deviceName = WearExchangeDeviceNamePolicy.defaultDeviceName(context),
+            productVersion = BuildConfig.VERSION_NAME,
+        )
 }

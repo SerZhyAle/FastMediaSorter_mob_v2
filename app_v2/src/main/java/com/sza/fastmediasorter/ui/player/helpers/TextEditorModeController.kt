@@ -107,9 +107,20 @@ internal class TextEditorModeController(
                     ioDispatcher = ioDispatcher,
                 )
                 val activeDraft = activeNoteDraftStore?.read()?.takeIf { it.filePath == filePath }
+                val rawFileDraft = resolved.restoreDraft(filePath)
+                // An orphaned per-file draft older than the synced note file must never overwrite newer content.
+                val orphanedStaleNoteDraft = activeNoteDraftStore != null &&
+                    activeDraft == null &&
+                    rawFileDraft != null &&
+                    NotesFolderPolicy.isNotePath(filePath) &&
+                    resolved.isDraftOlderThanSource(filePath)
+                if (orphanedStaleNoteDraft) {
+                    resolved.deleteDraft(filePath)
+                }
+                val fileDraft = if (orphanedStaleNoteDraft) null else rawFileDraft
                 EditorOpenPayload(
                     manager = resolved,
-                    fileDraft = resolved.restoreDraft(filePath),
+                    fileDraft = fileDraft,
                     activeDraft = activeDraft,
                     rememberedFontSize = TextFontScalePrefs.get(context, filePath, ioDispatcher),
                 )
@@ -195,13 +206,11 @@ internal class TextEditorModeController(
         if (newPath != oldPath) {
             activeNoteDraftStore?.clearAsync(newPath)
         }
-        coroutineScope.launch {
-            getAutoSaveManager()?.let { autoSave ->
-                autoSave.deleteDraft(oldPath)
-                if (newPath != oldPath) autoSave.deleteDraft(newPath)
-                if (safeViews.textEditContainer.isVisible && getCurrentFile()?.path == newPath) {
-                    autoSave.startAutoSave(safeViews.etTextContent, newPath)
-                }
+        getAutoSaveManager()?.let { autoSave ->
+            autoSave.deleteDraftAsync(oldPath)
+            if (newPath != oldPath) autoSave.deleteDraftAsync(newPath)
+            if (safeViews.textEditContainer.isVisible && getCurrentFile()?.path == newPath) {
+                autoSave.startAutoSave(safeViews.etTextContent, newPath)
             }
         }
     }
@@ -213,9 +222,7 @@ internal class TextEditorModeController(
         val filePath = getCurrentFile()?.path.orEmpty()
         if (filePath.isBlank()) return
         activeNoteDraftStore?.clearAsync(filePath)
-        coroutineScope.launch {
-            getAutoSaveManager()?.deleteDraft(filePath)
-        }
+        getAutoSaveManager()?.deleteDraftAsync(filePath)
     }
 
     private fun persistActiveNoteDraftSnapshot(filePath: String, text: String) {
@@ -314,6 +321,11 @@ internal class TextEditorModeController(
         safeViews.btnTranslateTextCmd.isVisible = false
         safeViews.btnSearchTextCmd.isVisible = false
         safeViews.textEditContainer.isVisible = true
+        // A note screen shows the text, save and delete: file-editing tools stay out of it.
+        val isNote = NotesFolderPolicy.isNotePath(getCurrentFile()?.path.orEmpty())
+        safeViews.btnEditorFind.isVisible = !isNote
+        safeViews.btnEditorFindReplace.isVisible = !isNote
+        if (isNote) safeViews.tvEditorCursorPos.text = ""
         bindImeInsets()
         safeViews.etTextContent.requestFocus()
         onEditorVisibilityChanged()
@@ -365,7 +377,12 @@ internal class TextEditorModeController(
         safeViews.etTextContent.addTextChangedListener(dirtyTextWatcher)
         actionPanelManager.onEnterEditMode()
         // S0189 Phase 07: auto-fit font - uses max of persistent setting; locks on manual swipe.
-        val maxFontSp = defaultTextFontSizeSp * com.sza.fastmediasorter.domain.models.TranslationFontSize.HUGE.multiplier
+        // S0189 asked for the largest font on a note being created; an existing file opens at reader size.
+        val maxFontSp = if (getOriginalTextWithoutNumbers().isBlank()) {
+            defaultTextFontSizeSp * com.sza.fastmediasorter.domain.models.TranslationFontSize.HUGE.multiplier
+        } else {
+            defaultTextFontSizeSp
+        }
         getAutoFitFontManager()?.detach()
         setAutoFitFontManager(
             TextEditorAutoFitFontManager(
@@ -459,12 +476,12 @@ internal class TextEditorModeController(
         safeViews.tvTextContent.text = applyLineNumbers(content, showLineNumbers, 1)
         dirtyTracker.rebaseline(content)
         activeNoteDraftStore?.clearAsync(source.path)
-        if (safeViews.etTextContent.text.toString() != content) return
-        getAutoSaveManager()?.let { autoSave ->
+        getAutoSaveManager()?.takeIf { safeViews.etTextContent.text.toString() == content }?.let { autoSave ->
             autoSave.stopAutoSave()
             autoSave.deleteDraft(source.path)
             if (isCurrent()) autoSave.startAutoSave(safeViews.etTextContent, source.path)
         }
+        if (isCurrent()) onFileSaved(content)
     }
 
     fun saveEditedText(onSuccess: () -> Unit) {

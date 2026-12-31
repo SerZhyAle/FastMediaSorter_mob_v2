@@ -36,7 +36,7 @@ Going live covers the microphone, the camera, the screen of the phone and a read
 ## Choosing an edition for exchange
 
 - **Every way of exchange on one phone** - Standard, or noLegal for a copy installed outside the app stores.
-- **An old phone or tablet on Android 6 or 7** - Legacy keeps network folders, clouds and broadcasting.
+- **An old phone or tablet on Android 7** - Legacy keeps network folders, clouds and broadcasting.
 - **No closed-source parts** - FOSS keeps network folders, the phone's SFTP server and My devices, without clouds and without files via Google Drive.
 - **Lite** works with the media on the device itself only.
 

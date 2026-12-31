@@ -111,7 +111,9 @@ class PersistResourceCredentialsUseCase @Inject constructor(
             username = formData.username,
             encryptedPassword = reEncryptedPassword(formData, base.encryptedPassword),
             shareName = shareNameFor(formData, base.shareName),
-            sshPrivateKey = base.sshPrivateKey.takeUnless { typedNewPassword },
+            sshPrivateKey = NetworkCredentialsEntity.encryptSshPrivateKeyIfPlaintext(
+                base.sshPrivateKey.takeUnless { typedNewPassword }
+            ),
             // The typed share history describes one server.
             manualShareNames = base.manualShareNames.takeIf { base.server == formData.host }.orEmpty(),
             createdDate = System.currentTimeMillis(),
@@ -178,6 +180,9 @@ class PersistResourceCredentialsUseCase @Inject constructor(
                     username = formData.username,
                     encryptedPassword = reEncryptedPassword(formData, existing.encryptedPassword),
                     shareName = shareNameFor(formData, existing.shareName),
+                    sshPrivateKey = NetworkCredentialsEntity.encryptSshPrivateKeyIfPlaintext(
+                        existing.sshPrivateKey
+                    ),
                     // ResourceFormData has no domain field; preserve whatever was stored.
                     domain = existing.domain
                 )

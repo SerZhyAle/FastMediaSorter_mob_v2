@@ -67,6 +67,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -109,21 +112,20 @@ function Fail {
 }
 
 # Try to open $Path as a zip and confirm it carries at least one *.log entry.
-# Returns the opened ZipArchive on success (caller must Dispose), $null on any failure -
+# Returns an archive metadata object on success, $null on any failure -
 # a failure here just means "not our archive", not a hard error.
 function Test-LogArchive {
     param([string]$Path)
     try {
-        $zipArchive = [System.IO.Compression.ZipFile]::OpenRead($Path)
+        $entries = @(Get-FmsFileDoZipEntries -Archive $Path)
     } catch {
         return $null
     }
-    $hasLog = $zipArchive.Entries | Where-Object { $_.Name -like '*.log' } | Select-Object -First 1
+    $hasLog = $entries | Where-Object { $_.Name -like '*.log' } | Select-Object -First 1
     if (-not $hasLog) {
-        $zipArchive.Dispose()
         return $null
     }
-    return $zipArchive
+    return [pscustomobject]@{ ArchivePath = $Path; Entries = $entries }
 }
 
 function Get-Sha256FromStream {
@@ -159,7 +161,7 @@ $zip = $null
 $archiveFile = $null
 
 if ($ArchivePath) {
-    if (-not (Test-Path -LiteralPath $ArchivePath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $ArchivePath -PathType Leaf)) {
         Fail 2 "ArchivePath not found: $ArchivePath"
     }
     $archiveFile = Get-Item -LiteralPath $ArchivePath
@@ -172,11 +174,11 @@ if ($ArchivePath) {
         . "$PSScriptRoot\project-paths.ps1"
         $SourceDir = Get-ArtifactSink -Kind RemoteLogs -Quiet
     }
-    if (-not $SourceDir -or -not (Test-Path -LiteralPath $SourceDir -PathType Container)) {
+    if (-not $SourceDir -or -not (Test-FmsFileDoPath -LiteralPath $SourceDir -PathType Container)) {
         Fail 1 ("SourceDir not found: " +
             $(if ($SourceDir) { $SourceDir } else { 'the RemoteLogs sink (set FMS_SINK_REMOTE_LOGS)' }))
     }
-    $candidates = Get-ChildItem -LiteralPath $SourceDir -File -ErrorAction SilentlyContinue |
+    $candidates = Get-FmsFileDoChildItem -LiteralPath $SourceDir -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First $MaxCandidates
     foreach ($candidate in $candidates) {
@@ -196,15 +198,15 @@ $script:result.archiveModified = $archiveFile.LastWriteTime.ToString('o')
 
 # ---------- extract new/updated entries ----------
 
-if (-not (Test-Path -LiteralPath $DestDir)) {
-    New-Item -ItemType Directory -Path $DestDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -LiteralPath $DestDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $DestDir -Force | Out-Null
 }
 $destFull = (Get-Item -LiteralPath $DestDir).FullName
 $script:result.destDir = $destFull
 
 $knownContent = @{}
-Get-ChildItem -LiteralPath $destFull -Filter '*.log' -File | ForEach-Object {
-    $hash = Get-FileDoSha256 -Path $_.FullName
+Get-FmsFileDoChildItem -LiteralPath $destFull -Filter '*.log' -File | ForEach-Object {
+    $hash = Get-FmsFileDoSha256 -Path $_.FullName
     if (-not $knownContent.ContainsKey($hash)) {
         $knownContent[$hash] = $_.Name
     }
@@ -214,31 +216,36 @@ $newFiles = @()
 $updatedFiles = @()
 $unchangedFiles = @()
 
+$logStaging = Join-Path $destFull ('.import-staging-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+[void](New-FmsFileDoItem -ItemType Directory -Force -Path ($logStaging))
 try {
     foreach ($entry in $zip.Entries) {
         if ($entry.Name -notlike '*.log') { continue }
-        $entryHash = Get-ZipEntrySha256 -Entry $entry
+        $stagedFile = Join-Path $logStaging $entry.Name
+        Expand-FmsFileDoZipEntry -Archive $zip.ArchivePath -Entry $entry.FullName -Destination $stagedFile -Replace
+        $entryHash = Get-FmsFileDoSha256 -Path $stagedFile
         if ($knownContent.ContainsKey($entryHash)) {
+            Remove-FmsFileDoItem -Path $stagedFile -Permanent -IgnoreErrors
             $unchangedFiles += $knownContent[$entryHash]
             continue
         }
 
         $destName = $entry.Name
         $destPath = Join-Path $destFull $destName
-        if (Test-Path -LiteralPath $destPath -PathType Leaf) {
+        if (Test-FmsFileDoPath -LiteralPath $destPath -PathType Leaf) {
             $destName = Get-CollisionFileName -EntryName $entry.Name -Sha256 $entryHash
             $destPath = Join-Path $destFull $destName
         }
 
-        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destPath, $true)
+        Move-FmsFileDoItem -Source $stagedFile -Destination $destPath -Replace -Permanent
         $knownContent[$entryHash] = $destName
         $newFiles += $destName
     }
 } catch {
-    $zip.Dispose()
     Fail 3 "Extraction failed: $($_.Exception.Message)"
+} finally {
+    Remove-FmsFileDoItem -Path $logStaging -Permanent -IgnoreErrors
 }
-$zip.Dispose()
 
 $script:result.newFiles = $newFiles
 $script:result.updatedFiles = $updatedFiles

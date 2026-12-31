@@ -17,6 +17,8 @@ import javax.inject.Singleton
  *   returning screen follows the endpoint the service moved to; null for anything that is not a broadcast.
  * @param networkSourceId FMSAND-5579: network source id for SMB/FTP/SFTP file sets so the returning screen can
  *   restore paging and open the track if it returned while the service was still awaiting the first bytes.
+ * @param elapsedCarry FMSAND-6099: listening time of a live source before the service's player started; null
+ *   for a seekable item, whose [positionMs] is the whole answer.
  */
 data class WearBackgroundSession(
     val fileId: Long,
@@ -27,6 +29,7 @@ data class WearBackgroundSession(
     val broadcastRoute: WearBroadcastRoute? = null,
     val networkSourceId: String? = null,
     val streamChannelUrl: String? = null,
+    val elapsedCarry: WearElapsedCarry? = null,
 )
 
 /** S4902: a broadcast handed to the service, and whether it sounded since its last failure (item DY). */

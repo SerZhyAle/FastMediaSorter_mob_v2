@@ -1,6 +1,9 @@
 package com.sza.fastmediasorter.wear.data.wear
 
-import com.google.gson.Gson
+import com.sza.core.exchange.android.WearExchangeHandoverAck
+import com.sza.core.exchange.android.WearExchangeHandoverCodec
+import com.sza.core.exchange.android.WearExchangeHandoverParseResult
+import com.sza.core.exchange.android.WearExchangeHandoverReasons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,10 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/** S4158: the watch's copy of the hand-over wire, and the expiry check that refuses a stale code by name. */
+/** S4158 + FMSAND-6069: the library hand-over wire and the expiry check that refuses a stale code by name. */
 class WearExchangeHandoverPayloadTest {
-
-    private val gson = Gson()
 
     @Test
     fun `the phone's bytes parse on the watch`() {
@@ -20,7 +21,7 @@ class WearExchangeHandoverPayloadTest {
                 """"login":"owner","pinnedCertificate":null,"pairingCode":"7KQ2M9XA","expiresAt":null}"""
             ).toByteArray()
 
-        val parsed = WearExchangeHandoverCodec.parse(phoneBytes, gson) as WearExchangeHandoverParseResult.Parsed
+        val parsed = WearExchangeHandoverCodec.parse(phoneBytes) as WearExchangeHandoverParseResult.Parsed
 
         assertEquals("7KQ2M9XA", parsed.payload.pairingCode)
         assertEquals(44_022, parsed.payload.port)
@@ -36,7 +37,7 @@ class WearExchangeHandoverPayloadTest {
                 """"expiresAt":null,"pinnedKey":"SHA256:key"}"""
             ).toByteArray()
 
-        val parsed = WearExchangeHandoverCodec.parse(phoneBytes, gson) as WearExchangeHandoverParseResult.Parsed
+        val parsed = WearExchangeHandoverCodec.parse(phoneBytes) as WearExchangeHandoverParseResult.Parsed
 
         assertEquals("SHA256:leaf", parsed.payload.pinnedCertificate)
         assertEquals("SHA256:key", parsed.payload.pinnedKey)
@@ -46,7 +47,7 @@ class WearExchangeHandoverPayloadTest {
     fun `an answer the phone can read`() {
         val ack = WearExchangeHandoverAck("r-1", enrolled = false, reason = WearExchangeHandoverReasons.CODE_EXPIRED)
 
-        val json = String(WearExchangeHandoverCodec.serializeAck(ack, gson))
+        val json = String(WearExchangeHandoverCodec.serializeAck(ack))
 
         assertEquals("""{"requestId":"r-1","enrolled":false,"reason":"code_expired"}""", json)
     }
@@ -55,7 +56,7 @@ class WearExchangeHandoverPayloadTest {
     fun `a successful answer carries the watch's deviceId and key`() {
         val ack = WearExchangeHandoverAck("r-2", enrolled = true, deviceId = "w-1", e2eKem = "kem-value")
 
-        val json = String(WearExchangeHandoverCodec.serializeAck(ack, gson))
+        val json = String(WearExchangeHandoverCodec.serializeAck(ack))
 
         assertEquals("""{"requestId":"r-2","enrolled":true,"deviceId":"w-1","e2eKem":"kem-value"}""", json)
     }
@@ -66,7 +67,7 @@ class WearExchangeHandoverPayloadTest {
 
         assertEquals(
             WearExchangeHandoverParseResult.UnsupportedVersion(version = 3, requestId = "r-7"),
-            WearExchangeHandoverCodec.parse(bytes, gson),
+            WearExchangeHandoverCodec.parse(bytes),
         )
     }
 
@@ -77,7 +78,7 @@ class WearExchangeHandoverPayloadTest {
                 """"pinnedCertificate":null,"pairingCode":"7KQ2M9XA","expiresAt":null}"""
             ).toByteArray()
 
-        assertEquals(WearExchangeHandoverParseResult.Malformed, WearExchangeHandoverCodec.parse(bytes, gson))
+        assertEquals(WearExchangeHandoverParseResult.Malformed, WearExchangeHandoverCodec.parse(bytes))
     }
 
     @Test
@@ -86,7 +87,7 @@ class WearExchangeHandoverPayloadTest {
             """{"requestId":"r-9","formatVersion":2,"host":"h","port":44022,"login":"owner",""" +
                 """"pinnedCertificate":null,"pairingCode":"7KQ2M9XA","expiresAt":null}"""
             ).toByteArray()
-        val parsed = WearExchangeHandoverCodec.parse(bytes, gson)
+        val parsed = WearExchangeHandoverCodec.parse(bytes)
             as WearExchangeHandoverParseResult.UnsupportedVersion
 
         val ack = WearExchangeHandoverReceiver.unsupportedVersionRefusal(parsed)

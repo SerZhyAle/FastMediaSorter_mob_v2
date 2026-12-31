@@ -9,9 +9,18 @@ object MediaExtensions {
         "ts", "m2ts", "vob", "ogv", "divx", "m2v", "mts", "avi", "3g2", "asf"
     )
     val AUDIO = setOf(
-        "mp3", "flac", "aac", "ogg", "m4a", "wma", "opus", 
-        "amr", "awb", "ac3", "ec3", "ac4", "adts", "thd", "mka", "oga", "caf", "alac", "mia", "wav", "wave"
+        "mp3", "flac", "aac", "ogg", "m4a", "wma", "opus",
+        "amr", "awb", "ac3", "ec3", "ac4", "adts", "thd", "mka", "oga", "caf", "alac", "mia"
     ) + MidiPlaybackPolicy.SUPPORTED_EXTENSIONS
+    val UNSUPPORTED_AUDIO_EXTENSIONS = setOf("wav", "wave")
+    val UNSUPPORTED_AUDIO_MIMES = setOf(
+        "audio/wav",
+        "audio/x-wav",
+        "audio/wave",
+        "audio/x-wave",
+        "audio/vnd.wave",
+        "audio/x-pn-wav",
+    )
     val TEXT = setOf("txt", "md", "log", "json", "xml", "csv", "conf", "ini", "properties", "yml", "yaml")
     val PDF = setOf("pdf")
     val EPUB = setOf("epub")
@@ -20,6 +29,21 @@ object MediaExtensions {
     fun isImage(extension: String): Boolean = extension.lowercase() in IMAGE
     fun isVideo(extension: String): Boolean = extension.lowercase() in VIDEO
     fun isAudio(extension: String): Boolean = extension.lowercase() in AUDIO
+    fun isUnsupportedAudioExtension(extension: String): Boolean =
+        extension.lowercase() in UNSUPPORTED_AUDIO_EXTENSIONS
+    fun isUnsupportedAudioMime(mimeType: String?): Boolean {
+        val normalized = mimeType?.substringBefore(';')?.trim()?.lowercase() ?: return false
+        return normalized in UNSUPPORTED_AUDIO_MIMES
+    }
+    fun isUnsupportedAudioPath(path: String): Boolean {
+        val cleanPath = path
+            .substringBefore('?')
+            .substringBefore('#')
+            .substringAfterLast('/')
+            .substringAfterLast('\\')
+        val extension = cleanPath.substringAfterLast('.', missingDelimiterValue = "")
+        return isUnsupportedAudioExtension(extension)
+    }
     fun isText(extension: String): Boolean = extension.lowercase() in TEXT
     fun isPdf(extension: String): Boolean = extension.lowercase() in PDF
     fun isEpub(extension: String): Boolean = extension.lowercase() in EPUB
@@ -27,13 +51,9 @@ object MediaExtensions {
     
     fun getMediaType(extension: String): MediaType {
         val lowerExt = extension.lowercase()
-        
-        // Check binary types first (Task 6)
-        if (BinaryFileTypeDetector.isBinaryExtension(lowerExt)) {
-            return BinaryFileTypeDetector.detectType(lowerExt)
-        }
-        
         return when {
+            BinaryFileTypeDetector.isBinaryExtension(lowerExt) -> BinaryFileTypeDetector.detectType(lowerExt)
+            isUnsupportedAudioExtension(lowerExt) -> MediaType.BINARY_OTHER
             lowerExt in IMAGE -> MediaType.IMAGE
             lowerExt in VIDEO -> MediaType.VIDEO
             lowerExt in AUDIO -> MediaType.AUDIO

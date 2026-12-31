@@ -23,8 +23,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/quality/lib/detekt-report.ps1')
@@ -47,9 +52,9 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 function New-FakeRepo([string]$module, $content) {
     $root = Join-Path $env:TEMP ("detekt-tests-" + [guid]::NewGuid().ToString('N'))
     $dir = Join-Path $root "$module/build/reports/detekt"
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     if ($null -ne $content) {
-        [System.IO.File]::WriteAllText((Join-Path $dir 'detekt.xml'), $content)
+        (Write-FmsFileDoText ((Join-Path $dir 'detekt.xml')) ($content))
     }
     return $root
 }
@@ -112,7 +117,7 @@ try {
     # both, so it can only narrow if it can read both. ---
     Write-Host 'E: a missing sibling module still fails closed' -ForegroundColor Yellow
     $rootE = New-FakeRepo 'app_v2' $VALID_WITH_FINDING; $roots.Add($rootE)
-    New-Item -ItemType Directory -Path (Join-Path $rootE 'wear/build/reports/detekt') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $rootE 'wear/build/reports/detekt') -Force | Out-Null
     $e = Get-DetektFindingFiles -RepoRoot $rootE -Modules @('app_v2', 'wear')
     Assert-That 'E1 Ok is false when only wear''s report is missing' (-not $e.Ok) "Ok=$($e.Ok) - app_v2 being readable must not excuse wear"
     Assert-That 'E2 Reason names wear, not app_v2' ($e.Reason -like '*wear*' -and $e.Reason -notlike '*app_v2*') "Reason='$($e.Reason)'"
@@ -128,7 +133,7 @@ try {
     Assert-That 'F3 a missing report is not refreshed' ((Get-DetektRefreshedReportCount -Stamps @($null) -RunStart $startLocal) -eq 0) 'null stamp counted'
 }
 finally {
-    foreach ($r in $roots) { Remove-Item -LiteralPath $r -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $roots -Permanent -IgnoreErrors
     Write-Host 'fake repos removed' -ForegroundColor DarkGray
 }
 

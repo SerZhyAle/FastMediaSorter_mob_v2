@@ -25,19 +25,24 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'read-play-public-serve.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Host "read-play-public-serve.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "play-public-serve-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path $root -Force | Out-Null
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
+New-FmsFileDoItem -ItemType Directory -Path $root -Force | Out-Null
 
 $noise = 'a"0.0.0.0"b,[[["AAkuc69f"]]],"2.60.7042.357",null,[[["vaf_a",[2]]]],"2.60.3020.341",null,' +
     'c0 .24.04.47.09.7L8.04 9.81C7.5'
@@ -49,7 +54,7 @@ $emptyKey = '"141":[[null,[]],[[[36]],[null,[]]]],"145":[null,"notes"],'
 function Invoke-Reader {
     param([string] $Page, [string[]] $ReaderArgs = @())
     $path = Join-Path $root ("page-{0}.html" -f [guid]::NewGuid().ToString('N'))
-    [System.IO.File]::WriteAllText($path, $Page)
+    (Write-FmsFileDoText ($path) ($Page))
     $lines = @(& $pwshExe -NoProfile -File $script -HtmlPath $path @ReaderArgs 2>&1)
     $code = $LASTEXITCODE
     $stdout = ($lines | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | Out-String)
@@ -177,7 +182,7 @@ Assert-Case '-RequireUpdatedAfter on a date-only stamp cannot be evaluated' {
     if ($run.All -notmatch 'no epoch update stamp') { return "refusal text - $($run.All)" }
 }
 
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 
 if ($script:failures -gt 0) {
     Write-Host "read-play-public-serve.tests: FAIL ($($script:failures) of $($script:caseCount) cases)" -ForegroundColor Red

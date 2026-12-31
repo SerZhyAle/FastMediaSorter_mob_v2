@@ -50,6 +50,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $repoRoot 'scripts/utils/build-version-stamp.ps1')
@@ -60,7 +63,7 @@ function Write-Verdict {
     Write-Host $Text -ForegroundColor $Color
 }
 
-if (-not (Test-Path -LiteralPath $Path)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
     Write-Host "assert-artifact-version-fresh: COULD NOT VERIFY - path not found: $Path" -ForegroundColor Yellow
     exit 2
 }
@@ -70,14 +73,14 @@ $item = Get-Item -LiteralPath $resolved
 $searchDir = if ($item.PSIsContainer) { $resolved } else { Split-Path -Parent $resolved }
 $metadataPath = Join-Path $searchDir 'output-metadata.json'
 
-if (-not (Test-Path -LiteralPath $metadataPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $metadataPath)) {
     Write-Host "assert-artifact-version-fresh: COULD NOT VERIFY - no output-metadata.json beside the artifact." -ForegroundColor Yellow
     Write-Host "  expected: $metadataPath"
     exit 2
 }
 
 try {
-    $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+    $metadata = Get-FmsFileDoContent -LiteralPath $metadataPath -Raw | ConvertFrom-Json
 }
 catch {
     Write-Host "assert-artifact-version-fresh: COULD NOT VERIFY - output-metadata.json is unreadable." -ForegroundColor Yellow
@@ -128,11 +131,11 @@ $versionName = [string]$element.versionName
 $versionCode = [int]$element.versionCode
 $artifactName = [string]$element.outputFile
 $artifactPath = Join-Path $searchDir $artifactName
-$writeTime = if (Test-Path -LiteralPath $artifactPath) {
-    (Get-Item -LiteralPath $artifactPath).LastWriteTime
+$writeTime = if (Test-FmsFileDoPath -LiteralPath $artifactPath) {
+    (Get-FmsFileDoItemFact -LiteralPath $artifactPath).LastWriteTime
 }
 else {
-    (Get-Item -LiteralPath $metadataPath).LastWriteTime
+    (Get-FmsFileDoItemFact -LiteralPath $metadataPath).LastWriteTime
 }
 
 # The module decides which checked-in constant is the stale one to compare against. AGP writes the
@@ -141,7 +144,7 @@ else {
 $relative = $searchDir.Substring($repoRoot.Length).TrimStart('\', '/')
 $module = ($relative -split '[\\/]')[0]
 $moduleGradle = Join-Path $repoRoot (Join-Path $module 'build.gradle.kts')
-if (-not (Test-Path -LiteralPath $moduleGradle)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $moduleGradle)) {
     Write-Host "assert-artifact-version-fresh: COULD NOT VERIFY - cannot tell which module produced this artifact." -ForegroundColor Yellow
     Write-Host "  artifact dir: $searchDir"
     Write-Host "  expected a build file at: $moduleGradle"
@@ -149,7 +152,7 @@ if (-not (Test-Path -LiteralPath $moduleGradle)) {
 }
 
 $defaultCode = $null
-$match = [regex]::Match((Get-Content -LiteralPath $moduleGradle -Raw), '(?m)^\s*val\s+defaultAppVersionCode\s*=\s*(?<value>\d+)\s*$')
+$match = [regex]::Match((Get-FmsFileDoContent -LiteralPath $moduleGradle -Raw), '(?m)^\s*val\s+defaultAppVersionCode\s*=\s*(?<value>\d+)\s*$')
 if ($match.Success) { $defaultCode = [int]$match.Groups['value'].Value }
 
 $encoded = ConvertFrom-BuildVersionName $versionName

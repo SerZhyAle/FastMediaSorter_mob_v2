@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.wear.data.repository.WearSendToReceiverCatalogRepository
 import com.sza.fastmediasorter.wear.domain.files.WearFileCapabilityPolicy
 import com.sza.fastmediasorter.wear.domain.files.WearSendToReceiverFilter
+import com.sza.fastmediasorter.wear.domain.model.FAVORITE_ITEM_KIND_STREAM
 import com.sza.fastmediasorter.wear.domain.model.SOURCE_ID_LOCAL
+import com.sza.fastmediasorter.wear.domain.model.SOURCE_ID_STREAM
 import com.sza.fastmediasorter.wear.domain.model.WearFavoriteRecord
 import com.sza.fastmediasorter.wear.domain.model.WearFileOperation
 import com.sza.fastmediasorter.wear.domain.model.WearFileOperationKind
@@ -16,6 +18,8 @@ import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
 import com.sza.fastmediasorter.wear.domain.model.WearSendToReceiverEntry
 import com.sza.fastmediasorter.wear.domain.model.WearThumbnail
 import com.sza.fastmediasorter.wear.domain.model.WearViewMode
+import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
+import com.sza.fastmediasorter.wear.domain.repository.SelectedMedia
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMediaManager
 import com.sza.fastmediasorter.wear.domain.repository.WearFavoritesRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
@@ -162,18 +166,39 @@ class FavouritesViewModel @Inject constructor(
             return
         }
         val fileId = record.identity.hashCode().toLong()
-        selectedMediaManager.selectFile(
-            file = WearMediaFile(
-                id = fileId,
-                name = record.displayName,
-                uri = Uri.parse(record.filePath),
-                mimeType = mimeType,
-                size = 0L,
-                dateModified = 0L
-            ),
-            isNetworkSource = record.sourceId != SOURCE_ID_LOCAL,
-            sourceId = record.sourceId.takeIf { it != SOURCE_ID_LOCAL }
-        )
+        val isStream = record.sourceId == SOURCE_ID_STREAM || record.itemKind == FAVORITE_ITEM_KIND_STREAM
+        if (isStream) {
+            selectedMediaManager.select(
+                SelectedMedia(
+                    file = WearMediaFile(
+                        id = fileId,
+                        name = record.displayName,
+                        uri = Uri.parse(record.filePath),
+                        mimeType = mimeType,
+                        size = 0L,
+                        dateModified = 0L
+                    ),
+                    isNetworkSource = true,
+                    streamUri = record.filePath,
+                    sourceId = SOURCE_ID_STREAM,
+                    isDirectStream = true,
+                    streamChannelUrl = normalizeWearStreamUrl(record.filePath)
+                )
+            )
+        } else {
+            selectedMediaManager.selectFile(
+                file = WearMediaFile(
+                    id = fileId,
+                    name = record.displayName,
+                    uri = Uri.parse(record.filePath),
+                    mimeType = mimeType,
+                    size = 0L,
+                    dateModified = 0L
+                ),
+                isNetworkSource = record.sourceId != SOURCE_ID_LOCAL,
+                sourceId = record.sourceId.takeIf { it != SOURCE_ID_LOCAL }
+            )
+        }
         _openRequest.value = FavouriteOpenRequest.Ready(fileId = fileId, mimeType = mimeType)
     }
 

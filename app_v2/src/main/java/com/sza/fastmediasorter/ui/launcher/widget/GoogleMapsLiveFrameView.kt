@@ -4,9 +4,9 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
 import android.webkit.WebChromeClient
-import android.webkit.WebView
 import com.sza.fastmediasorter.databinding.WidgetGoogleMapsLiveFrameBinding
 import com.sza.fastmediasorter.util.WebMercatorTile
 
@@ -32,8 +32,8 @@ class GoogleMapsLiveFrameView @JvmOverloads constructor(
     private var lastLatitude: Double? = null
     private var lastLongitude: Double? = null
 
-    override val webView: WebView
-        get() = binding.webViewLiveMap
+    override val webViewHost: ViewGroup
+        get() = binding.hostLiveMap
 
     override val progressView: View
         get() = binding.progressLiveMapLoading
@@ -50,9 +50,9 @@ class GoogleMapsLiveFrameView @JvmOverloads constructor(
     override val extraDismissDelaysMs: List<Int> = listOf(LATE_RECLICK_DELAY_MS)
 
     init {
-        attachWebView()
-        webView.settings.setGeolocationEnabled(false)
-        webView.webChromeClient = object : WebChromeClient() {
+        val web = attachWebView()
+        web?.settings?.setGeolocationEnabled(false)
+        web?.webChromeClient = object : WebChromeClient() {
             /**
              * S2292: the embedded page never polls GPS on its own schedule. `setGeolocationEnabled`
              * above already disables the API, so this should never fire - it stays as the explicit

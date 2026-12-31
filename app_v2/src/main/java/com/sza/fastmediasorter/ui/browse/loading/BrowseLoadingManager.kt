@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.browse.loading
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.MetadataState
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
@@ -136,15 +137,19 @@ class BrowseLoadingManager(
                 Timber.d("BrowseLoadingManager: Flow COLLECT after ${elapsed}ms - ${files.size} files")
                 latestFiles = files
 
-                // Show every intermediate emission immediately so the user sees
-                // files as soon as possible. Final post-processing (favorites,
-                // caching, metadata update) happens after the flow completes.
-                callbacks.updateState(
-                    files,
-                    loadingProgress = files.size,
-                    totalFileCount = files.size,
-                    isScanCancellable = true
-                )
+                // Show early progressive batches and small already-sorted folders immediately.
+                // Skip emitting a large unsorted full-scan list right before finalizeLoadedFiles()
+                // sorts it, preventing a redundant 100k+ adapter replacement and unsorted flash.
+                val isEarlyPartialBatch = files.firstOrNull()?.metadataState == MetadataState.PARTIAL
+                val needsPostScanSort = request.isSubfolderMode || files.size > paginationThreshold
+                if (isEarlyPartialBatch || !needsPostScanSort) {
+                    callbacks.updateState(
+                        files,
+                        loadingProgress = files.size,
+                        totalFileCount = files.size,
+                        isScanCancellable = true
+                    )
+                }
                 callbacks.updateLoadingProgress(files.size)
             }
 

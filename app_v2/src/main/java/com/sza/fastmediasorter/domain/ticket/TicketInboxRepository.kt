@@ -94,6 +94,9 @@ interface TicketInboxRepository {
     /** Drop one packet from the local outbox; the Drive copy, if any, stays the PC's audit trail. */
     suspend fun discard(packetId: String)
 
+    /** Drop several packets in one pass; each follows the [discard] contract. */
+    suspend fun discardAll(packetIds: List<String>) = packetIds.forEach { discard(it) }
+
     /** Ask for a delivery pass on the next connectivity; a no-op when one is already scheduled. */
     fun scheduleDelivery()
 

@@ -60,7 +60,8 @@ internal class LegacyFileMediaScanner {
         } else {
             folder.listFiles()?.filter { it.isFile }.orEmpty()
         }
-        return if (showHiddenFiles) files else files.filter { !it.isHidden }
+        val listed = files.filterNot { TrashFolderContract.isSystemTrashed(it.name) }
+        return if (showHiddenFiles) listed else listed.filter { !it.isHidden }
     }
 
     private suspend fun collect(
@@ -115,7 +116,7 @@ internal class LegacyFileMediaScanner {
         queue.add(folder)
         while (queue.isNotEmpty()) {
             queue.removeFirst().listFiles()?.forEach { child ->
-                if (child.isDirectory && !TrashFolderContract.matchesTrashSegment(child.name)) {
+                if (child.isDirectory && !isTrashFolder(child.name)) {
                     queue.add(child)
                 } else if (child.isFile) {
                     result.add(child)
@@ -124,6 +125,9 @@ internal class LegacyFileMediaScanner {
         }
         return result
     }
+
+    private fun isTrashFolder(name: String): Boolean =
+        TrashFolderContract.matchesTrashSegment(name) || TrashFolderContract.isSystemTrashed(name)
 
     private companion object {
         const val PROGRESS_STEP = 50

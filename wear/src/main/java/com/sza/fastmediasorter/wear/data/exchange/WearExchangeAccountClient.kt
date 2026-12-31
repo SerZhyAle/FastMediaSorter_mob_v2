@@ -57,6 +57,15 @@ class WearExchangeAccountClient @Inject constructor(
      * @throws IOException when the server cannot be reached, refuses the token or the write fails.
      */
     fun revokeOwnDevice(entry: WearExchangeEntry, token: String, productVersion: String) {
+        revokeDevice(entry, token, productVersion, entry.deviceId)
+    }
+
+    /**
+     * `hello`, then `revoke` with [targetDeviceId], then the stream closes without `bye` (7.4).
+     *
+     * @throws IOException when the server cannot be reached, refuses the token or the write fails.
+     */
+    fun revokeDevice(entry: WearExchangeEntry, token: String, productVersion: String, targetDeviceId: String) {
         connector.connect(entry.host, entry.port, entry.pinnedCertificate, entry.pinnedKey).use { stream ->
             WearExchangeFrameCodec.write(stream.output, helloEnvelope(entry, token, productVersion))
             val answer = WearExchangeFrameCodec.read(stream.input)
@@ -67,7 +76,7 @@ class WearExchangeAccountClient @Inject constructor(
                 stream.output,
                 WearExchangeEnvelope.of(
                     WearExchangeEnvelope.TYPE_REVOKE
-                ) { addProperty(KEY_DEVICE_ID, entry.deviceId) },
+                ) { addProperty(KEY_DEVICE_ID, targetDeviceId) },
             )
         }
     }
@@ -83,7 +92,8 @@ class WearExchangeAccountClient @Inject constructor(
         }
     }
 
-    // S4240: a watch without a key declares neither `e2eKey` nor `e2e-v1` (item DF), so it is never a recipient.
+    // S4240 + DEVICE-EXCHANGE 1.43: a watch without a key declares neither `e2eKey` nor `e2e-v1`/`circle-v1`,
+    // so it is never a sealed recipient. Watch roles never include `resource-producer` or remote-control target.
     private fun enrollEnvelope(
         entry: WearExchangeEntry,
         pairingCode: String,
@@ -100,7 +110,13 @@ class WearExchangeAccountClient @Inject constructor(
         add(KEY_ROLES, JsonArray().apply { ROLES.forEach(::add) })
         add(KEY_RECEIVER, receiver())
         key?.let {
-            add(KEY_CAPABILITIES, JsonArray().apply { add(E2eDeviceKey.CAPABILITY) })
+            add(
+                KEY_CAPABILITIES,
+                JsonArray().apply {
+                    add(E2eDeviceKey.CAPABILITY)
+                    add(WearExchangeEntry.CAPABILITY_CIRCLE_V1)
+                },
+            )
             add(E2eDeviceKey.KEY_E2E_KEY, it.toWire())
         }
     }
@@ -129,10 +145,14 @@ class WearExchangeAccountClient @Inject constructor(
         /** S4228: contract DEVICE-EXCHANGE 23 item CE - the watch opens the account's folders. */
         const val ROLE_RESOURCE_CONSUMER = "resource-consumer"
 
+        /** STREAM-MARKS-SYNC rule 30: the watch keeps its pins and stars on the server like any installation. */
+        const val ROLE_STREAM_MARKS = "stream-marks"
+
         private const val PLATFORM_ANDROID = "android"
         private const val MODE_AUDIO_ONLY = "AUDIO_ONLY"
         private const val TRANSPORT_RELAY = "RELAY"
-        private val ROLES = listOf(ROLE_BROADCASTER, ROLE_RECEIVER, ROLE_CLIPBOARD, ROLE_RESOURCE_CONSUMER)
+        private val ROLES =
+            listOf(ROLE_BROADCASTER, ROLE_RECEIVER, ROLE_CLIPBOARD, ROLE_RESOURCE_CONSUMER, ROLE_STREAM_MARKS)
 
         private const val KEY_LOGIN = "login"
         private const val KEY_PAIRING_CODE = "pairingCode"

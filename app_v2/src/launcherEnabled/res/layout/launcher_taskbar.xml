@@ -102,7 +102,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:clipToPadding="false"
+            android:clipToPadding="true"
             android:fadingEdgeLength="@dimen/main_panel_fading_edge"
             android:nextFocusUp="@id/launcherDesktop"
             android:nextFocusLeft="@id/btnAllApps"
@@ -114,10 +114,12 @@
             android:id="@+id/taskbarPinned"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
+            android:clipToPadding="true"
+            android:fadingEdgeLength="@dimen/main_panel_fading_edge"
             android:nextFocusUp="@id/launcherDesktop"
             android:nextFocusLeft="@id/taskbarRecents"
             android:nextFocusRight="@id/trayContainer"
+            android:requiresFadingEdge="horizontal"
             tools:listitem="@layout/item_launcher_taskbar_icon" />
 
     </LinearLayout>

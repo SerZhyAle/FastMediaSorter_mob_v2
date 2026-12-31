@@ -16,8 +16,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $testsRoot = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $testsRoot '..' '..')).Path
@@ -59,7 +64,7 @@ foreach ($name in ($expected.Keys | Sort-Object)) {
 
 # --- Nothing in the folder is unclassified -----------------------------------------------------
 $settingsDir = Join-Path $repoRoot 'docs/settings'
-$onDisk = @(Get-ChildItem -LiteralPath $settingsDir -File | ForEach-Object { $_.Name } | Sort-Object)
+$onDisk = @(Get-FmsFileDoChildItem -LiteralPath $settingsDir -File | ForEach-Object { $_.Name } | Sort-Object)
 $unclassified = @($onDisk | Where-Object { -not $expected.ContainsKey($_) })
 Assert-Equal 'every docs/settings file is classified' '' ($unclassified -join ', ')
 $missing = @($expected.Keys | Where-Object { $onDisk -notcontains $_ } | Sort-Object)
@@ -145,7 +150,7 @@ Assert-Equal 'backslash spelling | catalog' $true (Test-SettingsCatalogInput -Ch
 # --- The gate is forked on both new predicates, and the facade's hint is stage-neutral -------------
 # Wiring checks, like the facade block below: the advisory route for these two stages can only be
 # exercised end to end while the tree carries a foreign divergence, which is another ticket's state.
-$syncGate = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'scripts/quality/assert-settings-doc-sync.ps1'))
+$syncGate = (Read-FmsFileDoText ((Join-Path $repoRoot 'scripts/quality/assert-settings-doc-sync.ps1')))
 Assert-Equal 'gate forks the annotations stage' $true ($syncGate -match 'Test-SettingsAnnotationsInput')
 Assert-Equal 'gate forks the catalog stage'     $true ($syncGate -match 'Test-SettingsCatalogInput')
 Assert-Equal 'gate defers by stage, not by render' $true ($syncGate -match 'foreignStageFindings')
@@ -176,7 +181,7 @@ $postChange = (@(
         'scripts/post-change.ps1',
         'scripts/quality/lib/post-change-step-runners.ps1',
         'scripts/quality/lib/post-change-changed-set.ps1'
-    ) | ForEach-Object { [System.IO.File]::ReadAllText((Join-Path $repoRoot $_)) }) -join [Environment]::NewLine
+    ) | ForEach-Object { (Read-FmsFileDoText ((Join-Path $repoRoot $_))) }) -join [Environment]::NewLine
 Assert-Equal 'facade reads the shared input map'     $true ($postChange -match 'lib/settings-doc-inputs\.ps1')
 Assert-Equal 'facade trigger uses the predicate'     $true ($postChange -match 'Test-SettingsDocArtifactInput')
 Assert-Equal "facade no longer prefixes 'docs/settings/'" $false ($postChange -match "Test-AnyChangedFile 'docs/settings/'")

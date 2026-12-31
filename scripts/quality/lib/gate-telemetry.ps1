@@ -6,6 +6,9 @@
 
 #requires -Version 7.0
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Add-FmsFileDoAppendedText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::AppendAllText($Path,$Content,$Encoding) } else { [IO.File]::AppendAllText($Path,$Content) } } }
+
 function Get-GateTelemetryPath {
     $repositoryRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
     return Join-Path $repositoryRoot 'temp/metrics/gate-executions.jsonl'
@@ -72,7 +75,7 @@ function Write-GateTelemetryRecord {
     try {
         $path = Get-GateTelemetryPath
         $directory = Split-Path -Parent $path
-        [System.IO.Directory]::CreateDirectory($directory) | Out-Null
+        (New-FmsFileDoItem -ItemType Directory -Force -Path ($directory)) | Out-Null
         $record = [ordered]@{
             timestampUtc = [DateTime]::UtcNow.ToString('o')
             runner       = $Runner
@@ -88,10 +91,7 @@ function Write-GateTelemetryRecord {
         if ($PSBoundParameters.ContainsKey('FindingDetailsAvailable')) {
             $record['findingDetailsAvailable'] = $FindingDetailsAvailable
         }
-        [System.IO.File]::AppendAllText(
-            $path,
-            (($record | ConvertTo-Json -Compress) + [Environment]::NewLine)
-        )
+        (Add-FmsFileDoAppendedText ($path) ((($record | ConvertTo-Json -Compress) + [Environment]::NewLine)))
     }
     catch {
         # Telemetry must not change the gate's certification verdict.

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown only by builds whose Drive access covers app-created folders: their folder list starts empty,
+     so the picker says why and offers the way in. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurfaceVariant"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/padding_large"
+    android:paddingEnd="@dimen/padding_large"
+    android:paddingTop="@dimen/padding_normal"
+    android:paddingBottom="@dimen/padding_small">
+
+    <TextView
+        android:id="@+id/tvDriveAppFolderInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/drive_app_folder_info"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCreateAppFolder"
+        style="@style/Widget.FastMediaSorter.Button.Tonal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_small"
+        android:clickable="true"
+        android:focusable="true"
+        android:nextFocusDown="@id/rvFolders"
+        android:nextFocusUp="@id/cbAddAsDestination"
+        android:text="@string/drive_app_folder_create" />
+
+</LinearLayout>

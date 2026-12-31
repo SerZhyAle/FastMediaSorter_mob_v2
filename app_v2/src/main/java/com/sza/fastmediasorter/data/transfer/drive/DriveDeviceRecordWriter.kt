@@ -1,6 +1,5 @@
 package com.sza.fastmediasorter.data.transfer.drive
 
-import android.os.Build
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.data.cloud.GoogleDriveSftpRendezvousDataSource
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.DriveDeviceRecordComposer
@@ -56,7 +55,7 @@ class DriveDeviceRecordWriter @Inject constructor(
         val device = composer.compose(
             SftpRendezvousDevice(
                 deviceId = ids.deviceId(),
-                deviceName = Build.MODEL.orEmpty(),
+                deviceName = ids.deviceName(),
                 product = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
                 productVersion = BuildConfig.VERSION_NAME,
                 platform = SftpRendezvousDevice.PLATFORM_ANDROID,

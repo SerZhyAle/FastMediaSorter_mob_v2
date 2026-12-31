@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.domain.model.launcher.InstalledAppSortOrder
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.repository.InstalledAppsRepository
 import com.sza.fastmediasorter.domain.repository.LaunchStats
+import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -125,7 +126,10 @@ class QueryAllAppsUseCaseTest {
     private fun useCaseOf(
         apps: List<InstalledApp>,
         stats: Map<String, LaunchStats>
-    ) = QueryAllAppsUseCase(FakeInstalledAppsRepository(apps, stats))
+    ) = QueryAllAppsUseCase(
+        FakeInstalledAppsRepository(apps, stats),
+        mockk<RefreshInstalledAppsUseCase>(relaxed = true)
+    )
 
     private fun statsKey(packageName: String) = LauncherCellCommand.App(packageName).encode()
 

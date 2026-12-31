@@ -20,6 +20,43 @@ import com.sza.fastmediasorter.wear.domain.model.WearTileShortcut
 /** How many entries of an assigned tile are previewed under its title. */
 const val MAX_FAVOURITES_PREVIEW_ENTRIES = 3
 
+private const val STATION_PART_SEPARATOR = " · "
+
+private val URL_SCHEMES = listOf("http://", "https://", "rtsp://", "rtmp://", "mms://")
+
+/** True for stream media kinds treated as video on tile pickers and tiles. */
+fun isVideoLikeMediaKind(mediaKind: String): Boolean =
+    mediaKind.equals("VIDEO", ignoreCase = true) || mediaKind.equals("RTSP", ignoreCase = true)
+
+/**
+ * Formats a concise human-readable subtitle for a stream from genre/topic and country.
+ * Drops blank or URL-like values and falls back to [fallback] when nothing usable remains.
+ */
+fun formatWearStreamTileSubtitle(
+    genre: String?,
+    country: String?,
+    fallback: String? = null
+): String? {
+    val cleanGenre = cleanMetadataPart(genre)
+    val cleanCountry = cleanMetadataPart(country)
+    val parts = buildList {
+        if (cleanGenre != null) add(cleanGenre)
+        if (cleanCountry != null && !cleanCountry.equals(cleanGenre, ignoreCase = true)) {
+            add(cleanCountry)
+        }
+    }
+    return if (parts.isNotEmpty()) {
+        parts.joinToString(STATION_PART_SEPARATOR)
+    } else {
+        cleanMetadataPart(fallback)
+    }
+}
+
+private fun cleanMetadataPart(raw: String?): String? =
+    raw?.trim()?.takeIf { value ->
+        value.isNotEmpty() && URL_SCHEMES.none { scheme -> value.startsWith(scheme, ignoreCase = true) }
+    }
+
 /**
  * S3555: the cells a shortcut grid keeps while a running program shares the tile with it.
  *

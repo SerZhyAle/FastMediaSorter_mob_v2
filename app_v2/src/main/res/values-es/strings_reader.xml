@@ -48,7 +48,7 @@
     <string name="epub_reader_font_size">Tamaño de fuente</string>
     <string name="epub_reader_line_height">Altura de línea</string>
     <string name="epub_reader_margin">Margen horizontal</string>
-    <string name="epub_reader_settings">Ajustes del libro</string>
+    <string name="epub_reader_settings">Apariencia del libro</string>
     <string name="epub_reader_theme">Tema</string>
     <string name="epub_search_all_chapters">Buscar en todos los capítulos</string>
     <string name="epub_search_hint">Texto de búsqueda..</string>
@@ -106,4 +106,10 @@
     <string name="text_editor_checklist_state_plain">Elemento %1$s, normal. Toca para marcarlo como listo.</string>
     <string name="text_editor_checklist_state_ready">Elemento %1$s, listo. Toca para marcarlo como completado.</string>
     <string name="text_editor_checklist_state_done">Elemento %1$s, completado. Toca para volver a normal.</string>
+    <string name="epub_chapter_title_fallback">Capítulo %1$d</string>
+    <string name="epub_read_aloud_status">Leyendo en voz alta</string>
+    <string name="epub_read_aloud_paused">Lectura en pausa</string>
+    <string name="epub_read_aloud_pause">Pausar lectura</string>
+    <string name="epub_read_aloud_resume">Reanudar lectura</string>
+    <string name="epub_read_aloud_stop">Detener lectura</string>
 </resources>

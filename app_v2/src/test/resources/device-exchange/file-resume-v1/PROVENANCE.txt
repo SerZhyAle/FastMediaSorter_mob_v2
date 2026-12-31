@@ -1,0 +1,13 @@
+Resumable sealed file transfer (file-resume-v1) vectors for DEVICE-EXCHANGE 1.45 (rung 1, section 69, items JC to JF).
+
+origin:    canon session (ticket CANONR-1272)
+adopted:   2026-12-27
+generator: device-exchange/reference/generate_file_resume_v1_vectors.py (Python cryptography RFC 9180 HPKE Auth + item DH AES-256-GCM + item HU segment sealing, fixed-seed SHA-256 counter PRNG, self-verified against vectors/e2e-v1.json)
+note:      rung 1 conformance vectors (wire shapes + verified cryptography + negative and old-server cases); rung 2 live server frame transcripts are owed by FMS_Win (fms-lite)
+
+SHA-256 of each JSON vector file:
+0c4b606d9c67f40f9423212687f9f6c50f1bd14310a9dcb80623b057f01f5b1f  00-transfer-fixture.json
+bd7e8eb9b63bce0ae05fec49a06b57aaa8b727898edc4f2689ef55a913ef01f9  01-resume-segment-border.json
+2da8feb93210174038eb92e548e5ce894a06dff2925ca2575848febe4aaf0ef3  02-offset-not-on-border.json
+99364661a95b3875f1f32f3103073ce39560748099fb5390f3997adaac6ebb23  03-offset-past-end.json
+a30ce0aea7f9900f2d53501ac0980a4994a385a2c150a40e12791ffec38cf76a  04-old-server-ignores-offset.json

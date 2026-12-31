@@ -23,16 +23,30 @@ object ExchangeBroadcastPublishStates {
         !live -> ExchangeBroadcastPublishState.Idle
         producer == null && entries.isEmpty() -> LocalOnly(LocalOnly.Reason.NO_ENTRY)
         producer == null -> LocalOnly(LocalOnly.Reason.GUEST_ONLY)
-        wire is BroadcastWire.Started -> ExchangeBroadcastPublishState.OnServer(serverLabel(producer), relayed)
-        wire is BroadcastWire.Failed -> ExchangeBroadcastPublishState.Failed(serverLabel(producer), wire.message)
+        wire is BroadcastWire.Started -> ExchangeBroadcastPublishState.OnServer(serverLabel(producer, entries), relayed)
+        wire is BroadcastWire.Failed -> ExchangeBroadcastPublishState.Failed(
+            serverLabel(producer, entries),
+            wire.message
+        )
         wire is BroadcastWire.Collided ->
-            ExchangeBroadcastPublishState.Failed(serverLabel(producer), ExchangeMessage.ID_COLLISION)
-        else -> ExchangeBroadcastPublishState.Announcing(serverLabel(producer))
+            ExchangeBroadcastPublishState.Failed(serverLabel(producer, entries), ExchangeMessage.ID_COLLISION)
+        else -> ExchangeBroadcastPublishState.Announcing(serverLabel(producer, entries))
     }
 
-    /** `host:port` as item BN allows it on screen; an IPv6 host goes in brackets. */
-    fun serverLabel(entry: DeviceExchangeAccountEntry): String {
-        val host = if (':' in entry.host && !entry.host.startsWith('[')) "[${entry.host}]" else entry.host
-        return "$host:${entry.port}"
+    /**
+     * The server's name on the broadcast status line (DEVICE-EXCHANGE items DU and KF): the account login when
+     * there is one. An entry without a name reads as empty - the line then says just "exchange server" - only
+     * while it is the one entry that may produce; otherwise `host:port` tells the servers apart.
+     */
+    fun serverLabel(entry: DeviceExchangeAccountEntry, entries: List<DeviceExchangeAccountEntry>): String {
+        val name = entry.login.trim()
+        val isAddress = name.equals(entry.host, ignoreCase = true) ||
+            name.equals(entry.serverAddress(), ignoreCase = true) ||
+            DeviceExchangeAccountEntry.isIpLiteral(name)
+        return when {
+            name.isNotEmpty() && !isAddress -> name
+            entries.count { it.mayProduce } == 1 -> ""
+            else -> entry.serverAddress()
+        }
     }
 }

@@ -18,25 +18,30 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $releaseDir = Split-Path -Parent $PSScriptRoot
 $script = Join-Path $releaseDir 'release-campaign.ps1'
 $lib = Join-Path $releaseDir 'lib\release-campaign.ps1'
 foreach ($required in @($script, $lib)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "FAIL  not found: $required" -ForegroundColor Red
         exit 1
     }
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "release-campaign-tests-$PID"
 $emptyRoot = Join-Path $root 'empty'
 $liveRoot = Join-Path $root 'live'
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path $emptyRoot, $liveRoot -Force | Out-Null
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
+New-FmsFileDoItem -ItemType Directory -Path $emptyRoot, $liveRoot -Force | Out-Null
 
 $previousRoot = $env:FMS_RELEASE_CAMPAIGN_ROOT
 $env:FMS_RELEASE_CAMPAIGN_ROOT = $liveRoot
@@ -49,11 +54,11 @@ function Invoke-Campaign {
     return $LASTEXITCODE
 }
 
-function Get-Record { return ([System.IO.File]::ReadAllText($recordPath) | ConvertFrom-Json -DateKind String) }
+function Get-Record { return ((Read-FmsFileDoText ($recordPath)) | ConvertFrom-Json -DateKind String) }
 
 function Get-JournalRows {
-    if (-not (Test-Path -LiteralPath $journalPath)) { return @() }
-    return @([System.IO.File]::ReadAllLines($journalPath) | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json -DateKind String })
+    if (-not (Test-FmsFileDoPath -LiteralPath $journalPath)) { return @() }
+    return @(@(Read-FmsFileDoLines ($journalPath)) | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json -DateKind String })
 }
 
 $script:failures = 0
@@ -89,7 +94,7 @@ try {
     Assert-Case 'C2 Start without -Package exits 2 and writes nothing' {
         $code = Invoke-Campaign @('-Verb', 'Start')
         if ($code -ne 2) { return "expected exit 2, got $code" }
-        if (Test-Path -LiteralPath $recordPath) { return 'a refused Start wrote a record' }
+        if (Test-FmsFileDoPath -LiteralPath $recordPath) { return 'a refused Start wrote a record' }
         return $null
     }
 
@@ -150,11 +155,11 @@ try {
             . $lib
             Add-ReleaseCampaignPhase -Name 'gate' -State 'point' -ElapsedMs 12 -ExitCode 0
             if ($null -ne (Get-ActiveReleaseCampaign)) { return 'an empty root reported an open campaign' }
-            $written = @(Get-ChildItem -LiteralPath $emptyRoot -Force)
+            $written = @(Get-FmsFileDoChildItem -LiteralPath $emptyRoot -Force)
             if ($written.Count -ne 0) { return "expected no files, found $($written.Name -join ', ')" }
             $code = Invoke-Campaign @('-Verb', 'Phase', '-Name', 'gate', '-State', 'point')
             if ($code -ne 0) { return "the CLI Phase outside a campaign expected exit 0, got $code" }
-            if (@(Get-ChildItem -LiteralPath $emptyRoot -Force).Count -ne 0) { return 'the CLI Phase outside a campaign wrote a file' }
+            if (@(Get-FmsFileDoChildItem -LiteralPath $emptyRoot -Force).Count -ne 0) { return 'the CLI Phase outside a campaign wrote a file' }
             return $null
         }
         finally { $env:FMS_RELEASE_CAMPAIGN_ROOT = $liveRoot }
@@ -182,7 +187,7 @@ try {
     }
 
     Assert-Case 'C11 an unreadable record makes Status exit 2' {
-        [System.IO.File]::WriteAllText($recordPath, '{ not json')
+        (Write-FmsFileDoText ($recordPath) ('{ not json'))
         $code = Invoke-Campaign @('-Verb', 'Status')
         if ($code -ne 2) { return "expected exit 2, got $code" }
         return $null
@@ -190,7 +195,7 @@ try {
 }
 finally {
     $env:FMS_RELEASE_CAMPAIGN_ROOT = $previousRoot
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) {

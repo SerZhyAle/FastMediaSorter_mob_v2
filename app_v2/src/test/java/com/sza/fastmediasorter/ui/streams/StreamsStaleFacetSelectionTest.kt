@@ -112,6 +112,8 @@ class StreamsStaleFacetSelectionTest {
             artworkManifest = mockk(relaxed = true),
             hideStreamSource = mockk<HideStreamSourceUseCase>(relaxed = true),
             observeHiddenStreamSources = observeHiddenStreamSources,
+            synchronizeFavoritesAndPinnedStreams = mockk(relaxed = true),
+            streamMarksSyncManager = mockk(relaxed = true),
         )
     }
 

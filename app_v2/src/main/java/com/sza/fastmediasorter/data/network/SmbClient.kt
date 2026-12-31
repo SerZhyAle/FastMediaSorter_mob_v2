@@ -166,13 +166,17 @@ class SmbClient @Inject constructor(
                         "$dirPath/${fileInfo.fileName}"
                     }
                     
+                    val attrs = fileInfo.fileAttributes
                     files.add(
                         SmbFileInfo(
                             name = fileInfo.fileName,
                             path = fullPath,
-                            isDirectory = fileInfo.fileAttributes and 0x10 != 0L, // FILE_ATTRIBUTE_DIRECTORY = 0x10
+                            isDirectory = attrs and SmbDirectoryScanner.FILE_ATTRIBUTE_DIRECTORY != 0L,
                             size = fileInfo.endOfFile,
-                            lastModified = fileInfo.lastWriteTime.toEpochMillis()
+                            lastModified = fileInfo.lastWriteTime.toEpochMillis(),
+                            isReadOnly = attrs and SmbDirectoryScanner.FILE_ATTRIBUTE_READONLY != 0L,
+                            isHidden = attrs and SmbDirectoryScanner.FILE_ATTRIBUTE_HIDDEN != 0L,
+                            isSystem = attrs and SmbDirectoryScanner.FILE_ATTRIBUTE_SYSTEM != 0L
                         )
                     )
                 }

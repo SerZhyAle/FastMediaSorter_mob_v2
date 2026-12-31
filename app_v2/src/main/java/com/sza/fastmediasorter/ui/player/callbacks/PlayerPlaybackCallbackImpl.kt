@@ -121,7 +121,24 @@ class PlayerPlaybackCallbackImpl(
                 Toast.makeText(activity, userMessage, Toast.LENGTH_LONG).show()
                 activity.navigationManager.navigateNextFromControl(manual = false)
             }
-            !reportNetworkVideoFailure(error) -> activity.handleMediaLoadErrorAndSkip()
+            !reportNetworkVideoFailure(error) -> {
+                val isSlideShow = viewModel.state.value.isSlideShowActive
+                if (playingPath != null && !isSlideShow) {
+                    val details = if (error is androidx.media3.common.PlaybackException) {
+                        VideoPlaybackErrorReason.formatTechnicalDetails(playingPath, error)
+                    } else {
+                        VideoPlaybackErrorReason.formatThrowableDetails(playingPath, error)
+                    }
+                    onUnplayableMediaError(
+                        reason = VideoPlaybackErrorReason.fromThrowable(error),
+                        filePath = playingPath,
+                        isLocalFile = VideoPlaybackErrorReason.isLocalPlayablePath(playingPath),
+                        technicalDetails = details,
+                    )
+                } else {
+                    activity.handleMediaLoadErrorAndSkip()
+                }
+            }
         }
     }
 
@@ -151,6 +168,12 @@ class PlayerPlaybackCallbackImpl(
             // explicitly, this covers the generic non-stream buffering-off path).
             binding.streamWaitLabel.isVisible = false
         }
+    }
+
+    override fun onPausedOverPicture() {
+        // reset, not hide: the delayed show armed by playVideo must not fire over the paused picture.
+        activity.loadingIndicatorCoordinator.reset(LoadingSource.VIDEO_EXOPLAYER)
+        binding.streamWaitLabel.isVisible = false
     }
 
     override fun onStreamWaitPhase(phase: VideoPlayerManager.StreamWaitPhase?) {
@@ -288,6 +311,7 @@ class PlayerPlaybackCallbackImpl(
         reason: VideoPlaybackErrorReason,
         filePath: String,
         isLocalFile: Boolean,
+        technicalDetails: String?,
     ) {
         if (activity.isDestroyed || activity.isFinishing) return
         activity.loadingIndicatorCoordinator.reset(LoadingSource.VIDEO_EXOPLAYER)
@@ -296,7 +320,7 @@ class PlayerPlaybackCallbackImpl(
             return
         }
         binding.playerView.hideController()
-        activity.showVideoErrorOverlay(reason, filePath, isLocalFile)
+        activity.showVideoErrorOverlay(reason, filePath, isLocalFile, technicalDetails)
     }
 
     override fun onBdTsFormatError() {

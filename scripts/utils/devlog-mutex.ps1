@@ -32,6 +32,9 @@
 
 # Declared before first use because a caller running under Set-StrictMode treats reading an unset
 # variable as an error, and the re-entrancy check below reads it before anything assigns it.
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $script:SzaDevLogWriteMutex = $null
 
 function Get-DevLogProjectRoot {
@@ -46,7 +49,7 @@ function Get-DevLogProjectRoot {
     # directory keeps the answer stable for a caller invoked from anywhere in the tree.
     $dir = $PSScriptRoot
     while ($dir) {
-        if (Test-Path -LiteralPath (Join-Path $dir '.sza-profile.json')) { return (Resolve-Path -LiteralPath $dir).Path }
+        if (Test-FmsFileDoPath -LiteralPath (Join-Path $dir '.sza-profile.json')) { return (Resolve-Path -LiteralPath $dir).Path }
         $parent = Split-Path -Parent $dir
         if ($parent -eq $dir) { break }
         $dir = $parent

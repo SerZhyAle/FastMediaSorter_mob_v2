@@ -44,11 +44,18 @@ object E2eSealedBox {
 
     fun noteContext(noteId: String): String = "note:$noteId"
 
+    /** STREAM-MARKS-SYNC rule 33; [deviceId] is the sender's. */
+    fun streamMarksContext(deviceId: String, part: Int): String = "stream-marks:$deviceId:$part"
+
     fun broadcastContext(broadcastId: String): String = "broadcast:$broadcastId"
 
     fun commandContext(requestId: String): String = "command:$requestId"
 
     fun commandResultContext(requestId: String): String = "command-result:$requestId"
+
+    fun scheduleContext(requestId: String): String = "schedule:$requestId"
+
+    fun scheduleResultContext(requestId: String): String = "schedule-result:$requestId"
 
     fun settingsContext(appId: String): String = "settings:$appId"
 
@@ -91,6 +98,10 @@ object E2eSealedBox {
 
     /** True for a box that addresses no device - a grant's registering box, never opened (item DJ). */
     fun addressesNobody(box: JsonElement?): Boolean = parse(box)?.entries?.isEmpty() == true
+
+    /** The recipient `deviceId`s addressed by [box]'s `keys` array without opening the payload. */
+    fun recipientIds(box: JsonElement?): Set<String> =
+        parse(box)?.entries?.mapTo(HashSet()) { it.to }.orEmpty()
 
     private fun box(
         payload: JsonObject,

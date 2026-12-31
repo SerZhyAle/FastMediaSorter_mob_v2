@@ -15,31 +15,36 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $subject = Join-Path $repoRoot 'scripts/quality/assert-trivial-scope.ps1'
-if (-not (Test-Path -LiteralPath $subject)) { Write-Host "cannot verify: $subject is missing."; exit 2 }
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host 'cannot verify: git is not on PATH.'; exit 2 }
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+if (-not (Test-FmsFileDoPath -LiteralPath $subject)) { Write-Host "cannot verify: $subject is missing."; exit 2 }
+if (-not (Find-FmsFileDoProgram git -ErrorAction SilentlyContinue)) { Write-Host 'cannot verify: git is not on PATH.'; exit 2 }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixture = Join-Path $repoRoot "temp/scratch/trivial-scope-tests-$PID"
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $fixture | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+New-FmsFileDoItem -ItemType Directory -Force -Path $fixture | Out-Null
 
-$trivialKey = (Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json).trivial
-@{ trivial = $trivialKey } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $fixture '.sza-profile.json') -Encoding utf8
+$trivialKey = (Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json).trivial
+@{ trivial = $trivialKey } | ConvertTo-Json -Depth 5 | Set-FmsFileDoContent -LiteralPath (Join-Path $fixture '.sza-profile.json') -Encoding utf8
 foreach ($name in 'a', 'b', 'c', 'd') {
-    Set-Content -LiteralPath (Join-Path $fixture "$name.kt") -Value "package x`n`nfun $name() = 1" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixture "$name.kt") -Value "package x`n`nfun $name() = 1" -Encoding utf8
 }
-Set-Content -LiteralPath (Join-Path $fixture 'existing.kt') -Value "package x`n`ndata class Offer(val url: String)" -Encoding utf8
-Set-Content -LiteralPath (Join-Path $fixture '.gitignore') -Value "ignored/`n" -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'existing.kt') -Value "package x`n`ndata class Offer(val url: String)" -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture '.gitignore') -Value "ignored/`n" -Encoding utf8
 # S3515: one generated record, a glob, so both a modified and a brand-new generated file are covered.
-New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'docs') | Out-Null
-Set-Content -LiteralPath (Join-Path $fixture 'docs/DOCUMENT_REGISTRY.jsonl') -Encoding utf8 `
+New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $fixture 'docs') | Out-Null
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'docs/DOCUMENT_REGISTRY.jsonl') -Encoding utf8 `
     -Value '{"id":"gen","paths":["docs/GEN*.md"],"generated":true}'
-Set-Content -LiteralPath (Join-Path $fixture 'docs/GEN.md') -Value '# generated' -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'docs/GEN.md') -Value '# generated' -Encoding utf8
 & git -C $fixture init -q *> $null
 # `git stash create` (S3182's baseline) writes a commit, so the fixture needs its own identity.
 & git -C $fixture config user.email suite@example.com *> $null
@@ -68,7 +73,7 @@ function Invoke-Case {
     Reset-Fixture
 }
 function Add-Line([string]$File, [string]$Line) {
-    Add-Content -LiteralPath (Join-Path $fixture $File) -Value $Line -Encoding utf8
+    Add-FmsFileDoContent -LiteralPath (Join-Path $fixture $File) -Value $Line -Encoding utf8
 }
 
 Write-Host 'assert-trivial-scope.tests'
@@ -80,36 +85,36 @@ foreach ($name in 'a', 'b', 'c', 'd') { Add-Line "$name.kt" 'fun more() = 3' }
 Invoke-Case 'four changed files escalate' 1 @('-RepoRoot', $fixture, '-Files', 'a.kt,b.kt,c.kt,d.kt') 'the Trivial limit is 3'
 
 Add-Line 'a.kt' 'fun extra() = 2'
-Set-Content -LiteralPath (Join-Path $fixture 'e.kt') -Value 'package x' -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'e.kt') -Value 'package x' -Encoding utf8
 Invoke-Case 'a new file escalates' 1 @('-RepoRoot', $fixture, '-Files', 'a.kt,e.kt') 'e\.kt is a new file'
 
 # S3166: an ignored tree is in no commit, so the new-file rule cannot apply to it.
 Add-Line 'a.kt' 'fun extra() = 2'
-New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'ignored') | Out-Null
-Set-Content -LiteralPath (Join-Path $fixture 'ignored/x.md') -Value '# ignored' -Encoding utf8
+New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $fixture 'ignored') | Out-Null
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'ignored/x.md') -Value '# ignored' -Encoding utf8
 Invoke-Case 'a gitignored path is not judged as new' 0 @('-RepoRoot', $fixture, '-Files', 'a.kt,ignored/x.md') 'PASS'
 
 Add-Line 'a.kt' 'data class Extra(val id: Int)'
 Invoke-Case 'an added class declaration escalates' 1 @('-RepoRoot', $fixture, '-Files', 'a.kt') 'adds'
 
 # S4298: an edited declaration line of an existing class/interface/object is not judged as new.
-Set-Content -LiteralPath (Join-Path $fixture 'existing.kt') -Value "package x`n`ndata class Offer(val url: String, val title: String?)" -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'existing.kt') -Value "package x`n`ndata class Offer(val url: String, val title: String?)" -Encoding utf8
 Invoke-Case 'a modified class declaration line passes' 0 @('-RepoRoot', $fixture, '-Files', 'existing.kt') 'PASS'
 
-Set-Content -LiteralPath (Join-Path $fixture 'existing.kt') -Value "package x`n`ndata class RenamedOffer(val url: String)" -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'existing.kt') -Value "package x`n`ndata class RenamedOffer(val url: String)" -Encoding utf8
 Invoke-Case 'a renamed class declaration line still escalates' 1 @('-RepoRoot', $fixture, '-Files', 'existing.kt') 'adds'
 
 Add-Line 'a.kt' '@Entity(tableName = "x")'
 Invoke-Case 'an added Room entity escalates' 1 @('-RepoRoot', $fixture, '-Files', 'a.kt') 'Entity'
 
 Add-Line 'a.kt' 'fun extra() = 2'
-New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'PLAN') | Out-Null
-Set-Content -LiteralPath (Join-Path $fixture 'PLAN/S0001_x.md') -Value '# spec' -Encoding utf8
+New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $fixture 'PLAN') | Out-Null
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'PLAN/S0001_x.md') -Value '# spec' -Encoding utf8
 Invoke-Case 'the spec under PLAN/ is not judged' 0 @('-RepoRoot', $fixture, '-Files', 'a.kt,PLAN/S0001_x.md') 'PASS'
 
 foreach ($name in 'a', 'b', 'c') { Add-Line "$name.kt" 'fun more() = 3' }
 Add-Line 'docs/GEN.md' 'regenerated'
-Set-Content -LiteralPath (Join-Path $fixture 'docs/GEN2.md') -Value '# new generated' -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'docs/GEN2.md') -Value '# new generated' -Encoding utf8
 Invoke-Case 'generated documents neither count nor read as new' 0 @('-RepoRoot', $fixture, '-Files', 'a.kt,b.kt,c.kt,docs/GEN.md,docs/GEN2.md') 'GEN2\.md is generated'
 
 Invoke-Case 'no -Files is a bad invocation' 2 @('-RepoRoot', $fixture) 'cannot judge'
@@ -143,18 +148,18 @@ Reset-Fixture
 # never pass HEAD off as a snapshot. A corrupt index is the reproducible stand-in for S3871's refusal.
 $indexFile = Join-Path $fixture '.git/index'
 $indexBackup = Join-Path $fixture '.git/index.suite-backup'
-Copy-Item -LiteralPath $indexFile -Destination $indexBackup -Force
-Set-Content -LiteralPath $indexFile -Value 'not an index' -Encoding ascii
+Copy-FmsFileDoItem -Source $indexFile -Destination $indexBackup -Replace -Permanent
+Set-FmsFileDoContent -LiteralPath $indexFile -Value 'not an index' -Encoding ascii
 $recordOut = & $pwshExe -NoProfile -File $subject -RepoRoot $fixture -Id 'S0004' -RecordBaseline 2>&1 | Out-String
 $recordCode = [int]$LASTEXITCODE
-Move-Item -LiteralPath $indexBackup -Destination $indexFile -Force
+Move-FmsFileDoItem -Source $indexBackup -Destination $indexFile -Replace -Permanent -NoUndo
 if ($recordCode -eq 0 -and $recordOut -match 'fallback to HEAD') { Write-Host '  PASS  a failed snapshot announces the HEAD fallback' }
 else { Write-Host "  FAIL  a failed snapshot announces the HEAD fallback - exit $recordCode`: $($recordOut.Trim())"; $failures++ }
 Invoke-Case 'the judging run repeats the HEAD fallback' 0 @('-RepoRoot', $fixture, '-Id', 'S0004', '-Files', 'a.kt') 'baseline: fallback to HEAD'
 
 # S4520: a file that existed untracked when the baseline was taken is an edit, not a creation.
 function Write-Untracked([string]$File) {
-    Set-Content -LiteralPath (Join-Path $fixture $File) -Value "package x`n`nfun $([IO.Path]::GetFileNameWithoutExtension($File))() = 1" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixture $File) -Value "package x`n`nfun $([IO.Path]::GetFileNameWithoutExtension($File))() = 1" -Encoding utf8
 }
 function Save-Baseline([string]$Ticket) {
     & $pwshExe -NoProfile -File $subject -RepoRoot $fixture -Id $Ticket -RecordBaseline *> $null
@@ -192,27 +197,27 @@ Reset-Fixture
 
 # External repository support: an existing file in an external git repo is not new, an uncommitted new file escalates.
 $extFixture = Join-Path $repoRoot "temp/scratch/trivial-scope-ext-$PID"
-if (Test-Path -LiteralPath $extFixture) { Remove-Item -LiteralPath $extFixture -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $extFixture | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $extFixture) { Remove-FmsFileDoItem -Path $extFixture -Permanent }
+New-FmsFileDoItem -ItemType Directory -Force -Path $extFixture | Out-Null
 & git -C $extFixture init -q *> $null
 & git -C $extFixture config user.email suite@example.com *> $null
 & git -C $extFixture config user.name suite *> $null
-Set-Content -LiteralPath (Join-Path $extFixture 'ext-doc.md') -Value '# external doc' -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $extFixture 'ext-doc.md') -Value '# external doc' -Encoding utf8
 & git -C $extFixture add 'ext-doc.md' *> $null
 & git -C $extFixture -c user.email=suite@example.com -c user.name=suite commit -q -m 'base ext' *> $null
 
 $extDocPath = (Join-Path $extFixture 'ext-doc.md') -replace '\\', '/'
 Add-Line 'a.kt' 'fun extra() = 2'
-Set-Content -LiteralPath $extDocPath -Value '# modified external doc' -Encoding utf8
+Set-FmsFileDoContent -LiteralPath $extDocPath -Value '# modified external doc' -Encoding utf8
 Invoke-Case 'an existing external catalog file is not judged as new' 0 @('-RepoRoot', $fixture, '-Files', "a.kt,$extDocPath") 'PASS'
 
 $extNewPath = (Join-Path $extFixture 'ext-new.md') -replace '\\', '/'
-Set-Content -LiteralPath $extNewPath -Value '# brand new external file' -Encoding utf8
+Set-FmsFileDoContent -LiteralPath $extNewPath -Value '# brand new external file' -Encoding utf8
 Invoke-Case 'a brand-new external catalog file escalates' 1 @('-RepoRoot', $fixture, '-Files', "a.kt,$extNewPath") 'is a new file'
 
-Remove-Item -LiteralPath $extFixture -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $extFixture -Permanent -IgnoreErrors
 
-Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 
 Write-Host ''
 if ($failures -gt 0) {

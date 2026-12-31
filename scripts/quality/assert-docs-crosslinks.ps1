@@ -28,7 +28,12 @@ param (
     [string]$BaselinePath = (Join-Path $PSScriptRoot 'docs-crosslinks-baseline.txt')
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path $RepoRoot).Path.TrimEnd('\', '/')
 $docRoot = Join-Path $repoRoot $Path
 . (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
@@ -39,18 +44,18 @@ $absoluteSitePrefix = '^(?:' + [regex]::Escape($siteBaseUrl) + '|' +
 $siteBasePathPrefix = '^' + [regex]::Escape($siteBasePath) + '(?=/|$)'
 
 $pageManifestPath = Join-Path $repoRoot 'docs/docs-pages-manifest.jsonl'
-if (-not (Test-Path $pageManifestPath)) {
+if (-not (Test-FmsFileDoPath $pageManifestPath)) {
     Write-Host "assert-docs-crosslinks: FAIL - page manifest missing at $pageManifestPath" -ForegroundColor Red
     exit 1
 }
-if (-not (Test-Path $docRoot)) {
+if (-not (Test-FmsFileDoPath $docRoot)) {
     Write-Host "assert-docs-crosslinks: Directory '$Path' not found. Skipping check." -ForegroundColor Yellow
     exit 0
 }
 
 $manifestPages = @{}
 $manifestPaths = @{}
-foreach ($line in Get-Content $pageManifestPath) {
+foreach ($line in Get-FmsFileDoContent $pageManifestPath) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     $p = ConvertFrom-Json $line
     if ($p.page_id) { $manifestPages[$p.page_id] = $p }
@@ -62,9 +67,9 @@ foreach ($line in Get-Content $pageManifestPath) {
 $exclude = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($n in 'node_modules', 'vendor', 'Gemfile', 'Gemfile.lock') { [void]$exclude.Add($n) }
 $configPath = Join-Path $repoRoot '_config.yml'
-if (Test-Path $configPath) {
+if (Test-FmsFileDoPath $configPath) {
     $inExclude = $false
-    foreach ($line in Get-Content $configPath) {
+    foreach ($line in Get-FmsFileDoContent $configPath) {
         if ($line -match '^exclude:\s*$') { $inExclude = $true; continue }
         if ($inExclude) {
             if ($line -match '^\s+-\s+["'']?([^"''\s#]+)') { [void]$exclude.Add($Matches[1].TrimEnd('/')) }
@@ -92,10 +97,10 @@ $nestedExclude = @($exclude | Where-Object { $_.Contains('/') })
 $addresses = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $pageAddress = @{}
 $addressFiles = @{}
-$topEntries = Get-ChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -notmatch '^[._]' -and -not $exclude.Contains($_.Name) }
+$topEntries = Get-FmsFileDoChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -notmatch '^[._]' -and -not $exclude.Contains($_.Name) }
 foreach ($top in $topEntries) {
     $files = if ($top.PSIsContainer) {
-        Get-ChildItem -LiteralPath $top.FullName -Recurse -File -Force |
+        Get-FmsFileDoChildItem -LiteralPath $top.FullName -Recurse -File -Force |
             Where-Object { $_.FullName.Substring($repoRoot.Length) -notmatch '[\\/][._]' }
     } else { @($top) }
     foreach ($f in $files) {
@@ -140,7 +145,7 @@ function Test-HtmlFragment([string]$ownAddress, [string]$href) {
     if (-not $fragment) { return }
     if (-not $fragmentCache.ContainsKey($file)) {
         $ids = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-        $raw = [IO.File]::ReadAllText($file)
+        $raw = (Read-FmsFileDoText ($file))
         foreach ($match in [regex]::Matches($raw, '(?:id|name)\s*=\s*["'']([^"'']+)["'']', 'IgnoreCase')) {
             [void]$ids.Add([Net.WebUtility]::HtmlDecode($match.Groups[1].Value))
         }
@@ -152,9 +157,9 @@ function Test-HtmlFragment([string]$ownAddress, [string]$href) {
 }
 
 # 2. Resolve every link of every page under -Path against the page's own address.
-$docFiles = Get-ChildItem -Path $docRoot -Recurse -File -Include *.html, *.md |
+$docFiles = Get-FmsFileDoChildItem -Path $docRoot -Recurse -File -Include *.html, *.md |
     Where-Object { $_.FullName.Substring($docRoot.Length) -notmatch '[\\/]temp[\\/]' }
-if ($LandingPages) { $docFiles = @($docFiles) + @(Get-ChildItem -Path $repoRoot -File -Filter $LandingPages) }
+if ($LandingPages) { $docFiles = @($docFiles) + @(Get-FmsFileDoChildItem -Path $repoRoot -File -Filter $LandingPages) }
 $validLinks = 0
 $bookmarks = [System.Collections.Generic.List[object]]::new()
 $broken = [ordered]@{}
@@ -168,7 +173,7 @@ foreach ($file in $docFiles) {
     $own = $pageAddress[$fileRelPath]
     if (-not $own) { $own = $fileRelPath }
     $base = if ($own.Contains('/')) { $own.Substring(0, $own.LastIndexOf('/') + 1) } else { '' }
-    $content = [System.IO.File]::ReadAllText($file.FullName)
+    $content = (Read-FmsFileDoText ($file.FullName))
 
     foreach ($m in [regex]::Matches($content, '(?:href|src)=["'']([^"'']+)["'']')) {
         $rawHref = $m.Groups[1].Value
@@ -219,8 +224,8 @@ foreach ($file in $docFiles) {
 
 # 3. Judge broken targets against the shrink-only baseline.
 $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-if (Test-Path $BaselinePath) {
-    foreach ($line in Get-Content $BaselinePath) {
+if (Test-FmsFileDoPath $BaselinePath) {
+    foreach ($line in Get-FmsFileDoContent $BaselinePath) {
         $entry = ($line -replace '#.*$', '').Trim()
         if ($entry) { [void]$baseline.Add($entry.TrimStart('/')) }
     }

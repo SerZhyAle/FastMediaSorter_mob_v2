@@ -59,13 +59,16 @@ param(
     [string] $Go
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 $venvPython = Join-Path $repoRoot ".venv\Scripts\python.exe"
 $pyScript = Join-Path $PSScriptRoot "publish-play-listing.py"
 
-if (-not (Test-Path $venvPython)) {
+if (-not (Test-FmsFileDoPath $venvPython)) {
     Write-Warning "Virtual environment not found at $venvPython. Configure the project virtual environment first."
     Write-Warning "COULD NOT VERIFY the listing without it - this says nothing about the listing itself."
     exit 2

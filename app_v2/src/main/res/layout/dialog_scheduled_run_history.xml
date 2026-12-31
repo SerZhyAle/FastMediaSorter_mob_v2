@@ -19,6 +19,16 @@
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/tvRunHistoryTruncated"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="@dimen/token_spacing_4"
+        android:text="@string/remote_schedule_history_truncated"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/tvRunHistoryEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

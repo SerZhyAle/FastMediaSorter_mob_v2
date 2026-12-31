@@ -16,6 +16,9 @@
 #
 # Every write is UTF-8 without BOM and LF, because the file is read by scripts on both line endings.
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 Set-StrictMode -Version Latest
 
 $script:ClusterRegistryStates = @('open', 'fixed-unpublished', 'fixed-published')
@@ -44,9 +47,9 @@ function Get-ClusterRegistryField {
 function Read-ClusterRegistry {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string] $Path)
-    if (-not (Test-Path -LiteralPath $Path)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return @() }
     $entries = [System.Collections.Generic.List[object]]::new()
-    foreach ($line in [System.IO.File]::ReadAllLines($Path)) {
+    foreach ($line in @(Read-FmsFileDoLines ($Path))) {
         $text = "$line".Trim()
         if (-not $text) { continue }
         $entry = $null
@@ -112,14 +115,14 @@ function Add-ClusterRegistryEntry {
         updatedUtc     = $now
     }
     $directory = Split-Path -Parent $Path
-    if ($directory -and -not (Test-Path -LiteralPath $directory)) {
-        $null = New-Item -ItemType Directory -Force -Path $directory
+    if ($directory -and -not (Test-FmsFileDoPath -LiteralPath $directory)) {
+        $null = New-FmsFileDoItem -ItemType Directory -Force -Path $directory
     }
     $encoding = [System.Text.UTF8Encoding]::new($false)
-    if (-not (Test-Path -LiteralPath $Path)) {
-        [System.IO.File]::WriteAllText($Path, ($script:ClusterRegistryHeader + "`n"), $encoding)
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
+        (Write-FmsFileDoText ($Path) (($script:ClusterRegistryHeader + "`n")) ($encoding))
     }
-    [System.IO.File]::AppendAllText($Path, ((ConvertTo-ClusterRegistryLine -Entry $row) + "`n"), $encoding)
+    Add-FmsFileDoText -Path $Path -Text ((ConvertTo-ClusterRegistryLine -Entry $row) + "`n")
     return [pscustomobject] $row
 }
 
@@ -130,10 +133,10 @@ function Update-ClusterRegistryEntry {
         [Parameter(Mandatory)] [string] $ClusterId,
         [Parameter(Mandatory)] [hashtable] $Fields
     )
-    if (-not (Test-Path -LiteralPath $Path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
         throw "play-vitals-cluster-registry: no registry at $Path - nothing to update."
     }
-    $lines = [System.IO.File]::ReadAllLines($Path)
+    $lines = @(Read-FmsFileDoLines ($Path))
     $next = [System.Collections.Generic.List[string]]::new()
     $found = $false
     $updated = $null
@@ -163,6 +166,6 @@ function Update-ClusterRegistryEntry {
     if (-not $found) {
         throw "play-vitals-cluster-registry: cluster $ClusterId is not in $Path."
     }
-    [System.IO.File]::WriteAllText($Path, (($next -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($Path) ((($next -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
     return $updated
 }

@@ -24,17 +24,20 @@
 # every record whose `paths` cover a file in this change - a registered document moved, so its
 # siblings (other locales, the site export, the mirrored page) may now disagree with it. Fires on
 # registered paths only, never on every closure, so it stays real where it fires.
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $registryPath = Join-Path $root 'dev/DOCUMENT_REGISTRY.jsonl'
-if (-not (Test-Path -LiteralPath $registryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     $registryPath = Join-Path $root 'docs/DOCUMENT_REGISTRY.jsonl'
 }
-if (Test-Path -LiteralPath $registryPath) {
+if (Test-FmsFileDoPath -LiteralPath $registryPath) {
     # `-replace '^\./'`, never `TrimStart('./')`: TrimStart takes a CHAR SET, so it ate the
     # leading dot of `.claude/commands/*.md` and every command-file edit missed its record.
     $normalizedChanged = @($changedFiles | ForEach-Object { ($_ -replace '\\', '/') -replace '^\./', '' })
     $matchedRecords = @()
     $generatedRegistryPaths = @()
-    foreach ($line in (Get-Content -LiteralPath $registryPath -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $registryPath -Encoding UTF8)) {
         $trimmed = "$line".Trim()
         if (-not $trimmed) { continue }
         try { $record = $trimmed | ConvertFrom-Json } catch { continue }
@@ -95,7 +98,7 @@ if (Test-Path -LiteralPath $registryPath) {
         # Paths a closure never authors by hand do not make a change larger: PLAN/ and temp/ are
         # gitignored, and a generated document is rewritten by its generator, not chosen.
         $registrySmallSetMax = 3
-        $trivialProfile = (Get-Content -LiteralPath (Join-Path $root '.sza-profile.json') -Raw -ErrorAction SilentlyContinue |
+        $trivialProfile = (Get-FmsFileDoContent -LiteralPath (Join-Path $root '.sza-profile.json') -Raw -ErrorAction SilentlyContinue |
                 ConvertFrom-Json -ErrorAction SilentlyContinue).trivial
         if ($trivialProfile -and $trivialProfile.maxFiles) { $registrySmallSetMax = [int]$trivialProfile.maxFiles }
         $registryJudgedCount = @($normalizedChanged | Where-Object {

@@ -7,6 +7,7 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.error.ErrorSeverity
 import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.data.cloud.CloudProvider
@@ -213,7 +214,7 @@ internal class AddResourceConnectionManager(
             com.sza.fastmediasorter.ui.cloudfolders.GoogleDriveFolderPickerActivity::class.java
         )
             .apply { accountEmail?.let { putExtra("extra_account_email", it) } }
-        activity.startActivity(intent)
+        activity.launchChildResourceCreator(intent)
     }
 
     // ========== Dropbox ==========
@@ -221,7 +222,7 @@ internal class AddResourceConnectionManager(
     private fun navigateToDropboxFolderPicker(accountKey: String? = null) {
         val intent = Intent(activity, DropboxFolderPickerActivity::class.java)
             .apply { accountKey?.let { putExtra(DropboxFolderPickerActivity.EXTRA_ACCOUNT_KEY, it) } }
-        activity.startActivity(intent)
+        activity.launchChildResourceCreator(intent)
     }
 
     // ========== OneDrive ==========
@@ -229,7 +230,7 @@ internal class AddResourceConnectionManager(
     private fun navigateToOneDriveFolderPicker(accountEmail: String? = null) {
         val intent = Intent(activity, com.sza.fastmediasorter.ui.cloudfolders.OneDriveFolderPickerActivity::class.java)
             .apply { accountEmail?.let { putExtra("extra_account_email", it) } }
-        activity.startActivity(intent)
+        activity.launchChildResourceCreator(intent)
     }
 
     // ========== Account Picker ==========
@@ -280,6 +281,7 @@ internal class AddResourceConnectionManager(
     // ========== SMB / SFTP Connection Testing ==========
 
     fun testSmbConnection() {
+        smbForm.etSmbServer.commitHostPort()
         val server = smbForm.etSmbServer.text.toString().trim().replace(',', '.')
         if (!smbForm.etSmbServer.isValid()) {
             AppErrorNotifier.show(activity, activity.getString(R.string.invalid_server_address), ErrorSeverity.CRITICAL)
@@ -306,6 +308,7 @@ internal class AddResourceConnectionManager(
 
     fun testSftpConnection() {
         val protocolType = getSelectedProtocol()
+        sftpForm.etSftpHost.commitHostPort()
         val host = sftpForm.etSftpHost.text.toString().trim()
         if (!sftpForm.etSftpHost.isValid()) {
             AppErrorNotifier.show(activity, activity.getString(R.string.invalid_host_address), ErrorSeverity.CRITICAL)
@@ -498,9 +501,22 @@ internal class AddResourceConnectionManager(
                     ).show()
                 }
             )
-        } else {
+        } else if (isSuccess) {
             ScrollableTextDialog.show(context = activity, title = title, message = fullMessage, showSave = false)
+        } else {
+            showTestFailureDialog(title, fullMessage)
         }
+    }
+
+    private fun showTestFailureDialog(title: String, message: String) {
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(R.string.close, null)
+            .setNeutralButton(R.string.copy_to_clipboard) { _, _ ->
+                activity.copyTextToClipboard(title, message)
+            }
+            .showBoundToHost(activity)
     }
 
     fun showLocalNetworkPermissionRationale() {

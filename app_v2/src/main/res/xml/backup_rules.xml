@@ -36,4 +36,12 @@
     <exclude domain="sharedpref" path="tourist_saved_spots.xml" />
     <!-- FMSAND-5666: the Hike Log stays on this device -->
     <exclude domain="sharedpref" path="tourist_hike_log.xml" />
+    <!-- FMSAND-5622: the lock-screen answering toggle and question history stay on this device -->
+    <exclude domain="sharedpref" path="device_questions_v1.xml" />
+    <!-- FMSAND-6065: Keystore-encrypted circle secret, core tokens and core entries never leave this device -->
+    <exclude domain="sharedpref" path="device_exchange_circle_v1.xml" />
+    <exclude domain="sharedpref" path="device_exchange_core_tokens_v1.xml" />
+    <exclude domain="sharedpref" path="device_exchange_core_entries_v1.xml" />
+    <!-- FMSAND-6067: P10a offered-storages list is strictly local to this device (REMOTE-CONTROL 0.29 P11) -->
+    <exclude domain="sharedpref" path="offered_storage_state_v1.xml" />
 </full-backup-content>

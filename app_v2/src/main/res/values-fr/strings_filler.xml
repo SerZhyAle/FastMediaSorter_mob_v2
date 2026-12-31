@@ -34,4 +34,9 @@
     <string name="filler_estimate_calculating">%1$d %% terminé, temps restant : calcul..</string>
     <string name="filler_reserve_slider_description">Espace laissé libre pour le système</string>
     <string name="filler_confirm_reserve_lowered">C\'est moins que la valeur habituelle (%1$s) : le système et les autres applications auront moins de place pendant l\'exécution.</string>
+    <string name="filler_volume_internal">Stockage interne partagé</string>
+    <string name="filler_location_app">Dossier de l\'application sur %1$s</string>
+    <string name="filler_confirm_message_app">Environ %1$s de fichiers temporaires seront écrits dans le dossier de l\'application sur %2$s, et %3$s resteront libres. Les fichiers sont supprimés lorsque le remplissage se termine ou s\'arrête.</string>
+    <string name="filler_estimate_with_speed">%1$d%% effectué, %2$s/s, temps restant : %3$s</string>
+    <string name="filler_keep_open_warning">Gardez l\'application ouverte pendant le remplissage. Quitter l\'écran arrête l\'opération et supprime les fichiers temporaires ; si l\'application est fermée brusquement, vous pourrez supprimer ici les fichiers restants la prochaine fois.</string>
 </resources>

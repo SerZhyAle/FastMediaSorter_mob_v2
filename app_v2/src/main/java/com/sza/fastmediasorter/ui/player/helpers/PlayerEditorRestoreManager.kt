@@ -21,7 +21,13 @@ import timber.log.Timber
 internal class PlayerEditorRestoreManager(private val activity: PlayerActivity) {
 
     fun saveState(outState: Bundle) {
-        val imageEdit = if (activity.isDialogHelperInitialized) activity.dialogHelper.pendingImageEdit() else null
+        val imageEdit = if (
+            activity.isDialogHelperInitialized && !activity.imageWriteConsentManager.hasPendingConsent()
+        ) {
+            activity.dialogHelper.pendingImageEdit()
+        } else {
+            null
+        }
         if (imageEdit != null) {
             val (path, plan) = imageEdit
             outState.putString(KEY_IMAGE_PATH, path)

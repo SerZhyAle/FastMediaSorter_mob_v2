@@ -53,8 +53,13 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '../docs/Read-DocumentationSearchIndex.ps1')
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'docs-portal-ui-ux'; files = 'documentation/**/*.html,_layouts/doc.html,404.html,docs/**/*.md,documentation/assets/docs.css,documentation/assets/search.js' })
@@ -64,7 +69,7 @@ $docsCssPath = Join-Path $docRoot 'assets/docs.css'
 $searchJsPath = Join-Path $docRoot 'assets/search.js'
 $searchIndexPath = Join-Path $docRoot 'assets/search-index.json'
 
-if (-not (Test-Path -LiteralPath $docRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $docRoot)) {
     Write-Host "assert-docs-portal-ui-ux: FAIL - documentation directory missing at $docRoot" -ForegroundColor Red
     exit 1
 }
@@ -108,8 +113,8 @@ function Remove-CssPrintRules([string]$text) {
 # name (docs/howto/index.md -> /docs/howto/), so a link is live when it names a
 # published permalink even though no file of that name exists on disk.
 $publishedPermalinks = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-foreach ($mdPage in (Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'docs') -Filter *.md -File)) {
-    $mdHead = (Get-Content -LiteralPath $mdPage.FullName -TotalCount 12) -join "`n"
+foreach ($mdPage in (Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'docs') -Filter *.md -File)) {
+    $mdHead = (Get-FmsFileDoContent -LiteralPath $mdPage.FullName -TotalCount 12) -join "`n"
     if ($mdHead -match '(?m)^permalink:\s*(\S+)') {
         $null = $publishedPermalinks.Add([System.IO.Path]::GetFullPath((Join-Path $RepoRoot $Matches[1].Trim().TrimStart('/'))))
     }
@@ -118,10 +123,10 @@ foreach ($mdPage in (Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'docs') -Fi
 # -------------------------------------------------------------------------
 # 1. CSS Design Tokens & Mobile Responsive Styles
 # -------------------------------------------------------------------------
-if (-not (Test-Path -LiteralPath $docsCssPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $docsCssPath)) {
     $errors.Add("Docs CSS missing at $docsCssPath")
 } else {
-    $css = Get-Content -LiteralPath $docsCssPath -Raw -Encoding utf8
+    $css = Get-FmsFileDoContent -LiteralPath $docsCssPath -Raw -Encoding utf8
 
     $requiredDarkTokens = @('--doc-bg:', '--doc-text:', '--doc-accent:', '--doc-gold:', '--doc-border:')
     foreach ($token in $requiredDarkTokens) {
@@ -164,15 +169,15 @@ if (-not (Test-Path -LiteralPath $docsCssPath)) {
     # Paper colours of the print rules are outside the theme and are not judged.
     # Prefer the vendored assets/sza-kit.css when present; fall back to styles.css for fixtures.
     $vendoredKitPath = Join-Path $RepoRoot 'assets/sza-kit.css'
-    $kitPath = if (Test-Path -LiteralPath $vendoredKitPath -PathType Leaf) { $vendoredKitPath } else { Join-Path $RepoRoot 'styles.css' }
-    if (-not (Test-Path -LiteralPath $kitPath)) {
+    $kitPath = if (Test-FmsFileDoPath -LiteralPath $vendoredKitPath -PathType Leaf) { $vendoredKitPath } else { Join-Path $RepoRoot 'styles.css' }
+    if (-not (Test-FmsFileDoPath -LiteralPath $kitPath)) {
         $errors.Add("sza-kit.css / styles.css missing at $kitPath - the kit tokens the portal layer references (SITE-EXPERIENCE rule 2)")
     } else {
         $kitNames = @('bg', 'bg-2', 'bg-3', 'card', 'card-hover', 'border', 'border-hover', 'text', 'text-2', 'muted',
             'acc', 'acc-strong', 'acc-ink', 'gold', 'gold-strong', 'gold-ink', 'code-bg', 'code-ink', 'ok', 'warn',
             'danger', 'blob-1', 'blob-2', 'blob-3')
         $kitValues = @{}
-        $kitText = Remove-CssPrintRules ([regex]::Replace((Get-Content -LiteralPath $kitPath -Raw -Encoding utf8), '(?s)/\*.*?\*/', ''))
+        $kitText = Remove-CssPrintRules ([regex]::Replace((Get-FmsFileDoContent -LiteralPath $kitPath -Raw -Encoding utf8), '(?s)/\*.*?\*/', ''))
         foreach ($m in [regex]::Matches($kitText, '--([a-z0-9-]+)\s*:\s*([^;}]+)')) {
             $value = $m.Groups[2].Value
             if ($kitNames -contains $m.Groups[1].Value -and $value -notmatch 'var\(') {
@@ -192,10 +197,10 @@ if (-not (Test-Path -LiteralPath $docsCssPath)) {
 # -------------------------------------------------------------------------
 # 2. Client Search Engine JS Asset & Scoring Logic
 # -------------------------------------------------------------------------
-if (-not (Test-Path -LiteralPath $searchJsPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $searchJsPath)) {
     $errors.Add("Search JS asset missing at $searchJsPath")
 } else {
-    $js = Get-Content -LiteralPath $searchJsPath -Raw -Encoding utf8
+    $js = Get-FmsFileDoContent -LiteralPath $searchJsPath -Raw -Encoding utf8
 
     $hasDialogRole = ($js -match 'role=["'']dialog["'']' -or $js -match "['""]role['""],\s*['""]dialog['""]")
     $hasAriaModal = ($js -match 'aria-modal=["'']true["'']' -or $js -match "['""]aria-modal['""],\s*['""]true['""]")
@@ -228,17 +233,18 @@ if (-not (Test-Path -LiteralPath $searchJsPath)) {
 # 3. HTML Pages Semantic Structure, Accessibility & Link Integrity
 # -------------------------------------------------------------------------
 $tempSubdir = Join-Path $docRoot 'temp'
-$htmlFiles = @(Get-ChildItem -LiteralPath $docRoot -Recurse -Filter *.html -File | Where-Object { -not $_.FullName.StartsWith($tempSubdir, [System.StringComparison]::OrdinalIgnoreCase) })
+$htmlFiles = @(Get-FmsFileDoChildItem -LiteralPath $docRoot -Recurse -Filter *.html -File | Where-Object { -not $_.FullName.StartsWith($tempSubdir, [System.StringComparison]::OrdinalIgnoreCase) })
 # The docs/ pages render through this layout, so the portal checks judge their chrome here; its own
 # hrefs are Liquid expressions, which the link check below already skips.
 $docLayoutPath = Join-Path $RepoRoot '_layouts/doc.html'
-if (Test-Path -LiteralPath $docLayoutPath -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $docLayoutPath -PathType Leaf) {
     $htmlFiles += Get-Item -LiteralPath $docLayoutPath
 }
 
 $checkedPages = 0
 $checkedImages = 0
 $checkedLinks = 0
+$linkTargetExists = @{}
 
 # The footer text of a page, judged for the contact line, the hub link and the Support link.
 function Get-FooterContactGap([string]$Html) {
@@ -253,15 +259,15 @@ function Get-FooterContactGap([string]$Html) {
 
 # The not-found page is a child page outside the portal tree: its footer is judged, nothing else here.
 $notFoundPath = Join-Path $RepoRoot '404.html'
-if (Test-Path -LiteralPath $notFoundPath -PathType Leaf) {
-    foreach ($missing in (Get-FooterContactGap (Get-Content -LiteralPath $notFoundPath -Raw -Encoding utf8))) {
+if (Test-FmsFileDoPath -LiteralPath $notFoundPath -PathType Leaf) {
+    foreach ($missing in (Get-FooterContactGap (Get-FmsFileDoContent -LiteralPath $notFoundPath -Raw -Encoding utf8))) {
         $errors.Add("404.html - footer lacks $missing")
     }
 }
 
 foreach ($file in $htmlFiles) {
     $checkedPages++
-    $content = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+    $content = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8
     $relPath = (Resolve-Path -LiteralPath $file.FullName -Relative).Replace('\', '/').TrimStart('./')
     $dir = $file.DirectoryName
 
@@ -328,7 +334,7 @@ foreach ($file in $htmlFiles) {
     if ($layerLink.Success -and (-not $kitLink.Success -or $kitLink.Index -gt $layerLink.Index)) {
         $errors.Add("$relPath - styles.css (the product layer) is not linked before docs.css (SITE-EXPERIENCE rule 2)")
     }
-    if ($layerLink.Success -and (Test-Path -LiteralPath (Join-Path $RepoRoot 'assets/sza-kit.css') -PathType Leaf) -and
+    if ($layerLink.Success -and (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot 'assets/sza-kit.css') -PathType Leaf) -and
         (-not $vendoredKitLink.Success -or ($kitLink.Success -and $vendoredKitLink.Index -gt $kitLink.Index) -or $vendoredKitLink.Index -gt $layerLink.Index)) {
         $errors.Add("$relPath - assets/sza-kit.css (the vendored kit) is not linked before styles.css and docs.css (SITE-EXPERIENCE rule 2)")
     }
@@ -370,7 +376,11 @@ foreach ($file in $htmlFiles) {
         }
 
         $resolved = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($dir, $target))
-        $exists = (Test-Path -LiteralPath $resolved) -or $publishedPermalinks.Contains($resolved) -or ($resolved -match '\.html$' -and (Test-Path -LiteralPath ($resolved -replace '\.html$', '.md')))
+        # Pages link to the same few files: each target is asked about once.
+        if (-not $linkTargetExists.ContainsKey($resolved)) {
+            $linkTargetExists[$resolved] = (Test-FmsFileDoPath -LiteralPath $resolved) -or $publishedPermalinks.Contains($resolved) -or ($resolved -match '\.html$' -and (Test-FmsFileDoPath -LiteralPath ($resolved -replace '\.html$', '.md')))
+        }
+        $exists = $linkTargetExists[$resolved]
         if (-not $exists) {
             $errors.Add("$relPath - broken reference '$target' (resolved: $resolved)")
         }
@@ -383,9 +393,9 @@ foreach ($file in $htmlFiles) {
 $docsSourceRoot = Join-Path $RepoRoot 'docs'
 $includesRoot = Join-Path $RepoRoot '_includes'
 $checkedDocsPages = 0
-if (Test-Path -LiteralPath $docsSourceRoot) {
-    foreach ($mdPage in (Get-ChildItem -LiteralPath $docsSourceRoot -Recurse -Filter *.md -File)) {
-        $mdText = Get-Content -LiteralPath $mdPage.FullName -Raw -Encoding utf8
+if (Test-FmsFileDoPath -LiteralPath $docsSourceRoot) {
+    foreach ($mdPage in (Get-FmsFileDoChildItem -LiteralPath $docsSourceRoot -Recurse -Filter *.md -File)) {
+        $mdText = Get-FmsFileDoContent -LiteralPath $mdPage.FullName -Raw -Encoding utf8
         if ([string]::IsNullOrEmpty($mdText)) { continue }
         $mdRel = [System.IO.Path]::GetRelativePath($RepoRoot, $mdPage.FullName).Replace([char]92, '/')
         # docs/DOCS_MAP.md is generated by the canon harness document_registry/generate.ps1 with
@@ -402,7 +412,7 @@ if (Test-Path -LiteralPath $docsSourceRoot) {
             }
         }
         foreach ($include in [regex]::Matches($mdText, '\{%-?\s*include\s+([\w./-]+)')) {
-            if (-not (Test-Path -LiteralPath (Join-Path $includesRoot $include.Groups[1].Value) -PathType Leaf)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $includesRoot $include.Groups[1].Value) -PathType Leaf)) {
                 $errors.Add("$mdRel - includes '$($include.Groups[1].Value)', which is not in _includes/; the Pages build would fail")
             }
         }
@@ -412,9 +422,9 @@ if (Test-Path -LiteralPath $docsSourceRoot) {
 # -------------------------------------------------------------------------
 # 4. Search Simulation: Unmatched Query Scoring Verification
 # -------------------------------------------------------------------------
-if (Test-Path -LiteralPath $searchIndexPath) {
+if (Test-FmsFileDoPath -LiteralPath $searchIndexPath) {
     try {
-        $indexData = Get-Content -LiteralPath $searchIndexPath -Raw -Encoding utf8 | ConvertFrom-Json
+        $indexData = Get-FmsFileDoContent -LiteralPath $searchIndexPath -Raw -Encoding utf8 | ConvertFrom-Json
         $pages = @(Read-DocumentationSearchIndex -Path $searchIndexPath)
 
         # Verify that an unindexed random term matches 0 documents

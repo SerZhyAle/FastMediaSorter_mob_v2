@@ -24,6 +24,7 @@ _Generated from the app. Do not edit by hand._
 | Clear Cache | Deletes all locally cached thumbnails and metadata to free up storage. |
 | Clear streaming cache | Deletes temporary files buffered during streaming playback. |
 | How to publish PC folders to Android | Opens the PC-side guide on publishing folders to Android over SFTP (companion import / QR scan). |
+| Allow | Grants access to the app's folder in your Google Drive, which pending transfers need; shown only while that access is missing. |
 | Close | Closes the pending transfers dialog; packets stay in your Google Drive until they are received, deleted or expire. |
 | Remove expired packets | Deletes the packets past their lifetime and the uploads that never finished, judged on Google Drive's clock. Packets still inside their lifetime are kept. |
 | Send to my device (Drive) | Sends this device's settings to your other devices as a packet in your Google Drive; any of them can apply it. |
@@ -33,6 +34,7 @@ _Generated from the app. Do not edit by hand._
 | Export resources to file | Saves all configured resources (folders, network connections) to an export file. |
 | Export All Settings to File | Saves all app settings to a file so you can restore or transfer them later. |
 | Allow | Allows the current request. |
+| Open exchange settings | Opens the exchange settings section; shown when there are no devices to control yet. |
 | Decline | Declines the current request. |
 | Open the full log | Shows every saved request, newest first. |
 | Not now | Dismisses the offer for the newly seen device. |
@@ -79,6 +81,7 @@ _Generated from the app. Do not edit by hand._
 | About system | Displays device and app version information useful for troubleshooting. |
 | Screenshot test | Takes a screenshot of the app right away using the built-in capture flow. |
 | Back | Closes the action list and returns to the list of data kinds. |
+| Close | Closes the data transfer dialog. |
 | Unused credentials | Shows how many saved network passwords and keys no resource uses any more, and removes them after a confirmation that lists them. The row is hidden while there are none. |
 | User Guide | Opens the full user guide for the app. |
 | Icon size for grid (pixels) | Sets the thumbnail icon size in pixels for grid view. |
@@ -102,6 +105,7 @@ _Generated from the app. Do not edit by hand._
 | Share from phone | Groups the embedded SFTP server: share folders picked on this phone with other devices on the network. |
 | Statistics and debug logs | Usage statistics kept on the device, and sharing or saving the debug logs. |
 | Background sync, network and cache | Settings for background sync, network connection limits, and local cache management. |
+| Access mode | Chooses how your linked devices access this device: Personal mode lets them open files and run commands without prompts, while Strict mode asks and checks each permission. |
 | Allow All Files mode | Grants access to all files on the device, including system folders (requires All Files permission). |
 | Allow new windows | Allows opening additional app windows in multi-window or split-screen mode. |
 | Swipe left action | Sets the action executed when swiping left on a file in the file browser. |
@@ -111,7 +115,7 @@ _Generated from the app. Do not edit by hand._
 | Import and export data | Opens the import and export menu for settings, favorites, pinned streams and resources. |
 | Mirror log to opened folder | Copies the debug log into the folder currently open in the viewer, so a reproduction can be picked up without digging into the app sandbox. Off by default; debug builds only. |
 | Open browse in grid view | Opens the file browser in grid view by default instead of list view. |
-| Device profile | Selects the device profile that adapts the interface and controls to your device type. |
+| Device profile | Selects the device profile that adapts the interface and controls to your device type. When the launcher desktop is active or already set up, changing the type also offers to rebuild the desktop for it. |
 | Disable animations | Disables screen transitions, group expanding and collapsing, settings-tab effects, decorative animations, and image crossfades. Audio visualizers, the camera focus ring, and filename auto-hide still run because they convey state. |
 | Check via Google Drive in the background | Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders or send commands and receive answers. Works only while Files via Google Drive is on. Off by default. |
 | Files via Google Drive | Turns on the path via Google Drive: your own devices on the same Google account exchange files, open each other's shared folders, announce broadcasts, and accept External control commands through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default. |
@@ -119,6 +123,7 @@ _Generated from the app. Do not edit by hand._
 | Enable Favorites | Enables the Favorites feature so you can mark and quickly access starred files. |
 | Statistics collection | Enables anonymous usage statistics collection to help improve the app. It is on by default; switching it off asks first and erases the detailed counters. |
 | Preload thumbnails | Preloads thumbnails for files ahead of scrolling so the grid loads faster. |
+| Allow answering questions from the lock screen | Lets you tap an answer to a question from another device without unlocking this one. Stays on this device only: not exported, not restored from a settings file and never changed remotely; account deletion and reset turn it off. |
 | Listen to commands from my other devices | Changes the same listening switch that appears under Exchange server. |
 | File operations in the three-dots menu | Moves file operations (copy, move, delete) into the overflow menu instead of showing them as buttons. |
 | Hide quick action buttons on thumbnails | Hides the quick action buttons overlaid on thumbnails in grid view. |
@@ -128,7 +133,7 @@ _Generated from the app. Do not edit by hand._
 | Pinned streams | Chooses the pinned stream list as the data set to export or import. |
 | Language/Язык/Мова | Opens a searchable list of the interface languages. On a Play install the chosen language is downloaded first; if it cannot be fetched, the app keeps the language it is using. The change takes effect at once, with no restart. |
 | Primary startup window | Selects what opens when Fast Media Sorter & Organizer launches or when the Home button is pressed: the device home screen, the in-app desktop without replacing the system home screen, or the resource list. On a Googlebook the device home screen is not offered and the in-app desktop is the default. |
-| System launcher settings | Opens the system launcher settings dialog for shaping the home-screen desktop, taskbar and grid density. |
+| Launcher settings | Opens the system launcher settings dialog for shaping the home-screen desktop, taskbar and grid density. |
 | Statistics | Opens the usage statistics screen. |
 | Power saving mode | Chooses when power saving mode is activated: off, on, or automatically when battery drops below 30%. |
 | Listen to commands from my other devices | Lets your other devices on this account send commands to this phone. It is off by default. Turning it on opens the device list in External control. |
@@ -143,8 +148,8 @@ _Generated from the app. Do not edit by hand._
 | Show streams panel in the resource list | Shows a horizontal panel of pinned stream channels above the resource list, with a shortcut to the Streams section. |
 | Show subfolders separately | Lists subfolders as individual items in the file browser instead of navigating into them directly. |
 | Cloud storage | Enables adding cloud storage (Google Drive, etc.) as remote resources. |
-| Computer on the internet (S)FTP | Enables adding internet-accessible FTP/SFTP servers as remote resources. |
-| Local network (SMB) | Enables adding local-network SMB shares (NAS, PC) as remote resources. |
+| Computer on the internet | Enables adding internet-accessible FTP/SFTP servers as remote resources. |
+| Local network | Enables adding local-network SMB shares (NAS, PC) as remote resources. |
 | Wi-Fi only preload | Restricts thumbnail preloading to Wi-Fi connections only, saving mobile data. |
 | File a ticket | Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your account, a shared folder, or Google Drive. |
 | Unit system | Chooses the measurement system the desktop weather and dew-point gadgets read: metric shows degrees Celsius, US shows degrees Fahrenheit. Metric by default; changing it refreshes the reading rather than converting the one already shown. |
@@ -223,6 +228,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 |---|---|
 | Clear play marks | Clears the green and red play marks on all channels. The channels themselves stay. |
 | Clear streams database | Deletes all stored stream channels (catalog, imported, and manually added), pins, play marks, learned quality memory, curated collections, and catalog session stamps. |
+| Sync now | Syncs the pinned and favourite stream channels now with every account whose sync is on. The account switches above it turn the sync on and off. |
 | Streams | Opens the Streams screen for internet audio, video and RTSP sources, where you can add or import streams and play them. |
 | Play casts at once | When another of your devices casts a broadcast to this phone through your exchange server, accepts it without the Accept question; the notification then only opens the player. Off by default. |
 | Updating the channel list | Chooses when the app refreshes the channel list - only when you ask, by offering an update when you open Streams, or automatically on Wi-Fi. |
@@ -267,7 +273,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Always show touch zones overlay | Keeps the touch zone grid permanently visible over the player instead of showing it only on tap. |
 | Big Buttons Mode | Enlarges the player control buttons for easier tapping on large or touch-only screens. |
 | Confirm delete | Shows a confirmation dialog before deleting a file, in the file list and in the player. Works only while Safe Mode is on. |
-| Disable 9-zone tracking | Turns off the 9-zone touch grid; the fullscreen player switches to a simpler 3-zone layout (previous / zoom / next) with a left-edge command-panel area. |
+| Disable 9-zone tracking | Turns off the 9-zone touch grid (on by default); the fullscreen player uses a safe 3-zone layout (previous / controls / next for photos, previous / pause / next with a left-edge controls area for video). |
 | Background Playback | Keeps audio playing when you leave the app or lock the screen. |
 | Enable Picture-in-Picture | Enables Picture-in-Picture mode so the video continues in a floating window when you leave the player. |
 | Rotate player screen with OS auto-rotate | Rotates the player screen with the device auto-rotate setting, independently of the program-wide toggle. |
@@ -280,6 +286,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Show command panel by default | Keeps the player command panel visible by default instead of hiding it after a timeout. |
 | Show now-playing panel | Shows a persistent now-playing panel at the bottom of the file browser. |
 | Show touch zones hint on first run | Shows an overlay hint explaining the touch zones the first time the player opens. |
+| Skip videos during slideshow | Automatically skips video files when advancing during an active slideshow. |
 | Play music during slideshow | Plays music from the selected music source in the background during a slideshow. |
 | Compact player buttons | Uses smaller, more compact player control buttons to save screen space. |
 | Default sort mode | Sets the default order in which files are sorted when a folder opens. |
@@ -309,7 +316,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Quick Sort destinations | Folders and resources used as Quick Sort targets when sorting files. |
 | Voice recorder | Settings for recording voice notes with the microphone and choosing where recordings are saved. |
 | File deletion and trash | Settings that control how files are deleted and whether a trash folder is used. |
-| Scheduled operations by schedule | Settings for operations that run automatically on a defined schedule. |
+| Scheduled operations | Settings for operations that run automatically on a defined schedule. |
 | Edge screen gestures | Settings for swipe gestures triggered from the left edge of the screen. |
 | Screen recording | Settings for recording video of the screen and choosing where recordings are saved. |
 | Send file to.. | Settings for the "Send file to.." commands shown in the player. |
@@ -384,6 +391,7 @@ _Settings -> General -> System launcher settings_
 |---|---|
 | Import all installed apps | Adds a desktop cell for every application installed on the device, so a fresh launcher desktop can be filled without placing each one by hand. |
 | Grant notification access | Opens the system notification-access screen. Shown only while the launcher's foreign-notification row is on and the system has not granted the access. |
+| Change | Opens the device-type picker in the launcher reset dialog so the reset targets a different device layout. |
 | Reset launcher settings | Resets the launcher configuration and desktop cells back to defaults after confirmation. |
 | Choose | Opens the picker for the wallpaper source - the image file for My image, or the lens for the two camera modes. |
 | Appearance | Settings for launcher appearance: desktop wallpaper mode and gadget backdrop opacity. |

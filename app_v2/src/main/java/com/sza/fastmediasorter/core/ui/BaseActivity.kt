@@ -153,10 +153,16 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
     /**
      * S5223: a launch that only passes the user on to another screen decides it here, after injection
      * and before the theme overlay and the inflation. An override that returns true has already
-     * started the next screen and called finish(): this instance gets no view, binding or deferred
-     * setup, so its own onCreate must return right after super.onCreate().
+     * called finish(), after starting the next screen or to show the one below: this instance gets no
+     * view, binding or deferred setup, so its own onCreate must return right after super.onCreate().
      */
     protected open fun forwardBeforeContent(savedInstanceState: Bundle?): Boolean = false
+
+    /** Override to false when first-frame content must bind before the initial draw (avoids blank flash). */
+    protected open fun shouldDeferSetupViews(): Boolean = true
+
+    private var syncSetupPending = false
+    private var syncSetupT0 = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Content draws behind system bars; each Activity applies its own WindowInsets padding.
@@ -188,19 +194,35 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
             applySecureFlagIfEnabled(settings)
         }
 
-        // Defer heavy initialization to allow first frame to render quickly
+        // Defer heavy initialization to allow first frame to render quickly, unless the subclass
+        // opts into synchronous setup in onPostCreate so frame 1 already carries bound content.
         val onCreateT0 = if (BuildConfig.DEBUG) SystemClock.uptimeMillis() else 0L
-        binding.root.post {
-            // The post can outlive the Activity when it is destroyed within the first frame
-            // (e.g. WelcomeActivity forces a night-mode recreate in onCreate). onDestroy() has
-            // already nulled _binding by then, so bail out before setupViews() touches it.
-            if (_binding == null || isDestroyed) return@post
-            // S4544: on a cold process the guard's first answer can arrive after this frame, and the
-            // light, camera and siren programs start their work in setupViews(); the check is repeated
-            // because a late admission may find the screen already gone.
-            programScreenGuardManager.admitScreen(this) {
-                if (_binding != null && !isDestroyed) runDeferredSetup(onCreateT0)
+        if (shouldDeferSetupViews()) {
+            binding.root.post {
+                // The post can outlive the Activity when it is destroyed within the first frame
+                // (e.g. WelcomeActivity forces a night-mode recreate in onCreate). onDestroy() has
+                // already nulled _binding by then, so bail out before setupViews() touches it.
+                if (_binding == null || isDestroyed) return@post
+                // S4544: on a cold process the guard's first answer can arrive after this frame, and the
+                // light, camera and siren programs start their work in setupViews(); the check is repeated
+                // because a late admission may find the screen already gone.
+                programScreenGuardManager.admitScreen(this) {
+                    if (_binding != null && !isDestroyed) runDeferredSetup(onCreateT0)
+                }
             }
+        } else {
+            syncSetupPending = true
+            syncSetupT0 = onCreateT0
+        }
+    }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        if (!syncSetupPending) return
+        syncSetupPending = false
+        if (_binding == null || isDestroyed) return
+        programScreenGuardManager.admitScreen(this) {
+            if (_binding != null && !isDestroyed) runDeferredSetup(syncSetupT0)
         }
     }
 

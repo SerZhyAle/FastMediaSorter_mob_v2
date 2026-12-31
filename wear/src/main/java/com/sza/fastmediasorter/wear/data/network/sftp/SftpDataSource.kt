@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.wear.data.network.sftp
 
 import android.net.Network
 import android.net.Uri
+import androidx.annotation.WorkerThread
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.JSchException
@@ -220,6 +221,7 @@ class SftpDataSource @Inject constructor(
             }
         }
 
+    @WorkerThread
     private suspend fun <T : InputStream> openForReading(
         sourceIn: NetworkSource,
         path: String,

@@ -28,28 +28,33 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-docs-screenshots-clean.ps1'
 $captureScript = Join-Path $repoRoot 'scripts/docs/capture-docs-screenshots.ps1'
 
 foreach ($req in @($gateScript, $captureScript)) {
-    if (-not (Test-Path -LiteralPath $req -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $req -PathType Leaf)) {
         Write-Error "Run-Tests: missing required script $req" -ErrorAction Continue
         exit 2
     }
 }
 
-$pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+$pythonCmd = Find-FmsFileDoProgram python -ErrorAction SilentlyContinue
 if (-not $pythonCmd) {
     Write-Error 'Run-Tests: python not found on PATH' -ErrorAction Continue
     exit 2
 }
 
 $tmpRoot = Join-Path $repoRoot ("temp/scratch/docs-screenshots-clean-suite-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-New-Item -ItemType Directory -Force -Path $tmpRoot | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $tmpRoot | Out-Null
 
 try {
     $genPy = @'
@@ -120,11 +125,11 @@ dark_visible.save(out / "dark-visible.png")
     }
 
     $fakeImagesDir = Join-Path $tmpRoot 'documentation/assets/images/getting-started'
-    New-Item -ItemType Directory -Force -Path $fakeImagesDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $fakeImagesDir | Out-Null
     $baselinedTarget = Join-Path $fakeImagesDir 'main-screen-resource-list.png'
-    Copy-Item -LiteralPath $overlayPng -Destination $baselinedTarget -Force
+    Copy-FmsFileDoItem -Source $overlayPng -Destination $baselinedTarget -Replace -Permanent
     $tempBaseline = Join-Path $tmpRoot 'baseline.txt'
-    Set-Content -LiteralPath $tempBaseline -Encoding UTF8 -Value 'documentation/assets/images/getting-started/main-screen-resource-list.png'
+    Set-FmsFileDoContent -LiteralPath $tempBaseline -Encoding UTF8 -Value 'documentation/assets/images/getting-started/main-screen-resource-list.png'
 
     & pwsh -NoProfile -File $gateScript -RepoRoot $tmpRoot -BaselinePath $tempBaseline -Files 'documentation/assets/images/getting-started/main-screen-resource-list.png' -Quiet
     if ($LASTEXITCODE -ne 0) {
@@ -154,7 +159,7 @@ dark_visible.save(out / "dark-visible.png")
         exit 1
     }
     $expectedCapture = Join-Path $captureOutRoot 'documentation/assets/images/getting-started/main-screen-resource-list.png'
-    if (Test-Path -LiteralPath $expectedCapture) {
+    if (Test-FmsFileDoPath -LiteralPath $expectedCapture) {
         Write-Error "Case 5 failed: dirty frame was written to $expectedCapture" -ErrorAction Continue
         exit 1
     }
@@ -190,14 +195,14 @@ dark_visible.save(out / "dark-visible.png")
 
     # 9. Baseline scope and blank-frame handling in explicit mode.
     $howToDir = Join-Path $tmpRoot 'docs/howto/screenshots'
-    New-Item -ItemType Directory -Force -Path $howToDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $howToDir | Out-Null
     $howToBlank = 'docs/howto/screenshots/blank.png'
     $howToOverlay = 'docs/howto/screenshots/overlay.png'
     $publishedBlank = 'documentation/assets/images/getting-started/blank.png'
-    Copy-Item -LiteralPath $allBlackPng -Destination (Join-Path $tmpRoot $howToBlank)
-    Copy-Item -LiteralPath $overlayPng -Destination (Join-Path $tmpRoot $howToOverlay)
-    Copy-Item -LiteralPath $allBlackPng -Destination (Join-Path $tmpRoot $publishedBlank)
-    Add-Content -LiteralPath $tempBaseline -Value @($howToOverlay, $publishedBlank)
+    Copy-FmsFileDoItem -Source $allBlackPng -Destination (Join-Path $tmpRoot $howToBlank) -Replace -Permanent
+    Copy-FmsFileDoItem -Source $overlayPng -Destination (Join-Path $tmpRoot $howToOverlay) -Replace -Permanent
+    Copy-FmsFileDoItem -Source $allBlackPng -Destination (Join-Path $tmpRoot $publishedBlank) -Replace -Permanent
+    Add-FmsFileDoContent -LiteralPath $tempBaseline -Value @($howToOverlay, $publishedBlank)
 
     $explicitOut = (& pwsh -NoProfile -File $gateScript -RepoRoot $tmpRoot -BaselinePath $tempBaseline `
         -Files "$howToBlank,$howToOverlay,$publishedBlank" -Quiet 2>&1 | Out-String)
@@ -221,5 +226,5 @@ dark_visible.save(out / "dark-visible.png")
     Write-Host 'assert-docs-screenshots-clean.tests: PASS (10/10)' -ForegroundColor Green
     exit 0
 } finally {
-    Remove-Item -LiteralPath $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $tmpRoot -Permanent -IgnoreErrors
 }

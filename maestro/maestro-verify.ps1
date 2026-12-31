@@ -7,6 +7,9 @@ param(
     [switch]$Verbose
 )
 
+$fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = "SilentlyContinue"
 $WarningPreference = "SilentlyContinue"
 
@@ -24,9 +27,9 @@ $issuesFound = 0
 
 # Check 1: Maestro CLI
 Write-Host "`n📍 Checking Maestro CLI..."
-$maestroCommand = Get-Command maestro -ErrorAction SilentlyContinue
+$maestroCommand = Find-FmsFileDoProgram maestro -ErrorAction SilentlyContinue
 $maestroPerUser = Join-Path $env:USERPROFILE ".maestro\bin\maestro.bat"
-if ($maestroCommand -or (Test-Path $maestroPerUser)) {
+if ($maestroCommand -or (Test-FmsFileDoPath $maestroPerUser)) {
     Write-Host "✅ Maestro CLI installed"
     $checks += "Maestro CLI"
 }
@@ -47,7 +50,7 @@ else {
     $adb = try { Get-ToolPath -Tool Adb -Quiet } catch { $null }
     if ($adb) { Split-Path -Parent (Split-Path -Parent $adb) } else { $null }
 }
-if ($sdkPath -and (Test-Path $sdkPath)) {
+if ($sdkPath -and (Test-FmsFileDoPath $sdkPath)) {
     Write-Host "✅ Android SDK found: $sdkPath"
     $checks += "Android SDK"
 }
@@ -60,7 +63,7 @@ else {
 # Check 3: ADB
 Write-Host "`n📍 Checking ADB..."
 $adbPath = "$sdkPath\platform-tools\adb.exe"
-if (Test-Path $adbPath) {
+if (Test-FmsFileDoPath $adbPath) {
     Write-Host "✅ ADB found"
     $checks += "ADB"
     
@@ -85,7 +88,7 @@ else {
 
 # Check 4: FastMediaSorter app
 Write-Host "`n📍 Checking FastMediaSorter app..."
-if (Test-Path "$adbPath") {
+if (Test-FmsFileDoPath "$adbPath") {
     $appInstalled = & $adbPath shell pm list packages 2>$null | Select-String "com.sza.fastmediasorter"
     if ($appInstalled) {
         Write-Host "✅ FastMediaSorter app installed"
@@ -113,7 +116,7 @@ $testFiles = @(
 
 $missingTests = 0
 foreach ($test in $testFiles) {
-    if (Test-Path $test) {
+    if (Test-FmsFileDoPath $test) {
         Write-Host "✅ $test"
     }
     else {
@@ -137,7 +140,7 @@ $docs = @(
 
 $missingDocs = 0
 foreach ($doc in $docs) {
-    if (Test-Path $doc) {
+    if (Test-FmsFileDoPath $doc) {
         Write-Host "✅ $(Split-Path -Leaf $doc)"
     }
     else {
@@ -179,10 +182,10 @@ else {
 Quick Fix Guide:
 "@
     
-    if (-not $maestroCommand -and -not (Test-Path $maestroPerUser)) {
+    if (-not $maestroCommand -and -not (Test-FmsFileDoPath $maestroPerUser)) {
         Write-Host "  • Install Maestro Mobile CLI from https://maestro.mobile.dev"
     }
-    if (-not (Test-Path $adbPath)) {
+    if (-not (Test-FmsFileDoPath $adbPath)) {
         Write-Host "  • Install Android SDK: Download from developer.android.com/studio"
     }
     Write-Host "`nRun this script again to verify: .\maestro-verify.ps1"

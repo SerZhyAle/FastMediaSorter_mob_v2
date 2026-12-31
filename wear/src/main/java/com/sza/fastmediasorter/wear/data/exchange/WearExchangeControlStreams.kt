@@ -52,6 +52,7 @@ class WearExchangeControlStreams internal constructor(
     private val opener: WearExchangeSessionOpener,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Long = { TimeUnit.NANOSECONDS.toMillis(System.nanoTime()) },
+    private val newBackoff: () -> WearExchangeReconnectBackoff = { WearExchangeReconnectBackoff() },
 ) {
 
     @Inject
@@ -105,7 +106,10 @@ class WearExchangeControlStreams internal constructor(
     suspend fun send(identity: String, envelope: WearExchangeEnvelope): Boolean =
         sessions[identity]?.let { withContext(ioDispatcher) { sendQuietly(it, envelope) } } ?: false
 
-    // The outgoing mark is not a connection property: moving it must not drop the stream a cast may be on.
+    // Neither the outgoing mark nor the marks choice is a connection property: moving one must not drop the stream
+    // a cast may be on.
+    private fun WearExchangeEntry.connectionOnly() = copy(outgoing = false, marksSync = false)
+
     private fun reconcile(
         scope: CoroutineScope,
         loops: MutableMap<String, RunningLoop>,
@@ -114,7 +118,7 @@ class WearExchangeControlStreams internal constructor(
     ) {
         loops.entries.removeAll { (identity, running) ->
             val restartToken = restartTokens[identity] ?: INITIAL_RESTART_TOKEN
-            val stale = wantedEntries[identity]?.copy(outgoing = false) != running.entry.copy(outgoing = false) ||
+            val stale = wantedEntries[identity]?.connectionOnly() != running.entry.connectionOnly() ||
                 restartToken != running.restartToken
             if (stale) {
                 release(identity)
@@ -132,14 +136,18 @@ class WearExchangeControlStreams internal constructor(
     }
 
     private suspend fun loop(entry: WearExchangeEntry, restartToken: Long) {
-        var backoffMs = WearExchangeKeepalive.INITIAL_BACKOFF_MS
+        val backoff = newBackoff()
         var outcome = Outcome.RETRY
         while (currentCoroutineContext().isActive && outcome != Outcome.TERMINAL) {
             outcome = attempt(entry, restartToken)
             if (outcome != Outcome.TERMINAL) {
-                if (outcome == Outcome.WELCOMED) backoffMs = WearExchangeKeepalive.INITIAL_BACKOFF_MS
-                delay(backoffMs)
-                backoffMs = WearExchangeKeepalive.nextBackoffMs(backoffMs)
+                val delayMs = when (outcome) {
+                    Outcome.SESSION_REPLACED -> backoff.onSessionReplaced()
+                    Outcome.WELCOMED -> backoff.onDisconnect(WearExchangeKeepalive.STABLE_SESSION_MS, null)
+                    Outcome.SHORT_WELCOMED, Outcome.RETRY -> backoff.onDisconnect(0L, null)
+                    Outcome.TERMINAL -> 0L
+                }
+                if (delayMs > 0L) delay(delayMs)
             }
         }
     }
@@ -192,6 +200,7 @@ class WearExchangeControlStreams internal constructor(
         val generation = generations.incrementAndGet()
         sessions[identity] = session
         var keepalive: Job? = null
+        var sessionReplaced = false
         try {
             // Server enforces FirstFrameTimeout after welcome and counts a device online from the first envelope.
             if (sendQuietly(session, KEEPALIVE)) {
@@ -200,7 +209,7 @@ class WearExchangeControlStreams internal constructor(
                 mutableLive.update { it + (identity to stream) }
                 mutableFailures.update { it - identity }
                 keepalive = launch { keepalive(session, intervalMs, lastHeard) }
-                receiveAll(identity, session, lastHeard)
+                sessionReplaced = receiveAll(identity, session, lastHeard)
             }
         } finally {
             keepalive?.cancel()
@@ -211,15 +220,25 @@ class WearExchangeControlStreams internal constructor(
             session.close()
         }
         val livedMs = clock() - startedAt
-        if (WearExchangeKeepalive.isStableSession(livedMs)) Outcome.WELCOMED else Outcome.SHORT_WELCOMED
+        when {
+            sessionReplaced -> Outcome.SESSION_REPLACED
+            WearExchangeKeepalive.isStableSession(livedMs, session.welcome.keepaliveSeconds) -> Outcome.WELCOMED
+            else -> Outcome.SHORT_WELCOMED
+        }
     }
 
     // Blocking reads; closing the session from release() or the keepalive is what ends this loop.
-    private fun receiveAll(identity: String, session: WearExchangeSession, lastHeard: AtomicLong) {
+    private fun receiveAll(identity: String, session: WearExchangeSession, lastHeard: AtomicLong): Boolean {
+        var sessionReplaced = false
         try {
             var envelope = session.receive()
             while (envelope != null) {
                 lastHeard.set(clock())
+                if (envelope.type == WearExchangeEnvelope.TYPE_SESSION_REPLACED) {
+                    Timber.i("WearExchangeControlStreams: session replaced by another copy")
+                    sessionReplaced = true
+                    break
+                }
                 if (envelope.type != WearExchangeEnvelope.TYPE_KEEPALIVE) {
                     mutableEvents.tryEmit(WearExchangeControlEvent(identity, envelope))
                 }
@@ -228,6 +247,7 @@ class WearExchangeControlStreams internal constructor(
         } catch (e: IOException) {
             Timber.i(e, "WearExchangeControlStreams: control stream ended")
         }
+        return sessionReplaced
     }
 
     private suspend fun keepalive(session: WearExchangeSession, intervalMs: Long, lastHeard: AtomicLong) {
@@ -263,7 +283,7 @@ class WearExchangeControlStreams internal constructor(
         val restartTokens: Map<String, Long>,
     )
 
-    private enum class Outcome { WELCOMED, SHORT_WELCOMED, RETRY, TERMINAL }
+    private enum class Outcome { WELCOMED, SHORT_WELCOMED, SESSION_REPLACED, RETRY, TERMINAL }
 
     private companion object {
         const val EVENT_BUFFER = 16

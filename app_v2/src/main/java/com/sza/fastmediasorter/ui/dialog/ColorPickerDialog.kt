@@ -127,7 +127,7 @@ class ColorPickerDialog : DialogFragment() {
 
     private fun updateColorPreview() {
         binding.colorPreview.setBackgroundColor(selectedColor)
-        binding.tvColorName.text = ColorPalette.getColorName(selectedColor)
+        binding.tvColorName.setText(ColorPalette.getColorName(selectedColor))
     }
 
     override fun onDestroyView() {
@@ -202,7 +202,7 @@ class ColorPickerDialog : DialogFragment() {
             fun bind(color: Int) {
                 binding.colorView.setBackgroundColor(color)
                 // A bare swatch has no text of its own, so a screen reader would announce nothing at all.
-                binding.root.contentDescription = ColorPalette.getColorName(color)
+                binding.root.contentDescription = binding.root.context.getString(ColorPalette.getColorName(color))
                 binding.ivSelected.visibility = if (color == selectedColor) {
                     View.VISIBLE
                 } else {

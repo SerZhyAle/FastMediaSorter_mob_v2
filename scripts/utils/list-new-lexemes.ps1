@@ -106,6 +106,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -130,12 +133,12 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $sidecarPath = Join-Path $corpusDir 'all_texts_index.jsonl'
-if (-not (Test-Path -LiteralPath $sidecarPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $sidecarPath)) {
     Write-Error "list-new-lexemes: the exporter wrote no sidecar at $sidecarPath." -ErrorAction Continue
     exit 1
 }
 
-$records = @(Get-Content -LiteralPath $sidecarPath -Encoding UTF8 | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })
+$records = @(Get-FmsFileDoContent -LiteralPath $sidecarPath -Encoding UTF8 | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })
 if ($records.Count -eq 0) {
     Write-Error "list-new-lexemes: the sidecar at $sidecarPath is empty." -ErrorAction Continue
     exit 1
@@ -161,8 +164,8 @@ function Get-PresentKeys([string]$Set, [string]$File, [string]$Tag) {
 
     $keys = [System.Collections.Generic.HashSet[string]]::new()
     $path = Join-Path $repoRoot "$Module/src/$Set/res/$(Get-LocaleResourceDir -Tag $Tag)/$File"
-    if (Test-Path -LiteralPath $path) {
-        foreach ($match in $keyRx.Matches((Get-Content -LiteralPath $path -Raw -Encoding UTF8))) {
+    if (Test-FmsFileDoPath -LiteralPath $path) {
+        foreach ($match in $keyRx.Matches((Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding UTF8))) {
             [void]$keys.Add($match.Groups[1].Value)
         }
     }
@@ -250,9 +253,9 @@ foreach ($record in $records) {
 }
 
 $baselineIdentities = [System.Collections.Generic.HashSet[string]]::new()
-$baselineFound = Test-Path -LiteralPath $BaselinePath
+$baselineFound = Test-FmsFileDoPath -LiteralPath $BaselinePath
 if ($baselineFound) {
-    foreach ($line in (Get-Content -LiteralPath $BaselinePath -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $BaselinePath -Encoding UTF8)) {
         $trimmed = $line.Trim()
         if ($trimmed -and -not $trimmed.StartsWith('#')) { [void]$baselineIdentities.Add($trimmed) }
     }
@@ -272,7 +275,7 @@ foreach ($record in $records) {
 
 $stale = @($baselineIdentities | Where-Object { -not $untranslated.Contains($_) } | Sort-Object)
 
-if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $OutDir)) { New-FmsFileDoItem -ItemType Directory -Path $OutDir -Force | Out-Null }
 $textPath = Join-Path $OutDir 'new_lexemes_en.txt'
 $indexPath = Join-Path $OutDir 'new_lexemes_index.jsonl'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
@@ -295,8 +298,8 @@ foreach ($record in $survivors) {
 }
 $body = if ($lines.Count -gt 0) { ($lines -join "`n") + "`n" } else { '' }
 $indexBody = if ($index.Count -gt 0) { ($index -join "`n") + "`n" } else { '' }
-[System.IO.File]::WriteAllText($textPath, $body, $utf8)
-[System.IO.File]::WriteAllText($indexPath, $indexBody, $utf8)
+(Write-FmsFileDoText ($textPath) ($body) ($utf8))
+(Write-FmsFileDoText ($indexPath) ($indexBody) ($utf8))
 
 if ($IdenticalKeysPath) {
     $identicalOnly = @(
@@ -306,11 +309,11 @@ if ($IdenticalKeysPath) {
             Sort-Object -Unique
     )
     $identicalDir = Split-Path -Parent $IdenticalKeysPath
-    if ($identicalDir -and -not (Test-Path -LiteralPath $identicalDir)) {
-        New-Item -ItemType Directory -Path $identicalDir -Force | Out-Null
+    if ($identicalDir -and -not (Test-FmsFileDoPath -LiteralPath $identicalDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $identicalDir -Force | Out-Null
     }
     $identicalBody = if ($identicalOnly.Count -gt 0) { ($identicalOnly -join "`n") + "`n" } else { '' }
-    [System.IO.File]::WriteAllText($IdenticalKeysPath, $identicalBody, $utf8)
+    (Write-FmsFileDoText ($IdenticalKeysPath) ($identicalBody) ($utf8))
     Write-Host "list-new-lexemes: wrote $IdenticalKeysPath - $($identicalOnly.Count) key(s) whose only gap is an English-identical value"
 }
 

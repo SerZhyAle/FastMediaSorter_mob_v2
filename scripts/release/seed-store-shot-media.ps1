@@ -40,7 +40,12 @@ param(
     [switch]$SkipGenerate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot  = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $adb       = Join-Path $repoRoot 'scripts/devtest/adb.ps1'
@@ -54,13 +59,13 @@ function Invoke-Device {
     & pwsh -NoProfile -File $adb @devArgs @AdbArgs
 }
 
-if (-not (Test-Path $generator)) {
+if (-not (Test-FmsFileDoPath $generator)) {
     Write-Host "SEED FAIL: generator not found at $generator"
     exit 2
 }
 
 $python = Join-Path $repoRoot '.venv/Scripts/python.exe'
-if (-not (Test-Path $python)) { $python = 'python' }
+if (-not (Test-FmsFileDoPath $python)) { $python = 'python' }
 
 if (-not $SkipGenerate) {
     Write-Host "[1/4] Generating the corpus.."
@@ -74,7 +79,7 @@ if (-not $SkipGenerate) {
 }
 
 $folders = @('Photos', 'Videos', 'Music', 'Books')
-$localFiles = @(Get-ChildItem -Path $localRoot -Recurse -File -ErrorAction SilentlyContinue)
+$localFiles = @(Get-FmsFileDoChildItem -Path $localRoot -Recurse -File -ErrorAction SilentlyContinue)
 if ($localFiles.Count -eq 0) {
     Write-Host "SEED FAIL: no files under $localRoot - nothing to push."
     exit 2
@@ -87,7 +92,7 @@ Invoke-Device @('shell', '-Cmd', "mkdir -p '$Root'") | Out-Null
 Write-Host "[3/4] Pushing $($localFiles.Count) file(s).."
 foreach ($folder in $folders) {
     $source = Join-Path $localRoot $folder
-    if (-not (Test-Path $source)) { continue }
+    if (-not (Test-FmsFileDoPath $source)) { continue }
     $out = Invoke-Device @('push', '-Local', $source, '-Remote', $Root) 2>&1
     if ($LASTEXITCODE -ne 0) {
         Write-Host ($out | Out-String)

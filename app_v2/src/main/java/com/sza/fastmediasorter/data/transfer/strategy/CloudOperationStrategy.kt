@@ -474,7 +474,6 @@ class CloudOperationStrategy @Inject constructor(
 
     private suspend fun getClientOrThrow(info: CloudUriInfo): CloudStorageClient {
         val account = resolvedAccount(info)
-        Timber.d("FMSAND-5674: op client provider=${info.provider} named=${account != null}")
         return when (val acquired = accountClients.acquire(info.provider, account)) {
             is CloudAccountClient.Ready -> acquired.client
             is CloudAccountClient.AuthRequired -> throw CloudAccountAuthRequiredException(info.provider, account)

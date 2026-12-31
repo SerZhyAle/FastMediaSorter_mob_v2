@@ -80,7 +80,12 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..' '..')
@@ -95,7 +100,7 @@ $SettingsManifest = Resolve-Default $SettingsManifest 'docs/settings/settings-ma
 $ResRoot          = Resolve-Default $ResRoot          'app_v2/src/main/res'
 $SourceRoot       = Resolve-Default $SourceRoot       'app_v2/src/main'
 
-if (-not $PSBoundParameters.ContainsKey('ActivityCatalog') -and -not (Test-Path -LiteralPath $ActivityCatalog)) {
+if (-not $PSBoundParameters.ContainsKey('ActivityCatalog') -and -not (Test-FmsFileDoPath -LiteralPath $ActivityCatalog)) {
     Exit-InputAbsent -Gate 'assert-ui-sweep-catalog' -Path 'dev/ACTIVITY_CATALOG/app_v2.jsonl' `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
 }
@@ -114,14 +119,14 @@ if ($ChangedFiles) {
 }
 
 foreach ($required in @($ScreenList, $ActivityCatalog, $SettingsManifest)) {
-    if (-not (Test-Path $required)) {
+    if (-not (Test-FmsFileDoPath $required)) {
         Write-Host "assert-ui-sweep-catalog: COULD NOT VERIFY - missing input: $required"
         exit 2
     }
 }
 
 try {
-    $catalog = Get-Content $ScreenList -Raw | ConvertFrom-Json
+    $catalog = Get-FmsFileDoContent $ScreenList -Raw | ConvertFrom-Json
 }
 catch {
     Write-Host "assert-ui-sweep-catalog: COULD NOT VERIFY - $ScreenList does not parse: $_"
@@ -131,8 +136,8 @@ catch {
 $problems = [System.Collections.Generic.List[string]]::new()
 
 # --- strings: name -> value, over every values/*.xml in the module ---
-$stringXml = Get-ChildItem (Join-Path $ResRoot 'values') -Filter '*.xml' -ErrorAction SilentlyContinue
-$stringBlob = ($stringXml | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+$stringXml = Get-FmsFileDoChildItem (Join-Path $ResRoot 'values') -Filter '*.xml' -ErrorAction SilentlyContinue -File
+$stringBlob = ($stringXml | ForEach-Object { Get-FmsFileDoContent $_.FullName -Raw }) -join "`n"
 $strings = @{}
 foreach ($m in [regex]::Matches($stringBlob, '<string\s+name="([A-Za-z0-9_]+)"[^>]*>(.*?)</string>', 'Singleline')) {
     $strings[$m.Groups[1].Value] = ($m.Groups[2].Value -replace '\s+', ' ').Trim()
@@ -144,9 +149,9 @@ foreach ($m in [regex]::Matches($stringBlob, '<string\s+name="([A-Za-z0-9_]+)"[^
 # watch side; a string referenced only by another string or by an array in res/values is the same
 # fault wearing different clothes, and leaving values/ in would have let it pass.
 $valuesDir = Join-Path $ResRoot 'values'
-$renderFiles = Get-ChildItem $SourceRoot -Recurse -Include '*.xml', '*.kt', '*.java' -ErrorAction SilentlyContinue |
+$renderFiles = Get-FmsFileDoChildItem $SourceRoot -Recurse -Include '*.xml', '*.kt', '*.java' -ErrorAction SilentlyContinue -File |
     Where-Object { $_.Name -ne 'AndroidManifest.xml' -and $_.DirectoryName -notlike "$valuesDir*" }
-$renderBlob = ($renderFiles | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+$renderBlob = ($renderFiles | ForEach-Object { Get-FmsFileDoContent $_.FullName -Raw }) -join "`n"
 $rendered = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($m in [regex]::Matches($renderBlob, '(?:@string/|R\.string\.)([A-Za-z0-9_]+)')) {
     [void]$rendered.Add($m.Groups[1].Value)
@@ -200,7 +205,7 @@ $screenIds = @($catalog.screens.id)
 $activityMap = @{}
 foreach ($p in $catalog._activityCoverage.PSObject.Properties) { $activityMap[$p.Name] = $p.Value }
 
-$catalogActivities = Get-Content $ActivityCatalog | Where-Object { $_.Trim() } | ForEach-Object { ($_ | ConvertFrom-Json).class }
+$catalogActivities = Get-FmsFileDoContent $ActivityCatalog | Where-Object { $_.Trim() } | ForEach-Object { ($_ | ConvertFrom-Json).class }
 $excludedActivities = @($catalog.excluded.activity)
 
 foreach ($k in $activityMap.Keys) {
@@ -232,7 +237,7 @@ foreach ($a in $bothActivities) {
 
 # --- coverage: settings sections ---
 try {
-    $manifest = Get-Content $SettingsManifest -Raw | ConvertFrom-Json
+    $manifest = Get-FmsFileDoContent $SettingsManifest -Raw | ConvertFrom-Json
 }
 catch {
     Write-Host "assert-ui-sweep-catalog: COULD NOT VERIFY - $SettingsManifest does not parse: $_"

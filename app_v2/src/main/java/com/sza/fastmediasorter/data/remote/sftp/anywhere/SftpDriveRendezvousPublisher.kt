@@ -1,6 +1,5 @@
 package com.sza.fastmediasorter.data.remote.sftp.anywhere
 
-import android.os.Build
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
@@ -178,7 +177,7 @@ class SftpDriveRendezvousPublisher @Inject constructor(
         val device = composer.compose(
             SftpRendezvousDevice(
                 deviceId = deviceId,
-                deviceName = Build.MODEL.orEmpty(),
+                deviceName = ids.deviceName(),
                 product = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
                 productVersion = BuildConfig.VERSION_NAME,
                 platform = SftpRendezvousDevice.PLATFORM_ANDROID,

@@ -141,7 +141,7 @@
     <string name="setting_confirm_delete_desc">طلب التأكيد قبل حذف الملفات</string>
     <string name="setting_confirm_delete_player_desc">طلب التأكيد قبل حذف الملفات في المشغّل</string>
     <string name="setting_confirm_move_desc">طلب التأكيد قبل نقل الملفات</string>
-    <string name="setting_crop_images_to_fullscreen_desc">يملأ الشاشة بالكامل لكنه يقتطع حواف الصورة</string>
+    <string name="setting_crop_images_to_fullscreen_desc">يملأ الشاشة بالكامل بقص حواف الصورة</string>
     <string name="setting_default_grid_mode_desc">يفتح متصفّح الملفات في وضع الشبكة بدل القائمة</string>
     <string name="setting_default_remember_file_list_desc">حفظ قوائم الملفات محليًا لتحميل المصادر الجديدة أسرع</string>
     <string name="setting_detailed_errors_desc">إظهار تفاصيل الخطأ كاملة بدل الرسائل المبسّطة</string>
@@ -184,7 +184,7 @@
     <string name="setting_show_video_thumbnails_desc">ينشئ لقطات معاينة لملفات الفيديو في متصفّح الملفات</string>
     <string name="setting_skip_camera_filename_dialog">عدم السؤال عن اسم الملف للصور ومقاطع الفيديو الملتقطة</string>
     <string name="setting_skip_camera_filename_dialog_summary">استخدام الطابع الزمني اسمًا للملف دون سؤال بعد الالتقاط</string>
-    <string name="setting_slideshow_background_music_desc">قائمة صوتية أثناء المشاهدة (اختر صورًا واستمع إلى الصوت)</string>
+    <string name="setting_slideshow_background_music_desc">تشغيل موسيقى خلفية هادئة أثناء عروض شرائح الصور</string>
     <string name="setting_small_controls_desc">تصغير أزرار التحكم السفلية في المشغّل لتوفير المساحة</string>
     <string name="setting_support_audio_desc">تشغيل MP3 وFLAC وAAC وOGG وصيغ صوتية أخرى</string>
     <string name="setting_support_epub_desc">يقرأ كتب EPUB مع العلامات المرجعية وجدول المحتويات</string>
@@ -309,4 +309,8 @@
     <string name="setting_video_recording_destination_default_camera">الافتراضي: إذا كان المورد الحالي غير متاح، فمجلد كاميرا الجهاز</string>
     <string name="setting_translation_desc_without_ocr">يترجم النص في المستندات والكتب. مترجم الكاميرا غير متاح على هذا الجهاز.</string>
     <string name="settings_category_statistics_logs">الإحصاءات وسجلات التصحيح</string>
+    <string name="skip_videos_in_slideshow">تخطي مقاطع الفيديو أثناء عرض الشرائح</string>
+    <string name="setting_skip_videos_in_slideshow_desc">تخطي ملفات الفيديو تلقائيًا عند تقدم عرض الشرائح</string>
+    <string name="settings_category_sorting_slideshow_summary">ترتيب الفرز والفاصل الزمني وموسيقى عرض الشرائح</string>
+    <string name="background_audio_group_summary">مواصلة تشغيل الصوت عند تصغير التطبيق</string>
 </resources>

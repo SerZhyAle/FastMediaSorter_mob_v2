@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.RectF
 import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.text.Editable
 import android.text.TextWatcher
@@ -30,6 +31,7 @@ import com.sza.fastmediasorter.util.deleteFilesConfirmText
 import com.sza.fastmediasorter.util.deleteGoesToTrash
 import com.sza.fastmediasorter.util.image.ImageMetadataReader
 import com.sza.fastmediasorter.util.image.ImageSaveBlock
+import com.sza.fastmediasorter.util.image.MediaStoreWriteConsent
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +91,7 @@ class PlayerDrawingSaveHelper(
             isResourceReadOnly = activity.viewModel.state.value.resource?.isReadOnly == true,
             isStagedNewDrawing = lookupStagedDrawing(file) != null,
             openContentHeader = { uri -> DrawSaveReplaceability.probeContentHeader(activity.contentResolver, uri) },
+            canRequestWriteConsent = { path -> MediaStoreWriteConsent.findConsentUriIfNeeded(activity, path) != null },
         )
 
     fun setupDrawOverlayActionCallbacks() {
@@ -255,32 +258,119 @@ class PlayerDrawingSaveHelper(
                 imageDrawOverlayManager.promptSaveAs { name -> saveDrawingAs(overlayBitmap, name, mode) }
                 return@launch
             }
-            val writeOk = writeDrawingBytesInPlace(path, merged.bytes)
+            val consentUri = withContext(activity.ioDispatcher) {
+                MediaStoreWriteConsent.findConsentUriIfNeeded(activity, path)
+            }
+            if (consentUri != null) {
+                requestDrawWriteConsent(consentUri, path, currentFile.name, merged, mode)
+                return@launch
+            }
+            val writeOutcome = writeDrawingBytesInPlace(path, merged.bytes)
 
             withContext(Dispatchers.Main) {
-                if (!writeOk) {
+                if (writeOutcome == DirectWriteOutcome.NEEDS_CONSENT) {
+                    requestDrawWriteConsent(Uri.parse(path), path, currentFile.name, merged, mode)
+                    return@withContext
+                }
+                if (writeOutcome != DirectWriteOutcome.WRITTEN) {
                     Toast.makeText(activity, R.string.draw_save_failed_toast, Toast.LENGTH_SHORT).show()
                     return@withContext
                 }
 
-                activity.setResult(Activity.RESULT_OK)
-                imageDrawOverlayManager.markCurrentStateSaved()
-                publishOverwrite(path, merged)
-                Toast.makeText(activity, R.string.draw_save_ok_toast, Toast.LENGTH_SHORT).show()
-
-                if (mode == DrawSaveMode.SAVE_AND_SHARE) {
-                    shareDrawingBytes(merged.bytes, currentFile.name)
-                }
-                if (mode == DrawSaveMode.SAVE_AND_CLOSE) {
-                    saveCompositor.discardSource()
-                    activity.finish()
-                }
+                completeOverwriteUi(path, merged.bytes, merged.width, merged.height, currentFile.name, mode)
             }
         }
     }
 
+    private fun requestDrawWriteConsent(
+        targetUri: Uri,
+        sourcePath: String,
+        sourceName: String,
+        merged: DrawSaveCompositor.MergedDrawing,
+        mode: DrawSaveMode,
+    ) {
+        val isReadOnlyResource = activity.viewModel.state.value.resource?.isReadOnly == true
+        activity.imageWriteConsentManager.requestWriteConsent(
+            WriteConsentRequest(
+                kind = WriteConsentKind.PLAYER_DRAW,
+                sourcePath = sourcePath,
+                sourceName = sourceName,
+                targetUri = targetUri,
+                bytes = merged.bytes,
+                options = WriteConsentOptions(
+                    drawMode = mode,
+                    width = merged.width,
+                    height = merged.height,
+                    isReadOnlyResource = isReadOnlyResource,
+                ),
+            ),
+        )
+    }
+
+    fun onWriteConsentOverwriteSucceeded(request: PendingWriteConsent, bytes: ByteArray) {
+        completeOverwriteUi(
+            path = request.sourcePath,
+            bytes = bytes,
+            width = request.width,
+            height = request.height,
+            sourceName = request.sourceName,
+            mode = request.drawMode,
+        )
+    }
+
+    fun onWriteConsentCopySaved(request: PendingWriteConsent, savedPath: String, bytes: ByteArray) {
+        if (isDrawOverlayManagerReady && imageDrawOverlayManager.isDrawModeActive) {
+            imageDrawOverlayManager.exitDrawMode(save = false)
+        }
+        saveCompositor.discardSource()
+        val sameDirectory = savedPath.startsWith("/") &&
+            !request.isReadOnlyResource &&
+            savedPath.substringBeforeLast('/') == request.sourcePath.substringBeforeLast('/')
+        if (sameDirectory) {
+            announceNewDrawing(File(savedPath), bytes.size, besideSource = true)
+        } else {
+            activity.onFileSavedInFolder(savedPath)
+        }
+        if (request.drawMode == DrawSaveMode.SAVE_AND_SHARE) {
+            activity.lifecycleScope.launch { shareDrawingBytes(bytes, savedPath.substringAfterLast('/')) }
+        }
+        if (request.drawMode == DrawSaveMode.SAVE_AND_CLOSE) {
+            activity.finish()
+        }
+    }
+
+    private fun completeOverwriteUi(
+        path: String,
+        bytes: ByteArray,
+        width: Int,
+        height: Int,
+        sourceName: String,
+        mode: DrawSaveMode,
+    ) {
+        activity.setResult(Activity.RESULT_OK)
+        val drawActive = isDrawOverlayManagerReady && imageDrawOverlayManager.isDrawModeActive
+        if (drawActive) {
+            imageDrawOverlayManager.markCurrentStateSaved()
+        }
+        publishOverwrite(path, bytes.size, width, height)
+        if (!drawActive) {
+            viewerShowsOldPicture = false
+            activity.viewModel.refreshCurrentFileInfo()
+            activity.reloadCurrentImageInPlace()
+        }
+        Toast.makeText(activity, R.string.draw_save_ok_toast, Toast.LENGTH_SHORT).show()
+
+        if (mode == DrawSaveMode.SAVE_AND_SHARE) {
+            activity.lifecycleScope.launch { shareDrawingBytes(bytes, sourceName) }
+        }
+        if (mode == DrawSaveMode.SAVE_AND_CLOSE) {
+            saveCompositor.discardSource()
+            activity.finish()
+        }
+    }
+
     /** Tells Browse and MediaStore that the file under [path] now holds other bytes. */
-    private fun publishOverwrite(path: String, merged: DrawSaveCompositor.MergedDrawing) {
+    private fun publishOverwrite(path: String, sizeBytes: Int, width: Int, height: Int) {
         viewerShowsOldPicture = true
         if (path.startsWith("/")) {
             MediaScannerConnection.scanFile(activity.applicationContext, arrayOf(path), null, null)
@@ -291,9 +381,9 @@ class PlayerDrawingSaveHelper(
             Mutation.Modify(
                 resourceId = resourceId,
                 canonicalPath = activity.lifecycleManager.pathNormalizer().canonical(path, resourceType),
-                size = merged.bytes.size.toLong(),
-                width = merged.width,
-                height = merged.height,
+                size = sizeBytes.toLong(),
+                width = width,
+                height = height,
                 opId = UUID.randomUUID().toString(),
                 timestampMs = System.currentTimeMillis(),
             ),
@@ -458,26 +548,38 @@ class PlayerDrawingSaveHelper(
         }
     }
 
-    private suspend fun writeDrawingBytesInPlace(path: String, bytes: ByteArray): Boolean {
+    private enum class DirectWriteOutcome { WRITTEN, NEEDS_CONSENT, FAILED }
+
+    private suspend fun writeDrawingBytesInPlace(path: String, bytes: ByteArray): DirectWriteOutcome {
         return withContext(activity.ioDispatcher) {
             try {
                 when {
                     path.startsWith("content://") -> {
                         val backupDir = File(activity.filesDir, URI_BACKUP_DIR)
                         ContentUriOverwriter.overwrite(activity.contentResolver, Uri.parse(path), bytes, backupDir)
-                        true
+                        DirectWriteOutcome.WRITTEN
                     }
 
                     path.startsWith("/") -> {
                         writeDrawingFile(File(path), bytes)
-                        true
+                        DirectWriteOutcome.WRITTEN
                     }
 
-                    else -> false
+                    else -> DirectWriteOutcome.FAILED
+                }
+            } catch (e: SecurityException) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                    path.startsWith("content://") &&
+                    MediaStoreWriteConsent.isMediaStoreUri(Uri.parse(path))
+                ) {
+                    DirectWriteOutcome.NEEDS_CONSENT
+                } else {
+                    e.errorUnlessCancellation("draw in-place write refused for $path")
+                    DirectWriteOutcome.FAILED
                 }
             } catch (e: Throwable) {
                 e.errorUnlessCancellation("draw in-place write failed for $path")
-                false
+                DirectWriteOutcome.FAILED
             }
         }
     }

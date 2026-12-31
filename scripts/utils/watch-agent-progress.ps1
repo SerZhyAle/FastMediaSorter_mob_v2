@@ -98,6 +98,9 @@ param(
     [switch] $Help
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 if ($Help) { Get-Help $PSCommandPath -Detailed; exit 0 }
@@ -106,6 +109,7 @@ if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
 . (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 $script:WatchTicketFragment = Get-TicketIdFragment -RepoRoot $RepoRoot
 $script:WatchTicketTokenRx = Get-TicketIdTokenRegex -RepoRoot $RepoRoot
 
@@ -115,9 +119,9 @@ $progressDir = if ($env:FMS_AGENT_CHAT_ROOT) {
     Join-Path $RepoRoot 'temp/AGENT-CHAT/progress'
 }
 
-if (-not (Test-Path -LiteralPath $progressDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $progressDir)) {
     # Created by the first chat post of the session; a runner started on a clean tree beats it there.
-    try { New-Item -ItemType Directory -Path $progressDir -Force -ErrorAction Stop | Out-Null }
+    try { New-FmsFileDoItem -ItemType Directory -Path $progressDir -Force -ErrorAction Stop | Out-Null }
     catch {
         Write-Host "watch-agent-progress: no agent chat progress directory - $progressDir" -ForegroundColor Red
         exit 2
@@ -150,10 +154,10 @@ function Get-TicketTitle {
     if ($script:TitleCache.ContainsKey($Id)) { return $script:TitleCache[$Id] }
     $title = ''
     try {
-        $spec = Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
+        $spec = Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
             Select-Object -First 1
         if ($spec) {
-            $head = [string](Get-Content -LiteralPath $spec.FullName -TotalCount 1 -ErrorAction Stop)
+            $head = [string](Get-FmsFileDoContent -LiteralPath $spec.FullName -TotalCount 1 -ErrorAction Stop)
             if ($head -match "\b$Id\s*[-:]\s*(.+)$") { $title = $Matches[1].Trim() }
             if (-not $title) { $title = $spec.BaseName.Substring($Id.Length).TrimStart('_') }
             # A heading that is only the file slug reads better as words.
@@ -219,10 +223,10 @@ function Get-TicketProblemSummary {
     if ($script:ProblemCache.ContainsKey($Id)) { return $script:ProblemCache[$Id] }
     $summary = ''
     try {
-        $spec = Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
+        $spec = Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
             Select-Object -First 1
         if ($spec) {
-            $lines = @(Get-Content -LiteralPath $spec.FullName -TotalCount 200 -ErrorAction Stop)
+            $lines = @(Get-FmsFileDoContent -LiteralPath $spec.FullName -TotalCount 200 -ErrorAction Stop)
             # Most informative first: a filled problem section is the triaged statement; the reporter's
             # own capture is next; an audit slice has neither and states its goal instead.
             foreach ($pattern in @('^##\s*1\.\s*Проблема', '^\*\*Текст:\*\*\s*$', '^##\s*1\.\s*Цель')) {
@@ -282,10 +286,11 @@ function Find-RunnerChildTicket {
     # Only the live watch scans: -Once is the contract suite, and a bare watch has no runner of its own.
     if ($Once -or $ParentPid -le 0) { return $null }
     try {
-        $candidates = @(Get-CimInstance Win32_Process -Filter "CommandLine LIKE '%/spec-all%'" -ErrorAction Stop)
+        $allProcs = @(Get-FmsFileDoProcesses -Details)
+        $candidates = @($allProcs | Where-Object { $_.CommandLine -like '*/spec-all*' })
         if ($candidates.Count -eq 0) { return $null }
         $parentOf = @{}
-        foreach ($p in @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId -ErrorAction Stop)) {
+        foreach ($p in $allProcs) {
             $parentOf[[int]$p.ProcessId] = [int]$p.ParentProcessId
         }
         foreach ($c in @($candidates | Sort-Object CreationDate -Descending)) {
@@ -391,14 +396,14 @@ $cutoff = if ($Since -gt 0) { (Get-Date).ToUniversalTime().AddMinutes(-$Since) }
 
 # Everything already on disk older than the cutoff is pre-seeded as seen, so the first pass prints
 # the window the caller asked for and never the whole 250-file backlog.
-foreach ($f in @(Get-ChildItem -LiteralPath $progressDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+foreach ($f in @(Get-FmsFileDoChildItem -LiteralPath $progressDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
     if ($f.LastWriteTimeUtc -lt $cutoff) { [void]$seen.Add($f.Name) }
 }
 
 function Invoke-Pass {
     if ($Instance) { Set-TicketFocus -Id (Find-RunnerChildTicket) }
 
-    $fresh = @(Get-ChildItem -LiteralPath $progressDir -Filter '*.json' -File -ErrorAction SilentlyContinue |
+    $fresh = @(Get-FmsFileDoChildItem -LiteralPath $progressDir -Filter '*.json' -File -ErrorAction SilentlyContinue |
         Where-Object { -not $seen.Contains($_.Name) } | Sort-Object Name)
     if ($fresh.Count -eq 0) { return }
 
@@ -406,7 +411,7 @@ function Invoke-Pass {
     foreach ($f in $fresh) {
         [void]$seen.Add($f.Name)
         $record = $null
-        try { $record = Get-Content -LiteralPath $f.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop }
+        try { $record = Get-FmsFileDoContent -LiteralPath $f.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop }
         catch { continue }   # half-written or malformed: the next pass will not retry it, and one lost progress line is not worth a retry queue
         if (-not $record) { continue }
 
@@ -438,8 +443,8 @@ Write-Host ("  [{0}] progress watch on - {1} (kinds: {2})" -f `
         $label, $progressDir, ($Kinds -join ', ')) -ForegroundColor DarkGray
 
 while ($true) {
-    if ($ParentPid -gt 0 -and -not (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue)) { break }
-    Start-Sleep -Seconds ([Math]::Max(2, $IntervalSeconds))
+    if ($ParentPid -gt 0 -and -not (Test-FmsFileDoProcessAlive -ProcessId $ParentPid)) { break }
+    Wait-FmsFileDoDuration -Seconds ([Math]::Max(2, $IntervalSeconds))
     Invoke-Pass
 
     if ($HeartbeatMinutes -gt 0 -and ((Get-Date) - $script:LastEventAt).TotalMinutes -ge $HeartbeatMinutes) {

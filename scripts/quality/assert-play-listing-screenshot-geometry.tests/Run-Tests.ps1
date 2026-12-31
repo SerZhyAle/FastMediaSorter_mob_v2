@@ -34,11 +34,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -73,20 +78,20 @@ function Invoke-Gate([string[]]$Arguments) {
 
 function New-Fixture([string]$Kind) {
     $root = Join-Path $sandbox $Kind
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+    if (Test-FmsFileDoPath -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
     $out = & $venvPython $builder $Kind $root 2>&1
     if ($LASTEXITCODE -ne 0) { throw "fixture '$Kind' failed: $($out -join '; ')" }
     return $root
 }
 
-if (-not (Test-Path -LiteralPath $venvPython)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $venvPython)) {
     Write-Host "Fixtures could not be prepared: venv python not found at $venvPython" -ForegroundColor Yellow
     exit 2
 }
 
 $prepared = $false
 try {
-    New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
 
     # A. the live corpus. Its wear frames are RGBA, so this also asserts that an alpha CHANNEL with
     # no transparent pixel in it is not a finding - the distinction the whole ALPHA dimension rests
@@ -130,7 +135,7 @@ try {
     Assert-That 'E3. it reports both the full and the partial share' (
         $e.Text -match 'fully transparent' -and $e.Text -match 'partially'
     ) $e.Text
-    $transparentImageCount = (Get-ChildItem -Path (Join-Path $transparentRoot 'en-US/images/wearScreenshots') -Filter *.png).Count
+    $transparentImageCount = (Get-FmsFileDoChildItem -Path (Join-Path $transparentRoot 'en-US/images/wearScreenshots') -Filter *.png -File).Count
     $cleanBesideCount = $transparentImageCount - 1
     Assert-That "E4. the $cleanBesideCount clean frames beside it are not reported" (
         $e.Text -match "FAIL \(1 finding\(s\) over $transparentImageCount image\(s\)\)"
@@ -140,7 +145,7 @@ try {
     $f = Invoke-Gate @('-ListingRoot', (Join-Path $sandbox 'no-such-root'))
     Assert-That 'F. an absent listing root exits 2' ($f.Code -eq 2) "exit $($f.Code): $($f.Text)"
     $emptyRoot = Join-Path $sandbox 'empty'
-    New-Item -ItemType Directory -Path $emptyRoot -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $emptyRoot -Force | Out-Null
     $g = Invoke-Gate @('-ListingRoot', $emptyRoot)
     Assert-That 'F2. a root holding no PNG exits 2' ($g.Code -eq 2) "exit $($g.Code): $($g.Text)"
     Assert-That 'F3. and says it could not verify' ($g.Text -match 'COULD NOT VERIFY') $g.Text
@@ -149,8 +154,8 @@ catch {
     Write-Host "  fixture error: $($_.Exception.Message)" -ForegroundColor Yellow
 }
 finally {
-    if (Test-Path -LiteralPath $sandbox) {
-        Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) {
+        Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     }
 }
 

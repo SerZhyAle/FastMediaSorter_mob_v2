@@ -23,7 +23,7 @@
     <string name="translation_model_prewarm_ready">Модель перекладу готова.</string>
     <string name="translation_model_prewarm_retry">Повторити спробу</string>
     <string name="translation_no_text_found">Немає тексту для перекладу</string>
-    <string name="translation_settings">Налаштування тексту</string>
+    <string name="translation_settings">Налаштування перекладу та OCR</string>
     <string name="translation_source_language">Вихідна мова</string>
     <string name="translation_source_language_and_ocr">Вихідна мова та OCR</string>
     <string name="translation_started">Переклад запущено..</string>
@@ -31,4 +31,7 @@
     <string name="ocr_language_assumed_unreadable">Текст написаний письмом, для якого розпізнавання не налаштоване, тому переклад поверх зображення не показано. Виберіть мову оригіналу в налаштуваннях перекладу.</string>
     <string name="translation_ocr_language">Мова розпізнавання тексту</string>
     <string name="translation_ocr_language_follow_source">Як вихідна мова</string>
+    <string name="recognize_translate_text">Розпізнати / перекласти текст</string>
+    <string name="camera_ocr_crop_hint">Потягніть кути рамки, потім підтвердьте</string>
+    <string name="language_auto_short">Авто</string>
 </resources>

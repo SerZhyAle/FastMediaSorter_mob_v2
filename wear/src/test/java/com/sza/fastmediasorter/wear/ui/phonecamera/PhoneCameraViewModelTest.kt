@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.wear.ui.phonecamera
 
+import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.data.wear.CameraSessionCommandSender
 import com.sza.fastmediasorter.wear.domain.model.CameraLensDto
 import com.sza.fastmediasorter.wear.domain.model.PhoneCameraFailure
@@ -47,6 +49,7 @@ class PhoneCameraViewModelTest {
     private val holder = PhoneCameraSessionHolder()
     private val sender = mockk<CameraSessionCommandSender>(relaxed = true)
     private val prepare = PrepareEphemeralStreamPlaybackUseCase(SelectedMediaManager(), PlaybackSetManager())
+    private val context = mockk<Context> { every { getString(any()) } returns "Camera" }
 
     @Before
     fun install() {
@@ -109,6 +112,7 @@ class PhoneCameraViewModelTest {
         )
         dispatcher.scheduler.advanceUntilIdle()
         assertNotNull("a live session did not reach the player", viewModel.state.value.playbackTarget)
+        verify { context.getString(R.string.wear_phone_camera_lens_back) }
 
         holder.markRefused(PhoneCameraFailure.STOPPED)
         dispatcher.scheduler.advanceUntilIdle()
@@ -140,6 +144,7 @@ class PhoneCameraViewModelTest {
     }
 
     private fun viewModelOn(channel: WearNetworkChannel): PhoneCameraViewModel = PhoneCameraViewModel(
+        context = context,
         holder = holder,
         sender = sender,
         evaluateStreamStart = EvaluateStreamStartUseCase(monitorOf(channel)),

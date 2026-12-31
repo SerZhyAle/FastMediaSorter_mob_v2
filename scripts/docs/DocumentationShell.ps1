@@ -5,6 +5,9 @@
     Dot-sourced library used by the owning documentation generators; it returns HTML and never exits.
     The picker uses PAGE-STYLE 4.2 keys in RU / EN / UA order and keeps ISO locale codes in URLs and metadata.
 #>
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot 'lib/portal-glyphs.ps1')
 # Shared generated shell: locale links must match the published page, not a query parameter.
 function ConvertTo-DocumentationShell {
@@ -18,7 +21,7 @@ function ConvertTo-DocumentationShell {
     $menu = [Text.StringBuilder]::new()
     foreach ($code in 'ru', 'en', 'uk') {
         $target = if ($code -eq 'en') { $stem } else { $stem -replace '\.html$', "-$code.html" }
-        if ($target -eq $RelativePath -or (Test-Path -LiteralPath (Join-Path $DocumentationRoot $target))) {
+        if ($target -eq $RelativePath -or (Test-FmsFileDoPath -LiteralPath (Join-Path $DocumentationRoot $target))) {
             $alternates[$code] = $target
             $targetUri = [Uri]::new([IO.Path]::GetFullPath((Join-Path $DocumentationRoot $target)))
             $href = $baseUri.MakeRelativeUri($targetUri).ToString()
@@ -82,7 +85,7 @@ function ConvertTo-DocumentationShell {
         $plain = $href -replace '-(ru|uk)\.html$', '.html'
         $translated = $plain -replace '\.html$', "-$locale.html"
         $resolved = [Uri]::new($baseUri, $translated)
-        if ($resolved.IsFile -and (Test-Path -LiteralPath $resolved.LocalPath)) {
+        if ($resolved.IsFile -and (Test-FmsFileDoPath -LiteralPath $resolved.LocalPath)) {
             $oldAttribute = 'href="' + $href + $match.Groups[2].Value + '"'
             $newAttribute = 'href="' + $translated + $match.Groups[2].Value + '"'
             return $match.Value.Replace($oldAttribute, $newAttribute)

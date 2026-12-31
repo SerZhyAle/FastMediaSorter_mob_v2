@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.main.helpers
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.view.isVisible
@@ -11,6 +12,8 @@ import com.sza.fastmediasorter.core.orientation.isShortLandscape
 import com.sza.fastmediasorter.core.util.UriPathResolver
 import com.sza.fastmediasorter.databinding.ViewMainFirstRunHintsBinding
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -22,23 +25,29 @@ import timber.log.Timber
  * Shows the main screen's first-run hints (S4860): a first-step card with an Add button, a legend naming
  * the Quick Sort destination marker and the media-type letter legend under the list.
  *
- * All three retire together and latch off in preferences the first time a user-added resource is seen, so
- * deleting that resource later does not bring them back (owner decision Q3 for the card: "then never
- * again"; S5248 put both legends under the same rule after the owner kept seeing them).
+ * Each hint is shown at most once and carries a manual close button backed by [OneTimeHintManager].
+ * All three also retire together and latch off in legacy preferences the first time a user-added
+ * resource is seen, so upgrading users or users who delete that resource never see them again.
  *
- * @param showMediaTypeLegend draws the letter legend for the given rows; an empty list hides it.
+ * @param showMediaTypeLegend fills the letter legend text and returns true when there is content to show.
  */
+@Suppress("LongParameterList")
 class MainFirstRunHintsManager(
     private val activity: AppCompatActivity,
     private val hints: ViewMainFirstRunHintsBinding,
+    private val mediaTypeLegendContainer: View,
+    private val btnDismissMediaTypeLegend: View,
     private val onAddResource: () -> Unit,
-    private val showMediaTypeLegend: (List<MediaResource>) -> Unit,
+    private val showMediaTypeLegend: (List<MediaResource>) -> Boolean,
+    private val onMediaTypeLegendVisibilityChanged: () -> Unit,
+    private val focusFallback: () -> View?,
     private val ioDispatcher: CoroutineDispatcher,
     private val onFirstStepHintShown: (() -> Unit)? = null,
 ) {
 
     // Read on the IO dispatcher only: opening the preferences and resolving the Downloads path touch the disk.
     private val prefs by lazy { activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
+    private val hintManager by lazy { OneTimeHintManager(activity) }
     private val downloadsPath: String by lazy {
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
     }
@@ -72,17 +81,43 @@ class MainFirstRunHintsManager(
 
     private fun showHintsFor(resources: List<MediaResource>) {
         shownFor = resources
-        val showFirstStep = MainFirstRunHintsPolicy.hasAnyResource(resources)
-        hints.cardFirstStepHint.isVisible = showFirstStep
-        if (showFirstStep && !firstStepFocusNotified) {
+        val firstStepShown = hintManager.bind(
+            hintId = OneTimeHintIds.MAIN_FIRST_STEP,
+            container = hints.cardFirstStepHint,
+            closeButton = hints.btnDismissFirstStepHint,
+            eligible = MainFirstRunHintsPolicy.hasAnyResource(resources),
+            focusFallback = focusFallback,
+        )
+        if (firstStepShown && !firstStepFocusNotified) {
             firstStepFocusNotified = true
             onFirstStepHintShown?.invoke()
         }
         // S5331: in a short landscape both legends are dropped so two rows of the list stay visible; the
         // first-step card stays because it carries the Add action.
         val legendsFit = !activity.resources.configuration.isShortLandscape()
-        hints.tvDestinationLegend.isVisible = legendsFit && MainFirstRunHintsPolicy.showDestinationLegend(resources)
-        showMediaTypeLegend(if (legendsFit) resources else emptyList())
+        hintManager.bind(
+            hintId = OneTimeHintIds.MAIN_DESTINATION_LEGEND,
+            container = hints.layoutDestinationLegend,
+            closeButton = hints.btnDismissDestinationLegend,
+            eligible = legendsFit && MainFirstRunHintsPolicy.showDestinationLegend(resources),
+            focusFallback = focusFallback,
+        )
+        val wasMediaLegendVisible = mediaTypeLegendContainer.isVisible
+        val hasMediaLegendContent = legendsFit && resources.isNotEmpty() && showMediaTypeLegend(resources)
+        if (!hasMediaLegendContent) {
+            showMediaTypeLegend(emptyList())
+        }
+        val mediaLegendShown = hintManager.bind(
+            hintId = OneTimeHintIds.MAIN_MEDIA_TYPE_LEGEND,
+            container = mediaTypeLegendContainer,
+            closeButton = btnDismissMediaTypeLegend,
+            eligible = hasMediaLegendContent,
+            focusFallback = focusFallback,
+            onDismissed = onMediaTypeLegendVisibilityChanged,
+        )
+        if (wasMediaLegendVisible != mediaLegendShown) {
+            onMediaTypeLegendVisibilityChanged()
+        }
     }
 
     private fun areHintsRetired(resources: List<MediaResource>): Boolean {

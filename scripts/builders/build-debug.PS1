@@ -27,6 +27,9 @@ param(
     [string[]]$GradleArgs
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 . "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
@@ -76,8 +79,8 @@ else {
 $projectRoot = Resolve-Path "$PSScriptRoot\..\..\"
 Set-Location $projectRoot
 $tempDir = Join-Path $projectRoot "temp"
-if (-not (Test-Path -Path $tempDir)) {
-    New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -Path $tempDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null
 }
 
 $logTimestamp = Get-Date -Format "yyyyMMdd_HHmmss"
@@ -97,20 +100,20 @@ function Remove-BuildPathIfExists {
     )
 
     $targetPath = Join-Path $projectRoot $RelativePath
-    if (Test-Path -Path $targetPath) {
+    if (Test-FmsFileDoPath -Path $targetPath) {
         Write-Host "Removing locked build path: $targetPath" -ForegroundColor DarkGray
-        Remove-FileDoItem -Path $targetPath -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $targetPath -Permanent -IgnoreErrors
     }
 }
 
 
 function Get-GradleExecutionHistoryRelativePath {
     $gradleDir = Join-Path $projectRoot ".gradle"
-    if (-not (Test-Path -Path $gradleDir)) {
+    if (-not (Test-FmsFileDoPath -Path $gradleDir)) {
         return $null
     }
 
-    $versionDir = Get-ChildItem -Path $gradleDir -Directory -ErrorAction SilentlyContinue |
+    $versionDir = Get-FmsFileDoChildItem -Path $gradleDir -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^\d+\.\d+(\.\d+)?$' } |
         Sort-Object Name -Descending |
         Select-Object -First 1
@@ -223,7 +226,7 @@ function Save-BuildLog {
         [string]$OutputText
     )
 
-    Set-Content -Path $buildLogPath -Value $OutputText -Encoding utf8NoBOM
+    Set-FmsFileDoContent -Path $buildLogPath -Value $OutputText -Encoding utf8NoBOM
     Write-Host "Build log: $buildLogPath" -ForegroundColor DarkGray
 }
 
@@ -284,7 +287,7 @@ if ($buildResult.ExitCode -ne 0) {
     Write-Host "`nBuild Failed! Exiting..." -ForegroundColor Red
     # S1786: auto-emit structured failure digest
     $bfdScript = Join-Path $PSScriptRoot "build-failure-digest.ps1"
-    if (Test-Path $bfdScript) {
+    if (Test-FmsFileDoPath $bfdScript) {
         Write-Host "`n--- Build Failure Digest ---" -ForegroundColor Yellow
         & $bfdScript -LogPath $buildLogPath
     }
@@ -338,15 +341,15 @@ catch {
 }
 $apkPath = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 
-if (-not $apkPath -or -not (Test-Path -Path $apkPath)) {
+if (-not $apkPath -or -not (Test-FmsFileDoPath -Path $apkPath)) {
     Write-Host "Error: APK not found in $apkDir" -ForegroundColor Red
     exit 1
 }
 
 Write-Host "APK location: $apkPath" -ForegroundColor Cyan
 
-if (!(Test-Path -Path $downloadsDir)) {
-    New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+if (!(Test-FmsFileDoPath -Path $downloadsDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_${builtFlavor}_debug.apk"
 # Judge what was produced, not what was intended. A packaging path that lost its version
@@ -361,14 +364,14 @@ if ($script:AutoVersion) {
     }
 }
 
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal
 $journalPath = "$downloadsDir\builds_versions.lst"
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $logEntry = "$timestamp | ${builtFlavor}-debug | $destName"
-Add-Content -Path $journalPath -Value $logEntry
+Add-FmsFileDoText -Path $journalPath -Value $logEntry
 Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

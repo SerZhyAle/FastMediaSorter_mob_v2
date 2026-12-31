@@ -50,16 +50,19 @@ param(
     [string]$StagingDir
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $journal = Join-Path $repoRoot 'PLAN\spec-catalog-archive.jsonl'
-if (-not (Test-Path -LiteralPath $journal)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $journal)) {
     Write-Error "recover-archived-specs: archive journal not found - $journal" -ErrorAction Continue
     exit 2
 }
-if (-not (Get-Command 'git' -ErrorAction SilentlyContinue)) {
+if (-not (Find-FmsFileDoProgram 'git' -ErrorAction SilentlyContinue)) {
     Write-Error "recover-archived-specs: 'git' is not on PATH - cannot recover." -ErrorAction Continue
     exit 2
 }
@@ -68,11 +71,11 @@ if (-not $StagingDir) { $StagingDir = Join-Path $repoRoot 'temp\S2592\restore' }
 
 Push-Location -LiteralPath $repoRoot
 try {
-    $records = @(Get-Content -LiteralPath $journal -Encoding utf8 |
+    $records = @(Get-FmsFileDoContent -LiteralPath $journal -Encoding utf8 |
         Where-Object { $_.Trim() -ne '' } | ForEach-Object { $_ | ConvertFrom-Json })
 
     $missingRecords = @($records | Where-Object {
-        -not (Test-Path -LiteralPath (Join-Path $repoRoot (([string]$_.file) -replace '/', '\')))
+        -not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot (([string]$_.file) -replace '/', '\')))
     })
     Write-Host "archive records: $($records.Count)   artefact missing: $($missingRecords.Count)"
     if ($missingRecords.Count -eq 0) {
@@ -97,7 +100,7 @@ try {
     Write-Host "distinct PLAN/archive paths in history: $($sourceOf.Count)"
 
     $needed = @($sourceOf.Keys | Where-Object {
-        -not (Test-Path -LiteralPath (Join-Path $repoRoot ($_ -replace '/', '\')))
+        -not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot ($_ -replace '/', '\')))
     })
     Write-Host "absent on disk and recoverable: $($needed.Count)"
 
@@ -124,8 +127,8 @@ try {
     }
 
     # ---- extract, then copy only what is absent -------------------------------------------
-    if (Test-Path -LiteralPath $StagingDir) { Remove-FileDoItem -Path $StagingDir -Permanent }
-    New-Item -ItemType Directory -Path $StagingDir -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $StagingDir) { Remove-FmsFileDoItem -Path $StagingDir -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $StagingDir -Force | Out-Null
 
     $byCommit = $needed | Group-Object { $sourceOf[$_] }
     $written = 0
@@ -137,28 +140,28 @@ try {
         # The whole PLAN/archive subtree in one call: a per-path argument list for 1746 paths
         # exceeds the command-line limit, and the surplus files are filtered out below anyway.
         git archive --format=zip -o $zipPath $sha PLAN/archive 2>$null
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $zipPath)) {
+        if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath -LiteralPath $zipPath)) {
             $failures.Add("git archive failed for $sha")
             continue
         }
         $extractDir = Join-Path $StagingDir $sha
-        try { Expand-FileDoZip -Archive $zipPath -Destination $extractDir -Force }
+        try { Expand-FmsFileDoZip -Archive $zipPath -Destination $extractDir -Force }
         catch { $failures.Add("zip extraction failed for ${sha}: $($_.Exception.Message)"); continue }
 
         foreach ($path in $group.Group) {
             $src = Join-Path $extractDir ($path -replace '/', '\')
             $dst = Join-Path $repoRoot ($path -replace '/', '\')
-            if (-not (Test-Path -LiteralPath $src)) { $failures.Add("not in archive of ${sha}: $path"); continue }
-            if (Test-Path -LiteralPath $dst) { continue }
+            if (-not (Test-FmsFileDoPath -LiteralPath $src)) { $failures.Add("not in archive of ${sha}: $path"); continue }
+            if (Test-FmsFileDoPath -LiteralPath $dst) { continue }
             try {
                 $parent = Split-Path -Parent $dst
-                if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-                Copy-FileDoItem -Source $src -Destination $dst -Permanent
+                if (-not (Test-FmsFileDoPath -LiteralPath $parent)) { New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null }
+                Copy-FmsFileDoItem -Source $src -Destination $dst -Permanent
                 $written++
             }
             catch { $failures.Add("write failed: $path - $($_.Exception.Message)") }
         }
-        Remove-FileDoItem -Path $zipPath -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $zipPath -Permanent -IgnoreErrors
     }
 
     Write-Host ''
@@ -175,7 +178,7 @@ try {
         exit 1
     }
 
-    Remove-FileDoItem -Path $StagingDir -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $StagingDir -Permanent -IgnoreErrors
     Write-Host "recover-archived-specs: PASS - $written file(s) restored." -ForegroundColor Green
     exit 0
 }

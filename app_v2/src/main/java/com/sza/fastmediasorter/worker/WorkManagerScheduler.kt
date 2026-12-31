@@ -321,7 +321,7 @@ class WorkManagerScheduler @Inject constructor(
         }
     }
 
-    private suspend fun isOperationRunning(operationId: Long): Boolean =
+    suspend fun isOperationRunning(operationId: Long): Boolean =
         WorkManager.getInstance(context)
             .getWorkInfosForUniqueWorkFlow("sched_op_$operationId")
             .first()

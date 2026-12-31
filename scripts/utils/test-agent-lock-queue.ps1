@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Scenario check for the agent-lock queue: fairness, ticket retirement, liveness, compatibility.
 
@@ -38,7 +38,12 @@
           ends COULD NOT VERIFY (run=N skipped=M, only <groups>) per CHECK-VERDICT 0.14 item A.5.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 . "$PSScriptRoot\agent-lock.ps1"
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -46,7 +51,7 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $sandbox = Join-Path $repoRoot "temp/S1448/sandbox-$stamp"
 
 try {
-    New-Item -ItemType Directory -Force -Path (Join-Path $sandbox 'temp') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox 'temp') | Out-Null
 }
 catch {
     Write-Error "test-agent-lock-queue: cannot prepare sandbox at $sandbox - $($_.Exception.Message)" -ErrorAction Continue
@@ -67,13 +72,13 @@ function Restore-CallerProfilePath {
 # declares them, since they are part of what is under test.
 try {
     $repoProfilePath = Join-Path $repoRoot '.sza-profile.json'
-    $sandboxProfile = Get-Content -LiteralPath $repoProfilePath -Raw -Encoding utf8 | ConvertFrom-Json
+    $sandboxProfile = Get-FmsFileDoContent -LiteralPath $repoProfilePath -Raw -Encoding utf8 | ConvertFrom-Json
     foreach ($entry in $sandboxProfile.paths.PSObject.Properties) {
         if ([System.IO.Path]::IsPathRooted([string]$entry.Value)) { continue }
         $entry.Value = (Join-Path $sandbox ([string]$entry.Value)).Replace('/', [System.IO.Path]::DirectorySeparatorChar)
     }
     $sandboxProfilePath = Join-Path $sandbox 'sandbox-profile.json'
-    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $sandboxProfilePath -Encoding utf8NoBOM
+    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath $sandboxProfilePath -Encoding utf8NoBOM
 }
 catch {
     Write-Error "test-agent-lock-queue: cannot write the sandbox profile - $($_.Exception.Message)" -ErrorAction Continue
@@ -125,6 +130,7 @@ $sessionB = 'sandbox-session-B'
 # seconds after the victim's eviction. Judged live off the lock's own acquire time, so the case
 # checks the exemption rather than a stale-lock path.
 $thirdHolder = 'sandbox-session-third-holder'
+$missingTranscript = Join-Path $sandbox 'no-such-transcript\missing.jsonl'
 $failures = 0
 $passes = 0
 $skips = 0
@@ -158,14 +164,19 @@ function Write-Skipped {
 
 function Reset-Sandbox {
     # Each assertion starts from an empty queue and a free lock, so one assertion's leftovers can
-    # never decide the next one's verdict. S2109: every domain plus the two pre-split names, since
-    # a set-level case touches all of them and a legacy file left behind would be honoured by the
-    # next case as a live holder.
-    foreach ($name in @('Build.Phone', 'Build.Wear', 'Code.Phone', 'Code.Wear', 'Code.Scripts', 'Build', 'Code')) {
+    # never decide the next one's verdict. S2109 / FMSAND-6123: every domain declared in the
+    # sandbox profile plus the two pre-split names, since a set-level case touches all of them
+    # and a legacy file left behind would be honoured by the next case as a live holder.
+    $names = @(
+        @($sandboxProfile.locks.domains | ForEach-Object { [string]$_.name } | Where-Object { $_ }) +
+        @('Build', 'Code') |
+        Select-Object -Unique
+    )
+    foreach ($name in $names) {
         $lockPath = Join-Path $sandbox "temp/$($name.ToUpper()).LOCK"
-        if (Test-Path -LiteralPath $lockPath) { Remove-Item -LiteralPath $lockPath -Force }
+        if (Test-FmsFileDoPath -LiteralPath $lockPath) { Remove-FmsFileDoItem -Path $lockPath -Permanent }
         $queueDir = Join-Path $sandbox "temp/$($name.ToUpper()).QUEUE"
-        if (Test-Path -LiteralPath $queueDir) { Get-ChildItem -LiteralPath $queueDir -Filter '*.json' | Remove-Item -Force }
+        if (Test-FmsFileDoPath -LiteralPath $queueDir) { Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $queueDir -Filter '*.json' -File | ForEach-Object FullName) -Permanent }
     }
 }
 
@@ -208,7 +219,7 @@ function New-SyntheticTicket {
 
     $queueDir = Get-AgentLockQueueDir -Name $domain
     $path = Join-Path $queueDir ('{0:0000}__{1}.json' -f $Seq, $SessionId)
-    Set-Content -LiteralPath $path -Value ($ticket | ConvertTo-Json -Compress) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $path -Value ($ticket | ConvertTo-Json -Compress) -Encoding utf8NoBOM
     return $path
 }
 
@@ -250,7 +261,7 @@ try {
     Reset-Sandbox
     $staleByTranscript = $timings.SessionStaleMinutes + 2
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-quiet' -AgeMinutes $staleByTranscript `
-            -HeartbeatAgeMinutes 0 -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $survivors = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'heartbeat survival: a quietly waiting ticket with a fresh lastSeenAt is not evicted' `
@@ -262,7 +273,7 @@ try {
     Reset-Sandbox
     $pastCeiling = $timings.TicketCeilingMinutes + 5
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-long-wait' -AgeMinutes $pastCeiling `
-            -HeartbeatAgeMinutes 0 -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $afterCeiling = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'live long-wait survival: a fresh heartbeat preserves a ticket past TicketCeilingMinutes' `
@@ -274,7 +285,7 @@ try {
     Reset-Sandbox
     $staleHeartbeat = $timings.SessionStaleMinutes + 2
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-abandoned' -AgeMinutes 1 `
-            -HeartbeatAgeMinutes $staleHeartbeat -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes $staleHeartbeat -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $afterStaleOwner = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'stale-owner eviction: an expired heartbeat removes a ticket before it blocks the queue' `
@@ -447,7 +458,7 @@ try {
         reason = 'pre-split holder'; host = $env:COMPUTERNAME
         sessionId = $sessionB; transcriptPath = $null
     } | ConvertTo-Json -Compress
-    Set-Content -LiteralPath $legacyLock -Value $legacyBody -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $legacyLock -Value $legacyBody -Encoding utf8NoBOM
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $againstLegacy = Enter-AgentLock -Name 'Code.Wear' -Reason 'A tries one domain under a legacy lock'
     Write-Verdict -Label 'legacy lock: a pre-split CODE.LOCK blocks an acquire of a single domain' `
@@ -461,10 +472,10 @@ try {
     #      behind it. Adoption that blocks without releasing converts every in-flight holder into a
     #      stall that only the staleness window ends.
     Reset-Sandbox
-    Set-Content -LiteralPath $legacyLock -Value ($legacyBody -replace [regex]::Escape($sessionB), $sessionA) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $legacyLock -Value ($legacyBody -replace [regex]::Escape($sessionB), $sessionA) -Encoding utf8NoBOM
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     Exit-AgentLock -Name 'Code'
-    $legacyGone = -not (Test-Path -LiteralPath $legacyLock)
+    $legacyGone = -not (Test-FmsFileDoPath -LiteralPath $legacyLock)
     Write-Verdict -Label 'legacy release: the owner of a pre-split CODE.LOCK can actually release it' `
         -Ok $legacyGone `
         -Detail "(file still present=$(-not $legacyGone) - a lock that blocks but cannot be released stalls everyone behind it)"
@@ -472,11 +483,11 @@ try {
     # 17 - ..and releasing ONE domain must not drop the pre-split file, which covers the other two.
     #      Dropping it there would hand two domains this caller never held to whoever polls next.
     Reset-Sandbox
-    Set-Content -LiteralPath $legacyLock -Value ($legacyBody -replace [regex]::Escape($sessionB), $sessionA) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $legacyLock -Value ($legacyBody -replace [regex]::Escape($sessionB), $sessionA) -Encoding utf8NoBOM
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     Exit-AgentLock -Name 'Code.Wear'
     Write-Verdict -Label 'legacy release boundary: releasing one domain leaves the pre-split lock covering the others' `
-        -Ok (Test-Path -LiteralPath $legacyLock) `
+        -Ok (Test-FmsFileDoPath -LiteralPath $legacyLock) `
         -Detail '(a single-domain release dropped a file that covers every domain of its type)'
 
     # ---- S2194: a head that was granted its turn and never took it ------------------------------
@@ -494,7 +505,7 @@ try {
     #      inspector about who is waiting.
     Reset-Sandbox
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-forfeiting' -AgeMinutes $forfeited `
-            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $afterForfeit = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'forfeit: a head granted its turn more than ReservationMinutes ago and never entered is dropped' `
@@ -505,7 +516,7 @@ try {
     #      so removing it there would hand the lock to a session that arrived later.
     Reset-Sandbox
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-just-granted' -AgeMinutes 1 `
-            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $withinReservation -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $withinReservation -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $insideWindow = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'forfeit boundary: a head still inside its reservation window is kept' `
@@ -518,7 +529,7 @@ try {
     Reset-Sandbox
     $longWait = $timings.TicketCeilingMinutes + 10
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-never-granted' -AgeMinutes $longWait `
-            -HeartbeatAgeMinutes 0 -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $neverGranted = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'forfeit boundary: a ticket with no turnGrantedAt is never dropped, however long it waits' `
@@ -529,7 +540,7 @@ try {
     #      delete the very turn it came to take.
     Reset-Sandbox
     [void](New-SyntheticTicket -Seq 1 -SessionId $sessionA -AgeMinutes $forfeited `
-            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $ownHead = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'forfeit safety: the caller own expired head is not dropped by its own sweep' `
@@ -541,7 +552,7 @@ try {
     #      other waiter got at the same moment, which is a race rather than a queue.
     Reset-Sandbox
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-forfeiting' -AgeMinutes $forfeited `
-            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionB
     $bTicket = New-AgentLockTicket -Name $domain -Reason 'B waits behind a forfeited head'
     $bTurn = Test-AgentLockTurn -Name $domain -Ticket $bTicket
@@ -584,7 +595,7 @@ try {
             exit 2
         }
         [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-victim' -AgeMinutes $forfeited `
-                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
         $env:CLAUDE_CODE_SESSION_ID = $sessionA
         $underForeignLock = @(Get-AgentLockQueue -Name $domain)
         Write-Verdict -Label 'held lock: an expired head is not forfeited while a third session holds the lock' `
@@ -598,9 +609,9 @@ try {
         $env:CLAUDE_CODE_SESSION_ID = $thirdHolder
         [void](Enter-AgentLock -Name $domain -Reason 'a third session holds it, never queued')
         [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-victim' -AgeMinutes $forfeited `
-                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
         [void](New-SyntheticTicket -Seq 2 -SessionId 'sandbox-session-behind' -AgeMinutes 2 `
-                -HeartbeatAgeMinutes 0 -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+                -HeartbeatAgeMinutes 0 -TranscriptPath $missingTranscript)
         $env:CLAUDE_CODE_SESSION_ID = $sessionA
         $bothKeepPlace = @(Get-AgentLockQueue -Name $domain)
         Write-Verdict -Label 'held lock: the head and the waiter behind it both keep their place' `
@@ -615,7 +626,7 @@ try {
         $env:CLAUDE_CODE_SESSION_ID = $thirdHolder
         [void](Enter-AgentLock -Name $domain -Reason 'a third session holds it, never queued')
         [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-victim' -AgeMinutes $forfeited `
-                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
         $env:CLAUDE_CODE_SESSION_ID = $sessionA
         $observedHeld = Test-AgentLockTurn -Name $domain
         $env:CLAUDE_CODE_SESSION_ID = $thirdHolder
@@ -716,7 +727,7 @@ try {
         reason = 'unnamed holder, backdated acquire'; host = $env:COMPUTERNAME
         sessionId = "pid-$PID"; transcriptPath = $null
     } | ConvertTo-Json -Compress
-    Set-Content -LiteralPath $pidLockPath -Value $pidLockBody -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $pidLockPath -Value $pidLockBody -Encoding utf8NoBOM
     $ownBackdatedLock = Get-AgentLockStatus -Name $domain
     Write-Verdict -Label 'self-recognition: an unnamed caller own pid-owned lock stays live past LockStaleMinutes' `
         -Ok ($ownBackdatedLock.Exists -and -not $ownBackdatedLock.Stale) `
@@ -747,17 +758,17 @@ try {
         reason = 'foreign unnamed holder'; host = $env:COMPUTERNAME
         sessionId = 'pid-424242'; transcriptPath = $null
     } | ConvertTo-Json -Compress
-    Set-Content -LiteralPath $foreignPidLockPath -Value $foreignPidBody -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $foreignPidLockPath -Value $foreignPidBody -Encoding utf8NoBOM
     Exit-AgentLock -Name $domain
-    $unnamedReleaseWorked = -not (Test-Path -LiteralPath $foreignPidLockPath)
+    $unnamedReleaseWorked = -not (Test-FmsFileDoPath -LiteralPath $foreignPidLockPath)
     # Restore the holder only when the first half removed it, so the named-release half has a
     # live lock to be refused on; if the first half already failed the file is still there.
     if ($unnamedReleaseWorked) {
-        Set-Content -LiteralPath $foreignPidLockPath -Value $foreignPidBody -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $foreignPidLockPath -Value $foreignPidBody -Encoding utf8NoBOM
     }
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     Exit-AgentLock -Name $domain
-    $namedReleaseRefused = Test-Path -LiteralPath $foreignPidLockPath
+    $namedReleaseRefused = Test-FmsFileDoPath -LiteralPath $foreignPidLockPath
     Write-Verdict -Label 'release: an unnamed closure frees an unnamed owner, a named session leaves it held' `
         -Ok ($unnamedReleaseWorked -and $namedReleaseRefused) `
         -Detail "(unnamed released=$unnamedReleaseWorked, named left it in place=$namedReleaseRefused)"
@@ -786,7 +797,7 @@ try {
     Reset-Sandbox
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $twoDomainTickets = New-AgentLockTicketSet -Name 'Code' -Reason 'S2403 case 35 intent'
-    Remove-Item -LiteralPath $twoDomainTickets['Code.Phone'].path -Force
+    Remove-FmsFileDoItem -Path $twoDomainTickets['Code.Phone'].path -Permanent
     $twoHandoffPath = Save-AgentLockTicketHandoff -Tickets $twoDomainTickets -Reason 'S2403 case 35 intent'
     $env:CLAUDE_CODE_SESSION_ID = $sessionB
     $partialAdopt = Read-AgentLockTicketHandoff -Path $twoHandoffPath -Domains @('Code.Phone', 'Code.Scripts')
@@ -801,9 +812,9 @@ try {
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $expiredTickets = New-AgentLockTicketSet -Name $domain -Reason 'S2403 case 36 intent'
     $expiredPath = Save-AgentLockTicketHandoff -Tickets $expiredTickets -Reason 'S2403 case 36 intent'
-    $expiredRaw = Get-Content -LiteralPath $expiredPath -Raw | ConvertFrom-Json
+    $expiredRaw = Get-FmsFileDoContent -LiteralPath $expiredPath -Raw | ConvertFrom-Json
     $expiredRaw.createdAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [int64](60 * 60000)
-    $expiredRaw | ConvertTo-Json -Compress -Depth 4 | Set-Content -LiteralPath $expiredPath -Encoding utf8NoBOM
+    $expiredRaw | ConvertTo-Json -Compress -Depth 4 | Set-FmsFileDoContent -LiteralPath $expiredPath -Encoding utf8NoBOM
     $expiredRead = Read-AgentLockTicketHandoff -Path $expiredPath -Domains @($domain)
     Write-Verdict -Label 'handoff: absent and expired files read as null (fresh-enqueue fallback)' `
         -Ok (($null -eq $missingRead) -and ($null -eq $expiredRead)) `
@@ -884,7 +895,7 @@ finally {
 
 Write-Host ""
 if ($failures -eq 0) {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     # S2421: the skip count rides in the green line rather than a separate one, because the summary
     # is the part that gets quoted - a run that observed three fewer behaviours must not be
     # quotable as if it had observed them all.

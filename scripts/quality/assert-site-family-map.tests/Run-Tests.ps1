@@ -15,7 +15,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-site-family-map.ps1')).Path
 $Renderer = (Resolve-Path (Join-Path $PSScriptRoot '..\..\site\render-family-footer.ps1')).Path
@@ -75,19 +80,19 @@ function New-Fixture {
     $fixtures.Add($base)
     $root = Join-Path $base 'site'
     $catalog = Join-Path $base 'catalog'
-    New-Item -ItemType Directory -Path (Join-Path $root 'scripts/site'), (Join-Path $catalog 'product-web-pages') -Force | Out-Null
-    foreach ($name in $pageNames) { Set-Content -LiteralPath (Join-Path $root $name) -Value $page -Encoding utf8 }
-    Set-Content -LiteralPath (Join-Path $root 'README.md') -Value "Contact sza@ukr.net, https://github.com/SerZhyAle" -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $root '_config.yml') -Value "url: `"https://example.github.io`"`nbaseurl: `"/this`"" -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $root 'scripts/site/family-footer.json') -Value $sourceJson -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $catalog 'product-web-pages/SITE-FAMILY-MAP.md') -Value $map -Encoding utf8
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'scripts/site'), (Join-Path $catalog 'product-web-pages') -Force | Out-Null
+    foreach ($name in $pageNames) { Set-FmsFileDoContent -LiteralPath (Join-Path $root $name) -Value $page -Encoding utf8 }
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'README.md') -Value "Contact sza@ukr.net, https://github.com/SerZhyAle" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root '_config.yml') -Value "url: `"https://example.github.io`"`nbaseurl: `"/this`"" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'scripts/site/family-footer.json') -Value $sourceJson -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $catalog 'product-web-pages/SITE-FAMILY-MAP.md') -Value $map -Encoding utf8
     & pwsh -NoProfile -File $Renderer -Root $root -Quiet | Out-Null
     return [pscustomobject]@{ Root = $root; Catalog = $catalog }
 }
 
 function Edit-File([string]$path, [string]$from, [string]$to) {
-    $text = Get-Content -LiteralPath $path -Raw -Encoding utf8
-    Set-Content -LiteralPath $path -Value $text.Replace($from, $to) -Encoding utf8 -NoNewline
+    $text = Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $path -Value $text.Replace($from, $to) -Encoding utf8 -NoNewline
 }
 
 function Invoke-Case([string]$Name, $Fixture, [int]$ExpectedExit, [string]$ExpectedText, [string]$Catalog) {
@@ -108,7 +113,7 @@ function Invoke-Case([string]$Name, $Fixture, [int]$ExpectedExit, [string]$Expec
 
 try {
     $f = New-Fixture
-    $ru = Get-Content -LiteralPath (Join-Path $f.Root 'index-ru.html') -Raw -Encoding utf8
+    $ru = Get-FmsFileDoContent -LiteralPath (Join-Path $f.Root 'index-ru.html') -Raw -Encoding utf8
     if ($ru.Contains('<span>Инструмент</span>') -and -not $ru.Contains('old.example')) { $passed++; Write-Host '  PASS renderer writes the page locale' }
     else { $failed++; Write-Host '  FAIL renderer writes the page locale' -ForegroundColor Red }
     Invoke-Case 'clean tree passes' $f 0 'PASS (16 pages, 3 map rows)'
@@ -147,11 +152,11 @@ try {
     Invoke-Case 'an absent catalog cannot verify' $f 2 'COULD NOT VERIFY' (Join-Path $f.Root 'no-catalog')
 
     $f = New-Fixture
-    Remove-Item -LiteralPath (Join-Path $f.Root 'nolegal-ru.html')
+    Remove-FmsFileDoItem -Path (Join-Path $f.Root 'nolegal-ru.html') -Permanent
     Invoke-Case 'a missing page cannot verify' $f 2 'COULD NOT VERIFY'
 }
 finally {
-    foreach ($dir in $fixtures) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-site-family-map suite: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

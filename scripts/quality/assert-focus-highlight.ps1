@@ -73,8 +73,13 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $resRoot = Join-Path $repoRoot 'app_v2/src/main/res'
@@ -217,7 +222,7 @@ if ($named.Count -gt 0) {
 
     foreach ($rel in $subject) {
         $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-        if (-not (Test-Path -LiteralPath $full)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
             Write-Error "assert-focus-highlight: changed file not found - $rel" -ErrorAction Continue
             Write-Host 'assert-focus-highlight: COULD NOT VERIFY (a named changed file was not found)'
             exit 2
@@ -230,7 +235,7 @@ if ($named.Count -gt 0) {
     $cardHits = [System.Collections.Generic.List[string]]::new()
     foreach ($rel in $subject) {
         $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-        $text = Get-Content -LiteralPath $full -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $full -Raw
         if ($null -eq $text) { continue }
         foreach ($line in @(Get-MaterialCardForegroundLines $text)) {
             $cardHits.Add(("{0}:{1}" -f (ConvertTo-RepoRelativePath (Resolve-Path -LiteralPath $full).Path), $line))
@@ -267,7 +272,7 @@ if ($named.Count -gt 0) {
     if ($List) {
         foreach ($rel in $layouts) {
             $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-            $text = Get-Content -LiteralPath $full -Raw
+            $text = Get-FmsFileDoContent -LiteralPath $full -Raw
             if ($null -eq $text) { continue }
             foreach ($gap in @(Get-FocusGapsInText $text)) {
                 Write-Host ("  {0}:{1}  <{2}>" -f $rel, $gap.Line, $gap.Tag)
@@ -289,7 +294,7 @@ if ($named.Count -gt 0) {
 # ---------------------------------------------------------------------------------------------
 # Full-tree mode: the release / CI verdict, unchanged by S2069.
 # ---------------------------------------------------------------------------------------------
-if (-not (Test-Path -LiteralPath $resRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $resRoot)) {
     Write-Error "assert-focus-highlight: scan root not found - $resRoot" -ErrorAction Continue
     Write-Host "assert-focus-highlight: COULD NOT VERIFY (scan root not found - $resRoot)"
     exit 2
@@ -298,23 +303,23 @@ if (-not (Test-Path -LiteralPath $resRoot)) {
 # Every layout directory, not the two phone ones: a qualifier-specific copy of a screen is exactly
 # where a D-pad or keyboard is most likely (Rule 16), so it is the last place to leave unscanned.
 # Globbed rather than enumerated so a new qualifier is covered the day it appears (S1935).
-$layoutDirs = Get-ChildItem -LiteralPath $resRoot -Directory -Filter 'layout*' | Select-Object -ExpandProperty FullName | Sort-Object
+$layoutDirs = Get-FmsFileDoChildItem -LiteralPath $resRoot -Directory -Filter 'layout*' | Select-Object -ExpandProperty FullName | Sort-Object
 
 $current = 0
 $hits = [System.Collections.Generic.List[string]]::new()
 $materialCardForegroundHits = [System.Collections.Generic.List[string]]::new()
-$allResourceXml = Get-ChildItem -LiteralPath (Join-Path $repoRoot 'app_v2/src') -Recurse -File -Filter '*.xml'
+$allResourceXml = Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'app_v2/src') -Recurse -File -Filter '*.xml'
 foreach ($resourceXml in $allResourceXml) {
-    $resourceText = Get-Content -LiteralPath $resourceXml.FullName -Raw
+    $resourceText = Get-FmsFileDoContent -LiteralPath $resourceXml.FullName -Raw
     if ($null -eq $resourceText) { continue }
     foreach ($line in @(Get-MaterialCardForegroundLines $resourceText)) {
         $materialCardForegroundHits.Add(("{0}:{1}" -f (ConvertTo-RepoRelativePath $resourceXml.FullName), $line))
     }
 }
 foreach ($dir in $layoutDirs) {
-    $files = Get-ChildItem -LiteralPath $dir -Recurse -File -Filter '*.xml' -ErrorAction SilentlyContinue
+    $files = Get-FmsFileDoChildItem -LiteralPath $dir -Recurse -File -Filter '*.xml' -ErrorAction SilentlyContinue
     foreach ($file in $files) {
-        $text = Get-Content -LiteralPath $file.FullName -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         if ($null -eq $text) { continue }
         foreach ($gap in @(Get-FocusGapsInText $text)) {
             $current++
@@ -343,15 +348,15 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-focus-highlight.ps1 -UpdateBaseline'
-        if (-not (Test-Path $baselineFile)) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+        if (-not (Test-FmsFileDoPath $baselineFile)) {
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "focus-highlight baseline SEEDED: $current"
             Write-Host "assert-focus-highlight: PASS (baseline seeded at $current)"
             exit 0
         }
-        $baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+        $baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
         if ($current -lt $baseline) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "focus-highlight baseline ratcheted DOWN: $baseline -> $current"
         }
         elseif ($current -eq $baseline) {
@@ -368,12 +373,12 @@ if ($UpdateBaseline) {
     exit 0
 }
 
-if (-not (Test-Path $baselineFile)) {
+if (-not (Test-FmsFileDoPath $baselineFile)) {
     Write-Host "focus-highlight: NO BASELINE yet | actual $current - run -UpdateBaseline to seed."
     Write-Host "assert-focus-highlight: PASS (no baseline yet; actual $current)"
     exit 0
 }
-$baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+$baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
 $delta = $current - $baseline
 Write-Host ("focus-highlight in src/main: baseline {0} | actual {1} | delta {2:+#;-#;0}" -f $baseline, $current, $delta)
 if ($Gate -and $current -gt $baseline) {

@@ -56,8 +56,13 @@ param(
     [string]$JsonPath = ''
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Stop-NoReport([string]$Reason) {
     Write-Host "measure-pipeline-load: $Reason"
@@ -70,7 +75,7 @@ if (-not $TranscriptRoot) {
     # Claude Code names the folder after the working directory with every non-alphanumeric character dashed.
     $TranscriptRoot = Join-Path $home_ ('.claude/projects/' + ($repoRoot -replace '[^A-Za-z0-9]', '-'))
 }
-if (-not (Test-Path -LiteralPath $TranscriptRoot -PathType Container)) { Stop-NoReport "transcript root '$TranscriptRoot' does not exist" }
+if (-not (Test-FmsFileDoPath -LiteralPath $TranscriptRoot -PathType Container)) { Stop-NoReport "transcript root '$TranscriptRoot' does not exist" }
 $sinceDate = $null
 if ($Since) {
     $parsed = [datetime]::MinValue
@@ -227,7 +232,7 @@ function Get-CodeEditCount([System.IO.FileInfo]$File) {
     return $paths.Count
 }
 
-$candidates = @(Get-ChildItem -LiteralPath $TranscriptRoot -Filter *.jsonl -File |
+$candidates = @(Get-FmsFileDoChildItem -LiteralPath $TranscriptRoot -Filter *.jsonl -File |
         Where-Object { -not $sinceDate -or $_.LastWriteTime -ge $sinceDate } |
         Sort-Object LastWriteTime -Descending)
 $selected = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
@@ -279,8 +284,8 @@ foreach ($part in @(@('all sessions', $report.all), @('sessions with 1-3 code fi
 
 if ($Json -or $JsonPath) {
     if (-not $JsonPath) { $JsonPath = Join-Path $repoRoot ("temp/metrics/pipeline-load-{0}.json" -f (Get-Date -Format 'yyyyMMdd')) }
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $JsonPath) | Out-Null
-    $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $JsonPath -Encoding utf8
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $JsonPath) | Out-Null
+    $report | ConvertTo-Json -Depth 8 | Set-FmsFileDoContent -LiteralPath $JsonPath -Encoding utf8
     Write-Host "json: $JsonPath"
 }
 exit 0

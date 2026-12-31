@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
+import com.sza.fastmediasorter.R
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -52,13 +53,24 @@ class LocalRenameFileOperationTest {
     }
 
     @Test
+    fun `a change of letter case alone renames the file`() {
+        val file = tempFolder.newFile("orig.txt").apply { writeText("x") }
+
+        val result = op.execute(FileOperation.Rename(file, "Orig.txt"))
+
+        assertTrue(result is FileOperationResult.Success)
+        assertEquals(listOf("Orig.txt"), tempFolder.root.list()?.toList())
+    }
+
+    @Test
     fun `rename to an existing target name fails`() {
         val file = tempFolder.newFile("orig.txt").apply { writeText("x") }
         tempFolder.newFile("taken.txt").apply { writeText("y") }
 
         val result = op.execute(FileOperation.Rename(file, "taken.txt"))
 
-        assertTrue(result is FileOperationResult.Failure)
+        // The dialogs recognise a taken name by this resource, in every language.
+        assertEquals(R.string.file_already_exists, (result as FileOperationResult.Failure).errorRes)
         // Original file must remain intact when the target already exists.
         assertTrue(file.exists())
         assertTrue(scanned.isEmpty())

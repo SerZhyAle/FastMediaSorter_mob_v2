@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Pure flow-selection functions of the Maestro runner (S4249): header markers, run order, shard
   partition, attempt records, the CLI start timings read from a run's maestro.log (S4413) and the
@@ -14,12 +14,34 @@
   Exit codes: none - a library defines functions and returns to its caller.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
+. (Join-Path $PSScriptRoot '..\..\scripts\utils\filedo-cli.ps1')
+
+# ---------- default suite flow discovery ----------
+# Single source of truth for `-Suite all` so run-tests.ps1 and prerelease-device-half.ps1
+# resolve the exact same emulator-default flow set (FMSAND-5703).
+function Get-DefaultSuiteFlowFiles {
+    param([Parameter(Mandatory)][string]$MaestroDir)
+    if (-not (Test-FmsFileDoPath -LiteralPath $MaestroDir -PathType Container)) { return , @() }
+    $items = @(Get-FmsFileDoChildItem -Path $MaestroDir -Recurse -Filter '*.yaml' -File |
+        Where-Object {
+            $_.FullName -match '[\\/](smoke|critical|features)[\\/]' -and
+            $_.FullName -notmatch '[\\/]features[\\/]files[\\/]' -and
+            $_.FullName -notmatch '[\\/]critical[\\/]file_operations\.yaml$' -and
+            $_.FullName -notmatch '[\\/]features[\\/]resource[\\/]' -and
+            $_.FullName -notmatch '[\\/]features[\\/]player[\\/]player_(audio_lyrics|info_dialog)\.yaml$'
+        } | Sort-Object FullName)
+    return , $items
+}
+
 # ---------- header markers ----------
 # A flow declares a requirement in its own header, `# maestro-requires: home-role`, because the
 # alternative is a list of file names inside the runner that drifts from the flows it names (S2720).
 function Get-FlowRequirements {
     param([System.IO.FileInfo]$FlowFile)
-    $head = Get-Content -Path $FlowFile.FullName -TotalCount 20 -ErrorAction SilentlyContinue
+    $head = Get-FmsFileDoContent -Path $FlowFile.FullName -TotalCount 20 -ErrorAction SilentlyContinue
     $tokens = @()
     foreach ($line in @($head)) {
         $m = [regex]::Match($line, '^\s*#\s*maestro-requires:\s*([a-z0-9-]+)\s*$')
@@ -33,7 +55,7 @@ function Get-FlowRequirements {
 # reader, so a marker the runner honours is never one the reader of the other marker misses.
 function Get-FlowAdvisoryKind {
     param([System.IO.FileInfo]$FlowFile)
-    $head = Get-Content -Path $FlowFile.FullName -TotalCount 20 -ErrorAction SilentlyContinue
+    $head = Get-FmsFileDoContent -Path $FlowFile.FullName -TotalCount 20 -ErrorAction SilentlyContinue
     foreach ($line in @($head)) {
         $m = [regex]::Match($line, '^\s*#\s*maestro-advisory:\s*([a-z0-9-]+)\s*$')
         if ($m.Success) { return $m.Groups[1].Value }

@@ -2,14 +2,18 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import android.content.Context
 import android.widget.EditText
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -104,5 +108,42 @@ class TextEditorAutoSaveManagerTest {
         advanceUntilIdle()
 
         assertEquals("typed note", manager.restoreDraft(source))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `deleteDraftAsync removes draft after caller scope ends and cancels pending flushNow`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val context: Context = RuntimeEnvironment.getApplication()
+        val editor = EditText(context)
+        val source = "/sdcard/delete_async_test.txt"
+        val callerScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        val manager = TextEditorAutoSaveManager(tempDir, callerScope, ioDispatcher = dispatcher)
+
+        manager.startAutoSave(editor, source)
+        manager.flushNow("stale flush")
+        manager.deleteDraftAsync(source)
+        callerScope.cancel()
+        advanceUntilIdle()
+
+        assertNull(manager.restoreDraft(source))
+    }
+
+    @Test
+    fun `isDraftOlderThanSource returns true only when source file is newer than draft`() = runTest {
+        val sourceFile = File(tempDir, "synced_note.txt").apply {
+            writeText("rev 13")
+            setLastModified(2_000_000L)
+        }
+        val draftFile = File(tempDir, "draft_${sourceFile.absolutePath.hashCode().toUInt().toString(16)}.txt").apply {
+            writeText("rev 12")
+            setLastModified(1_000_000L)
+        }
+        val manager = TextEditorAutoSaveManager(tempDir, this)
+
+        assertTrue(manager.isDraftOlderThanSource(sourceFile.absolutePath))
+
+        draftFile.setLastModified(3_000_000L)
+        assertFalse(manager.isDraftOlderThanSource(sourceFile.absolutePath))
     }
 }

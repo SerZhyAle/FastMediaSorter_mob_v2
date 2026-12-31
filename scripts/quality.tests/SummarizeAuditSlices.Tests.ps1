@@ -24,8 +24,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:pass = 0
 $script:fail = 0
@@ -59,9 +64,9 @@ $sources = @(
     'scripts/spec_catalog/select.ps1'
 )
 foreach ($rel in @('scripts/quality/summarize-audit-slices.ps1') + $sources) {
-    if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $rel))) { Write-Host "cannot verify: $rel is missing."; exit 2 }
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $rel))) { Write-Host "cannot verify: $rel is missing."; exit 2 }
 }
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
 $fixture = Join-Path $repoRoot "temp/scratch/summarize-audit-slices-tests-$PID"
@@ -74,8 +79,8 @@ $sliceB = 'audit-slice-02-app-x-b'
 
 function Set-FixtureFile([string]$Rel, [string[]]$Lines) {
     $full = Join-Path $fixture ($Rel -replace '/', [IO.Path]::DirectorySeparatorChar)
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
-    [IO.File]::WriteAllText($full, (($Lines -join "`n") + "`n"), $utf8)
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
+    (Write-FmsFileDoText ($full) ((($Lines -join "`n") + "`n")) ($utf8))
 }
 
 function Invoke-Insert([string]$Name) {
@@ -98,13 +103,13 @@ function Write-Manifest([string[]]$FilesA, [string[]]$FilesB) {
             [ordered]@{ index = 2; name = $sliceB; title = 'app_v2/main x'; module = 'app_v2'; sourceSet = 'main'; packages = @('com/sza/fastmediasorter/x'); fileCount = $FilesB.Count; loc = 10 * $FilesB.Count; signals = [ordered]@{}; risk = 0.5; lint = 0; detekt = 0; detektAmbiguous = $false; siblings = @($sliceA); files = (& $toFiles $FilesB) }
         )
     }
-    [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 8), $utf8)
+    (Write-FmsFileDoText ($manifestPath) (($manifest | ConvertTo-Json -Depth 8)) ($utf8))
 }
 
 function Set-JournalStatus([string]$Id, [string]$Status) {
-    $lines = @(Get-Content -LiteralPath $journal)
+    $lines = @(Get-FmsFileDoContent -LiteralPath $journal)
     $out = foreach ($l in $lines) { if ($l -match "`"id`":`"$Id`"") { $l -replace '"status":"[^"]+"', "`"status`":`"$Status`"" } else { $l } }
-    [IO.File]::WriteAllText($journal, (($out -join "`n") + "`n"), $utf8)
+    (Write-FmsFileDoText ($journal) ((($out -join "`n") + "`n")) ($utf8))
 }
 
 function Invoke-Summarize([string[]]$Extra = @(), [string]$ParentArg = $parent) {
@@ -113,15 +118,15 @@ function Invoke-Summarize([string[]]$Extra = @(), [string]$ParentArg = $parent) 
 }
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
     foreach ($rel in $sources) {
         $dest = Join-Path $fixture $rel
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-        Copy-Item -LiteralPath (Join-Path $repoRoot $rel) -Destination $dest
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot $rel) -Destination $dest -Replace -Permanent
     }
-    New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'PLAN'), (Join-Path $fixture 'dev'), (Join-Path $fixture 'temp') | Out-Null
-    Set-Content -LiteralPath $journal -Value '' -NoNewline
-    Set-Content -LiteralPath (Join-Path $fixture 'PLAN/spec-catalog-archive.jsonl') -Value '' -NoNewline
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $fixture 'PLAN'), (Join-Path $fixture 'dev'), (Join-Path $fixture 'temp') | Out-Null
+    Set-FmsFileDoContent -LiteralPath $journal -Value '' -NoNewline
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'PLAN/spec-catalog-archive.jsonl') -Value '' -NoNewline
     foreach ($n in @('A', 'B', 'C', 'D')) { Set-FixtureFile "$pkg/$n.kt" @('package fixture.x', "val $n = 1") }
     # The manifest covers A, B and C; D is the uncovered file until the closing case adds it.
     Write-Manifest @("$pkg/A.kt", "$pkg/B.kt") @("$pkg/C.kt")
@@ -184,7 +189,7 @@ try {
         $md = Join-Path $fixture 'rollup.md'
         $r = Invoke-Summarize @('-OutMarkdown', $md, '-Quiet')
         Assert-Equal 3 $r.ExitCode 'exit code'
-        $text = [IO.File]::ReadAllText($md, [System.Text.Encoding]::UTF8)
+        $text = (Read-FmsFileDoText ($md) ([System.Text.Encoding]::UTF8))
         Assert-True ($text.StartsWith("# Campaign roll-up - $parent")) 'heading'
         Assert-True ($text.Contains('Coverage: 1 uncovered, 0 removed, 0 duplicated')) 'coverage in markdown'
         Assert-Equal 0 ([regex]::Matches($r.Output, '(?m)^\|')).Count 'quiet output carries no table rows'
@@ -210,14 +215,14 @@ try {
             tree = [ordered]@{ files = 1; loc = 10 }
             slices = @([ordered]@{ index = 3; name = 'audit-slice-03-app-x'; title = 'app_v2/main x'; module = 'app_v2'; sourceSet = 'main'; packages = @('com/sza/fastmediasorter/x'); fileCount = 1; loc = 10; signals = [ordered]@{}; risk = 0.1; lint = 0; detekt = 0; detektAmbiguous = $false; siblings = @(); files = @([ordered]@{ path = "$pkg/D.kt"; loc = 10; signals = 0; lint = 0; detekt = 0 }) })
         }
-        [IO.File]::WriteAllText($tailPath, ($tail | ConvertTo-Json -Depth 8), $utf8)
+        (Write-FmsFileDoText ($tailPath) (($tail | ConvertTo-Json -Depth 8)) ($utf8))
         $out = & $pwshExe -NoProfile -NonInteractive -File $subject -Manifest "$manifestPath,$tailPath" -Parent $parent -RepoRoot $fixture 2>&1 | Out-String
         Assert-Equal 3 $LASTEXITCODE "exit code: $($out.Trim())"
         Assert-True ($out -match 'Coverage: 0 uncovered, 0 removed, 0 duplicated') 'tail file covered'
         Assert-True ($out -match 'Slices: 3 - closed 1, open 2') 'tail slice counted as open'
         Assert-True ($out -match '\| 3 \| - \| audit-slice-03-app-x \| not created \|') 'tail row'
         $tail.slices[0].name = $sliceA
-        [IO.File]::WriteAllText($tailPath, ($tail | ConvertTo-Json -Depth 8), $utf8)
+        (Write-FmsFileDoText ($tailPath) (($tail | ConvertTo-Json -Depth 8)) ($utf8))
         $out2 = & $pwshExe -NoProfile -NonInteractive -File $subject -Manifest "$manifestPath,$tailPath" -Parent $parent -RepoRoot $fixture 2>&1 | Out-String
         Assert-Equal 2 $LASTEXITCODE "clash exit code: $($out2.Trim())"
         Assert-True ($out2 -match 'slice names repeat') 'clash refusal'
@@ -225,10 +230,10 @@ try {
 
     Test-Case 'the umbrella named on a Spawned line is not counted as spawned' {
         $specA = Join-Path $fixture "PLAN/${script:idA}_$sliceA.md"
-        $orig = [IO.File]::ReadAllText($specA, [System.Text.Encoding]::UTF8)
-        [IO.File]::WriteAllText($specA, $orig.Replace('**Spawned:** S9999', "**Spawned:** S9999 $parent"), $utf8)
+        $orig = (Read-FmsFileDoText ($specA) ([System.Text.Encoding]::UTF8))
+        (Write-FmsFileDoText ($specA) ($orig.Replace('**Spawned:** S9999', "**Spawned:** S9999 $parent")) ($utf8))
         $r = Invoke-Summarize
-        [IO.File]::WriteAllText($specA, $orig, $utf8)
+        (Write-FmsFileDoText ($specA) ($orig) ($utf8))
         Assert-True ($r.Output -match 'Spawned tickets: 1 \(unknown 1\)') "umbrella excluded: $($r.Output.Trim())"
     }
 
@@ -243,8 +248,8 @@ try {
         Write-Manifest @("$pkg/A.kt", "$pkg/B.kt") @("$pkg/C.kt", "$pkg/D.kt")
         $fixId = Invoke-Insert 'bugfix-shared-counter-race'
         $specA = Join-Path $fixture "PLAN/${script:idA}_$sliceA.md"
-        $text = [IO.File]::ReadAllText($specA, [System.Text.Encoding]::UTF8).Replace('S9999', $fixId)
-        [IO.File]::WriteAllText($specA, $text, $utf8)
+        $text = (Read-FmsFileDoText ($specA) ([System.Text.Encoding]::UTF8)).Replace('S9999', $fixId)
+        (Write-FmsFileDoText ($specA) ($text) ($utf8))
         $r = Invoke-Summarize
         Assert-Equal 0 $r.ExitCode "exit code: $($r.Output.Trim())"
         Assert-True ($r.Output -match 'Slices: 2 - closed 2, open 0') 'slice totals'
@@ -258,7 +263,7 @@ try {
     # S3789: a sweep closed without the site a slice assigned to it keeps the campaign open.
     Test-Case 'a closed ticket that never names its assigned file is an unlanded assignment' {
         Set-JournalStatus $script:fixId 'Verified'
-        $row = @(Get-Content -LiteralPath $journal | Where-Object { $_ -match "`"id`":`"$script:fixId`"" })[-1] | ConvertFrom-Json
+        $row = @(Get-FmsFileDoContent -LiteralPath $journal | Where-Object { $_ -match "`"id`":`"$script:fixId`"" })[-1] | ConvertFrom-Json
         $fixRel = [string]$row.file
         Set-FixtureFile $fixRel @('# fix', '', "**Ticket:** $script:fixId", '**Status:** Verified', '', '- the shared counter is locked now')
         $r = Invoke-Summarize
@@ -272,7 +277,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 }
 
 Write-Host "SummarizeAuditSlices.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

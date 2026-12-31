@@ -1,9 +1,19 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.LoadControl
+import androidx.media3.exoplayer.analytics.PlayerId
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import com.sza.fastmediasorter.domain.model.PrefetchCacheMultiplier
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PrefetchLoadControlFactoryTest {
@@ -128,5 +138,106 @@ class PrefetchLoadControlFactoryTest {
         assertEquals(256 * 1024 * 1024, PrefetchLoadControlFactory.videoBufferCapBytesForHeap(4096L, more))
         assertNull(PrefetchLoadControlFactory.videoBufferCapBytesForHeap(4096L, PrefetchCacheMultiplier.AUTO))
         assertEquals(64 * 1024 * 1024, PrefetchLoadControlFactory.videoBufferCapBytesForHeap(512L, more))
+    }
+
+    // PauseAwareLoadControl: paused seeks must load and reach STATE_READY, while normal pause stops filling.
+
+    private fun buildPauseAwareLoadControl(): PauseAwareLoadControl {
+        val delegate = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(15_000, 30_000, 5_000, 8_000)
+            .build()
+        return PauseAwareLoadControl(delegate, playbackThresholdMs = 5_000, rebufferThresholdMs = 8_000).apply {
+            onPrepared(PlayerId.UNSET)
+        }
+    }
+
+    // DefaultLoadControl looks the loading period up in the timeline, as the player always supplies it.
+    private val timeline = SinglePeriodTimeline(C.TIME_UNSET, false, false, false, null, MediaItem.EMPTY)
+
+    private fun loadParameters(
+        bufferedDurationUs: Long,
+        playWhenReady: Boolean,
+        rebuffering: Boolean = false,
+    ): LoadControl.Parameters = LoadControl.Parameters(
+        PlayerId.UNSET,
+        timeline,
+        MediaSource.MediaPeriodId(timeline.getUidOfPeriod(0)),
+        0L,
+        bufferedDurationUs,
+        1f,
+        playWhenReady,
+        rebuffering,
+        C.TIME_UNSET,
+        C.TIME_UNSET,
+    )
+
+    @Test
+    fun `paused seek with empty buffer continues loading before main-thread state callback`() {
+        val loadControl = buildPauseAwareLoadControl()
+        loadControl.onPlaybackStateChanged(Player.STATE_READY)
+
+        assertTrue(
+            loadControl.shouldContinueLoading(
+                loadParameters(bufferedDurationUs = 0L, playWhenReady = false),
+            ),
+        )
+    }
+
+    @Test
+    fun `paused in STATE_BUFFERING continues loading even past the short seek window`() {
+        val loadControl = buildPauseAwareLoadControl()
+        loadControl.onPlaybackStateChanged(Player.STATE_BUFFERING)
+
+        assertTrue(
+            loadControl.shouldContinueLoading(
+                loadParameters(
+                    bufferedDurationUs = PauseAwareLoadControl.PAUSED_SEEK_BUFFER_US * 2,
+                    playWhenReady = false,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `paused in STATE_READY stops loading once the short seek window is buffered`() {
+        val loadControl = buildPauseAwareLoadControl()
+        loadControl.onPlaybackStateChanged(Player.STATE_READY)
+
+        assertFalse(
+            loadControl.shouldContinueLoading(
+                loadParameters(
+                    bufferedDurationUs = PauseAwareLoadControl.PAUSED_SEEK_BUFFER_US,
+                    playWhenReady = false,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `paused shouldStartPlayback transitions to STATE_READY without waiting for full playback buffer`() {
+        val loadControl = buildPauseAwareLoadControl()
+
+        assertTrue(
+            loadControl.shouldStartPlayback(
+                loadParameters(bufferedDurationUs = 0L, playWhenReady = false),
+            ),
+        )
+        assertFalse(
+            loadControl.shouldStartPlayback(
+                loadParameters(bufferedDurationUs = 0L, playWhenReady = true),
+            ),
+        )
+    }
+
+    @Test
+    fun `resuming playback restores normal loading up to minBufferMs`() {
+        val loadControl = buildPauseAwareLoadControl()
+        loadControl.onPlaybackStateChanged(Player.STATE_READY)
+
+        assertTrue(
+            loadControl.shouldContinueLoading(
+                loadParameters(bufferedDurationUs = 5_000_000L, playWhenReady = true),
+            ),
+        )
     }
 }

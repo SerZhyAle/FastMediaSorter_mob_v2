@@ -100,6 +100,16 @@ interface MediaScanner {
     suspend fun isWritable(path: String, credentialsId: String? = null): Boolean
 
     /**
+     * Count immediate children inside a single directory at [path].
+     * Returns null when the scanner does not support lazy per-folder counting or the folder cannot be read.
+     */
+    suspend fun countDirectoryChildren(
+        path: String,
+        credentialsId: String? = null,
+        showHiddenFiles: Boolean = false
+    ): Int? = null
+
+    /**
      * Last-modified time (epoch ms) of the folder at [path], or null when it cannot be read cheaply.
      * Lets a cached list be checked against the folder without listing it; a remote scanner keeps
      * the null default because reading it would cost a connection.

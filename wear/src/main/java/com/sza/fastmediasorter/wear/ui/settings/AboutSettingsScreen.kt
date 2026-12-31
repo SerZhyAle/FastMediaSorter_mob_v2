@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -137,9 +139,19 @@ private fun ScalingLazyListScope.aboutCreditItems() {
             modifier = Modifier.testTag(WearTestTags.WEAR_ABOUT_AUTHOR)
         )
     }
-    item { AboutLine(WearPortalLinks.AUTHOR_SITE_URL) }
-    item { AboutLine(stringResource(R.string.about_official_site) + "\n" + WearPortalLinks.PRODUCT_SITE_URL) }
-    item { AboutLine(stringResource(R.string.about_help) + "\n" + WearPortalLinks.watchHelpUrl()) }
+    item { AboutUrlText(WearPortalLinks.AUTHOR_SITE_URL) }
+    item {
+        AboutUrlLine(
+            label = stringResource(R.string.about_official_site),
+            url = WearPortalLinks.PRODUCT_SITE_URL
+        )
+    }
+    item {
+        AboutUrlLine(
+            label = stringResource(R.string.about_help),
+            url = WearPortalLinks.watchHelpUrl()
+        )
+    }
 }
 
 /**
@@ -151,16 +163,16 @@ private fun ScalingLazyListScope.aboutCreditItems() {
  */
 private fun ScalingLazyListScope.aboutCompanionItems(fromPlay: Boolean) {
     item {
-        AboutLine(
-            text = stringResource(R.string.about_phone_app_mention) + "\n" +
-                WearPortalLinks.phoneAppAboutUrl(fromPlay),
+        AboutUrlLine(
+            label = stringResource(R.string.about_phone_app_mention),
+            url = WearPortalLinks.phoneAppAboutUrl(fromPlay),
             modifier = Modifier.testTag(WearTestTags.WEAR_ABOUT_PHONE_APP_MENTION)
         )
     }
     item {
-        AboutLine(
-            text = stringResource(R.string.about_watch_face_mention) + "\n" +
-                WearPortalLinks.watchFaceAboutUrl(fromPlay),
+        AboutUrlLine(
+            label = stringResource(R.string.about_watch_face_mention),
+            url = WearPortalLinks.watchFaceAboutUrl(fromPlay),
             modifier = Modifier.testTag(WearTestTags.WEAR_ABOUT_WATCH_FACE_MENTION)
         )
     }
@@ -182,6 +194,56 @@ private fun AboutLine(
         style = MaterialTheme.typography.caption1
     )
 }
+
+/** Label and its text-only address kept in one list slot so they measure and scroll together. */
+@Composable
+private fun AboutUrlLine(
+    label: String,
+    url: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.caption1
+        )
+        AboutUrlText(url = url, withPadding = false)
+    }
+}
+
+/**
+ * Renders a full URL in smaller muted text with zero-width break points after URL delimiters so
+ * narrow round screens wrap between segments instead of splitting words; semantics keep the raw URL.
+ */
+@Composable
+private fun AboutUrlText(
+    url: String,
+    modifier: Modifier = Modifier,
+    withPadding: Boolean = true
+) {
+    val baseModifier = if (withPadding) {
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
+    } else {
+        modifier.fillMaxWidth()
+    }
+    Text(
+        text = formatUrlForWrap(url),
+        modifier = baseModifier.semantics { contentDescription = url },
+        color = MaterialTheme.colors.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.caption2
+    )
+}
+
+private fun formatUrlForWrap(url: String): String =
+    url.replace(URL_BREAK_REGEX, "\u200B")
+
+private val URL_BREAK_REGEX = Regex("(?<=://)(?!\\z)|(?<=[^:/]/)(?!\\z)|(?<=[?&])(?!\\z)")
 
 /** S4011: opens the phone app's store page on the phone and says under itself what happened. */
 @Composable

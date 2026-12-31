@@ -87,6 +87,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/gate-telemetry.ps1')
@@ -119,11 +122,11 @@ function Get-Median([double[]]$Values) {
     return ([double]$sorted[$count / 2 - 1] + [double]$sorted[$count / 2]) / 2.0
 }
 
-if (-not (Test-Path -LiteralPath $claimsPath -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $claimsPath -PathType Leaf)) {
     Deny-Verify "the claims map is absent: $claimsPath"
 }
 try {
-    $claimSet = @((Get-Content -LiteralPath $claimsPath -Raw | ConvertFrom-Json).claims)
+    $claimSet = @((Get-FmsFileDoContent -LiteralPath $claimsPath -Raw | ConvertFrom-Json).claims)
 }
 catch {
     Deny-Verify "the claims map is not readable JSON: $($_.Exception.Message)"
@@ -136,7 +139,7 @@ if ($claimSet.Count -eq 0) {
 # journal that has grown for months costs one read rather than one per claim.
 $cutoffUtc = [DateTime]::UtcNow.AddDays(-$WindowDays)
 $byKey = @{}
-if (Test-Path -LiteralPath $journalPath -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $journalPath -PathType Leaf) {
     foreach ($line in [System.IO.File]::ReadLines($journalPath)) {
         if (-not $line) { continue }
         $record = try { $line | ConvertFrom-Json -ErrorAction Stop } catch { $null }
@@ -154,11 +157,11 @@ $results = [System.Collections.Generic.List[object]]::new()
 
 foreach ($claim in $claimSet) {
     $docPath = Join-Path $docRoot ([string]$claim.doc)
-    if (-not (Test-Path -LiteralPath $docPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $docPath -PathType Leaf)) {
         Deny-Verify "claim '$($claim.id)' names a document that does not exist: $docPath"
     }
 
-    $docText = Get-Content -LiteralPath $docPath -Raw
+    $docText = Get-FmsFileDoContent -LiteralPath $docPath -Raw
     $anchorMatches = [regex]::Matches($docText, [string]$claim.pattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
     if ($anchorMatches.Count -ne 1) {
         Deny-Verify ("claim '$($claim.id)' matched $($anchorMatches.Count) line(s) in $($claim.doc), expected exactly 1. " +

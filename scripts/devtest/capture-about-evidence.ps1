@@ -74,8 +74,13 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -98,11 +103,11 @@ if ([string]::IsNullOrWhiteSpace($PhoneDeviceId) -and [string]::IsNullOrWhiteSpa
     Write-Fail 'at least one of -PhoneDeviceId or -WatchDeviceId is required'
     exit 2
 }
-if (-not (Test-Path -LiteralPath $AdbWrapper -PathType Leaf)) { Write-Fail "adb wrapper not found: $AdbWrapper"; exit 2 }
-if (-not (Test-Path -LiteralPath $localesConfigPath -PathType Leaf)) { Write-Fail "locales_config.xml not found: $localesConfigPath"; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $AdbWrapper -PathType Leaf)) { Write-Fail "adb wrapper not found: $AdbWrapper"; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $localesConfigPath -PathType Leaf)) { Write-Fail "locales_config.xml not found: $localesConfigPath"; exit 2 }
 
 function Get-ShippedLocales([string]$ConfigPath) {
-    $raw = [System.IO.File]::ReadAllText($ConfigPath)
+    $raw = (Read-FmsFileDoText ($ConfigPath))
     $list = [System.Collections.Generic.List[string]]::new()
     foreach ($m in [regex]::Matches($raw, 'android:name="([^"]+)"')) {
         $tag = $m.Groups[1].Value.Trim()
@@ -121,9 +126,9 @@ function Get-WearString([string]$Key, [string]$Locale) {
     $folders = @((ConvertTo-AndroidValuesDir $Locale), 'values') | Select-Object -Unique
     foreach ($folder in $folders) {
         $dir = Join-Path $wearResRoot $folder
-        if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
-        foreach ($file in @(Get-ChildItem -LiteralPath $dir -Filter 'strings*.xml' -File | Sort-Object Name)) {
-            $raw = [System.IO.File]::ReadAllText($file.FullName)
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) { continue }
+        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'strings*.xml' -File | Sort-Object Name)) {
+            $raw = (Read-FmsFileDoText ($file.FullName))
             $m = [regex]::Match($raw, "<string\s+name=`"$([regex]::Escape($Key))`"[^>]*>([^<]*)</string>")
             if ($m.Success) { return [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim() }
         }
@@ -198,7 +203,7 @@ function Find-PhoneIdScrolling([string]$Serial, [string]$Pkg, [string]$ViewId) {
     for ($i = 0; $i -lt 30; $i++) {
         if (@(Get-Nodes -Serial $Serial -Pkg $Pkg | Where-Object { $_.resIdShort -eq $ViewId }).Count -gt 0) { return $true }
         Invoke-DeviceShell -Serial $Serial -Pkg $Pkg -Command 'input swipe 540 1800 540 700 300' | Out-Null
-        if ($SettleSeconds -gt 0) { Start-Sleep -Milliseconds 350 }
+        if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Milliseconds 350 }
     }
     return $false
 }
@@ -220,9 +225,9 @@ function Test-AboutCreditInNodes($Nodes, [string]$ExpectedVersionBase) {
 function Save-Shot([string]$Serial, [string]$Pkg, [string]$DestPath) {
     $shot = Invoke-AdbVerb -Serial $Serial -Pkg $Pkg -Verb 'shot'
     $raw = if ($shot -and $shot.data -and $shot.data.file) { [string]$shot.data.file } else { '' }
-    if (-not $raw -or -not (Test-Path -LiteralPath $raw -PathType Leaf)) { throw "screenshot not produced for $DestPath" }
-    Copy-Item -LiteralPath $raw -Destination $DestPath -Force
-    return (Get-FileHash -LiteralPath $DestPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if (-not $raw -or -not (Test-FmsFileDoPath -LiteralPath $raw -PathType Leaf)) { throw "screenshot not produced for $DestPath" }
+    Copy-FmsFileDoItem -Source $raw -Destination $DestPath -Replace -Permanent
+    return (Get-FmsFileDoHash -Path $DestPath -Algorithm SHA256)
 }
 
 if ($PhoneDeviceId -and -not (Test-DeviceOnline -Serial $PhoneDeviceId -Pkg $PhonePackage)) {
@@ -234,7 +239,7 @@ if ($WatchDeviceId -and -not (Test-DeviceOnline -Serial $WatchDeviceId -Pkg $Wat
     exit 2
 }
 
-New-Item -ItemType Directory -Force -Path $OutDir, $workDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir, $workDir | Out-Null
 $captureDate = (Get-Date).ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
 $phoneBuild = $null
 $watchBuild = $null
@@ -244,7 +249,7 @@ $failedCount = 0
 
 if ($PhoneDeviceId) {
     $phoneOut = Join-Path $OutDir 'phone'
-    New-Item -ItemType Directory -Force -Path $phoneOut | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $phoneOut | Out-Null
     $phoneBuild = Get-InstalledBuildInfo -Serial $PhoneDeviceId -Pkg $PhonePackage
     $savedPhone = @{
         Locales = (Invoke-DeviceShell -Serial $PhoneDeviceId -Pkg $PhonePackage -Command "cmd locale get-app-locales $PhonePackage") -replace '^.*are \[(.*)\]\s*$', '$1'
@@ -264,14 +269,14 @@ if ($PhoneDeviceId) {
                 Invoke-DeviceShell -Serial $PhoneDeviceId -Pkg $PhonePackage -Command 'settings put system user_rotation 0' | Out-Null
                 Invoke-AdbVerb -Serial $PhoneDeviceId -Pkg $PhonePackage -Verb 'stop' -AllowFail | Out-Null
                 Invoke-DeviceShell -Serial $PhoneDeviceId -Pkg $PhonePackage -Command "am start -n $PhonePackage/com.sza.fastmediasorter.ui.settings.SettingsActivity --ei extra_initial_tab 0" | Out-Null
-                if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
 
                 if (-not (Find-PhoneIdScrolling -Serial $PhoneDeviceId -Pkg $PhonePackage -ViewId 'headerAboutApp')) {
                     throw 'headerAboutApp not found'
                 }
                 if (@(Get-Nodes -Serial $PhoneDeviceId -Pkg $PhonePackage | Where-Object { $_.resIdShort -eq 'tvAboutVersion' }).Count -eq 0) {
                     Invoke-AdbVerb -Serial $PhoneDeviceId -Pkg $PhonePackage -Verb 'tap-id' -VerbParams @{ ResourceId = 'headerAboutApp'; Exact = $true } | Out-Null
-                    if ($SettleSeconds -gt 0) { Start-Sleep -Seconds 1 }
+                    if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds 1 }
                     if (-not (Find-PhoneIdScrolling -Serial $PhoneDeviceId -Pkg $PhonePackage -ViewId 'tvAboutVersion')) {
                         throw 'tvAboutVersion not visible after expanding headerAboutApp'
                     }
@@ -285,7 +290,7 @@ if ($PhoneDeviceId) {
                 $landSha = ''
                 if (-not $SkipLandscape) {
                     Invoke-DeviceShell -Serial $PhoneDeviceId -Pkg $PhonePackage -Command 'settings put system user_rotation 1' | Out-Null
-                    if ($SettleSeconds -gt 0) { Start-Sleep -Seconds 1 }
+                    if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds 1 }
                     $null = Find-PhoneIdScrolling -Serial $PhoneDeviceId -Pkg $PhonePackage -ViewId 'tvAboutVersion'
                     $landFile = Join-Path $phoneOut "about-$loc-landscape.png"
                     $landSha = Save-Shot -Serial $PhoneDeviceId -Pkg $PhonePackage -DestPath $landFile
@@ -329,7 +334,7 @@ if ($PhoneDeviceId) {
 
 if ($WatchDeviceId) {
     $watchOut = Join-Path $OutDir 'watch'
-    New-Item -ItemType Directory -Force -Path $watchOut | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $watchOut | Out-Null
     $watchBuild = Get-InstalledBuildInfo -Serial $WatchDeviceId -Pkg $WatchPackage
     $savedWatchLocales = (Invoke-DeviceShell -Serial $WatchDeviceId -Pkg $WatchPackage -Command "cmd locale get-app-locales $WatchPackage") -replace '^.*are \[(.*)\]\s*$', '$1'
 
@@ -341,12 +346,12 @@ if ($WatchDeviceId) {
                 Invoke-DeviceShell -Serial $WatchDeviceId -Pkg $WatchPackage -Command "cmd locale set-app-locales $WatchPackage --locales $loc" | Out-Null
                 Invoke-AdbVerb -Serial $WatchDeviceId -Pkg $WatchPackage -Verb 'stop' -AllowFail | Out-Null
                 Invoke-DeviceShell -Serial $WatchDeviceId -Pkg $WatchPackage -Command "am start -n $WatchPackage/com.sza.fastmediasorter.wear.MainActivity" | Out-Null
-                if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
 
                 Invoke-AdbVerb -Serial $WatchDeviceId -Pkg $WatchPackage -Verb 'tap-label' -VerbParams @{ Label = $settingsLabel } | Out-Null
-                if ($SettleSeconds -gt 0) { Start-Sleep -Seconds 1 }
+                if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds 1 }
                 Invoke-AdbVerb -Serial $WatchDeviceId -Pkg $WatchPackage -Verb 'tap-label' -VerbParams @{ Label = $aboutLabel } | Out-Null
-                if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
 
                 $nodesW = Get-Nodes -Serial $WatchDeviceId -Pkg $WatchPackage
                 $checkW = Test-AboutCreditInNodes -Nodes $nodesW -ExpectedVersionBase $watchBuild.versionBase
@@ -390,7 +395,7 @@ $manifest = [ordered]@{
     failed        = $failedCount
 }
 $manifestText = ($manifest | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n"
-[System.IO.File]::WriteAllText((Join-Path $OutDir 'manifest.json'), $manifestText, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ((Join-Path $OutDir 'manifest.json')) ($manifestText) ([System.Text.UTF8Encoding]::new($false)))
 
 $md = [System.Collections.Generic.List[string]]::new()
 $md.Add('# ABOUT-PAGE 1.1 section 4 captures')
@@ -420,7 +425,7 @@ if ($watchRows.Count -gt 0) {
         $md.Add("| $($r.locale) | $($r.status) | $($r.versionOk) | $($r.authorOk) | $($r.siteOk) | $($r.file) | $($r.detail) |")
     }
 }
-[System.IO.File]::WriteAllText((Join-Path $OutDir 'report.md'), (($md -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ((Join-Path $OutDir 'report.md')) ((($md -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
 
 Write-Output "capture-about-evidence: phone=$($phoneRows.Count) watch=$($watchRows.Count) failed=$failedCount out=$OutDir"
 if ($failedCount -gt 0) { exit 1 }

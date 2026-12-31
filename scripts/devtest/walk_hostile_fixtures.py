@@ -24,12 +24,14 @@ import hashlib
 import io
 import json
 import random
-import shutil
 import struct
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "utils"))
+from filedo_cli import delete_folder, which  # noqa: E402
 
 try:
     from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -434,10 +436,13 @@ def main() -> int:
     root = Path(args.out).resolve()
     try:
         (root / "hostile").mkdir(parents=True, exist_ok=True)
-        corpus = Corpus(root, args.ffmpeg or shutil.which("ffmpeg"))
+        corpus = Corpus(root, args.ffmpeg or which("ffmpeg"))
         for category in wanted:
             MAKERS[category](corpus)
-        shutil.rmtree(root / "work", ignore_errors=True)
+        try:
+            delete_folder(str(root / "work"))
+        except OSError:
+            pass  # a work folder that will not go is rebuilt over on the next run
         manifest = {"files": corpus.files, "skipped": corpus.skipped}
         (root / "hostile.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=True), encoding="utf-8")
     except OSError as error:

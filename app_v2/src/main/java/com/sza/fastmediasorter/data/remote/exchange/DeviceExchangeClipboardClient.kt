@@ -115,22 +115,34 @@ sealed interface ExchangeClipboardGetResult {
  * caller closes the stream from a second thread, which is what unblocks a read in progress.
  */
 @Singleton
-class DeviceExchangeClipboardClient @Inject constructor(
+class DeviceExchangeClipboardClient internal constructor(
     private val accounts: DeviceExchangeAccountClient,
+    private val liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
 ) {
+
+    @Inject
+    constructor(
+        accounts: DeviceExchangeAccountClient,
+        liveControl: ExchangeLiveControlRouter,
+    ) : this(
+        accounts = accounts,
+        liveControl = liveControl as ExchangeLiveControlAccess,
+    )
 
     /** `clipboard-info` (22 item BY): the value the account's clipboard holds now, opened, or none. */
     suspend fun state(
         entry: DeviceExchangeAccountEntry,
         keySource: ExchangeClipboardKeySource,
-    ): ExchangeClipboardAnswer<ExchangeClipboardState> = withClipboardSession(
+    ): ExchangeClipboardAnswer<ExchangeClipboardState> = withClipboardControlStream(
         entry,
         Refusals(ExchangeClipboardState.NotOffered, ExchangeClipboardState.Guest, ExchangeClipboardState.NotSealed),
-    ) { session ->
-        val keys = keysOf(session, keySource)
-        session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CLIPBOARD_INFO))
-        val answer = awaitAnswer(session, STATE_ANSWERS)
-        when (answer?.type) {
+    ) { stream ->
+        val keys = keysOfStream(stream, keySource)
+        val answer = stream.request(
+            DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CLIPBOARD_INFO),
+            STATE_ANSWERS,
+        )
+        when (answer.type) {
             DeviceExchangeEnvelope.TYPE_CLIPBOARD_STATE -> stateOf(answer, keys)
             DeviceExchangeEnvelope.TYPE_REFUSED -> ExchangeClipboardState.Refused(reasonOf(answer))
             else -> throw DeviceExchangeWireException("clipboard-info was not answered with clipboard-state")
@@ -235,7 +247,7 @@ class DeviceExchangeClipboardClient @Inject constructor(
 
     private class Refusals<out T>(val notOffered: T, val guest: T, val notSealed: T)
 
-    // Reads the devices on one stream and hands [block] the next, whose first envelope [block] sends.
+    // Reads the devices on the shared control stream and hands [block] a dedicated data stream.
     private suspend fun <T : Any> withValueSession(
         entry: DeviceExchangeAccountEntry,
         refusals: Refusals<T>,
@@ -243,8 +255,8 @@ class DeviceExchangeClipboardClient @Inject constructor(
         block: suspend (DeviceExchangeSession, ExchangeClipboardKeys?) -> T,
     ): ExchangeClipboardAnswer<T> {
         var keys: ExchangeClipboardKeys? = null
-        val listed = withClipboardSession<T?>(entry, refusals) { session ->
-            keys = keysOf(session, keySource)
+        val listed = withClipboardControlStream<T?>(entry, refusals) { stream ->
+            keys = keysOfStream(stream, keySource)
             null
         }
         val refused = listed.result
@@ -254,6 +266,22 @@ class DeviceExchangeClipboardClient @Inject constructor(
             withClipboardSession(entry, refusals) { session -> block(session, keys) }
         }
     }
+
+    private suspend fun <T> withClipboardControlStream(
+        entry: DeviceExchangeAccountEntry,
+        refusals: Refusals<T>,
+        block: suspend (LiveControlStream) -> T,
+    ): ExchangeClipboardAnswer<T> =
+        liveControl.withControlStream(entry, { accounts.openAuthenticated(entry) }) { stream ->
+            val welcome = stream.welcome
+            val result = when {
+                DeviceExchangeAccountEntry.FEATURE_CLIPBOARD !in welcome.features -> refusals.notOffered
+                welcome.accountKind == DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST -> refusals.guest
+                DeviceExchangeAccountEntry.FEATURE_SEALED !in welcome.features -> refusals.notSealed
+                else -> block(stream)
+            }
+            ExchangeClipboardAnswer(welcome, result)
+        }
 
     // 22 item BV: a server whose `welcome` lacks `clipboard` never sees a clipboard envelope, nor does a guest; and
     // 27 item DP: a server without `sealed` is sent no value and asked for none.
@@ -286,13 +314,12 @@ class DeviceExchangeClipboardClient @Inject constructor(
     }
 
     // The account's `list` names the devices a box goes to and whose key opens one, as they stand right now.
-    private suspend fun keysOf(
-        session: DeviceExchangeSession,
+    private suspend fun keysOfStream(
+        stream: LiveControlStream,
         source: ExchangeClipboardKeySource,
     ): ExchangeClipboardKeys? {
-        session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST))
-        val answer = awaitAnswer(session, LIST_ANSWERS)
-        return answer?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
+        val answer = stream.request(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST), LIST_ANSWERS)
+        return answer.takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
             ?.let { source.keysFor(DeviceExchangeDirectory.from(it).devices) }
     }
 

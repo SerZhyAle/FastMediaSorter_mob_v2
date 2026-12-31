@@ -13,22 +13,15 @@ _PROBE_EXCLUDED_HOSTS = frozenset({"www.threads.com", "threads.com"})
 def _is_probe_excluded(url):
     """
     Returns True when yt-dlp should not be used for the given URL.
-    Covers both host-level exclusions and URL-pattern exclusions.
-
-    S0223: Instagram /p/ posts are image-only. yt-dlp's InstagramIE
-    raises "There is no video in this post" for them, wasting ~10s probe time.
-    /reel/ URLs must remain un-excluded so yt-dlp continues to handle videos.
+    Host-level exclusions only. Instagram /p/ posts are NOT excluded: InstagramIE raises
+    "There is no video in this post" for them unless ignore_no_formats_error is set, and
+    extract_post_images() sets it and reads the images from the entries' thumbnails.
     """
     try:
         from urllib.parse import urlparse
-        parsed = urlparse(url)
-        host = parsed.hostname or ""
+        host = urlparse(url).hostname or ""
         if host in _PROBE_EXCLUDED_HOSTS:
             return True
-        if host in ("www.instagram.com", "instagram.com"):
-            path = parsed.path or ""
-            if path.startswith("/p/"):
-                return True
     except Exception:
         pass
     return False
@@ -68,6 +61,50 @@ def probe_url(url):
     except Exception:
         pass
     return None
+
+
+def extract_post_images(url, cookie_file, user_agent=None):
+    """
+    Return the media URLs of an Instagram /p/ post, one per slide, as a list of str.
+
+    yt-dlp's Instagram extractor has no image support, so every slide arrives with
+    formats=[] and the whole call raises "No video formats found" - unless
+    ignore_no_formats_error is set. With it, each entry's `thumbnail` is the largest
+    image_versions2 candidate. A slide that does carry progressive video formats yields
+    the best of them instead of its poster.
+
+    Raises on extraction failure - caller catches via Chaquopy runCatching.
+    """
+    import yt_dlp
+    opts = {
+        'quiet': True,
+        'no_warnings': True,
+        'skip_download': True,
+        'socket_timeout': 8,
+        'ignore_no_formats_error': True,
+    }
+    if cookie_file:
+        opts['cookiefile'] = cookie_file
+    if user_agent:
+        opts['user_agent'] = user_agent
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+    if not info:
+        return []
+    entries = info.get('entries')
+    slides = list(entries) if entries is not None else [info]
+    urls = []
+    for slide in slides:
+        if not slide:
+            continue
+        progressive = [
+            f for f in (slide.get('formats') or [])
+            if f.get('url') and f.get('protocol') in ('http', 'https')
+        ]
+        media_url = progressive[-1]['url'] if progressive else slide.get('thumbnail')
+        if media_url:
+            urls.append(str(media_url))
+    return urls
 
 
 def download_to_file(url, cookie_file, out_dir, file_stem, user_agent=None, audio_only=False, progress_callback=None):

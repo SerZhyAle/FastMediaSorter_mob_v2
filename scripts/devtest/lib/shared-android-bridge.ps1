@@ -17,14 +17,17 @@
     exits with the shared tool's exit code when it handles the call.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 function Get-ProtectedDeviceSerials {
     param([Parameter(Mandatory)][string]$DevtestRoot)
     $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $repoRoot = (Resolve-Path -Path (Join-Path $DevtestRoot '..\..')).Path
     $profilePath = Join-Path $repoRoot '.sza-profile.json'
-    if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $profilePath -PathType Leaf) {
         try {
-            $prof = Get-Content -LiteralPath $profilePath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $prof = Get-FmsFileDoContent -LiteralPath $profilePath -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($prof.PSObject.Properties['android'] -and $prof.android -and
                 $prof.android.PSObject.Properties['protectedSerials']) {
                 foreach ($s in @($prof.android.protectedSerials)) {
@@ -45,9 +48,9 @@ function Get-ProtectedDeviceSerials {
     $pqRoot = if ($env:SZA_PORTFOLIO_ROOT) { $env:SZA_PORTFOLIO_ROOT } elseif ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.sza\portfolio' } else { $null }
     if ($pqRoot) {
         $protFile = Join-Path $pqRoot 'protected-devices.json'
-        if (Test-Path -LiteralPath $protFile -PathType Leaf) {
+        if (Test-FmsFileDoPath -LiteralPath $protFile -PathType Leaf) {
             try {
-                $doc = Get-Content -LiteralPath $protFile -Raw -Encoding UTF8 | ConvertFrom-Json
+                $doc = Get-FmsFileDoContent -LiteralPath $protFile -Raw -Encoding UTF8 | ConvertFrom-Json
                 foreach ($s in @($doc.serials)) {
                     $t = ([string]$s).Trim()
                     if ($t) { [void]$set.Add($t) }
@@ -99,7 +102,7 @@ function Invoke-AdbSharedDelegation {
         Fail 1 "-GeometryMode / -ScreenDp are adb.ps1 watch overrides not provided by android-device.ps1; run adb.ps1 without -Shared."
     }
     $sharedCli = Join-Path $DevtestRoot 'android-device.ps1'
-    if (-not (Test-Path -LiteralPath $sharedCli -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $sharedCli -PathType Leaf)) {
         Fail 2 "shared Android tool forwarder not found at $sharedCli"
     }
 

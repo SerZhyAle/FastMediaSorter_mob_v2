@@ -86,8 +86,13 @@ param(
     [string]$RegistryPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = if ($RepoRoot) { $RepoRoot } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $repoRootSlash = ($repoRoot -replace '\\', '/').TrimEnd('/')
@@ -102,12 +107,12 @@ if ($PairingOnly -and -not $mergedMode) {
 
 $registryFile = if ($RegistryPath) { $RegistryPath } else { Join-Path $repoRoot 'docs/manifest-risk-registry.jsonl' }
 # A pairing-only run never judges a row, so neither a missing nor a broken registry stops it.
-if (-not $PairingOnly -and -not (Test-Path -LiteralPath $registryFile)) {
+if (-not $PairingOnly -and -not (Test-FmsFileDoPath -LiteralPath $registryFile)) {
     Write-Error "assert-manifest-risk-diff: registry not found: $registryFile" -ErrorAction Continue
     Write-Host "assert-manifest-risk-diff: COULD NOT VERIFY (registry not found: $registryFile)"
     exit 2
 }
-$registryLines = if (-not $PairingOnly) { @(Get-Content -LiteralPath $registryFile) } else { @() }
+$registryLines = if (-not $PairingOnly) { @(Get-FmsFileDoContent -LiteralPath $registryFile) } else { @() }
 
 # ---------------------------------------------------------------------------
 # Registry
@@ -116,8 +121,8 @@ $registryLines = if (-not $PairingOnly) { @(Get-Content -LiteralPath $registryFi
 $namespaces = @{}
 foreach ($module in @('app_v2', 'wear')) {
     $buildFile = Join-Path $repoRoot "$module/build.gradle.kts"
-    if (Test-Path -LiteralPath $buildFile) {
-        $namespace = [regex]::Match([IO.File]::ReadAllText($buildFile), 'namespace\s*=\s*"([^"]+)"')
+    if (Test-FmsFileDoPath -LiteralPath $buildFile) {
+        $namespace = [regex]::Match((Read-FmsFileDoText ($buildFile)), 'namespace\s*=\s*"([^"]+)"')
         if ($namespace.Success) { $namespaces[$module] = $namespace.Groups[1].Value }
     }
 }
@@ -191,8 +196,8 @@ elseif ($ChangedFiles -and (@(Expand-ChangedFiles -ChangedFiles $ChangedFiles).C
 else {
     foreach ($module in @('app_v2', 'wear')) {
         $root = Join-Path $repoRoot "$module/src"
-        if (-not (Test-Path -LiteralPath $root)) { continue }
-        foreach ($file in (Get-ChildItem -LiteralPath $root -Recurse -File -Filter 'AndroidManifest*.xml' -ErrorAction SilentlyContinue)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $root)) { continue }
+        foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter 'AndroidManifest*.xml' -ErrorAction SilentlyContinue)) {
             $selection.Add(($file.FullName.Substring($repoRoot.Length).TrimStart('\', '/') -replace '\\', '/'))
         }
     }
@@ -223,8 +228,8 @@ function Add-Declaration([string]$Kind, [string]$Key, [string]$File) {
 $declarationSources = if ($PairingOnly) { @() } else { $selection }
 foreach ($rel in $declarationSources) {
     $absolutePath = Join-Path $repoRoot $rel
-    if (-not (Test-Path -LiteralPath $absolutePath -PathType Leaf)) { continue }
-    $text = Get-Content -LiteralPath $absolutePath -Raw
+    if (-not (Test-FmsFileDoPath -LiteralPath $absolutePath -PathType Leaf)) { continue }
+    $text = Get-FmsFileDoContent -LiteralPath $absolutePath -Raw
     if ([string]::IsNullOrEmpty($text)) { continue }
 
     foreach ($m in $rxPermission.Matches($text)) {
@@ -309,7 +314,7 @@ if ($mergedMode) {
     foreach ($rel in $selection) {
         $absolutePath = Join-Path $repoRoot $rel
         # Nothing to pair is not a pass: the sweep would report the same green for a path nobody built.
-        if (-not (Test-Path -LiteralPath $absolutePath -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $absolutePath -PathType Leaf)) {
             Write-Error "assert-manifest-risk-diff: merged manifest not found: ${rel}" -ErrorAction Continue
             Write-Host "assert-manifest-risk-diff: COULD NOT VERIFY (merged manifest not found: $rel)"
             exit 2

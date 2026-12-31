@@ -22,6 +22,10 @@ class NetworkAudioTrackManager(private val copies: NetworkAudioCopyManager) {
     val isOpen: Boolean
         get() = current != null
 
+    /** The active network copy held by this manager, or null when none is open. */
+    val currentCopy: NetworkAudioCopy?
+        get() = current
+
     /** Bytes of the open track that arrived so far, 0 without one. */
     val copiedBytes: Long
         get() = current?.content?.copiedBytes ?: 0L
@@ -81,6 +85,11 @@ class NetworkAudioTrackManager(private val copies: NetworkAudioCopyManager) {
     fun handOver() {
         ahead.cancel()
         current?.let(copies::handOver)
+    }
+
+    /** Releases an unclaimed hand-over hold when the screen withdrew its offered player before the service started. */
+    fun cancelHandOver() {
+        current?.let(copies::cancelHandOver)
     }
 
     fun closeCurrent() {

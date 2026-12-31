@@ -74,8 +74,6 @@
     <string name="delete_failed">无法删除文件。</string>
     <string name="delete_folder_confirm">删除文件夹“%1$s”及其所有内容？此操作无法撤销。</string>
     <string name="delete_folder_trash_confirm">要删除文件夹“%1$s”及其全部内容吗？它会移到回收站，不会被彻底清除。</string>
-    <string name="delete_n_files_from_network_title">从网络中删除 %d 个文件？</string>
-    <string name="delete_n_folders_confirm">删除 %1$d 个文件夹及其所有内容？此操作无法撤销。</string>
     <string name="delete_old_files">删除旧文件</string>
     <string name="delete_permanently">永久删除</string>
     <string name="delete_permission_denied">无权删除此文件</string>
@@ -84,7 +82,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">部分文件已永久删除，无法放入回收站。</string>
     <string name="deleted_n_file_s">已删除 %1$d 个文件</string>
     <string name="deleted_n_files">已删除 %1$d 个文件。</string>
-    <string name="deleted_n_of_m_files">已删除 %1$d 个文件（共 %2$d 个文件）。</string>
     <string name="file_already_exists">文件已存在：%1$s</string>
     <string name="file_already_exists_in_folder">%1$s（已跳过 - 已存在于 %2$s 中）</string>
     <string name="file_already_exists_skip">%1$s（已跳过 - 文件已存在）</string>
@@ -158,4 +155,22 @@
     <string name="addresource_connection_auth_failed">服务器未接受登录。请检查用户名和密码或密钥。</string>
     <string name="addresource_connection_unreachable">无法连接服务器。请检查地址和端口，并确认服务器已开启。</string>
     <string name="addresource_connection_host_not_found">找不到服务器名称。请检查地址的拼写。</string>
+    <string name="file_info_type_image">图片</string>
+    <string name="file_info_type_video">视频</string>
+    <string name="file_info_type_audio">音频</string>
+    <string name="file_info_type_text">文本</string>
+    <string name="file_info_type_archive">压缩包</string>
+    <string name="file_info_type_disk_image">磁盘映像</string>
+    <string name="file_info_type_binary">其他文件</string>
+    <string name="file_info_type_office">办公文档</string>
+    <string name="file_info_type_program">程序</string>
+    <string name="addresource_connection_refused">服务器拒绝了连接。请检查端口号，并确认那里的文件服务正在运行。</string>
+    <string name="sftp_test_success_password">已成功通过 SFTP 连接到 %1$s:%2$d。使用密码登录。</string>
+    <string name="sftp_test_success_key">已成功通过 SFTP 连接到 %1$s:%2$d。使用私钥登录。</string>
+    <string name="ftp_test_success">已成功通过 FTP 连接到 %1$s:%2$d（被动模式）。</string>
+    <string name="import_fav_preview_new">待添加的新收藏：%1$d</string>
+    <string name="import_fav_preview_existing">已在收藏中：%1$d</string>
+    <string name="import_fav_preview_more">另有 %1$d 项..</string>
+    <string name="delete_moved_to_system_trash">已移至 Android 回收站 - 30 天内可在“文件”或“图库”应用中恢复。</string>
+    <string name="move_source_not_deleted">无法删除原文件，因此文件未移动。</string>
 </resources>

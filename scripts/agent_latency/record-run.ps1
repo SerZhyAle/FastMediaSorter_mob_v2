@@ -37,6 +37,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -46,19 +49,19 @@ function Write-Fail([string]$message) {
     Write-Error $message -ErrorAction Continue
 }
 
-if (-not (Test-Path -LiteralPath $schemaPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $schemaPath)) {
     Write-Fail "record-run: schema not found at $schemaPath"
     exit 3
 }
 
-if (-not (Test-Path -LiteralPath $Record)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Record)) {
     Write-Fail "record-run: record file not found: $Record"
     exit 3
 }
 
 $raw = $null
 try {
-    $raw = Get-Content -LiteralPath $Record -Raw
+    $raw = Get-FmsFileDoContent -LiteralPath $Record -Raw
 } catch {
     Write-Fail "record-run: cannot read ${Record}: $($_.Exception.Message)"
     exit 3
@@ -72,7 +75,7 @@ try {
     exit 3
 }
 
-$schemaText = Get-Content -LiteralPath $schemaPath -Raw
+$schemaText = Get-FmsFileDoContent -LiteralPath $schemaPath -Raw
 $schemaErrors = @()
 try {
     # -ErrorAction SilentlyContinue keeps the per-error stream out of the transcript; the boolean
@@ -141,13 +144,13 @@ if ($problems.Count -gt 0) {
 }
 
 $outDir = Join-Path $repoRoot (Join-Path $OutRoot 'records')
-if (-not (Test-Path -LiteralPath $outDir)) {
-    New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -LiteralPath $outDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null
 }
 
 $safeId = ($runRecord.recordId -replace '[^A-Za-z0-9._-]', '_')
 $outPath = Join-Path $outDir "$safeId.json"
-$runRecord | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $outPath -Encoding utf8
+$runRecord | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath $outPath -Encoding utf8
 
 if ($Json) {
     [pscustomobject]@{

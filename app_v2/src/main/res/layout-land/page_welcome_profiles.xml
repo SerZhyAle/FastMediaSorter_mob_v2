@@ -69,6 +69,7 @@
             android:clipToPadding="false"
             android:descendantFocusability="afterDescendants"
             android:focusable="true"
+            android:nextFocusDown="@id/rvPrimaryWindowChoices"
             android:nextFocusForward="@id/rvPrimaryWindowChoices"
             android:nextFocusRight="@id/rvPrimaryWindowChoices"
             android:paddingStart="2dp"
@@ -77,6 +78,7 @@
             android:requiresFadingEdge="vertical"
             android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
             android:scrollbars="vertical"
+            android:fadeScrollbars="false"
             app:layout_constraintBottom_toBottomOf="parent"
             android:layout_marginEnd="@dimen/margin_large"
             app:layout_goneMarginEnd="0dp"
@@ -121,6 +123,7 @@
                 android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
                 android:scrollbars="vertical"
                 android:nextFocusLeft="@id/rvProfiles"
+                android:nextFocusUp="@id/rvProfiles"
                 tools:listitem="@layout/item_welcome_primary_window_choice" />
 
         </LinearLayout>

@@ -45,6 +45,9 @@ param(
     [string]$DeviceId
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -53,9 +56,9 @@ $ErrorActionPreference = "Stop"
 
 # The corpus is hand-assembled and machine-local, so it gets its own override rather than a
 # sink row; without one it falls inside the tree, where CLAUDE.md Rule 1 puts scratch data.
-$LocalMediaDir = if ($env:FMS_TEST_MEDIA -and (Test-Path $env:FMS_TEST_MEDIA)) {
+$LocalMediaDir = if ($env:FMS_TEST_MEDIA -and (Test-FmsFileDoPath $env:FMS_TEST_MEDIA)) {
     $env:FMS_TEST_MEDIA
-} elseif (Test-Path (Get-ProjectPath -Relative 'test_media')) {
+} elseif (Test-FmsFileDoPath (Get-ProjectPath -Relative 'test_media')) {
     Get-ProjectPath -Relative 'test_media'
 } else {
     Get-ProjectPath -Relative 'temp/test_media'
@@ -68,10 +71,10 @@ Write-Host "--- FastMediaSorter Pre-Release Test Media Setup ---" -ForegroundCol
 
 $AdbExe = "adb"
 $PossibleAdbPath = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-if (Test-Path $PossibleAdbPath) {
+if (Test-FmsFileDoPath $PossibleAdbPath) {
     $AdbExe = $PossibleAdbPath
     Write-Host "ADB: $AdbExe" -ForegroundColor DarkGray
-} elseif (-not (Get-Command "adb" -ErrorAction SilentlyContinue)) {
+} elseif (-not (Find-FmsFileDoProgram "adb" -ErrorAction SilentlyContinue)) {
     Write-Error "ADB not found. Add Android SDK platform-tools to PATH or install to $env:LOCALAPPDATA\Android\Sdk\platform-tools"
 }
 
@@ -96,7 +99,7 @@ Write-Host "Found $($serials.Count) device(s): $($serials -join ', ')" -Foregrou
 Write-Host "Using test media source: $LocalMediaDir" -ForegroundColor Green
 
 # ── Source check ──────────────────────────────────────────────────────────────
-if (-not (Test-Path $LocalMediaDir)) {
+if (-not (Test-FmsFileDoPath $LocalMediaDir)) {
     Write-Error "test_media directory not found: $LocalMediaDir"
 }
 
@@ -116,9 +119,9 @@ function New-MissingSyntheticFixtures {
         @{ Name = 'test_image_09_gray.png';   Color = '#455A64'; Label = 'GRAY 09' },
         @{ Name = 'test_image_10_black.png';  Color = '#212121'; Label = 'BLACK 10' }
     )
-    $needPngs = @($specs | Where-Object { -not (Test-Path -LiteralPath (Join-Path $TargetDir $_.Name)) })
+    $needPngs = @($specs | Where-Object { -not (Test-FmsFileDoPath -LiteralPath (Join-Path $TargetDir $_.Name)) })
     $panoPath = Join-Path $TargetDir 'image1.jpg'
-    $needPano = -not (Test-Path -LiteralPath $panoPath)
+    $needPano = -not (Test-FmsFileDoPath -LiteralPath $panoPath)
     if ($needPngs.Count -eq 0 -and -not $needPano) { return }
 
     Add-Type -AssemblyName System.Drawing
@@ -178,7 +181,7 @@ function Push-File {
     $found = $null
     foreach ($cand in $Local) {
         $src = Join-Path $LocalMediaDir $cand
-        if (Test-Path $src) {
+        if (Test-FmsFileDoPath $src) {
             $found = $cand
             break
         }
@@ -186,7 +189,7 @@ function Push-File {
     if (-not $found -and $Local.Count -gt 0) {
         $ext = [System.IO.Path]::GetExtension($Local[0])
         if ($ext) {
-            $matched = Get-ChildItem -Path $LocalMediaDir -Filter "*$ext" -ErrorAction SilentlyContinue |
+            $matched = Get-FmsFileDoChildItem -Path $LocalMediaDir -Filter "*$ext" -ErrorAction SilentlyContinue |
                 Where-Object { $AllowDuplicate -or -not $script:PushedFiles.Contains($_.Name) } |
                 Select-Object -First 1
             if ($matched) {
@@ -199,7 +202,7 @@ function Push-File {
         return
     }
     $srcPath = Join-Path $LocalMediaDir $found
-    $md5 = Get-FileDoHash -Path $srcPath -Algorithm MD5
+    $md5 = Get-FmsFileDoHash -Path $srcPath -Algorithm MD5
     foreach ($folder in @('DCIM', 'Audio', 'Docs')) {
         $prefix = "$DeviceDestDir/$folder/"
         if ($Remote.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -372,7 +375,7 @@ printf 'This file has no extension. FastMediaSorter should display it without cr
 
     # ── 10b. Push any remaining files from $LocalMediaDir ───────────────────
     Write-Host "[10b/11] Pushing remaining files from test media directory..." -ForegroundColor Yellow
-    $allLocalFiles = Get-ChildItem -Path $LocalMediaDir -File -ErrorAction SilentlyContinue
+    $allLocalFiles = Get-FmsFileDoChildItem -Path $LocalMediaDir -File -ErrorAction SilentlyContinue
     foreach ($localItem in $allLocalFiles) {
         if ($script:PushedFiles.Contains($localItem.Name)) { continue }
         $ext = $localItem.Extension.ToLowerInvariant()
@@ -403,7 +406,7 @@ printf 'This file has no extension. FastMediaSorter should display it without cr
         $scannedCount++
     }
     Write-Host "  Scan broadcasts sent for $scannedCount files" -ForegroundColor DarkGray
-    Start-Sleep -Seconds 3  # give MediaStore time to process
+    Wait-FmsFileDoDuration -Seconds 3  # give MediaStore time to process
 
     Write-Host "  Done: $serial" -ForegroundColor Green
 }

@@ -197,6 +197,8 @@ fun StreamsScreen(
     navController: NavController,
     viewModel: StreamsViewModel = hiltViewModel()
 ) {
+    // Created once per visit of the list, which is what starts a marks sync.
+    hiltViewModel<StreamMarksListViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // S4136: the list opens on its first item. The counter S2568 moved into the list is item 0 and
     // carries the only statement of how much the query left, so an anchor of 1 - which S2466 meant for

@@ -1,8 +1,10 @@
 package com.sza.fastmediasorter.wear.ui.common
 
+import com.sza.fastmediasorter.wear.domain.documents.WearDocumentFormat
 import com.sza.fastmediasorter.wear.domain.documents.WearDocumentFormatPolicy
 import com.sza.fastmediasorter.wear.domain.model.MediaType
 import com.sza.fastmediasorter.wear.ui.navigation.WearRoutes
+import com.sza.fastmediasorter.wear.util.MediaMimeTypes
 
 private val documentFormatPolicy = WearDocumentFormatPolicy()
 
@@ -33,6 +35,7 @@ internal fun playerRouteFor(
     fallback: MediaType? = null,
     fileName: String? = null
 ): String = when {
+    MediaMimeTypes.isUnsupportedAudioFile(fileName, mimeType) -> WearRoutes.unsupportedFile(WearDocumentFormat.OTHER)
     mimeType?.startsWith("image/") == true -> WearRoutes.imageViewer(fileId)
     mimeType?.startsWith("video/") == true -> WearRoutes.videoPlayer(fileId)
     mimeType?.startsWith("audio/") == true -> WearRoutes.audioPlayer(fileId)

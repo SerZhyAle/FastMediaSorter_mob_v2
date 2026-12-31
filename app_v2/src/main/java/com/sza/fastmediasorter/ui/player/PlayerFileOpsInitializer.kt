@@ -8,12 +8,17 @@ import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.domain.input.InputTrigger
+import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.ui.browse.BrowseActivity
+import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferTerminalEvent
 import com.sza.fastmediasorter.ui.browse.transfer.TransferSkipSummary
+import com.sza.fastmediasorter.ui.browse.undo.UndoOfferPolicy
 import com.sza.fastmediasorter.ui.keybinding.helpers.KeybindingRowLabelFormatter
 import com.sza.fastmediasorter.ui.player.fileops.PlayerFileOperation
 import com.sza.fastmediasorter.ui.player.fileops.PlayerFileOperationEvent
 import com.sza.fastmediasorter.ui.player.fileops.PlayerFileOperationQueue
+import com.sza.fastmediasorter.ui.player.helpers.PlayerTransferFeedbackManager
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
@@ -25,6 +30,10 @@ internal class PlayerFileOpsInitializer(
     private val recordQueuedOperationMutation: (PlayerFileOperation) -> Unit,
     private val buildRenamedPath: (String, String) -> String,
 ) {
+    private val transferFeedbackManager = PlayerTransferFeedbackManager(activity)
+    private var pendingCopyCount = 0
+    private var lastHandledTerminalEvent: BrowseFileTransferTerminalEvent? = null
+
     fun install() {
         activity.playerFileOperationQueue = PlayerFileOperationQueue(
             scope = activity.fileOpsAppScope,
@@ -57,6 +66,7 @@ internal class PlayerFileOpsInitializer(
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 activity.browseTransferCoordinator.terminalEvents.collect { event ->
                     TransferSkipSummary.announce(activity, event)
+                    handleCopyTerminalEvent(event)
                 }
             }
         }
@@ -119,6 +129,12 @@ internal class PlayerFileOpsInitializer(
             }
         }
 
+        override fun onTransferStarted(operationType: FileOperationType, destinationName: String) {
+            if (operationType != FileOperationType.COPY) return
+            pendingCopyCount++
+            transferFeedbackManager.showCopying(destinationName)
+        }
+
         override fun onCopySuccess(destination: com.sza.fastmediasorter.domain.model.MediaResource, goToNext: Boolean) {
             if (goToNext) activity.navigationManager.navigateNextAfterOperation("Copy success with goToNext=true")
         }
@@ -157,7 +173,9 @@ internal class PlayerFileOpsInitializer(
             val source = activity.viewModel.state.value.currentFile?.toTransferSource() ?: return
             afterEditorCommit(closeEditor = true) { activity.fileOperationsHandler.performMove(destination, source) }
         }
-        override fun onCustomPathPickerRequested(operationType: com.sza.fastmediasorter.domain.model.FileOperationType) {
+        override fun onCustomPathPickerRequested(
+            operationType: com.sza.fastmediasorter.domain.model.FileOperationType
+        ) {
             val source = activity.viewModel.state.value.currentFile?.toTransferSource() ?: return
             val isMove = operationType == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE
             afterEditorCommit(closeEditor = isMove) {
@@ -179,8 +197,10 @@ internal class PlayerFileOpsInitializer(
             // The same race for the centre-tap toggle: a populate in flight must not undo the hide.
             val type = state.currentFile?.type
             val chromeHidden = state.commandChromeHidden && (type == MediaType.IMAGE || type == MediaType.GIF)
-            if (editOverlay || chromeHidden) return false
-            return state.showCommandPanel || state.currentFile?.type == MediaType.AUDIO
+            return !activity.isInPipModeNow() &&
+                !editOverlay &&
+                !chromeHidden &&
+                (state.showCommandPanel || type == MediaType.AUDIO)
         }
     }
 
@@ -201,16 +221,27 @@ internal class PlayerFileOpsInitializer(
             op is PlayerFileOperation.MoveToPath
 
     private fun handleQueueEvent(event: PlayerFileOperationEvent) = when (event) {
-        is PlayerFileOperationEvent.Enqueued -> Timber.i("PlayerFileOperationQueue: enqueued %s for %s", event.op.id, event.op.sourcePath)
+        is PlayerFileOperationEvent.Enqueued -> Timber.i(
+            "PlayerFileOperationQueue: enqueued %s for %s",
+            event.op.id,
+            event.op.sourcePath
+        )
         is PlayerFileOperationEvent.Started -> {
             Timber.i("PlayerFileOperationQueue: started %s for %s", event.op.id, event.op.sourcePath)
             showStartedToast(event.op)
         }
         is PlayerFileOperationEvent.Succeeded -> {
-            Timber.i("PlayerFileOperationQueue: succeeded %s for %s (processed=%s)", event.op.id, event.op.sourcePath, event.processedCount)
+            Timber.i(
+                "PlayerFileOperationQueue: succeeded %s for %s (processed=%s)",
+                event.op.id,
+                event.op.sourcePath,
+                event.processedCount
+            )
+            val op = withRealName(event)
+            (op as? PlayerFileOperation.Rename)?.let(::showRenamedFile)
             if (wasSourceRemoved(event)) {
-                recordQueuedOperationMutation(event.op)
-                showSuccessToast(event.op)
+                recordQueuedOperationMutation(op)
+                showSuccessToast(op, event.inSystemTrash)
             } else if (event.skippedCount > 0) {
                 showSkippedToast(event.op)
             }
@@ -231,6 +262,17 @@ internal class PlayerFileOpsInitializer(
         }
     }
 
+    /** MediaStore may complete the typed name with the old extension; the list takes what the disk has. */
+    private fun withRealName(event: PlayerFileOperationEvent.Succeeded): PlayerFileOperation {
+        val rename = event.op as? PlayerFileOperation.Rename
+        val localPath = event.resultPath?.takeIf { it.startsWith("/") }
+        return if (rename == null || localPath == null) {
+            event.op
+        } else {
+            rename.copy(newName = localPath.substringAfterLast('/'))
+        }
+    }
+
     /** A skipped move reports queue success but leaves its source file in place. */
     private fun wasSourceRemoved(event: PlayerFileOperationEvent.Succeeded): Boolean {
         val sourceLeavingOperation = removesSource(event.op)
@@ -244,17 +286,28 @@ internal class PlayerFileOpsInitializer(
         return !sourceLeavingOperation || event.processedCount > 0
     }
 
+    private fun showRenamedFile(op: PlayerFileOperation.Rename) {
+        activity.viewModel.state.value.resource?.let { MediaFilesCacheManager.removeFile(it.id, op.sourcePath) }
+        val newPath = buildRenamedPath(op.sourcePath, op.newName)
+        if (!activity.viewModel.updateRenamedFilePath(op.sourcePath, newPath)) {
+            activity.viewModel.reloadAfterRename()
+        }
+    }
+
+    /** Playback stopped to free the file for its new name; a refused rename leaves the file to play on. */
+    private fun resumeUnrenamedFile(op: PlayerFileOperation.Rename) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        activity.viewModel.state.value.currentFile
+            ?.takeIf { it.path == op.sourcePath && (it.type == MediaType.VIDEO || it.type == MediaType.AUDIO) }
+            ?.let { activity.playVideo(it.path) }
+    }
+
     private fun onFailed(event: PlayerFileOperationEvent.Failed) {
         // S1279: undo any optimistic removal first, before the early returns below - a
         // non-retryable failure still means the file is there and must stay navigable. A no-op for
         // operations that never removed anything (copy, rename).
         activity.viewModel.restoreDroppedFile(event.op.sourcePath)
-        if (event.op is PlayerFileOperation.Rename) {
-            val queuedNewPath = buildRenamedPath(event.op.sourcePath, event.op.newName)
-            if (activity.viewModel.state.value.currentFile?.path == queuedNewPath) {
-                activity.viewModel.updateRenamedFilePath(queuedNewPath, event.op.sourcePath)
-            }
-        }
+        (event.op as? PlayerFileOperation.Rename)?.let(::resumeUnrenamedFile)
         Timber.w("PlayerFileOperationQueue: failed %s for %s: %s", event.op.id, event.op.sourcePath, event.message)
         if (!event.retryable || activity.isFinishing || activity.isDestroyed) return
         // S0226 permission-denied note: when batch-delete is denied on Move, the upload already completed; show a specific message + no retry.
@@ -292,24 +345,46 @@ internal class PlayerFileOpsInitializer(
         if (activity.isFinishing || activity.isDestroyed) return
         when (operation) {
             is PlayerFileOperation.MoveToResource ->
-                Toast.makeText(activity, activity.getString(R.string.msg_move_started, operation.destination.name), Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    activity,
+                    activity.getString(R.string.msg_move_started, operation.destination.name),
+                    Toast.LENGTH_LONG
+                ).show()
             is PlayerFileOperation.MoveToPath ->
-                Toast.makeText(activity, activity.getString(R.string.msg_move_started, destinationLabel(operation.destinationPath)), Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    activity,
+                    activity.getString(R.string.msg_move_started, destinationLabel(operation.destinationPath)),
+                    Toast.LENGTH_LONG
+                ).show()
             else -> Unit
         }
     }
 
-    private fun showSuccessToast(operation: PlayerFileOperation) {
+    private fun showSuccessToast(operation: PlayerFileOperation, inSystemTrash: Boolean) {
         if (activity.isFinishing || activity.isDestroyed) return
         when (operation) {
             is PlayerFileOperation.MoveToResource ->
-                Toast.makeText(activity, activity.getString(R.string.msg_move_success, operation.destination.name), Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    activity,
+                    activity.getString(R.string.msg_move_success, operation.destination.name),
+                    Toast.LENGTH_SHORT
+                ).show()
             is PlayerFileOperation.MoveToPath ->
-                Toast.makeText(activity, activity.getString(R.string.msg_move_success, destinationLabel(operation.destinationPath)), Toast.LENGTH_SHORT).show()
-            is PlayerFileOperation.Delete ->
-                Toast.makeText(activity, R.string.msg_delete_success, Toast.LENGTH_SHORT).show()
-            is PlayerFileOperation.Rename ->
-                Toast.makeText(activity, activity.getString(R.string.renamed_n_files, 1), Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    activity,
+                    activity.getString(R.string.msg_move_success, destinationLabel(operation.destinationPath)),
+                    Toast.LENGTH_SHORT
+                ).show()
+            is PlayerFileOperation.Delete -> Toast.makeText(
+                activity,
+                if (inSystemTrash) R.string.delete_moved_to_system_trash else R.string.msg_delete_success,
+                if (inSystemTrash) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
+            ).show()
+            is PlayerFileOperation.Rename -> Toast.makeText(
+                activity,
+                activity.resources.getQuantityString(R.plurals.renamed_n_files_plural, 1, 1),
+                Toast.LENGTH_SHORT,
+            ).show()
         }
     }
 
@@ -331,8 +406,14 @@ internal class PlayerFileOpsInitializer(
     private fun queuedFailureMessage(operation: PlayerFileOperation): String = when (operation) {
         is PlayerFileOperation.MoveToResource, is PlayerFileOperation.MoveToPath ->
             activity.getString(R.string.error_queued_operation_move, operation.displayName)
-        is PlayerFileOperation.Delete -> activity.getString(R.string.error_queued_operation_delete, operation.displayName)
-        is PlayerFileOperation.Rename -> activity.getString(R.string.error_queued_operation_rename, operation.displayName)
+        is PlayerFileOperation.Delete -> activity.getString(
+            R.string.error_queued_operation_delete,
+            operation.displayName
+        )
+        is PlayerFileOperation.Rename -> activity.getString(
+            R.string.error_queued_operation_rename,
+            operation.displayName
+        )
     }
 
     private fun cloneQueuedOperation(op: PlayerFileOperation): PlayerFileOperation = when (op) {
@@ -340,6 +421,70 @@ internal class PlayerFileOpsInitializer(
         is PlayerFileOperation.MoveToPath -> op.copy(id = UUID.randomUUID().toString())
         is PlayerFileOperation.Delete -> op.copy(id = UUID.randomUUID().toString())
         is PlayerFileOperation.Rename -> op.copy(id = UUID.randomUUID().toString())
+    }
+
+    private fun handleCopyTerminalEvent(event: BrowseFileTransferTerminalEvent) {
+        if (event === lastHandledTerminalEvent) return
+        if (event.operationType != FileOperationType.COPY || pendingCopyCount <= 0) return
+        lastHandledTerminalEvent = event
+        pendingCopyCount = (pendingCopyCount - 1).coerceAtLeast(0)
+
+        when (event) {
+            is BrowseFileTransferTerminalEvent.Success -> showCopyDoneOrDismiss(
+                processedCount = event.processedCount,
+                destinationName = event.destinationName,
+                destinationResourceId = event.destinationResourceId,
+                undoOperation = event.undoOperation,
+            )
+            is BrowseFileTransferTerminalEvent.PartialSuccess -> showCopyDoneOrDismiss(
+                processedCount = event.processedCount,
+                destinationName = event.destinationName,
+                destinationResourceId = event.destinationResourceId,
+                undoOperation = event.undoOperation,
+            )
+            is BrowseFileTransferTerminalEvent.Failure,
+            is BrowseFileTransferTerminalEvent.Cancelled -> transferFeedbackManager.dismiss()
+            else -> Unit
+        }
+    }
+
+    private fun showCopyDoneOrDismiss(
+        processedCount: Int,
+        destinationName: String?,
+        destinationResourceId: Long?,
+        undoOperation: com.sza.fastmediasorter.domain.model.UndoOperation?,
+    ) {
+        if (processedCount <= 0) {
+            transferFeedbackManager.dismiss()
+            return
+        }
+        val undoOp = undoOperation?.takeIf { UndoOfferPolicy.isOffered(it) }
+        if (undoOp != null) {
+            activity.viewModel.saveUndoOperation(undoOp)
+        }
+        val destName = destinationName?.takeIf { it.isNotBlank() }
+            ?: undoOp?.destinationFolder?.substringAfterLast('/').orEmpty()
+        val copiedFileName = undoOperation?.copiedFiles?.firstOrNull()
+            ?.substringAfterLast('/')
+            ?.takeIf { it.isNotBlank() }
+        val openResourceId = destinationResourceId?.takeIf { it > 0L }
+        transferFeedbackManager.showCopied(
+            destinationName = destName,
+            destinationResourceId = openResourceId,
+            canUndo = undoOp != null,
+            onOpen = {
+                if (openResourceId != null) {
+                    val intent = BrowseActivity.createIntent(
+                        context = activity,
+                        resourceId = openResourceId,
+                        skipAvailabilityCheck = true,
+                        revealFileName = copiedFileName,
+                    )
+                    activity.startActivity(intent)
+                }
+            },
+            onUndo = { activity.viewModel.undoLastOperation() },
+        )
     }
 
     private fun destinationLabel(destinationPath: String): String {

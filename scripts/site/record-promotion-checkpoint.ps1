@@ -44,6 +44,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 function Stop-Checkpoint([string]$Message, [int]$Code) {
@@ -82,9 +85,9 @@ $referrers = $null
 
 if ($InputJson) {
     $fixturePath = if ([IO.Path]::IsPathRooted($InputJson)) { $InputJson } else { Join-Path $RepoRoot $InputJson }
-    if (-not (Test-Path -LiteralPath $fixturePath -PathType Leaf)) { Stop-Checkpoint "InputJson not found: $fixturePath" 2 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $fixturePath -PathType Leaf)) { Stop-Checkpoint "InputJson not found: $fixturePath" 2 }
     try {
-        $snap = [IO.File]::ReadAllText($fixturePath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+        $snap = (Read-FmsFileDoText ($fixturePath) ([Text.Encoding]::UTF8)) | ConvertFrom-Json
     } catch {
         Stop-Checkpoint "InputJson unreadable: $($_.Exception.Message)" 2
     }
@@ -95,7 +98,7 @@ if ($InputJson) {
     $clones = $snap.clones
     $referrers = $snap.referrers
 } else {
-    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+    if (-not (Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue)) {
         Stop-Checkpoint 'gh CLI is not installed or not on PATH (pass -InputJson for offline mode)' 2
     }
     $repoObj = Invoke-GhJson -Args @('api', "repos/$Repo")
@@ -187,10 +190,10 @@ $content = ($lines -join "`n") + "`n"
 
 if ($PSCmdlet.ShouldProcess($outFile, 'Write promotion checkpoint')) {
     try {
-        if (-not (Test-Path -LiteralPath $outDirFull -PathType Container)) {
-            $null = New-Item -ItemType Directory -Path $outDirFull -Force
+        if (-not (Test-FmsFileDoPath -LiteralPath $outDirFull -PathType Container)) {
+            $null = New-FmsFileDoItem -ItemType Directory -Path $outDirFull -Force
         }
-        [IO.File]::WriteAllText($outFile, $content, [Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($outFile) ($content) ([Text.UTF8Encoding]::new($false)))
     } catch {
         Stop-Checkpoint "failed writing ${outFile}: $($_.Exception.Message)" 1
     }

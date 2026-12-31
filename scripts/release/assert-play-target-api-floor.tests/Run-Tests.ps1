@@ -21,25 +21,30 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-play-target-api-floor.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Host "assert-play-target-api-floor.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "play-target-api-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path $root -Force | Out-Null
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
+New-FmsFileDoItem -ItemType Directory -Path $root -Force | Out-Null
 
 function New-Fixture {
     param([string] $Name, [string] $Text)
     $path = Join-Path $root $Name
-    New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
-    [System.IO.File]::WriteAllText($path, $Text)
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+    (Write-FmsFileDoText ($path) ($Text))
     return $path
 }
 
@@ -239,12 +244,13 @@ try {
     }
 
     Assert-Case 'C14 the live tree meets the recorded floors a day after they were read' {
-        $r = Invoke-Check @('-Today', '2026-09-22')
+        $readOn = [datetime](Get-FmsFileDoContent -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'play-target-api-floors.json') -Raw | ConvertFrom-Json).readOn
+        $r = Invoke-Check @('-Today', $readOn.AddDays(1).ToString('yyyy-MM-dd'))
         if ($r.Code -ne 0) { return "expected 0, got $($r.Code): $($r.Out)" }
     }
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) {

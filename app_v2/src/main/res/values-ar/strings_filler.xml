@@ -34,4 +34,9 @@
     <string name="filler_estimate_calculating">اكتمل %1$d%% - جارٍ حساب الوقت المتبقي..</string>
     <string name="filler_reserve_slider_description">المساحة المحجوزة للنظام</string>
     <string name="filler_confirm_reserve_lowered">هذا أقل من المعتاد (%1$s)، لذا ستتوفر مساحة أقل للنظام والتطبيقات الأخرى أثناء التشغيل.</string>
+    <string name="filler_volume_internal">وحدة التخزين الداخلية المشتركة</string>
+    <string name="filler_location_app">مجلد التطبيق على %1$s</string>
+    <string name="filler_confirm_message_app">ستتم كتابة نحو %1$s من الملفات المؤقتة في مجلد التطبيق على %2$s، وسيبقى %3$s متاحًا. تُحذف الملفات عند انتهاء التعبئة أو توقفها.</string>
+    <string name="filler_estimate_with_speed">اكتمل %1$d%%، %2$s/ث، الوقت المتبقي: %3$s</string>
+    <string name="filler_keep_open_warning">أبقِ التطبيق مفتوحًا أثناء التعبئة. تؤدي مغادرة الشاشة إلى إيقاف العملية وحذف الملفات المؤقتة؛ وإذا أُغلق التطبيق فجأة، يمكنك حذف الملفات المتبقية هنا في المرة القادمة.</string>
 </resources>

@@ -36,15 +36,20 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pyScript = Join-Path $repoRoot 'scripts/release/compose-feature-graphic.py'
 $venvPython = Join-Path $repoRoot '.venv/Scripts/python.exe'
 
 foreach ($required in @($pyScript, $venvPython)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "compose-feature-graphic.tests: CANNOT RUN - not found: $required"
         exit 2
     }
@@ -146,13 +151,13 @@ except mod.CompositionError:
 '@
 
 $probeFile = Join-Path ([System.IO.Path]::GetTempPath()) "s2597-probe-$PID.py"
-Set-Content -LiteralPath $probeFile -Value $probe -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath $probeFile -Value $probe -Encoding UTF8
 try {
     $raw = & $venvPython $probeFile $pyScript 2>&1
     $probeExit = $LASTEXITCODE
 }
 finally {
-    Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $probeFile -Permanent -IgnoreErrors
 }
 
 if ($probeExit -eq 3) {

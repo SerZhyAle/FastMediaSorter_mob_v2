@@ -60,6 +60,7 @@ data class WearExchangeEnvelope(
         const val TYPE_WELCOME = "welcome"
         const val TYPE_REFUSED = "refused"
         const val TYPE_BYE = "bye"
+        const val TYPE_SESSION_REPLACED = "session-replaced"
         const val TYPE_REVOKE = "revoke"
         const val TYPE_KEEPALIVE = "keepalive"
         const val TYPE_BROADCAST_START = "broadcast-start"
@@ -90,6 +91,16 @@ data class WearExchangeEnvelope(
         const val TYPE_CLIPBOARD_VALUE = "clipboard-value"
         const val TYPE_CLIPBOARD_EMPTY = "clipboard-empty"
 
+        // Contract DEVICE-EXCHANGE 1.43 section 67.2: personal access circle frames.
+        const val TYPE_CIRCLE_RECORD_PUT = "circle-record-put"
+        const val TYPE_CIRCLE_OK = "circle-ok"
+        const val TYPE_CIRCLE_BOX_ARRIVED = "circle-box-arrived"
+        const val TYPE_CIRCLE_BOX_LIST = "circle-box-list"
+        const val TYPE_CIRCLE_BOX_QUEUE = "circle-box-queue"
+        const val TYPE_CIRCLE_BOX_ACK = "circle-box-ack"
+
+        const val KEY_CIRCLE = "circle"
+        const val KEY_BOX_ID = "boxId"
         const val REASON_ID_COLLISION = "id-collision"
         const val KEY_REASON = "reason"
 

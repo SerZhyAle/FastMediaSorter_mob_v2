@@ -19,12 +19,6 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 internal const val DEFAULT_COLLECTOR_TIMEOUT_MS = 3_000L
 
-/** Honest degradation marker when a collector hits its timeout (SYSTEM-INFO-REPORT 0.1 section 4). */
-internal const val SYSTEM_INFO_UNAVAILABLE = "unavailable"
-
-/** Field label used when an extended contributor times out and has no per-field labels yet. */
-internal const val SYSTEM_INFO_STATUS_LABEL = "Status"
-
 private val collectorThreadCounter = AtomicInteger(1)
 
 /**
@@ -94,12 +88,14 @@ private fun <T> handleExecutionFailure(
 
 /**
  * Collects one base [SystemInfoSection] under [timeoutMs]; a timeout or unexpected failure keeps
- * the section visible with [SYSTEM_INFO_UNAVAILABLE] instead of hanging or silently vanishing.
+ * the section visible with the localized [unavailable] marker instead of hanging or silently
+ * vanishing (SYSTEM-INFO-REPORT 0.1 section 4).
  */
 internal fun boundedSystemInfoSection(
     title: String,
     group: SystemInfoGroup,
     timeoutMs: Long,
+    unavailable: String,
     block: () -> SystemInfoSection,
 ): SystemInfoSection = runBoundedCollector(
     name = group.key,
@@ -108,14 +104,14 @@ internal fun boundedSystemInfoSection(
     onTimeout = {
         SystemInfoSection(
             title = title,
-            fields = listOf(title to SYSTEM_INFO_UNAVAILABLE),
+            fields = listOf(title to unavailable),
             group = group,
         )
     },
     onError = {
         SystemInfoSection(
             title = title,
-            fields = listOf(title to SYSTEM_INFO_UNAVAILABLE),
+            fields = listOf(title to unavailable),
             group = group,
         )
     },
@@ -126,8 +122,9 @@ internal fun boundedSystemInfoFields(
     title: String,
     group: SystemInfoGroup,
     timeoutMs: Long,
+    unavailable: String,
     block: () -> List<Pair<String, String>>,
-): SystemInfoSection = boundedSystemInfoSection(title, group, timeoutMs) {
+): SystemInfoSection = boundedSystemInfoSection(title, group, timeoutMs, unavailable) {
     SystemInfoSection(title, block(), group)
 }
 

@@ -14,7 +14,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-stream-facet-values.ps1')).Path
 $passed = 0
@@ -24,10 +29,10 @@ $sandboxes = [System.Collections.Generic.List[string]]::new()
 function New-Catalog {
     param([string[]]$Lines)
     $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("s4133-" + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     $sandboxes.Add($dir)
     $path = Join-Path $dir 'streams.csv'
-    [System.IO.File]::WriteAllLines($path, $Lines, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoLines ($path) ($Lines) ([System.Text.UTF8Encoding]::new($false)))
     return $path
 }
 
@@ -60,7 +65,7 @@ try {
             'category,topic,name,url,language', 'Radio,Jazz,A,https://a.test/1,english')) 2
     Invoke-Case 'an absent catalog exits 3' (Join-Path ([System.IO.Path]::GetTempPath()) 'no-such-s4133.csv') 3
 } finally {
-    foreach ($d in $sandboxes) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $sandboxes -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-stream-facet-values.tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

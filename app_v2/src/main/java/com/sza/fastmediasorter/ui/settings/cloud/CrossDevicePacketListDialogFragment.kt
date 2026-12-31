@@ -10,7 +10,6 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.DialogCrossDevicePacketsBinding
 import com.sza.fastmediasorter.domain.model.transfer.CrossDeviceTransferOption
@@ -45,6 +44,8 @@ class CrossDevicePacketListDialogFragment : DialogFragment() {
     // S3792: one adapter for the dialog lifetime; DiffUtil rebinds only the rows that moved.
     private var packetsAdapter: CrossDevicePacketAdapter? = null
 
+    private var noticeMessage: String? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -57,8 +58,18 @@ class CrossDevicePacketListDialogFragment : DialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.btnCrossDevicePacketsClose.setOnClickListener { dismiss() }
-        binding.btnCrossDeviceRemoveExpired.setOnClickListener { viewModel.removeExpiredPackets() }
-        binding.btnCrossDeviceSendSettings.setOnClickListener { viewModel.sendSettings() }
+        binding.btnCrossDeviceRemoveExpired.setOnClickListener {
+            clearNotice()
+            viewModel.removeExpiredPackets()
+        }
+        binding.btnCrossDeviceSendSettings.setOnClickListener {
+            clearNotice()
+            viewModel.sendSettings()
+        }
+        binding.btnCrossDeviceAllowAccess.setOnClickListener {
+            clearNotice()
+            viewModel.grantAppFolderAccess(requireActivity())
+        }
         binding.rowDriveChannelEnabled.setOnCheckedChangeListener(viewModel::setChannelEnabled)
         binding.rowDriveChannelBackground.setOnCheckedChangeListener(viewModel::setBackgroundPoll)
         binding.btnDriveChannelPortal.setOnClickListener {
@@ -85,6 +96,7 @@ class CrossDevicePacketListDialogFragment : DialogFragment() {
         viewModel.onVisible()
         dialog?.let { shown ->
             DialogWindowSizer.applyTo(shown, wide = true)
+            shown.window?.setBackgroundDrawableResource(R.drawable.bg_rename_dialog)
             shown.applyDialogInsets()
             DialogHelpEntryManager.attach(shown, DialogHelpEntryManager.surfaceIdOf(shown, null))
         }
@@ -101,6 +113,7 @@ class CrossDevicePacketListDialogFragment : DialogFragment() {
         // detached with the view rather than carried into the next dialog instance.
         binding.listCrossDevicePackets.adapter = null
         packetsAdapter = null
+        noticeMessage = null
         _binding = null
     }
 
@@ -119,15 +132,25 @@ class CrossDevicePacketListDialogFragment : DialogFragment() {
         }
     }
 
+    // S4427: the consent notice stays until its action is taken, because only the action makes it matter.
     private fun showNotice(notice: CrossDeviceQueueNotice) {
-        if (notice != CrossDeviceQueueNotice.ConsentRequired) {
-            Snackbar.make(binding.root, noticeText(notice), Snackbar.LENGTH_LONG).show()
-            return
-        }
-        // S4427: indefinite, because the message only matters through its action.
-        Snackbar.make(binding.root, noticeText(notice), Snackbar.LENGTH_INDEFINITE)
-            .setAction(R.string.drive_channel_consent_allow) { viewModel.grantAppFolderAccess(requireActivity()) }
-            .show()
+        noticeMessage = noticeText(notice)
+        binding.btnCrossDeviceAllowAccess.isVisible = notice == CrossDeviceQueueNotice.ConsentRequired
+        renderNotice()
+    }
+
+    private fun clearNotice() {
+        noticeMessage = null
+        binding.btnCrossDeviceAllowAccess.isVisible = false
+        renderNotice()
+    }
+
+    // The Drive status line above often says the same sentence; it is not repeated next to the buttons.
+    private fun renderNotice() {
+        val status = binding.tvDriveChannelStatus
+        val text = noticeMessage?.takeUnless { status.isVisible && status.text.toString() == it }
+        binding.tvCrossDeviceNotice.isVisible = text != null
+        binding.tvCrossDeviceNotice.text = text
     }
 
     private fun renderPollState(state: DrivePollState) {
@@ -140,6 +163,7 @@ class CrossDevicePacketListDialogFragment : DialogFragment() {
         }
         binding.tvDriveChannelStatus.isVisible = text != null
         binding.tvDriveChannelStatus.text = text
+        renderNotice()
     }
 
     private fun noticeText(notice: CrossDeviceQueueNotice): String = when (notice) {

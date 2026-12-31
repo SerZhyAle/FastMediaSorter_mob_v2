@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.search.helpers
 
+import android.net.Uri
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.widget.PopupMenu
@@ -130,17 +131,22 @@ class UnifiedSearchFileActionsManager(
         val mime = ShareableContent.mimeForMediaType(item.file.name, item.file.type)
         val containsPhotos = item.file.type == MediaType.IMAGE
         val content = if (resource.type == ResourceType.LOCAL) {
-            val localFile = File(item.file.path)
-            if (!localFile.exists()) {
-                Toast.makeText(activity, R.string.error, Toast.LENGTH_SHORT).show()
-                return
-            }
-            val uri = try {
-                FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", localFile)
-            } catch (exception: IllegalArgumentException) {
-                Timber.w(exception, "UnifiedSearch: FileProvider refused %s", item.file.path)
-                Toast.makeText(activity, R.string.error, Toast.LENGTH_SHORT).show()
-                return
+            val uri = if (item.file.path.startsWith(CONTENT_URI_PREFIX)) {
+                // SAF folders expose content:// document URIs directly; File.exists() is always false for them.
+                Uri.parse(item.file.path)
+            } else {
+                val localFile = File(item.file.path)
+                if (!localFile.exists()) {
+                    Toast.makeText(activity, R.string.error, Toast.LENGTH_SHORT).show()
+                    return
+                }
+                try {
+                    FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", localFile)
+                } catch (exception: IllegalArgumentException) {
+                    Timber.w(exception, "UnifiedSearch: FileProvider refused %s", item.file.path)
+                    Toast.makeText(activity, R.string.error, Toast.LENGTH_SHORT).show()
+                    return
+                }
             }
             ShareableContent(
                 uris = listOf(uri),
@@ -228,5 +234,7 @@ class UnifiedSearchFileActionsManager(
         const val ORDER_COPY = 2
         const val ORDER_MOVE = 3
         const val ORDER_DELETE = 4
+
+        const val CONTENT_URI_PREFIX = "content://"
     }
 }

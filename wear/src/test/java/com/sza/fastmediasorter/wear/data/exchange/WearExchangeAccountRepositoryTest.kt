@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.wear.data.exchange
 
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -32,7 +33,10 @@ class WearExchangeAccountRepositoryTest {
     private val profile = WearExchangeDeviceProfile("Galaxy Watch", "2.6.0")
     private val e2e = FakeWearExchangeE2eStore()
     private val streams = mockk<WearExchangeControlStreams>(relaxed = true)
-    private val repository = WearExchangeAccountRepository(client, store, profile, e2e, streams)
+    private val circleStore = mockk<WearExchangeCircleStore>(relaxed = true) {
+        coEvery { existing(any()) } returns null
+    }
+    private val repository = WearExchangeAccountRepository(client, store, profile, e2e, streams, circleStore)
 
     @Test
     fun `the first entry is enrolled with a fresh id, stored with its token and made outgoing`() = runBlocking {
@@ -64,7 +68,9 @@ class WearExchangeAccountRepositoryTest {
     @Test
     fun `the same identity re-enrolls with its id and keeps its mark`() = runBlocking {
         store.put(WearExchangeEntry("other.example.net", PORT, LOGIN, "BBBB", null, outgoing = true))
-        store.put(WearExchangeEntry(HOST, PORT, "OWNER", HELD_ID, null, outgoing = false))
+        val held = WearExchangeEntry(HOST, PORT, "OWNER", HELD_ID, null, outgoing = false)
+        store.put(held)
+        store.saveToken(held.identity, TOKEN)
         val sent = slot<WearExchangeEntry>()
         every { client.enroll(capture(sent), CODE, profile, any()) } returns WearExchangeEnrollResult.Enrolled(TOKEN)
 
@@ -76,6 +82,30 @@ class WearExchangeAccountRepositoryTest {
         assertFalse(renewed.outgoing)
         assertEquals(PIN, renewed.pinnedCertificate)
         verify(exactly = 1) { streams.restart(renewed.identity) }
+    }
+
+    @Test
+    fun `re-enrollment preserves stored deviceName from previous watch entry`() = runBlocking {
+        val held = WearExchangeEntry(
+            HOST,
+            PORT,
+            LOGIN,
+            HELD_ID,
+            null,
+            outgoing = true,
+            deviceName = "Legacy Watch Name",
+        )
+        store.put(held)
+        store.saveToken(held.identity, TOKEN)
+        val sentProfile = slot<WearExchangeDeviceProfile>()
+        every {
+            client.enroll(any(), CODE, capture(sentProfile), any())
+        } returns WearExchangeEnrollResult.Enrolled(TOKEN)
+
+        repository.enroll(join())
+
+        assertEquals("Legacy Watch Name", sentProfile.captured.deviceName)
+        assertEquals("Legacy Watch Name", store.all().single().deviceName)
     }
 
     @Test

@@ -1,5 +1,9 @@
 package com.sza.fastmediasorter.ui.browse.transfer
 
+import android.widget.Toast
+import com.sza.fastmediasorter.domain.transfer.DateNotPreservedReason
+import com.sza.fastmediasorter.domain.usecase.FileOperationResult
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -46,5 +50,17 @@ class TransferSkipSummaryTest {
     @Test
     fun `a count without names still reports the count`() {
         assertEquals("3", TransferSkipSummary.listing(3, emptyList()))
+    }
+
+    @Test
+    fun `the done toast leaves the date notice to its own surface`() {
+        val result = FileOperationResult.Success(
+            processedCount = 1,
+            operation = mockk(relaxed = true),
+            dateNotPreservedReasons = setOf(DateNotPreservedReason.REMOTE_SERVER_IGNORED),
+        )
+
+        assertEquals("Copied 1 file.", TransferSkipSummary.append(mockk(), "Copied 1 file.", result))
+        assertEquals(Toast.LENGTH_SHORT, TransferSkipSummary.toastLength(result))
     }
 }

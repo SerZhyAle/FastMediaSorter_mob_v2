@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import com.bumptech.glide.Glide
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.ui.xr.VrPlaybackSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -74,6 +75,13 @@ class VrTextureDecoder(
             Timber.e(oom, "copyBitmapToRgbaBytes: heap cannot fit $size bytes; degrading gracefully")
             null
         }
+    }
+
+    /** Null when the picture cannot be read, and for a live source, which has no picture to read. */
+    suspend fun decode(source: VrPlaybackSource): Decoded? = when (source) {
+        is VrPlaybackSource.LocalFile -> decodeFile(source.file)
+        is VrPlaybackSource.ContentUri -> decodeUri(source.openUri, source.displayName)
+        is VrPlaybackSource.NetworkStream -> null
     }
 
     /** S0989: decode the bundled equirectangular asset to RGBA bytes; null on terminal failure. */

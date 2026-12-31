@@ -9,7 +9,7 @@
     the tag. Since S4488 only a push to `main` (or a manual dispatch) starts the full CI: the Android
     build with lint and the unit suite, the emulator E2E, the static gates. A DEBUG push starts none
     of it, so a red CI used to surface after the tag, one round per burned version, AAB build and
-    flavor spectrum (release 48: three rounds). run-ci-parity.ps1 (Step 6b) narrows what CI can find
+    flavor spectrum (release 48: three rounds). run-ci-parity.ps1 (manual, optional) narrows what CI can find
     but, by its own header, cannot see Linux / JDK 21 behaviour, so CI stays the verdict.
 
     -Dispatch starts the release workflows on the pushed branch head through `workflow_dispatch`;
@@ -106,6 +106,11 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 # `pwsh -File` hands a comma list over as one string, so a release can write -Required 'A','B' or 'A,B'.
@@ -141,16 +146,16 @@ if (-not $fullSha) { Stop-Unverified "cannot resolve '$Sha' to a commit in $Repo
 
 $gh = $null
 if (-not $RunsJsonPath) {
-    $found = Get-Command gh -ErrorAction SilentlyContinue
+    $found = Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue
     if ($found) { $gh = $found.Source }
-    elseif (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe')) { $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe' }
+    elseif (Test-FmsFileDoPath -LiteralPath (Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe')) { $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe' }
     else { Stop-Unverified 'gh (GitHub CLI) is not on PATH and not in its default install folder' }
 }
 
 function Get-RunSnapshot {
     if ($RunsJsonPath) {
-        if (-not (Test-Path -LiteralPath $RunsJsonPath)) { Stop-Unverified "runs file missing: $RunsJsonPath" }
-        $json = Get-Content -LiteralPath $RunsJsonPath -Raw
+        if (-not (Test-FmsFileDoPath -LiteralPath $RunsJsonPath)) { Stop-Unverified "runs file missing: $RunsJsonPath" }
+        $json = Get-FmsFileDoContent -LiteralPath $RunsJsonPath -Raw
     }
     else {
         Push-Location $RepoRoot
@@ -272,7 +277,7 @@ while ($true) {
     if ([datetime]::UtcNow -ge $deadline) { break }
     $pendingNames = @($waiting | ForEach-Object { $_.Name }) + @($verdict.Missing)
     Write-Host ("assert-ci-verdict: waiting for {0}" -f ($pendingNames -join ', '))
-    Start-Sleep -Seconds $PollSeconds
+    Wait-FmsFileDoDuration -Seconds $PollSeconds
 }
 
 $short = $fullSha.Substring(0, 7)

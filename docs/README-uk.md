@@ -101,13 +101,13 @@ Fast Media Sorter & Organizer - повноцінна оболонка Android-п
 <a id="що-нового-в-v2610292144-жовтень-2026"></a>
 <a id="що-нового-в-v2611121756-листопад-2026"></a>
 <a id="що-нового-в-v2611250223-листопад-2026"></a>
-## Що нового в v2.61.2161.649 (грудень 2026) {#whats-new}
+## Що нового в v2.61.2311.613 (грудень 2026) {#whats-new}
 
 **Нове:**
-Один пошук по всіх теках, правила автосортування, порівняння двох фото поруч, відомості про фото з очищенням особистих даних і теги аудіо, обрізання кліпів, збережені місця зі стрілкою назад, журнал походів, відлік світлового дня та свої плитки в «Туристі», оновлене зовнішнє керування з доступом за кожною командою, жвавіший екран «Мої пристрої», файли з інших ваших пристроїв, кілька облікових записів OneDrive, стартовий робочий стіл за розміром екрана, трансляції одним дотиком із живими прев'ю, музика на годиннику, що грає під час копіювання, голосові нотатки в буфер обміну сервера.
+Особистий доступ: пристрої зв'язуються один раз, і їхні файли відкриваються звідусіль, встановлення з Google Play на Android 7, одна картка на комп'ютер у «Моїх пристроях», операції за розкладом і запитання між пристроями, однакові зірки й закріплення потоків, плейлисти з файлу, передавання чужої трансляції на свої приймачі, слайд-шоу просто з папки, збереження тексту назад у мережеві та хмарні папки, читання вголос із паузою й зупинкою, вибір папки на екрані камери, зрозуміліший «Турист», гортання сторінок лаунчера поверх гаджетів, годинник, що сам приєднується до ваших пристроїв і грає музику без пауз.
 
 **Виправлено:**
-Хмарні файли під чужим обліковим записом, плутанина записів Dropbox з однією поштою, пункти Google на пристроях без сервісів Google Play, нескінченні повтори на заповнених і завершених трансляціях, приховані помилки у вікнах облікового запису, нечіткі повідомлення про сертифікат і буфер обміну, невдале завантаження за посиланням без вибору іншого запису, неясна досяжність у зовнішньому керуванні, повільне перепідключення заново доданого годинника.
+Збій застосунку в мережевих папках на Android 7, значок застосунку, що відкривав не той екран, втрата місця у списку після підпапки, зникнення недоступних спільних папок, системні папки Windows на віддалених дисках, потоки, що не грали на одному відеодекодері, пошук потоків за словами в іншому порядку, відео .MTS з відеокамер, скасування автосортування у вибраних папках, втрата незбереженого тексту без запитання, непомітна втрата субтитрів під час обрізання, повторний експорт, що не імпортувався, обрізані підписи калькулятора.
 
 <a id="попередній-випуск-v2609301724-вересень-2026"></a>
 <a id="попередній-випуск-v2610202359-жовтень-2026"></a>
@@ -165,14 +165,14 @@ Fast Media Sorter & Organizer - повноцінна оболонка Android-п
 
 ## Редакції застосунку 🎯
 
-Fast Media Sorter & Organizer виходить у **шести редакціях**: чотири для повсякденних телефонів і планшетів (Standard, Lite, Photos, Legacy) плюс дві збірки для шоломів і sideload - VR і noLegal. Канонічна матриця можливостей генерується з файлу збірки: [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md):
+Fast Media Sorter & Organizer виходить у **шести редакціях**: чотири для повсякденних телефонів і планшетів (Standard, Lite, Photos, Legacy) плюс дві збірки для шоломів і sideload - VR і noLegal. Канонічна матриця можливостей генерується з файлу збірки: [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md):
 
 | Редакція | Опис | Примітки |
 |--------|------|----------|
 | **Standard** | Повнофункціональний реліз | Найширший набір можливостей для медіа, документів, OCR, перекладу та хмарних інтеграцій |
 | **Lite** | Полегшений реліз | Тільки локальні файли - відео, аудіо та зображення; без мережевих джерел, хмари, документів і Трансляцій |
 | **Photos** | Фото-орієнтований реліз | Тільки зображення, з SMB/FTP/SFTP і хмарою; без відео та без аудіо |
-| **Legacy** | Реліз для сумісності | Той самий набір можливостей, що у Standard, включно з SMB/FTP/SFTP і хмарою (Google Drive, Dropbox, OneDrive); зібраний для Android 6/7 (API 23+) |
+| **Legacy** | Реліз для сумісності | Можливості Standard для Android 7 (API 24-25), включно з SMB/FTP/SFTP і хмарою (Google Drive, Dropbox, OneDrive), без лаунчера, монітора мережі, захоплення екрана і супутника на годиннику |
 | **VR** | Store-збірка для шолома | Повний набір медіа для шоломів; без Google Cast і без компаньйона Wear OS |
 | **noLegal** | Sideload-збірка | Усе, що є в Standard, плюс іммерсивний плеєр OpenXR і можливості лише для sideload |
 
@@ -181,7 +181,7 @@ Fast Media Sorter & Organizer виходить у **шести редакція�
 - **Standard** ⭐ **(Рекомендується)**: Найкращий вибір за замовчуванням для більшості користувачів
 - **Lite**: Підійде, якщо потрібен легший пакет і простіше налаштування
 - **Photos**: Найкращий вибір для фото-орієнтованих сценаріїв
-- **Legacy**: Обирайте для пристроїв на Android 6/7 (API 23+) - включає мережу і хмару
+- **Legacy**: Google Play сам встановлює її на пристрої з Android 7 (API 24-25) з тієї самої сторінки додатка - включає мережу і хмару
 - **VR**: Обирайте для XR-шолома - store-збірка без Cast і без підтримки Wear
 - **noLegal**: Тільки sideload - беріть, якщо потрібен іммерсивний плеєр OpenXR
 
@@ -213,7 +213,7 @@ Fast Media Sorter & Organizer виходить у **шести редакція�
 | **Standard** | `FastMediaSorter_standard_release.zip` | Повний функціонал (Хмара, OCR, EPUB) |
 | **Lite** | `FastMediaSorter_lite_release.zip` | Тільки локальні медіа (без мережі, хмари, документів і Трансляцій) |
 | **Photos** | `FastMediaSorter_photos_release.zip` | Тільки зображення, з мережею (SMB/FTP/SFTP) і хмарою |
-| **Legacy** | `FastMediaSorter_legacy_release.zip` | Ті самі можливості, що у Standard, включно з мережею (SMB/FTP/SFTP) і хмарою; Android 6/7 (API 23+) |
+| **Legacy** | Google Play | Android 7 (API 24-25), включно з мережею (SMB/FTP/SFTP) і хмарою, без лаунчера, монітора мережі, захоплення екрана і супутника на годиннику |
 
 > **Примітка**: Всі збірки автоматично завантажуються в Google Drive після успішної компіляції.
 >
@@ -352,7 +352,7 @@ Fast Media Sorter & Organizer підтримує широкий спектр ф�
 
 ## Документація 📚
 
-**🗺️ Карта документації:** [Усі документи](DOCS_MAP.md)
+**🗺️ Карта документації:** [Усі документи](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 
 **🌐 Офіційний сайт:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
@@ -361,7 +361,7 @@ Fast Media Sorter & Organizer підтримує широкий спектр ф�
 Наступні файли є джерелом істини для користувацької документації:
 
 - [Повний перелік можливостей](FEATURES.md)
-- [Карта документації](DOCS_MAP.md)
+- [Карта документації](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 - [Історія продукту](PRODUCT_HISTORY-uk.md)
 - [Завантаження збірок (EN)](DOWNLOADS.md)
 - [How-To Guides](HOW_TO.md)
@@ -406,10 +406,10 @@ Fast Media Sorter & Organizer підтримує широкий спектр ф�
 
 **Technical / Developer Docs:**
 
-- [Architecture Overview](ARCHITECTURE.md)
-- [DevOps & Build Scripts](DEV_OPS.md)
+- [Architecture Overview](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/ARCHITECTURE.md)
+- [DevOps & Build Scripts](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DEV_OPS.md)
 - [Technology Stack](TECH_STACK.md)
-- [Wear OS Documentation](WEAR_OS_QUICK_START.md)
+- [Wear OS Documentation](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md)
 - [Open Source Components](OPEN_SOURCE.md)
 
 ## Wear OS Companion ⌚
@@ -429,8 +429,8 @@ Fast Media Sorter & Organizer підтримує широкий спектр ф�
 Документація Wear OS:
 
 - 🌟 **[Веб-портал Wear OS](wear/index-uk.md)** - Повний огляд функцій, скріншоти та посилання на магазини
-- [Wear OS Quick Start](WEAR_OS_QUICK_START.md) - Посібник із прив'язування та первинного налаштування
-- [Wear OS Setup](WEAR_OS_SETUP.md) - Архітектура модуля та синхронізація з телефоном
+- [Wear OS Quick Start](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md) - Посібник із прив'язування та первинного налаштування
+- [Wear OS Setup](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_SETUP.md) - Архітектура модуля та синхронізація з телефоном
 - [Розділ Wear OS у FEATURES](FEATURES.md#6-a-companion-on-the-watch)
 
 ## Інструкція зі збирання
@@ -441,7 +441,7 @@ Fast Media Sorter & Organizer підтримує широкий спектр ф�
 
 - JDK 17+
 - Android SDK 35
-- Мінімальна версія Android: 8.0 (API 26) для Standard/Lite/Photos/VR/noLegal; 6.0 (API 23) для Legacy
+- Мінімальна версія Android: 8.0 (API 26) для Standard/Lite/Photos/VR/noLegal; 7.0 (API 24) для Legacy
 
 ### Збирання
 
@@ -485,11 +485,11 @@ Fast Media Sorter & Organizer використовує **Maestro** для end-to
 
 Документація з тестів:
 
-- [Quick Start Guide](../maestro/INDEX.md)
-- [Writing Tests](../maestro/WRITING_TESTS.md)
-- [Test Examples](../maestro/EXAMPLES.md)
-- [Troubleshooting](../maestro/TROUBLESHOOTING.md)
-- [Full Documentation](../maestro/README.md)
+- [Quick Start Guide](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/INDEX.md)
+- [Writing Tests](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/WRITING_TESTS.md)
+- [Test Examples](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/EXAMPLES.md)
+- [Troubleshooting](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/TROUBLESHOOTING.md)
+- [Full Documentation](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/README.md)
 
 CI workflow:
 
@@ -539,7 +539,7 @@ CI workflow:
 
 Формат: `Y.YM.MDDH.Hmm` (наприклад, `2.60.1102.207` для 2026/01/10 20:07)
 
-Див. [dev/CHANGELOG.md](../dev/CHANGELOG.md) для детальної історії змін.
+Див. [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases) для детальної історії змін.
 
 ## Методологія розробки 🧠
 

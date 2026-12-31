@@ -43,6 +43,9 @@ switch -Regex ($sig) {
 
     '^start-server$' { exit 0 }
 
+    # Releasing an emulator lease shuts the emulator down.
+    '^emu kill$' { 'OK: killing emulator, bye bye'; exit 0 }
+
     '^emu avd name$' {
         if ($serial -eq $env:FMS_STUB_WATCH_AVD_PORT) { 'Fixture_Watch' }
         else { 'Fixture_Phone' }
@@ -50,9 +53,10 @@ switch -Regex ($sig) {
         exit 0
     }
 
-    '^devices$' {
+    '^devices( -l)?$' {
+        $detail = if ($sig -eq 'devices -l') { ' product:fixture model:Fixture device:fixture transport_id:1' } else { '' }
         Write-Output 'List of devices attached'
-        foreach ($d in $devices) { Write-Output "$d`tdevice" }
+        foreach ($d in $devices) { Write-Output "$d`tdevice$detail" }
         exit 0
     }
 

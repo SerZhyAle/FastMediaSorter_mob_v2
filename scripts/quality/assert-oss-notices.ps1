@@ -39,7 +39,8 @@
       2  could not verify: generator, parser or manifest missing or unreadable
       3  S2828: findings stand, but no file this gate declares as an input is in -ChangedFiles, so
          they are not attributable to this run. The findings are printed. Distinct from 1 because
-         the caller cannot fix them and from 0 because something IS wrong in the tree.
+         the caller cannot fix them and from 0 because something IS wrong in the tree. Also when
+         only the published pages drifted while documentation is held for release preparation.
 #>
 [CmdletBinding()]
 param(
@@ -51,6 +52,9 @@ param(
     [string[]] $ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 # S2828: the chargeability test, shared with the other fixed-input gates.
@@ -61,7 +65,7 @@ $parser = Join-Path $RepoRoot 'scripts/docs/OssDependencyParser.ps1'
 $manifestPath = Join-Path $RepoRoot 'scripts/docs/oss-licenses.psd1'
 
 foreach ($required in @($generator, $parser, $manifestPath)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "assert-oss-notices: COULD NOT VERIFY - missing $required" -ErrorAction Continue
         exit 2
     }
@@ -107,6 +111,20 @@ if ($checkCode -eq 1) {
     }
     if ($findings.Count -eq 0) {
         $findings.Add('drift: the generator reported drift without naming an artifact')
+    }
+}
+
+# FMSAND-6026: published documentation is held outside the release documentation window, so a licence
+# corrected before it cannot reach the pages yet. Only page drift is excused, only while the recorded
+# release-preparation state says "held", and never without that record (CI, a fresh checkout).
+$held = @($findings | Where-Object { $_ -match '^drift: .*[\\/]docs[\\/]' })
+if ($held.Count -gt 0 -and $held.Count -eq $findings.Count) {
+    $prepPath = Join-Path $RepoRoot 'PLAN/release-prep.json'
+    $prep = if (Test-FmsFileDoPath -LiteralPath $prepPath) { [IO.File]::ReadAllText($prepPath) | ConvertFrom-Json } else { $null }
+    if ($prep -and -not ($prep.open -and $prep.phase -in @('window-freeze', 'docs', 'gate'))) {
+        foreach ($finding in $held) { Write-Host "assert-oss-notices: held for the documentation window - $finding" }
+        Write-Host 'assert-oss-notices: PASS WITH ADVISORIES (the app payloads are current; run scripts/docs/generate-oss-notices.ps1 in the documentation window)'
+        exit 3
     }
 }
 

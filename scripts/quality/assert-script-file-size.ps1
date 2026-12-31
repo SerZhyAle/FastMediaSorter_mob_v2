@@ -59,9 +59,14 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
-if (-not (Test-Path -LiteralPath $RepoRoot)) {
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
+if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot)) {
     Write-Error "script-file-size: cannot run - repository root not found: $RepoRoot" -ErrorAction Continue
     Write-Host "assert-script-file-size: COULD NOT VERIFY (repository root not found: $RepoRoot)"
     exit 2
@@ -69,7 +74,7 @@ if (-not (Test-Path -LiteralPath $RepoRoot)) {
 
 $discoveryRoots = @('scripts', '.claude') |
     ForEach-Object { Join-Path $RepoRoot $_ } |
-    Where-Object { Test-Path -LiteralPath $_ }
+    Where-Object { Test-FmsFileDoPath -LiteralPath $_ }
 
 $candidates = [System.Collections.Generic.List[string]]::new()
 
@@ -80,7 +85,7 @@ if ($ChangedFiles) {
         # A path outside the discovery roots is not this gate's subject, and neither is a deleted one.
         if ($relative -notmatch '^(scripts/|\.claude/|[^/]+\.ps1$)') { continue }
         $full = Join-Path $RepoRoot $relative
-        if (Test-Path -LiteralPath $full) { $candidates.Add((Resolve-Path -LiteralPath $full).Path) }
+        if (Test-FmsFileDoPath -LiteralPath $full) { $candidates.Add((Resolve-Path -LiteralPath $full).Path) }
     }
 }
 else {
@@ -89,17 +94,17 @@ else {
         Write-Host "assert-script-file-size: COULD NOT VERIFY (no discovery root under $RepoRoot)"
         exit 2
     }
-    foreach ($discovered in (Get-ChildItem -Path $discoveryRoots -Recurse -Filter '*.ps1' -File)) {
+    foreach ($discovered in (Get-FmsFileDoChildItem -Path $discoveryRoots -Recurse -Filter '*.ps1' -File)) {
         $candidates.Add($discovered.FullName)
     }
-    foreach ($discovered in (Get-ChildItem -Path $RepoRoot -Filter '*.ps1' -File)) {
+    foreach ($discovered in (Get-FmsFileDoChildItem -Path $RepoRoot -Filter '*.ps1' -File)) {
         $candidates.Add($discovered.FullName)
     }
 }
 
 $findings = [System.Collections.Generic.List[object]]::new()
 foreach ($candidate in ($candidates | Sort-Object -Unique)) {
-    $lineCount = (Get-Content -LiteralPath $candidate).Count
+    $lineCount = (Get-FmsFileDoContent -LiteralPath $candidate).Count
     if ($lineCount -le $MaxLines) { continue }
     $relative = $candidate.Substring($RepoRoot.Length).TrimStart('\', '/') -replace '\\', '/'
     $findings.Add([pscustomobject]@{ Path = $relative; Lines = $lineCount })

@@ -65,7 +65,12 @@ param(
     [string]$OutDir = 'temp/monitor'
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $modes = @($Loop, $Once, $Stop, $Status | Where-Object { $_ }).Count
 if ($modes -gt 1) {
@@ -75,12 +80,12 @@ if ($modes -gt 1) {
 if ($IntervalSeconds -lt 1) { $IntervalSeconds = 1 }
 
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path.TrimEnd('\', '/')
-if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot 'temp'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot 'temp'))) {
     Write-Host "dev-monitor-writer: temp/ not found under $RepoRoot." -ForegroundColor Red
     exit 2
 }
 $outDirFull = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $RepoRoot $OutDir }
-if (-not (Test-Path -LiteralPath $outDirFull)) { New-Item -ItemType Directory -Path $outDirFull -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $outDirFull)) { New-FmsFileDoItem -ItemType Directory -Path $outDirFull -Force | Out-Null }
 $outDirFull = (Resolve-Path -LiteralPath $outDirFull).Path.TrimEnd('\', '/')
 
 $pagePath = Join-Path $outDirFull 'index.html'
@@ -99,9 +104,9 @@ function Get-DeviceParkRows {
 
     $registryDir = Get-DeviceStoreDir -RepoRoot $RepoRoot -Store Registry
     $rows = [ordered]@{}
-    if (Test-Path -LiteralPath $registryDir) {
-        foreach ($file in (Get-ChildItem -LiteralPath $registryDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
-            try { $record = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json }
+    if (Test-FmsFileDoPath -LiteralPath $registryDir) {
+        foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $registryDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+            try { $record = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json }
             catch { continue }
             $serial = [string]$record.id
             if (-not $serial) { continue }
@@ -143,18 +148,18 @@ function Write-AtomicText {
     param([string]$Path, [string]$Text)
     $staging = "$Path.tmp-$PID"
     try {
-        [System.IO.File]::WriteAllText($staging, $Text, $utf8NoBom)
-        Move-Item -LiteralPath $staging -Destination $Path -Force
+        (Write-FmsFileDoText ($staging) ($Text) ($utf8NoBom))
+        Move-FmsFileDoItem -Source $staging -Destination $Path -Replace -Permanent -NoUndo
     }
     catch {
-        Remove-Item -LiteralPath $staging -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $staging -Permanent -IgnoreErrors
         throw
     }
 }
 
 function Read-WriterPid {
-    if (-not (Test-Path -LiteralPath $pidPath)) { return $null }
-    try { return (Get-Content -LiteralPath $pidPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) }
+    if (-not (Test-FmsFileDoPath -LiteralPath $pidPath)) { return $null }
+    try { return (Get-FmsFileDoContent -LiteralPath $pidPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) }
     catch { return $null }
 }
 
@@ -162,8 +167,7 @@ function Test-WriterAlive {
     param($Info)
     if ($null -eq $Info -or -not $Info.pid) { return $false }
     try {
-        $p = Get-Process -Id ([int]$Info.pid) -ErrorAction Stop
-        return ($p.ProcessName -match '^pwsh')
+        return (@(Get-FmsFileDoProcesses -ProcessId ([int]$Info.pid) | Where-Object { $_.Name -match '^pwsh' }).Count -gt 0)
     }
     catch { return $false }
 }
@@ -198,8 +202,8 @@ function Write-Data {
 }
 
 function Get-SnapshotAgeSeconds {
-    if (-not (Test-Path -LiteralPath $dataPath)) { return $null }
-    return [math]::Round(((Get-Date) - (Get-Item -LiteralPath $dataPath).LastWriteTime).TotalSeconds)
+    if (-not (Test-FmsFileDoPath -LiteralPath $dataPath)) { return $null }
+    return [math]::Round(((Get-Date) - (Get-FmsFileDoItemFact -LiteralPath $dataPath).LastWriteTime).TotalSeconds)
 }
 
 function Open-Page {
@@ -226,23 +230,25 @@ if ($Stop) {
     $info = Read-WriterPid
     if (-not (Test-WriterAlive -Info $info)) {
         Write-Host 'dev-monitor-writer: no writer is running.' -ForegroundColor DarkYellow
-        Remove-Item -LiteralPath $pidPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $pidPath -Permanent -IgnoreErrors
         exit 0
     }
-    [System.IO.File]::WriteAllText($stopPath, 'stop', $utf8NoBom)
-    $wait = [math]::Max(3, 3 * [int]$info.intervalSeconds)
+    (Write-FmsFileDoText ($stopPath) ('stop') ($utf8NoBom))
+    # A tick was measured at 11.6 s on an idle tree; a shorter floor kills a healthy writer mid-tick and
+    # loses its final 'stopped' snapshot.
+    $wait = [math]::Max(30, 3 * [int]$info.intervalSeconds)
     $deadline = (Get-Date).AddSeconds($wait)
-    while ((Get-Date) -lt $deadline -and (Test-WriterAlive -Info $info)) { Start-Sleep -Milliseconds 250 }
+    while ((Get-Date) -lt $deadline -and (Test-WriterAlive -Info $info)) { Wait-FmsFileDoDuration -Milliseconds 250 }
     if (Test-WriterAlive -Info $info) {
         # The loop reads the flag between ticks; a writer that did not leave in three intervals is
         # stuck inside a tick, and the process is the only thing left to stop.
-        Stop-Process -Id ([int]$info.pid) -Force -ErrorAction SilentlyContinue
+        Stop-FmsFileDoProcess -ProcessId ([int]$info.pid) -Name ([string](Get-FmsFileDoProcesses -ProcessId ([int]$info.pid) | Select-Object -First 1).Name) -Quiet
         Write-Host ("dev-monitor-writer: stopped pid {0} (did not leave on its own within {1} s)." -f $info.pid, $wait) -ForegroundColor DarkYellow
     }
     else {
         Write-Host ("dev-monitor-writer: writer pid {0} stopped." -f $info.pid) -ForegroundColor Green
     }
-    Remove-Item -LiteralPath $pidPath, $stopPath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $pidPath, $stopPath -Permanent -IgnoreErrors
     exit 0
 }
 
@@ -267,7 +273,7 @@ if ($Loop) {
     Write-Shell -Stamp $startedAt
     Write-Host ("dev-monitor-writer: loop started, pid {0}, every {1} s, page {2}" -f $PID, $IntervalSeconds, $pagePath)
     $tick = 0
-    while (-not (Test-Path -LiteralPath $stopPath)) {
+    while (-not (Test-FmsFileDoPath -LiteralPath $stopPath)) {
         $tick++
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
         try {
@@ -280,10 +286,10 @@ if ($Loop) {
             Write-Host ("tick {0} failed: {1}" -f $tick, $_) -ForegroundColor DarkYellow
         }
         $remaining = ($IntervalSeconds * 1000) - [int]$sw.ElapsedMilliseconds
-        if ($remaining -gt 0) { Start-Sleep -Milliseconds $remaining }
+        if ($remaining -gt 0) { Wait-FmsFileDoDuration -Milliseconds $remaining }
     }
     try { [void](Write-Data -State 'stopped' -Tick $tick -StartedAtUtc $startedAt) } catch { Write-Host ("final snapshot failed: {0}" -f $_) -ForegroundColor DarkYellow }
-    Remove-Item -LiteralPath $pidPath, $stopPath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $pidPath, $stopPath -Permanent -IgnoreErrors
     Write-Host ("dev-monitor-writer: stopped after {0} tick(s)." -f $tick)
     exit 0
 }
@@ -296,7 +302,7 @@ if (Test-WriterAlive -Info $info) {
     Open-Page
     exit 0
 }
-Remove-Item -LiteralPath $pidPath, $stopPath -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $pidPath, $stopPath -Permanent -IgnoreErrors
 
 $launcher = Join-Path $PSScriptRoot 'start-detached.ps1'
 $childArgs = '-Loop -IntervalSeconds {0} -Tail {1} -NextUp {2} -ChatTail {3} -RepoRoot "{4}" -OutDir "{5}"' -f $IntervalSeconds, $Tail, $NextUp, $ChatTail, $RepoRoot, $outDirFull
@@ -305,14 +311,14 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host ("dev-monitor-writer: the launcher failed ({0}):`n{1}" -f $LASTEXITCODE, $launch.Trim()) -ForegroundColor Red
     exit 1
 }
-$deadline = (Get-Date).AddSeconds(15)
+$deadline = (Get-Date).AddSeconds(45)
 $seen = $false
 while ((Get-Date) -lt $deadline) {
-    if ((Test-Path -LiteralPath $dataPath) -and (Test-WriterAlive -Info (Read-WriterPid))) { $seen = $true; break }
-    Start-Sleep -Milliseconds 250
+    if ((Test-FmsFileDoPath -LiteralPath $dataPath) -and (Test-WriterAlive -Info (Read-WriterPid))) { $seen = $true; break }
+    Wait-FmsFileDoDuration -Milliseconds 250
 }
 if (-not $seen) {
-    Write-Host ("dev-monitor-writer: the writer did not produce a first snapshot within 15 s. Launcher said:`n{0}" -f $launch.Trim()) -ForegroundColor Red
+    Write-Host ("dev-monitor-writer: the writer did not produce a first snapshot within 45 s. Launcher said:`n{0}" -f $launch.Trim()) -ForegroundColor Red
     exit 1
 }
 $info = Read-WriterPid

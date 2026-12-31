@@ -47,8 +47,13 @@ param(
     [string] $Root
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 if (-not $Root) {
     $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -64,9 +69,9 @@ function Get-ScriptFiles {
         (Join-Path $RepoRoot 'scripts'),
         (Join-Path $RepoRoot 'dev\CATALOG\scripts'),
         (Join-Path $RepoRoot 'dev\ACTIVITY_CATALOG\scripts')
-    ) | Where-Object { Test-Path $_ }
+    ) | Where-Object { Test-FmsFileDoPath $_ }
     $files = foreach ($r in $roots) {
-        Get-ChildItem -Path $r -Recurse -Filter *.ps1 -File -ErrorAction SilentlyContinue |
+        Get-FmsFileDoChildItem -Path $r -Recurse -Filter *.ps1 -File -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -notmatch '\\node_modules\\' }
     }
     $files | Sort-Object FullName -Unique
@@ -121,7 +126,7 @@ function Get-HeaderWindow {
     # the end of a leading <# .. #> block, and never shrinks below the old 60 - so it can only
     # recover lines, never lose one.
     param([string] $Path)
-    $all = @(Get-Content -LiteralPath $Path -TotalCount 400 -ErrorAction SilentlyContinue)
+    $all = @(Get-FmsFileDoContent -LiteralPath $Path -TotalCount 400 -ErrorAction SilentlyContinue)
     if ($all.Count -eq 0) { return @() }
     $open = -1
     $close = -1
@@ -170,14 +175,14 @@ function Resolve-SignatureSource {
         the harness-relative path it names, under the first root that has it.
     #>
     param([Parameter(Mandatory)][string] $Path)
-    $body = Get-Content -LiteralPath $Path -Raw -ErrorAction SilentlyContinue
+    $body = Get-FmsFileDoContent -LiteralPath $Path -Raw -ErrorAction SilentlyContinue
     if (-not $body -or $body -notmatch 'Forwarder to the canon-shipped harness script ([^\s]+)') { return $Path }
     $harnessRel = $Matches[1]
     $candidates = @()
     if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }
     $cache = Join-Path $env:USERPROFILE '.claude\plugins\cache\sza-unified-rules\sza'
-    if (Test-Path -LiteralPath $cache) {
-        $candidates += @(Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
+    if (Test-FmsFileDoPath -LiteralPath $cache) {
+        $candidates += @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
             ForEach-Object {
                 $v = $null
                 [void][version]::TryParse($_.Name, [ref]$v)
@@ -193,14 +198,14 @@ function Resolve-SignatureSource {
     $checkout = $env:SZA_CANON_ROOT
     if (-not $checkout) {
         $resolver = Join-Path $PSScriptRoot 'project-paths.ps1'
-        if (Test-Path -LiteralPath $resolver) {
+        if (Test-FmsFileDoPath -LiteralPath $resolver) {
             try { . $resolver; $checkout = Get-CanonRoot } catch { $checkout = $null }
         }
     }
     if ($checkout) { $candidates += (Join-Path $checkout 'tools\harness') }
     foreach ($c in $candidates) {
         $p = Join-Path $c $harnessRel
-        if (Test-Path -LiteralPath $p) { return $p }
+        if (Test-FmsFileDoPath -LiteralPath $p) { return $p }
     }
     # The harness is not installed: describing the forwarder is honest, and its own text says so.
     return $Path
@@ -295,7 +300,7 @@ if ($Generate) {
     try {
         $codeScope = Enter-CodeLockOrExit -Path @($outPath) -Reason 'help.ps1 -Generate (docs/SCRIPT_CHEATSHEET.md)'
         $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-        [System.IO.File]::WriteAllText($outPath, (Build-CheatsheetText -Files $allFiles -RepoRoot $Root), $utf8NoBom)
+        (Write-FmsFileDoText ($outPath) ((Build-CheatsheetText -Files $allFiles -RepoRoot $Root)) ($utf8NoBom))
         Write-Host ("Wrote {0} ({1} scripts)" -f ($outPath.Substring($Root.Length).TrimStart('\','/')), @($allFiles).Count) -ForegroundColor Green
     }
     finally { Exit-CodeLockScope -Scope $codeScope }
@@ -304,12 +309,12 @@ if ($Generate) {
 
 if ($Check) {
     $outPath = Join-Path $Root 'docs\SCRIPT_CHEATSHEET.md'
-    if (-not (Test-Path $outPath)) {
+    if (-not (Test-FmsFileDoPath $outPath)) {
         Write-Error 'docs/SCRIPT_CHEATSHEET.md missing - run: help.ps1 -Generate' -ErrorAction Continue
         exit 1
     }
     $fresh     = (Build-CheatsheetText -Files $allFiles -RepoRoot $Root) -replace "`r`n", "`n"
-    $committed = ([System.IO.File]::ReadAllText($outPath)) -replace "`r`n", "`n"
+    $committed = ((Read-FmsFileDoText ($outPath))) -replace "`r`n", "`n"
     if ($committed -ne $fresh) {
         Write-Error 'docs/SCRIPT_CHEATSHEET.md is stale - run: pwsh -NoProfile -File scripts/utils/help.ps1 -Generate' -ErrorAction Continue
         exit 1

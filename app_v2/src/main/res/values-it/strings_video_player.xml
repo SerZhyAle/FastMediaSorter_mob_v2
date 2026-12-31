@@ -52,7 +52,7 @@
     <string name="player_media_files_load_failed">Impossibile caricare l\'elenco dei file. Riprova.</string>
     <string name="player_open_link_failed">Impossibile aprire il link.</string>
     <string name="player_page_not_ready">La pagina non è ancora pronta. Riprova.</string>
-    <string name="player_webview_unavailable">Impossibile accedere alla visualizzazione di lettura. Riprova.</string>
+    <string name="player_webview_unavailable">Impossibile mostrare questa pagina: Android System WebView è disattivato o mancante. Attivalo nelle impostazioni del dispositivo, in App, poi riprova.</string>
     <string name="video">Video</string>
     <string name="video_aspect_ratio_label">Rapporto d\'aspetto: %1$s</string>
     <string name="video_audio_bitrate_label">Bitrate audio: %1$s</string>
@@ -75,7 +75,7 @@
     <string name="playback_control_no_balance">Audio mono - nessun canale da bilanciare</string>
     <string name="playback_control_balance_value">Bilanciamento: %1$s</string>
     <string name="playback_control_balance_description">Bilanciamento %1$d percento a sinistra, %2$d percento a destra</string>
-    <string name="player_file_grid">Vista a griglia di miniature</string>
+    <string name="player_file_grid">Vista a griglia dei file</string>
     <string name="player_file_list">Vista elenco file</string>
     <string name="player_file_jump">Vai al file</string>
     <string name="player_file_number_hint">Numero del file (1..%1$d)</string>
@@ -97,8 +97,13 @@
     <string name="playback_control_low_speed_mute_cancel">Mantieni l\'audio</string>
     <string name="player_video_error_title">Impossibile riprodurre questo file</string>
     <string name="player_video_error_decoder">Il decoder video di questo dispositivo non è riuscito a riprodurre questo file. Aprilo in un altro lettore o passa al file successivo.</string>
-    <string name="player_video_error_unsupported">Questo formato di file non è supportato su questo dispositivo. Aprilo in un altro lettore o passa al file successivo.</string>
-    <string name="player_video_error_corrupt">Questo file sembra danneggiato o ha un formato non riconosciuto. Aprilo in un altro lettore o passa al file successivo.</string>
-    <string name="player_video_error_network_unsupported">Questo formato di file non è supportato qui. Copialo in una cartella locale per aprirlo in un altro lettore, oppure passa al file successivo.</string>
+    <string name="player_video_error_unsupported">Questo tipo di video non è supportato qui.</string>
+    <string name="player_video_error_corrupt">Questo file sembra danneggiato. Aprilo con un\'altra app o passa al file successivo.</string>
+    <string name="player_video_error_network_unsupported">Questo tipo di video non è supportato qui.</string>
     <string name="player_video_error_generic">Non è stato possibile riprodurre questo file su questo dispositivo. Aprilo in un altro lettore o passa al file successivo.</string>
+    <string name="player_video_error_network_io">Impossibile leggere questo file dalla sua origine. Controlla la connessione o riprova più tardi.</string>
+    <string name="player_video_error_corrupt_remote">Questo file sembra danneggiato. Passa al file successivo o apri i dettagli.</string>
+    <string name="player_image_error_corrupt">Impossibile mostrare questa immagine, il file potrebbe essere danneggiato.</string>
+    <string name="player_image_error_title">Impossibile mostrare questa immagine</string>
+    <string name="player_video_error_open_external">Apri con un\'altra app</string>
 </resources>

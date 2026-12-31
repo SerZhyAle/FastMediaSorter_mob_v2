@@ -23,7 +23,7 @@ permalink: /docs/HOW_TO-ar.html
 
 ## ملاحظة: توفر الميزات حسب الإصدار
 
-بعض الميزات متاحة فقط في إصدارات محددة. الجدول أدناه مُستخرج من [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md)، الذي يُنشأ تلقائيًا من عملية البناء نفسها؛ يُحتفظ عمدًا بسطح XR / noLegal كعمود واحد لأنه يعتمد على عتاد سماعة الرأس وقواعد بناء التثبيت الجانبي.
+بعض الميزات متاحة فقط في إصدارات محددة. الجدول أدناه مُستخرج من [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)، الذي يُنشأ تلقائيًا من عملية البناء نفسها؛ يُحتفظ عمدًا بسطح XR / noLegal كعمود واحد لأنه يعتمد على عتاد سماعة الرأس وقواعد بناء التثبيت الجانبي.
 
 | الميزة | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
 |---------|----------|------|--------|--------|--------------|------|
@@ -1222,7 +1222,7 @@ permalink: /docs/HOW_TO-ar.html
 
 **ما تحتاجه:**
 
-- جهاز Android TV box يعمل بنظام Android 8.0 فأعلى (Standard/Lite/Photos) أو Android 6.0 فأعلى (إصدار Legacy)
+- جهاز Android TV box يعمل بنظام Android 8.0 فأعلى (Standard/Lite/Photos) أو Android 7.0 فأعلى (إصدار Legacy)
 - جهاز تحكم عن بُعد للتلفاز مزوّد بلوحة اتجاهات، أو لوحة مفاتيح Bluetooth
 - اختياري: NAS منزلي (SMB)، أو محرك USB، أو بطاقة SD تحتوي على وسائط
 

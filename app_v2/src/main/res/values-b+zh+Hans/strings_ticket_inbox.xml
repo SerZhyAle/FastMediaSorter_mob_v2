@@ -3,11 +3,11 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">提交工单</string>
-    <string name="ticket_inbox_row_subtitle">给自己发一个任务，附语音备忘、截图和日志 - 它会通过您的账户、共享文件夹或 Google 云端硬盘到达电脑</string>
+    <string name="ticket_inbox_row_subtitle">给自己发送一个附带语音备忘、屏幕截图和日志的任务 - 它会送达您的电脑</string>
     <string name="ticket_inbox_text_hint">需要做什么</string>
     <string name="ticket_inbox_project_label">项目</string>
     <string name="ticket_inbox_project_none">无项目 - 在电脑上分拣</string>
-    <string name="ticket_inbox_projects_unavailable">云端硬盘上还没有项目列表，因此工单将不带项目发送</string>
+    <string name="ticket_inbox_projects_unavailable">这里没有来自您电脑的项目列表，因此工单将不带项目发送</string>
     <string name="ticket_inbox_record_voice">用麦克风录制语音备注</string>
     <string name="ticket_inbox_stop_voice">停止录制</string>
     <string name="ticket_inbox_recording">录制中..</string>
@@ -87,4 +87,6 @@
     <string name="ticket_inbox_duplicate_send_anyway">仍要发送</string>
     <string name="ticket_inbox_state_sending">正在发送..</string>
     <string name="ticket_inbox_state_sending_progress">正在发送：%1$s / %2$s</string>
+    <string name="ticket_inbox_state_drive_unavailable">此版本的应用无法通过 Google Drive 发送工单。请点按该工单，选择送达位置后重新发送。</string>
+    <string name="ticket_inbox_state_drive_no_answer">此前已通过 Google Drive 发送。此版本的应用无法读取那里的回复 - 请在电脑上查找该工单。</string>
 </resources>

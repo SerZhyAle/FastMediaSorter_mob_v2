@@ -21,9 +21,9 @@ import java.util.Locale
  * dialog logic (Rule 3/5). Presents the All/Audio/Video/Own/Recent media-kind toggle on top, then the
  * curated collection row (S2669), then category and language as two tappable columns, then full-width
  * topic (S1168), then country (S0761) and domain (TLD, e.g. `.ua`) as two tappable columns; each opens a
- * [SearchableOptionPickerDialog]. "Clear filters" lives in the dialog button bar (neutral) next to OK and
- * resets in place without dismissing. Selections are applied live through [onApply] (the ViewModel owns
- * the actual filtering).
+ * [SearchableOptionPickerDialog]. "Clear filters" is a button in the dialog body and resets in place without
+ * dismissing; the button bar holds Cancel and OK. Selections are applied live through [onApply] (the ViewModel
+ * owns the actual filtering), so closing without OK re-applies the selection the dialog was opened with.
  *
  * Each of the six pickers reports back under its own FragmentResult key, so one FragmentManager can
  * carry all six without a pick reaching the wrong filter.
@@ -87,7 +87,7 @@ class StreamsFilterDialogManager(
             applySelection(selection.copy(pinnedOnly = isChecked))
         }
 
-        buildDialog(binding) {
+        binding.btnClearFilters.setOnClickListener {
             val cleared = FilterSelection(
                 collectionId = null,
                 category = null,
@@ -101,7 +101,10 @@ class StreamsFilterDialogManager(
             binding.toggleMediaKind.check(binding.btnMediaAll.id)
             binding.checkPinnedOnly.isChecked = false
             applySelection(cleared)
-        }.show()
+        }
+
+        val initial = selection
+        buildDialog(binding) { if (selection != initial) onApply(initial) }.show()
     }
 
     private fun renderValues(
@@ -245,23 +248,22 @@ class StreamsFilterDialogManager(
         ).show(activity.supportFragmentManager, tag)
     }
 
-    /** Builds the filter dialog; [onClear] backs the neutral button, which resets without dismissing. */
+    /** Builds the filter dialog; [onDiscard] runs when it closes any other way than OK. */
     private fun buildDialog(
         binding: DialogStreamsFilterBinding,
-        onClear: () -> Unit,
+        onDiscard: () -> Unit,
     ): AlertDialog {
+        var accepted = false
         val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.streams_filter)
             .setView(binding.root)
-            .setNeutralButton(R.string.streams_filter_clear, null)
-            .setPositiveButton(R.string.ok, null)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.ok) { _, _ -> accepted = true }
             .create()
-        // Override the neutral click after show() so "Clear filters" resets in place without dismissing.
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { onClear() }
-            DialogHelpEntryManager.installButton(dialog, "dialog_streams_filter")
-        }
-        // Escape dismisses; Enter confirms via OK (row/toggle changes already apply the filter live).
+        dialog.setOnShowListener { DialogHelpEntryManager.installButton(dialog, "dialog_streams_filter") }
+        // Dismiss, not cancel: Escape dismisses directly, and it must discard like Back and Cancel do.
+        dialog.setOnDismissListener { if (!accepted) onDiscard() }
+        // Escape discards; Enter confirms via OK (row/toggle changes already apply the filter live).
         DialogKeyboardDelegate.applyTo(dialog, onHelp = null, helpSurfaceId = "dialog_streams_filter") {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.performClick()
         }

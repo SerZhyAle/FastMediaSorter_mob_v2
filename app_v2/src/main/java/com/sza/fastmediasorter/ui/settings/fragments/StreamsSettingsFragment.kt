@@ -21,6 +21,7 @@ import com.sza.fastmediasorter.domain.model.StreamsCatalogRefreshPolicy
 import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.StreamsSettingsViewModel
+import com.sza.fastmediasorter.ui.settings.helpers.StreamMarksSettingsManager
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -113,6 +114,8 @@ class StreamsSettingsFragment : BaseSettingsFragment() {
                 latest.copy(streamsDefaultSubtitleLanguage = StreamTrackLanguage.entries[it])
             }
         }
+
+        StreamMarksSettingsManager(this, binding, streamsViewModel).bind()
 
         binding.btnClearPlayStatuses.setOnClickListener { confirmClearPlayStatuses() }
         binding.btnClearStreamsDatabase.setOnClickListener { confirmClearStreamsDatabase() }

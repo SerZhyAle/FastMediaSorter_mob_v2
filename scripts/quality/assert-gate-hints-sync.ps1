@@ -44,6 +44,9 @@ param(
     [switch]$Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -52,7 +55,7 @@ $facade = Join-Path $repoRoot 'scripts/post-change.ps1'
 $registry = Join-Path $repoRoot 'scripts/quality/gate-recovery-hints.psd1'
 
 foreach ($required in @($facade, $registry)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "assert-gate-hints-sync: not found: $required" -ErrorAction Continue
         Write-Host 'assert-gate-hints-sync: COULD NOT VERIFY (the facade or the hint registry was not found)'
         exit 2
@@ -79,7 +82,7 @@ catch {
 # brace and the block pattern cannot see it (S2841).
 $stepRx = [regex]'(?:Invoke-Gate|Invoke-Step|Invoke-AdvisoryStep|&\s+\$\w+)\s+"([^"]+)"\s*\{'
 $argRx = [regex]'Invoke-FixedInputGate\s+"([^"]+)"'
-$facadeText = Get-Content -LiteralPath $facade -Raw
+$facadeText = Get-FmsFileDoContent -LiteralPath $facade -Raw
 
 # S2841's lesson one level out: the facade dispatches part of its battery from libs it dot-sources, so
 # a label can stand outside post-change.ps1 while the gate it belongs to still runs per ticket. Reading
@@ -92,7 +95,7 @@ foreach ($match in $sourcedRx.Matches($facadeText)) {
     $relative = $match.Groups[1].Value
     if ($relative -notlike 'scripts/quality/lib/*') { continue }
     $sourced = Join-Path $repoRoot $relative
-    if (Test-Path -LiteralPath $sourced) { $dispatchTexts.Add((Get-Content -LiteralPath $sourced -Raw)) }
+    if (Test-FmsFileDoPath -LiteralPath $sourced) { $dispatchTexts.Add((Get-FmsFileDoContent -LiteralPath $sourced -Raw)) }
 }
 $dispatchText = $dispatchTexts -join "`n"
 

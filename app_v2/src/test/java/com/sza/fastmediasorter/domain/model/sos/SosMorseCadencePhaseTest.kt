@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.model.sos
 
+import com.sza.sos.signal.SosMorseCadence
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

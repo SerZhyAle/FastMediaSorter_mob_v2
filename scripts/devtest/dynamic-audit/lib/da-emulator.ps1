@@ -22,6 +22,11 @@
     kernel property that only the emulator kernel sets is read as well.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '..\..\lib\target-device.ps1')
 
 function Assert-DaEmulatorTarget {
@@ -65,7 +70,7 @@ function Get-DaSdkRoot {
         Android SDK root: ANDROID_HOME, ANDROID_SDK_ROOT, then the parent of the adb platform-tools folder.
     #>
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)) {
-        if ($root -and (Test-Path -LiteralPath (Join-Path $root 'emulator'))) { return $root }
+        if ($root -and (Test-FmsFileDoPath -LiteralPath (Join-Path $root 'emulator'))) { return $root }
     }
     $adb = Find-Adb
     if ($adb) { return (Split-Path -Parent (Split-Path -Parent $adb)) }
@@ -98,9 +103,9 @@ function Start-DaEmulator {
     )
     $adb = Get-DaAdbPath
     $emulatorExe = Join-Path (Join-Path (Get-DaSdkRoot) 'emulator') 'emulator.exe'
-    if (-not (Test-Path -LiteralPath $emulatorExe)) { throw "emulator.exe not found at $emulatorExe" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $emulatorExe)) { throw "emulator.exe not found at $emulatorExe" }
     $paths = Get-DaPaths
-    New-Item -ItemType Directory -Path $paths.State -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $paths.State -Force | Out-Null
     $before = @(Get-OnlineAdbDevices -Adb $adb)
     $argList = @('-avd', $Avd, '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-save', '-gpu', 'swiftshader_indirect') + $ExtraArgs
     $logOut = Join-Path $paths.State "emulator-$Avd.out.log"
@@ -126,7 +131,7 @@ function Start-DaEmulator {
     $serial = $null
     while (-not $serial -and (Get-DaMonotonicMs) -lt $deadline) {
         if ($proc.HasExited) { throw "emulator exited early with code $($proc.ExitCode); see $logErr" }
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
         $raw = & $adb devices 2>$null
         foreach ($line in $raw) {
             if ($line -match '^(emulator-\d+)\s') {
@@ -149,7 +154,7 @@ function Start-DaEmulator {
             Write-DaJson -Path (Get-DaEmulatorRecordPath) -InputObject $record -Durable
             return [pscustomobject]@{ Serial = $serial; Pid = $proc.Id; BootMs = $record.bootMs }
         }
-        Start-Sleep -Seconds 2
+        Wait-FmsFileDoDuration -Seconds 2
     }
     throw "AVD '$Avd' ($serial) did not finish booting within $BootTimeoutSec s"
     }
@@ -184,7 +189,7 @@ function Stop-DaEmulator {
     }
     if (-not $proc -or -not $sameStart) {
         Release-FmsDeviceLease -Keys $leaseKeys
-        Remove-Item -LiteralPath $recordPath -Force
+        Remove-FmsFileDoItem -Path $recordPath -Permanent
         return "recorded pid $($record.pid) is gone or was recycled; nothing stopped"
     }
     if ($record.serial) {
@@ -194,7 +199,7 @@ function Stop-DaEmulator {
         $proc.Kill($true)
         $proc.WaitForExit()
     }
-    Remove-Item -LiteralPath $recordPath -Force
+    Remove-FmsFileDoItem -Path $recordPath -Permanent
     Release-FmsDeviceLease -Keys $leaseKeys
     return "stopped emulator pid $($record.pid) ($($record.avd))"
 }
@@ -227,9 +232,9 @@ function Get-DaSubject {
     }
     $hostMatch = $null
     # The watch build shares the debug application id, so its artifact is looked up beside the phone's.
-    $apkRoots = @(@('app_v2/build/outputs/apk', 'wear/build/outputs/apk') | ForEach-Object { Join-Path (Get-DaPaths).RepoRoot $_ } | Where-Object { Test-Path -LiteralPath $_ })
+    $apkRoots = @(@('app_v2/build/outputs/apk', 'wear/build/outputs/apk') | ForEach-Object { Join-Path (Get-DaPaths).RepoRoot $_ } | Where-Object { Test-FmsFileDoPath -LiteralPath $_ })
     if ($deviceSha -and $apkRoots.Count) {
-        foreach ($apk in (Get-ChildItem -LiteralPath $apkRoots -Recurse -Filter '*.apk' -File)) {
+        foreach ($apk in (Get-FmsFileDoChildItem -LiteralPath $apkRoots -Recurse -Filter '*.apk' -File)) {
             if ((Get-DaFileSha256 -Path $apk.FullName) -eq $deviceSha) {
                 $hostMatch = [System.IO.Path]::GetRelativePath((Get-DaPaths).RepoRoot, $apk.FullName) -replace '\\', '/'
                 break

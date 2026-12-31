@@ -1,7 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase.ticket
 
 import android.content.Context
-import com.sza.fastmediasorter.data.cloud.GoogleDriveAuthPlugin
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
@@ -20,7 +20,8 @@ import javax.inject.Inject
  * already lists for the app, which hides the account that needs the sign-in (S4814).
  */
 class GrantTicketDriveAccessUseCase @Inject constructor(
-    private val identityRepository: GoogleIdentityRepository
+    private val identityRepository: GoogleIdentityRepository,
+    private val scopePolicy: GoogleDriveScopePolicy
 ) {
 
     /**
@@ -30,20 +31,14 @@ class GrantTicketDriveAccessUseCase @Inject constructor(
      */
     suspend operator fun invoke(
         activityContext: Context,
-        driveScopes: Set<GoogleScope> = DRIVE_SCOPES,
-        signInScopes: Set<GoogleScope> = GoogleDriveAuthPlugin.DRIVE_SIGN_IN_SCOPES
+        driveScopes: Set<GoogleScope> = scopePolicy.driveConsentGrantScopes,
+        signInScopes: Set<GoogleScope> = scopePolicy.signInScopes
     ): IdentitySignInResult =
         if (identityRepository.state.value is PrimaryGoogleAccountState.Bound) {
             identityRepository.grantScopes(activityContext, driveScopes)
         } else {
             identityRepository.signInPrimary(activityContext, signInScopes, preferAccountChooser = true)
         }
-
-    companion object {
-        // The identity scopes are already bound with the account; only the Drive ones can be missing.
-        val DRIVE_SCOPES: Set<GoogleScope> = GoogleDriveAuthPlugin.DRIVE_SIGN_IN_SCOPES -
-            setOf(GoogleScope.EMAIL, GoogleScope.PROFILE, GoogleScope.OPENID)
-    }
 }
 
 /** S5361: the e-mail of the Google account a Drive ticket goes to; null while none is signed in. */

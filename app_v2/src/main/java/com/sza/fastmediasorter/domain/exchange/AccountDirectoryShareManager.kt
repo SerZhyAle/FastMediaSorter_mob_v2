@@ -54,7 +54,7 @@ class AccountDirectoryShareManager @Inject constructor(
     /** Alive only while somebody collects it; the last value is dropped with the last collector. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val directories: SharedFlow<List<SharedAccountDirectory>> = accounts.entries
-        .map { held -> held.filter(DeviceExchangeAccountEntry::acceptsCommands) }
+        .map { held -> held.filter { it.acceptsCommands || it.takesPartInSchedule } }
         .distinctUntilChanged { old, new -> old.map(::streamKey) == new.map(::streamKey) }
         .flatMapLatest { entries ->
             if (entries.isEmpty()) {
@@ -66,13 +66,15 @@ class AccountDirectoryShareManager @Inject constructor(
         .shareIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun directoryOf(entry: DeviceExchangeAccountEntry): Flow<SharedAccountDirectory> = tunnel.liveDirectory
-        .map { it?.identity == entry.identity }
-        .distinctUntilChanged()
-        .flatMapLatest { held ->
-            if (held) fromTunnel(entry) else fromWatcher(entry)
+    private fun directoryOf(entry: DeviceExchangeAccountEntry): Flow<SharedAccountDirectory> =
+        combine(tunnel.ownedIdentity, tunnel.liveDirectory) { owned, dir ->
+            owned == entry.identity || dir?.identity == entry.identity
         }
-        .onStart { emit(SharedAccountDirectory.Checking(entry)) }
+            .distinctUntilChanged()
+            .flatMapLatest { held ->
+                if (held) fromTunnel(entry) else fromWatcher(entry)
+            }
+            .onStart { emit(SharedAccountDirectory.Checking(entry)) }
 
     private fun fromTunnel(entry: DeviceExchangeAccountEntry): Flow<SharedAccountDirectory> =
         tunnel.liveDirectory.mapNotNull { held ->

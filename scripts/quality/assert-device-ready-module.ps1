@@ -60,14 +60,19 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
 $probeRelative = 'scripts/devtest/device-ready.ps1'
-if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $probeRelative))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $probeRelative))) {
     Write-Error "device-ready-module: COULD NOT VERIFY - $probeRelative does not exist in this checkout." -ErrorAction Continue
     Write-Host "assert-device-ready-module: COULD NOT VERIFY ($probeRelative does not exist in this checkout)"
     exit 2
@@ -97,8 +102,8 @@ $structural = @(
 )
 $baselinePath = Join-Path $PSScriptRoot 'device-ready-module-baseline.txt'
 $baselined = @()
-if (Test-Path -LiteralPath $baselinePath) {
-    $baselined = @(Get-Content -LiteralPath $baselinePath |
+if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
+    $baselined = @(Get-FmsFileDoContent -LiteralPath $baselinePath |
             ForEach-Object { ($_ -split '#', 2)[0].Trim() } |
             Where-Object { $_ })
 }
@@ -132,19 +137,19 @@ if ($ChangedFiles) {
         })
     foreach ($rel in $wanted) {
         $full = Join-Path $repoRoot $rel
-        if (Test-Path -LiteralPath $full -PathType Leaf) { $candidates += (Get-Item -LiteralPath $full -Force) }
+        if (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf) { $candidates += (Get-Item -LiteralPath $full -Force) }
     }
 }
 else {
     foreach ($root in $scanRoots) {
         $full = Join-Path $repoRoot $root
-        if (-not (Test-Path -LiteralPath $full)) { continue }
-        $candidates += @(Get-ChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue |
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
+        $candidates += @(Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue |
                 Where-Object { $_.FullName -notmatch '[\\/](node_modules|build|\.gradle|\.kotlin)[\\/]' })
     }
     foreach ($rel in $scanRootFiles) {
         $full = Join-Path $repoRoot $rel
-        if (Test-Path -LiteralPath $full -PathType Leaf) { $candidates += (Get-Item -LiteralPath $full -Force) }
+        if (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf) { $candidates += (Get-Item -LiteralPath $full -Force) }
     }
 }
 
@@ -156,7 +161,7 @@ foreach ($file in $candidates) {
     if ($exempt -contains $rel) { continue }
     if ($excludedRoots | Where-Object { $rel.StartsWith($_) }) { continue }
 
-    $lines = @(Get-Content -LiteralPath $file.FullName -ErrorAction SilentlyContinue)
+    $lines = @(Get-FmsFileDoContent -LiteralPath $file.FullName -ErrorAction SilentlyContinue)
     if ($lines.Count -eq 0) { continue }
     # `deviceReadyArgs` is the profile's spelling: the harness splats that array into the probe, so
     # the array IS the call site even though the file never writes the script's name beside it.

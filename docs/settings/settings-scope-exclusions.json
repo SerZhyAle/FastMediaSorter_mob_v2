@@ -7,6 +7,10 @@
     "category": "entity-editor",
     "reason": "Configures one scheduled copy/move job, not a standing app-wide preference."
   },
+  "dialog_filter": {
+    "category": "session-scoped",
+    "reason": "Configures the browse file filter (date, media types, size, and showSystemFolders) for the current resource, not a standing app-wide preference in AppSettings."
+  },
   "dialog_filter_resource": {
     "category": "entity-editor",
     "reason": "Configures the sort/filter for the current browse session, not a persisted app-wide preference."
@@ -38,5 +42,33 @@
   "activity_broadcast_control": {
     "category": "session-scoped",
     "reason": "Live audio broadcast controller activity; configures runtime broadcast session parameters rather than standing app-wide settings."
+  },
+  "activity_tourist_tile_customization": {
+    "category": "entity-editor",
+    "reason": "Configures tourist dashboard tile layout and watch sync for the tourist surface, not a standing app-wide preference in AppSettings."
+  },
+  "dialog_remote_scheduled_operation": {
+    "category": "entity-editor",
+    "reason": "Configures one remote scheduled operation, not a standing app-wide preference."
+  },
+  "item_remote_scheduled_operation": {
+    "category": "entity-editor",
+    "reason": "RecyclerView item for one remote scheduled operation, not a standing app-wide preference."
+  },
+  "item_auto_sort_rule": {
+    "category": "entity-editor",
+    "reason": "RecyclerView item for one auto-sort rule, not a standing app-wide preference."
+  },
+  "item_tourist_tile_config": {
+    "category": "entity-editor",
+    "reason": "RecyclerView item for one tourist dashboard tile, not a standing app-wide preference."
+  },
+  "sheet_send_to": {
+    "category": "session-scoped",
+    "reason": "Action bottom sheet for sending one file; switchCleanShare toggles clean-share for the current send action, not a standing app-wide preference."
+  },
+  "item_offered_storage": {
+    "category": "entity-editor",
+    "reason": "RecyclerView item for one offered local storage entry (read-only toggle per storage), not a standing app-wide preference in AppSettings."
   }
 }

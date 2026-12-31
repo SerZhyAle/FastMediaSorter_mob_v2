@@ -199,19 +199,21 @@ internal class NoLegalDiagnosticsCollectors(
         )
         val files = paths.filter { File(it).exists() }
         val packages = listOf(
-            "com.topjohnwu.magisk", "me.weishu.kernelsu", "me.bmax.apatch",
+            "com.topjohnwu.magisk",
+            "me.weishu.kernelsu",
+            "me.bmax.apatch",
         ).filter { isPackageInstalled(it) }
         val found = files + packages
-        return if (found.isEmpty()) "none detected" else found.joinToString(", ")
+        return if (found.isEmpty()) none else found.joinToString(", ")
     }
 
     private fun selinuxStatus(): String {
         val file = File("/sys/fs/selinux/enforce")
-        if (!file.exists()) return "n/a"
+        if (!file.exists()) return na
         return when (file.readText().trim()) {
             "1" -> "Enforcing"
             "0" -> "Permissive"
-            else -> "unknown"
+            else -> unknown
         }
     }
 
@@ -220,20 +222,20 @@ internal class NoLegalDiagnosticsCollectors(
 
     private fun xposedStatus(): String = try {
         Class.forName("de.robv.android.xposed.XposedBridge")
-        "present"
+        text(R.string.sysinfo_value_present)
     } catch (e: ClassNotFoundException) {
-        "not present"
+        text(R.string.sysinfo_value_not_present)
     }
 
     private fun buildTags(): String {
-        val tags = Build.TAGS ?: return "unknown"
+        val tags = Build.TAGS ?: return unknown
         return if (tags.contains("test-keys")) "$tags (custom/AOSP)" else tags
     }
 
     private fun bootloaderLocked(): String = when (systemProperty("ro.boot.flash.locked")) {
-        "1" -> "locked"
-        "0" -> "unlocked"
-        else -> "unknown"
+        "1" -> text(R.string.sysinfo_value_locked)
+        "0" -> text(R.string.sysinfo_value_unlocked)
+        else -> unknown
     }
 
     private fun systemUptime(): String {
@@ -248,15 +250,17 @@ internal class NoLegalDiagnosticsCollectors(
         val clazz = Class.forName("android.os.SystemProperties")
         val get = clazz.getMethod("get", String::class.java)
         val value = get.invoke(null, key) as? String
-        return value?.takeIf { it.isNotBlank() } ?: "unknown"
+        return value?.takeIf { it.isNotBlank() } ?: unknown
     }
 
     // --- Permissions -----------------------------------------------------------------------------
 
     private fun postNotifications(): String =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissionState("android.permission.POST_NOTIFICATIONS")
-        else "n/a"
+        } else {
+            na
+        }
 
     private fun ignoringBatteryOptimizations(): String {
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -266,15 +270,17 @@ internal class NoLegalDiagnosticsCollectors(
     private fun accessibilityServices(): String {
         val enabled = Settings.Secure.getString(
             context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        )?.takeIf { it.isNotBlank() } ?: return "none"
+        )?.takeIf { it.isNotBlank() } ?: return none
         return enabled.split(":").size.toString()
     }
 
     private fun manageExternalStorage(): String =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) yesNo(Environment.isExternalStorageManager()) else "n/a"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) yesNo(Environment.isExternalStorageManager()) else na
 
     private fun permissionState(permission: String): String =
-        granted(context.packageManager.checkPermission(permission, context.packageName) == PackageManager.PERMISSION_GRANTED)
+        granted(
+            context.packageManager.checkPermission(permission, context.packageName) == PackageManager.PERMISSION_GRANTED
+        )
 
     private fun canRequestInstalls(): String = yesNo(context.packageManager.canRequestPackageInstalls())
 
@@ -289,7 +295,7 @@ internal class NoLegalDiagnosticsCollectors(
             @Suppress("DEPRECATION")
             pm.getInstallerPackageName(pkg)
         }
-        return name?.takeIf { it.isNotBlank() } ?: "sideloaded / unknown"
+        return name?.takeIf { it.isNotBlank() } ?: "sideloaded / $unknown"
     }
 
     @Suppress("DEPRECATION", "PackageManagerGetSignatures")
@@ -302,7 +308,7 @@ internal class NoLegalDiagnosticsCollectors(
         } else {
             pm.getPackageInfoCompat(pkg, PackageManager.GET_SIGNATURES).signatures
         }
-        val first = signatures?.firstOrNull() ?: return "unknown"
+        val first = signatures?.firstOrNull() ?: return unknown
         val digest = MessageDigest.getInstance("SHA-256").digest(first.toByteArray())
         return digest.joinToString(":") { String.format(Locale.US, "%02X", it) }
     }
@@ -315,13 +321,17 @@ internal class NoLegalDiagnosticsCollectors(
             "Huawei AppGallery" to "com.huawei.appmarket",
         )
         val present = stores.filterValues { isPackageInstalled(it) }.keys
-        return if (present.isEmpty()) "none" else present.joinToString(", ")
+        return if (present.isEmpty()) none else present.joinToString(", ")
     }
 
     private fun appVersion(): String {
         val info = context.packageManager.getPackageInfoCompat(context.packageName)
-        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
-        else @Suppress("DEPRECATION") info.versionCode.toLong()
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
         return "${info.versionName} ($code)"
     }
 
@@ -334,26 +344,27 @@ internal class NoLegalDiagnosticsCollectors(
     // --- Runtimes --------------------------------------------------------------------------------
 
     private fun webViewProvider(): String {
-        val pkg = WebView.getCurrentWebViewPackage() ?: return "n/a"
+        val pkg = WebView.getCurrentWebViewPackage() ?: return na
         return "${pkg.packageName} ${pkg.versionName}"
     }
 
-    private fun pythonStatus(): String = if (isClassPresent("com.chaquo.python.Python")) "present (Chaquopy)" else "n/a"
+    private fun pythonStatus(): String =
+        if (isClassPresent("com.chaquo.python.Python")) "${text(R.string.sysinfo_value_present)} (Chaquopy)" else na
 
     private fun ytDlpStatus(): String =
-        if (isClassPresent("com.chaquo.python.Python")) "bundled (via Python)" else "n/a"
+        if (isClassPresent("com.chaquo.python.Python")) "bundled (via Python)" else na
 
     private fun ffmpegStatus(): String {
-        val nativeDir = context.applicationInfo.nativeLibraryDir?.let { File(it) } ?: return "n/a"
-        val names = nativeDir.listFiles()?.map { it.name.lowercase(Locale.US) } ?: return "n/a"
+        val nativeDir = context.applicationInfo.nativeLibraryDir?.let { File(it) } ?: return na
+        val names = nativeDir.listFiles()?.map { it.name.lowercase(Locale.US) } ?: return na
         val present = listOf("ffmpeg", "ffprobe").filter { bin -> names.any { it.contains(bin) } }
-        return if (present.isEmpty()) "not bundled" else present.joinToString(", ")
+        return if (present.isEmpty()) text(R.string.sysinfo_value_not_bundled) else present.joinToString(", ")
     }
 
     private fun tesseractStatus(): String {
         val tessdata = File(context.filesDir, "tessdata")
         val files = tessdata.listFiles()?.filter { it.name.endsWith(".traineddata") }?.map { it.name }
-        return if (files.isNullOrEmpty()) "not loaded" else files.joinToString(", ")
+        return if (files.isNullOrEmpty()) text(R.string.sysinfo_value_not_loaded) else files.joinToString(", ")
     }
 
     private fun xrRuntime(): String = xrEnvironmentDetector.detect().name
@@ -362,11 +373,11 @@ internal class NoLegalDiagnosticsCollectors(
 
     private fun mountLines(): List<String> = File("/proc/mounts").takeIf { it.canRead() }?.readLines().orEmpty()
 
-    private fun mountCount(): String = mountLines().size.takeIf { it > 0 }?.toString() ?: "n/a"
+    private fun mountCount(): String = mountLines().size.takeIf { it > 0 }?.toString() ?: na
 
     private fun mountPoints(): String {
         val points = mountLines().mapNotNull { it.split(" ").getOrNull(1) }.distinct()
-        if (points.isEmpty()) return "n/a"
+        if (points.isEmpty()) return na
         val shown = points.take(MAX_MOUNT_POINTS).joinToString(", ")
         return if (points.size > MAX_MOUNT_POINTS) "$shown, .. (+${points.size - MAX_MOUNT_POINTS})" else shown
     }
@@ -388,39 +399,39 @@ internal class NoLegalDiagnosticsCollectors(
 
     private fun dnsServers(): String {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val active = cm.activeNetwork ?: return "n/a"
+        val active = cm.activeNetwork ?: return na
         val dns = cm.getLinkProperties(active)?.dnsServers?.mapNotNull { it.hostAddress }?.distinct().orEmpty()
-        return if (dns.isEmpty()) "n/a" else dns.joinToString(", ")
+        return if (dns.isEmpty()) na else dns.joinToString(", ")
     }
 
     private fun vpnInterfaces(): String {
         val vpn = NetworkInterface.getNetworkInterfaces().toList()
             .filter { it.isUp && (it.name.startsWith("tun") || it.name.startsWith("ppp")) }
             .map { it.name }
-        return if (vpn.isEmpty()) "none" else vpn.joinToString(", ")
+        return if (vpn.isEmpty()) none else vpn.joinToString(", ")
     }
 
     private fun httpProxy(): String {
-        val host = System.getProperty("http.proxyHost")?.takeIf { it.isNotBlank() } ?: return "none"
+        val host = System.getProperty("http.proxyHost")?.takeIf { it.isNotBlank() } ?: return none
         val port = System.getProperty("http.proxyPort")?.takeIf { it.isNotBlank() } ?: "?"
         return "$host:$port"
     }
 
     private fun activeTransport(): String {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return "none") ?: return "none"
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return none) ?: return none
         val transports = buildList {
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) add("Wi-Fi")
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) add("Cellular")
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) add(text(R.string.sysinfo_value_cellular))
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) add("Ethernet")
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) add("VPN")
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) add("Bluetooth")
         }
-        return if (transports.isEmpty()) "other" else transports.joinToString(", ")
+        return if (transports.isEmpty()) text(R.string.sysinfo_value_other) else transports.joinToString(", ")
     }
 
     private fun privateDns(): String =
-        Settings.Global.getString(context.contentResolver, "private_dns_mode")?.takeIf { it.isNotBlank() } ?: "unknown"
+        Settings.Global.getString(context.contentResolver, "private_dns_mode")?.takeIf { it.isNotBlank() } ?: unknown
 
     private fun metered(): String {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -436,7 +447,7 @@ internal class NoLegalDiagnosticsCollectors(
     }
 
     private fun openFdCount(): String =
-        File("/proc/self/fd").listFiles()?.size?.toString() ?: "n/a"
+        File("/proc/self/fd").listFiles()?.size?.toString() ?: na
 
     private fun totalRam(): String {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -446,17 +457,17 @@ internal class NoLegalDiagnosticsCollectors(
     }
 
     private fun thermalStatus(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "n/a"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return na
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         return when (pm.currentThermalStatus) {
-            PowerManager.THERMAL_STATUS_NONE -> "none"
-            PowerManager.THERMAL_STATUS_LIGHT -> "light"
-            PowerManager.THERMAL_STATUS_MODERATE -> "moderate"
-            PowerManager.THERMAL_STATUS_SEVERE -> "severe"
-            PowerManager.THERMAL_STATUS_CRITICAL -> "critical"
-            PowerManager.THERMAL_STATUS_EMERGENCY -> "emergency"
-            PowerManager.THERMAL_STATUS_SHUTDOWN -> "shutdown"
-            else -> "unknown"
+            PowerManager.THERMAL_STATUS_NONE -> text(R.string.sysinfo_value_thermal_none)
+            PowerManager.THERMAL_STATUS_LIGHT -> text(R.string.sysinfo_value_thermal_light)
+            PowerManager.THERMAL_STATUS_MODERATE -> text(R.string.sysinfo_value_thermal_moderate)
+            PowerManager.THERMAL_STATUS_SEVERE -> text(R.string.sysinfo_value_thermal_severe)
+            PowerManager.THERMAL_STATUS_CRITICAL -> text(R.string.sysinfo_value_thermal_critical)
+            PowerManager.THERMAL_STATUS_EMERGENCY -> text(R.string.sysinfo_value_thermal_emergency)
+            PowerManager.THERMAL_STATUS_SHUTDOWN -> text(R.string.sysinfo_value_thermal_shutdown)
+            else -> unknown
         }
     }
 
@@ -481,7 +492,7 @@ internal class NoLegalDiagnosticsCollectors(
             "EMUI" to systemProperty("ro.build.version.emui"),
             "OxygenOS" to systemProperty("ro.oxygen.version"),
             "ColorOS" to systemProperty("ro.build.version.opporom"),
-        ).filter { (_, v) -> v != "unknown" }
+        ).filter { (_, v) -> v != unknown }
         if (candidates.isNotEmpty()) {
             return candidates.joinToString(", ") { (k, v) -> "$k $v" }
         }
@@ -491,17 +502,17 @@ internal class NoLegalDiagnosticsCollectors(
     private fun cryptoState(): String {
         val state = systemProperty("ro.crypto.state")
         val type = systemProperty("ro.crypto.type")
-        return if (type != "unknown") "$state ($type)" else state
+        return if (type != unknown) "$state ($type)" else state
     }
 
     private fun kernelProcVersion(): String =
-        File("/proc/version").takeIf { it.canRead() }?.readLines()?.firstOrNull()?.take(96) ?: "n/a"
+        File("/proc/version").takeIf { it.canRead() }?.readLines()?.firstOrNull()?.take(96) ?: na
 
     private fun nearbyWifiPermission(): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissionState("android.permission.NEARBY_WIFI_DEVICES")
         } else {
-            "n/a (< API 33)"
+            "$na (< API 33)"
         }
 
     private fun bluetoothConnectPermission(): String =
@@ -513,20 +524,20 @@ internal class NoLegalDiagnosticsCollectors(
 
     private fun notificationListeners(): String {
         val raw = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
-            ?.takeIf { it.isNotBlank() } ?: return "none"
+            ?.takeIf { it.isNotBlank() } ?: return none
         return raw.split(":").size.toString()
     }
 
     private fun stepCounterReading(): String {
-        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return "n/a"
-        val sensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return "unsupported"
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return na
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return text(R.string.sysinfo_value_unsupported)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             context.packageManager.checkPermission(
                 "android.permission.ACTIVITY_RECOGNITION",
                 context.packageName,
             ) != PackageManager.PERMISSION_GRANTED
         ) {
-            return "supported (${sensor.name}, permission denied)"
+            return supportedNamed("${sensor.name}, permission $denied")
         }
         var steps: Float? = null
         val latch = CountDownLatch(1)
@@ -552,7 +563,7 @@ internal class NoLegalDiagnosticsCollectors(
             if (registered) {
                 latch.await(STEP_SAMPLE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             }
-            steps?.let { String.format(Locale.US, "%.0f steps", it) } ?: "supported (${sensor.name})"
+            steps?.let { String.format(Locale.US, "%.0f steps", it) } ?: supportedNamed(sensor.name)
         } finally {
             runCatching { sm.unregisterListener(listener) }
             runCatching { thread.quitSafely() }
@@ -560,7 +571,7 @@ internal class NoLegalDiagnosticsCollectors(
     }
 
     private fun stepAndMotionSensors(): String {
-        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return "n/a"
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return na
         val checks = listOf(
             "Step detector" to Sensor.TYPE_STEP_DETECTOR,
             "Significant motion" to Sensor.TYPE_SIGNIFICANT_MOTION,
@@ -570,11 +581,11 @@ internal class NoLegalDiagnosticsCollectors(
         val present = checks.mapNotNull { (label, type) ->
             label.takeIf { sm.getDefaultSensor(type) != null }
         }
-        return if (present.isEmpty()) "none" else present.joinToString(", ")
+        return if (present.isEmpty()) none else present.joinToString(", ")
     }
 
     private fun bodyAndHealthSensors(): String {
-        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return "n/a"
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return na
         val checks = listOf(
             "Heart rate" to Sensor.TYPE_HEART_RATE,
             "Heart beat" to SENSOR_TYPE_HEART_BEAT,
@@ -583,14 +594,14 @@ internal class NoLegalDiagnosticsCollectors(
         val present = checks.mapNotNull { (label, type) ->
             sm.getDefaultSensor(type)?.let { "$label (${it.name})" }
         }
-        return if (present.isEmpty()) "none" else present.joinToString(", ")
+        return if (present.isEmpty()) none else present.joinToString(", ")
     }
 
     private fun installSourceDetails(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "n/a (< API 30)"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "$na (< API 30)"
         val info = context.packageManager.getInstallSourceInfo(context.packageName)
-        val initiating = info.initiatingPackageName ?: "none"
-        val originating = info.originatingPackageName ?: "none"
+        val initiating = info.initiatingPackageName ?: none
+        val originating = info.originatingPackageName ?: none
         return "init=$initiating, orig=$originating"
     }
 
@@ -611,10 +622,10 @@ internal class NoLegalDiagnosticsCollectors(
         val pm = context.packageManager
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val homePkg = pm.resolveActivityCompat(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName ?: "unknown"
+            ?.activityInfo?.packageName ?: unknown
         val browserIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://example.com"))
         val browserPkg = pm.resolveActivityCompat(browserIntent, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName ?: "unknown"
+            ?.activityInfo?.packageName ?: unknown
         return "Home: $homePkg, Browser: $browserPkg"
     }
 
@@ -627,7 +638,7 @@ internal class NoLegalDiagnosticsCollectors(
     }
 
     private fun nativeLibInventory(): String {
-        val dir = context.applicationInfo.nativeLibraryDir?.let(::File) ?: return "n/a"
+        val dir = context.applicationInfo.nativeLibraryDir?.let(::File) ?: return na
         val libs = dir.listFiles()?.filter { it.name.endsWith(".so") }.orEmpty()
         val totalBytes = libs.sumOf { it.length() }
         return "${libs.size} .so files (${formatBytes(totalBytes)})"
@@ -648,10 +659,10 @@ internal class NoLegalDiagnosticsCollectors(
 
     private fun widevineDrmSummary(): String {
         val widevineUuid = UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L)
-        if (!MediaDrm.isCryptoSchemeSupported(widevineUuid)) return "unsupported"
+        if (!MediaDrm.isCryptoSchemeSupported(widevineUuid)) return text(R.string.sysinfo_value_unsupported)
         val drm = MediaDrm(widevineUuid)
         return try {
-            val level = runCatching { drm.getPropertyString("securityLevel") }.getOrDefault("unknown")
+            val level = runCatching { drm.getPropertyString("securityLevel") }.getOrDefault(unknown)
             val vendor = runCatching { drm.getPropertyString(MediaDrm.PROPERTY_VENDOR) }.getOrDefault("?")
             val version = runCatching { drm.getPropertyString(MediaDrm.PROPERTY_VERSION) }.getOrDefault("?")
             "$level ($vendor $version)"
@@ -667,11 +678,11 @@ internal class NoLegalDiagnosticsCollectors(
 
     private fun securityProvidersSummary(): String {
         val providers = Security.getProviders().map { "${it.name} ${it.version}" }
-        return if (providers.isEmpty()) "none" else providers.take(4).joinToString(", ")
+        return if (providers.isEmpty()) none else providers.take(4).joinToString(", ")
     }
 
     private fun privateAndWakeupSensors(): String {
-        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return "n/a"
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return na
         val all = sm.getSensorList(Sensor.TYPE_ALL)
         val privateCount = all.count { it.type >= Sensor.TYPE_DEVICE_PRIVATE_BASE }
         val wakeCount = all.count { it.isWakeUpSensor }
@@ -688,15 +699,15 @@ internal class NoLegalDiagnosticsCollectors(
             val opts = parts.getOrNull(3)?.split(",")?.firstOrNull() ?: ""
             if (mp in targets) "$mp:$fs($opts)" else null
         }.distinct()
-        return if (matched.isEmpty()) "n/a" else matched.joinToString(", ")
+        return if (matched.isEmpty()) na else matched.joinToString(", ")
     }
 
     private fun zramAndSwapDetails(): String {
         val algo = File("/sys/block/zram0/comp_algorithm")
-            .takeIf { it.canRead() }?.readText()?.trim() ?: "n/a"
+            .takeIf { it.canRead() }?.readText()?.trim() ?: na
         val diskBytes = File("/sys/block/zram0/disksize")
             .takeIf { it.canRead() }?.readText()?.trim()?.toLongOrNull()
-        val diskText = diskBytes?.let(::formatBytes) ?: "n/a"
+        val diskText = diskBytes?.let(::formatBytes) ?: na
         return "zram0=$diskText, algo=$algo"
     }
 
@@ -706,7 +717,7 @@ internal class NoLegalDiagnosticsCollectors(
             val f = File("/sys/block/$dev/queue/scheduler")
             f.takeIf { it.canRead() }?.readText()?.trim()?.let { "$dev: $it" }
         }
-        return if (found.isEmpty()) "n/a" else found.joinToString("; ")
+        return if (found.isEmpty()) na else found.joinToString("; ")
     }
 
     private fun directExternalAccess(): String {
@@ -718,7 +729,7 @@ internal class NoLegalDiagnosticsCollectors(
         val list = NetworkInterface.getNetworkInterfaces().toList()
             .filter { it.isUp && !it.isLoopback }
             .map { "${it.name} (MTU ${it.mtu})" }
-        return if (list.isEmpty()) "none" else list.joinToString(", ")
+        return if (list.isEmpty()) none else list.joinToString(", ")
     }
 
     @Suppress("DEPRECATION")
@@ -736,9 +747,9 @@ internal class NoLegalDiagnosticsCollectors(
     }
 
     private fun wifiSsidAndBssid(): String {
-        val info = currentWifiInfo() ?: return "n/a"
+        val info = currentWifiInfo() ?: return na
         val ssid = info.ssid?.trim('"')?.takeIf { it.isNotBlank() } ?: "<unknown ssid>"
-        val bssid = info.bssid ?: "unknown"
+        val bssid = info.bssid ?: unknown
         return "SSID=$ssid, BSSID=$bssid"
     }
 
@@ -750,16 +761,16 @@ internal class NoLegalDiagnosticsCollectors(
         val rssi = info?.rssi ?: -127
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         val lp = cm?.activeNetwork?.let(cm::getLinkProperties)
-        val gateway = lp?.routes?.firstOrNull { it.isDefaultRoute }?.gateway?.hostAddress ?: "n/a"
+        val gateway = lp?.routes?.firstOrNull { it.isDefaultRoute }?.gateway?.hostAddress ?: na
         return "${speed}Mbps, ${freq}MHz, ${rssi}dBm, gw=$gateway"
     }
 
     @Suppress("MissingPermission")
     private fun bluetoothDetails(): String {
-        val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager ?: return "n/a"
-        val adapter = bm.adapter ?: return "unsupported"
+        val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager ?: return na
+        val adapter = bm.adapter ?: return text(R.string.sysinfo_value_unsupported)
         val enabled = runCatching { adapter.isEnabled }.getOrDefault(false)
-        if (!enabled) return "off"
+        if (!enabled) return onOff(false)
         val bonded = runCatching {
             adapter.bondedDevices?.mapNotNull { it.name?.takeIf(String::isNotBlank) }.orEmpty()
         }.getOrDefault(emptyList())
@@ -769,11 +780,11 @@ internal class NoLegalDiagnosticsCollectors(
             val top = bonded.take(3).joinToString(", ")
             "${bonded.size} bonded ($top)"
         }
-        return "on, $bondedSummary"
+        return "${onOff(true)}, $bondedSummary"
     }
 
     private fun cellularAndSimState(): String {
-        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return "n/a"
+        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return na
         val simState = when (tm.simState) {
             TelephonyManager.SIM_STATE_READY -> "Ready"
             TelephonyManager.SIM_STATE_ABSENT -> "Absent"
@@ -782,8 +793,8 @@ internal class NoLegalDiagnosticsCollectors(
             TelephonyManager.SIM_STATE_NETWORK_LOCKED -> "Network locked"
             else -> "State(${tm.simState})"
         }
-        val carrier = tm.networkOperatorName?.takeIf { it.isNotBlank() } ?: "none"
-        val simOp = tm.simOperatorName?.takeIf { it.isNotBlank() } ?: "none"
+        val carrier = tm.networkOperatorName?.takeIf { it.isNotBlank() } ?: none
+        val simOp = tm.simOperatorName?.takeIf { it.isNotBlank() } ?: none
         val roaming = yesNo(tm.isNetworkRoaming)
         return "SIM=$simState ($simOp), Net=$carrier, roaming=$roaming"
     }
@@ -792,7 +803,7 @@ internal class NoLegalDiagnosticsCollectors(
         "PID=${Process.myPid()}, UID=${Process.myUid()}, 64-bit=${yesNo(Process.is64Bit())}"
 
     private fun processSelinuxContext(): String =
-        File("/proc/self/attr/current").takeIf { it.canRead() }?.readText()?.trim()?.trim('\u0000') ?: "n/a"
+        File("/proc/self/attr/current").takeIf { it.canRead() }?.readText()?.trim()?.trim('\u0000') ?: na
 
     private fun processPssAndVmRss(): String {
         val pssKb = Debug.getPss()
@@ -800,19 +811,19 @@ internal class NoLegalDiagnosticsCollectors(
             ?.readLines()
             ?.firstOrNull { it.startsWith("VmRSS:") }
             ?.removePrefix("VmRSS:")
-            ?.trim() ?: "n/a"
+            ?.trim() ?: na
         return "PSS=${pssKb / 1024} MB, VmRSS=$rssLine"
     }
 
     private fun cpuGovernorAndLiveFreq(): String {
         val cores = Runtime.getRuntime().availableProcessors()
         val gov = File("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
-            .takeIf { it.canRead() }?.readText()?.trim() ?: "unknown"
+            .takeIf { it.canRead() }?.readText()?.trim() ?: unknown
         val curMhz = (0 until cores).mapNotNull { idx ->
             File("/sys/devices/system/cpu/cpu$idx/cpufreq/scaling_cur_freq")
                 .takeIf { it.canRead() }?.readText()?.trim()?.toLongOrNull()?.let { "${it / 1000}MHz" }
         }.distinct()
-        val curText = if (curMhz.isEmpty()) "n/a" else curMhz.take(4).joinToString(", ")
+        val curText = if (curMhz.isEmpty()) na else curMhz.take(4).joinToString(", ")
         return "gov=$gov, cur=$curText"
     }
 
@@ -827,12 +838,12 @@ internal class NoLegalDiagnosticsCollectors(
                 val tempC = if (rawTemp > 1000L) rawTemp / 1000.0 else rawTemp.toDouble()
                 if (tempC in 1.0..150.0) String.format(Locale.US, "%s:%.1fC", type, tempC) else null
             }.orEmpty()
-        return if (zones.isEmpty()) "n/a" else zones.take(6).joinToString(", ")
+        return if (zones.isEmpty()) na else zones.take(6).joinToString(", ")
     }
 
     private fun sysfsBatteryHardware(): String {
         val base = File("/sys/class/power_supply/battery")
-        if (!base.exists()) return "n/a"
+        if (!base.exists()) return na
         val designUah = File(base, "charge_full_design").takeIf { it.canRead() }?.readText()?.trim()?.toLongOrNull()
         val fullUah = File(base, "charge_full").takeIf { it.canRead() }?.readText()?.trim()?.toLongOrNull()
         val cycles = File(base, "cycle_count").takeIf { it.canRead() }?.readText()?.trim()
@@ -861,13 +872,31 @@ internal class NoLegalDiagnosticsCollectors(
 
     private fun formatBytes(bytes: Long): String {
         val mb = bytes / (1024.0 * 1024.0)
-        return if (mb >= 1024) String.format(Locale.US, "%.2f GB", mb / 1024.0)
-        else String.format(Locale.US, "%.1f MB", mb)
+        return if (mb >= 1024) {
+            String.format(Locale.US, "%.2f GB", mb / 1024.0)
+        } else {
+            String.format(Locale.US, "%.1f MB", mb)
+        }
     }
 
-    private fun yesNo(value: Boolean): String = if (value) "yes" else "no"
-    private fun onOff(value: Boolean): String = if (value) "on" else "off"
-    private fun granted(value: Boolean): String = if (value) "granted" else "denied"
+    private fun yesNo(value: Boolean): String =
+        text(if (value) R.string.sysinfo_value_yes else R.string.sysinfo_value_no)
+
+    private fun onOff(value: Boolean): String =
+        text(if (value) R.string.sysinfo_value_on else R.string.sysinfo_value_off)
+
+    private fun granted(value: Boolean): String =
+        if (value) text(R.string.sysinfo_value_granted) else denied
+
+    private val denied: String get() = text(R.string.sysinfo_value_denied)
+    private val none: String get() = text(R.string.sysinfo_value_none)
+    private val na: String get() = text(R.string.sysinfo_value_na)
+    private val unknown: String get() = text(R.string.sysinfo_value_unknown)
+
+    private fun text(@StringRes res: Int): String = context.getString(res)
+
+    private fun supportedNamed(detail: String): String =
+        context.getString(R.string.sysinfo_value_supported_named, detail)
 
     private fun section(
         group: SystemInfoGroup,
@@ -887,7 +916,7 @@ internal class NoLegalDiagnosticsCollectors(
         } else {
             Timber.w(e, "noLegal diagnostics: failed to read a field")
         }
-        "unknown"
+        unknown
     }
 
     private companion object {

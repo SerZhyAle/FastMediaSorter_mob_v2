@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.util.TypedValue
@@ -24,6 +25,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
@@ -106,6 +108,9 @@ class TextViewerManager(
 
         /** The editor panel opened or closed; a host whose toolbar depends on that state re-lays it out. */
         fun onEditorVisibilityChanged() {}
+
+        /** The editor overwrote [path] with [sizeBytes]; a host with a file list behind it updates the row. */
+        fun onTextFileSaved(path: String, sizeBytes: Long) {}
     }
 
     private var currentFile: MediaFile? = null
@@ -223,6 +228,7 @@ class TextViewerManager(
             // S0189: dirty-state tint applies to the top editor toolbar (action buttons live there now).
             hostView = safeViews.editorToolbar,
             calculatorEnabled = calculatorEnabledFlow,
+            isNote = ::isCurrentNote,
             isDirty = dirtyTracker.isDirty,
             coroutineScope = editorControlsScope,
             cleanColor = com.sza.fastmediasorter.ui.editor.dirty.DirtyToolbarTinter.TRANSPARENT_PRESERVE_ORIGINAL,
@@ -254,7 +260,7 @@ class TextViewerManager(
         context = context,
         safeViews = safeViews,
         undoRedoProvider = { undoRedoManager },
-        isCursorPositionSuppressed = { checklistManager.isChecklistMode },
+        isCursorPositionSuppressed = { checklistManager.isChecklistMode || isCurrentNote() },
     )
     private val checklistManager: TextEditorChecklistManager = TextEditorChecklistManager(
         context = context,
@@ -403,14 +409,14 @@ class TextViewerManager(
         actionPanelManager.setup(
             TextEditorActionPanelCallbacks(
                 safeViews = safeViews,
-                getSaveFlow = { saveFlow },
+                getSaveFlow = ::saveFlowForOpenFile,
                 getCurrentLocalFile = { currentLocalFile },
                 getTextNoteStagingRegistry = { textNoteStagingRegistry },
                 saveDialogDefaultName = ::saveDialogDefaultName,
                 cacheNewlySavedNote = ::cacheNewlySavedNote,
                 fallbackActions = FallbackEditorActions(
                     rebaselineDirtyTracker = dirtyTracker::rebaseline,
-                    isDirty = { dirtyTracker.isDirty.value },
+                    unsaved = UnsavedEditsGate({ dirtyTracker.isDirty.value }, ::confirmUnsavedEditorText),
                     saveEditedText = { onSuccess -> saveEditedText(onSuccess) },
                     saveContentDocument = { onSuccess ->
                         editorModeController.saveContentDocument(canWriteCurrentDocument, allowCopy = true, onSuccess)
@@ -419,7 +425,14 @@ class TextViewerManager(
                     finishActivity = callback::finishActivity,
                     beforeCaptureText = checklistManager::commitPendingInlineEdit,
                     onDraftCommitted = ::handleNoteCommitted,
-                    onDraftDiscarded = editorModeController::onEditorDiscarded,
+                    onDraftDiscarded = { unsavedFile ->
+                        if (unsavedFile != null) {
+                            coroutineScope.launch(ioDispatcher + NonCancellable) {
+                                if (unsavedFile.exists()) unsavedFile.delete()
+                            }
+                        }
+                        editorModeController.onEditorDiscarded()
+                    },
                 ),
                 openCalculator = callback::launchEditorCalculator,
                 exitEditMode = ::exitEditMode,
@@ -898,6 +911,16 @@ class TextViewerManager(
         autoSaveManager = null
     }
 
+    private fun confirmUnsavedEditorText(onSave: () -> Unit, onDiscard: () -> Unit) {
+        val activity = context as? Activity
+        if (activity == null) {
+            // Without a window for the question the text is kept: the editor stays open.
+            Timber.w("text editor host is not an Activity - cannot confirm discarding unsaved text")
+            return
+        }
+        DrawUnsavedCloseDialog.show(activity, deletesFile = false, onSave = onSave, onDiscard = onDiscard)
+    }
+
     /** Persist any unsaved editor text immediately before leaving or pausing the host. */
     fun flushUnsavedDraft() {
         if (isEditorOpen()) editorModeController.flushUnsavedDraft()
@@ -1156,7 +1179,11 @@ class TextViewerManager(
     }
 
     /** The editor saves UTF-8, so the paged copy takes the saved bytes and its offsets are rebuilt. */
+    private fun reportTextSaved(path: String, content: String) =
+        callback.onTextFileSaved(path, content.toByteArray(Charsets.UTF_8).size.toLong())
+
     private suspend fun refreshPagerAfterSave(content: String) {
+        currentFile?.path?.let { reportTextSaved(it, content) }
         val pager = textFilePager ?: return
         try {
             withContext(ioDispatcher) {
@@ -1207,6 +1234,8 @@ class TextViewerManager(
         content: String,
     ) {
         val localPath = outcome.editableLocalPath ?: outcome.finalPath.takeIf { outcome.isLocalSaveOnly }
+        // Only an overwrite of the listed file changes its row; a new or renamed one has no row to update.
+        if (currentFile?.path == outcome.finalPath) reportTextSaved(outcome.finalPath, content)
         if (localPath != null) {
             currentLocalFile = java.io.File(localPath)
             currentFile = currentFile?.copy(name = outcome.finalName, path = localPath)
@@ -1234,6 +1263,14 @@ class TextViewerManager(
         } else {
             baseName
         }
+    }
+
+    // The flow writes only the file it is given. For a remote file that is a disposable cache copy, so unless
+    // the staging registry knows where to upload it, the save has to take the path that uploads.
+    private fun saveFlowForOpenFile(): TextEditorSaveFlow? {
+        val isStaged = currentLocalFile?.let { textNoteStagingRegistry?.lookup(it) } != null
+        val isRemote = currentFile?.path?.let(networkFileManager::isRemotePath) == true
+        return saveFlow?.takeUnless { isRemote && !isStaged }
     }
 
     private fun exitEditMode() = editorModeController.exitEditMode()
@@ -1378,6 +1415,9 @@ class TextViewerManager(
 
     /** True while the text editor panel replaces the read-only text view. */
     fun isEditorOpen(): Boolean = safeViews.textEditContainer.isVisible
+
+    private fun isCurrentNote(): Boolean =
+        com.sza.fastmediasorter.util.NotesFolderPolicy.isNotePath(currentFile?.path.orEmpty())
 
     /** S4676: the editor's actions live in the player's overflow menu; no-op while the editor is closed. */
     fun addEditorOverflowItems(menu: android.view.Menu) {

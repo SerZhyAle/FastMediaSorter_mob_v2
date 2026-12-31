@@ -14,7 +14,12 @@ import com.sza.fastmediasorter.domain.model.SortMode
         Index(value = ["isDestination", "destinationOrder"], name = "idx_resources_is_destination_order"),
         Index(value = ["supportedMediaTypesFlags"], name = "idx_resources_media_types"),
         Index(value = ["credentialsId"], name = "idx_resources_credentials_id"),
-        Index(value = ["cloudProvider"], name = "idx_resources_cloud_provider")
+        Index(value = ["cloudProvider"], name = "idx_resources_cloud_provider"),
+        Index(
+            value = ["exchange_account", "exchange_resource_id"],
+            unique = true,
+            name = "idx_resources_exchange_binding"
+        )
     ]
 )
 data class ResourceEntity(
@@ -131,5 +136,10 @@ data class ResourceEntity(
     // S5115, SOURCE-PIN 0.1 rule 3: protected state stored apart from accessPin.
     // defaultValue="0" matches MIGRATION_64_65.
     @ColumnInfo(name = "pin_required", defaultValue = "0")
-    val pinRequired: Boolean = false
+    val pinRequired: Boolean = false,
+
+    // FMSAND-5755: friendly peer device name (e.g. "SZAMEDIA") persisted from the exchange directory so Browse,
+    // Resource Editor, and resource cards do not fall back to raw sftp:// URLs or protocol labels.
+    @ColumnInfo(name = "exchange_device_name", defaultValue = "NULL")
+    val exchangeDeviceName: String? = null
 )

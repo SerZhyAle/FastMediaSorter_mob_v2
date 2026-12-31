@@ -321,4 +321,21 @@ class LinkAutoDownloadCoordinatorTest {
             "Expected Saved when anonymous fallback succeeded despite refused session, got: $result"
         }
     }
+
+    @Test
+    fun http_error_from_strategy_maps_to_failed_http_error() = runTest {
+        val strategy = mockk<UrlExtractionStrategy>()
+        every { strategy.id } returns "direct"
+        every { registry.ordered() } returns listOf(strategy)
+        every { cookieStore.loadForHostAccountOrBest(any(), any()) } returns emptyList()
+        every { cookieStore.listAllAccounts() } returns emptyList()
+        coEvery { strategy.probe(any()) } returns ProbeResult.Applicable("text/html", null)
+        coEvery { strategy.open(any(), any()) } returns OpenResult.HttpError(404)
+
+        val result = coordinator.handle("https://example.com/missing_404.png", noOpCallbacks, null)
+
+        assert(result == LinkAutoDownloadCoordinator.Result.Failed.HttpError(404)) {
+            "Expected Failed.HttpError(404), got: $result"
+        }
+    }
 }

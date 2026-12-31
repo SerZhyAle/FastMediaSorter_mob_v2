@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.local.db.AppDatabase
@@ -119,6 +120,10 @@ class AudioNowPlayingWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(
                 R.id.widget_audio_now_playing_container,
                 openAppPendingIntent(context)
+            )
+            views.setViewVisibility(
+                R.id.widget_audio_now_playing_actions,
+                if (snapshot.active) View.VISIBLE else View.GONE
             )
             if (!snapshot.active) return
 

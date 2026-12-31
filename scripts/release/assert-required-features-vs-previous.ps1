@@ -57,7 +57,7 @@
 
     The previous release is the newest folder below the judged versionCode that carries a Play
     production mark of that artifact, written by confirm-fgs-snapshot.ps1: for the phone
-    required-features.txt or fgs-types.json, for a watch artifact its confirmed snapshot. A folder
+    required-features.txt or fgs-types.json, for every other artifact its confirmed snapshot. A folder
     without a mark (a refused or unshipped build, another artifact's release) is passed over. When
     the phone's marked folder holds no required-features.txt the script exits 2 and never falls back
     to an older release. An unconfirmed pending snapshot newer than the baseline is named in the
@@ -71,12 +71,16 @@
     as a bundle; their scratch output goes under -WorkDir, never the repository root.
 
 .PARAMETER Artifact
-    Which published artifact is judged: phone (default), wear or watchface.
+    Which published artifact is judged: phone (default, the Android 8+ bundle), legacy (the Android
+    7 bundle of the same listing), wear or watchface. The two phone bundles share a package, so each
+    is told apart by its own family - an eight-digit versionCode and a minSdk below 26 for legacy -
+    and is compared only with its own previous release.
 
 .PARAMETER Bundle
     The release bundle to judge. Default: the newest .aab of the artifact's release build in this
-    tree - app_v2/build/outputs/bundle/standardRelease/, wear/build/outputs/bundle/standardRelease/
-    or watchface/build/outputs/bundle/release/. Ignored with -BadgingFile.
+    tree - app_v2/build/outputs/bundle/standardRelease/, app_v2/build/outputs/bundle/legacyRelease/,
+    wear/build/outputs/bundle/standardRelease/ or watchface/build/outputs/bundle/release/. Ignored
+    with -BadgingFile.
 
 .PARAMETER Previous
     The previous release's bundle, in place of the archived snapshot. Ignored with
@@ -147,7 +151,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('phone', 'wear', 'watchface')] [string] $Artifact = 'phone',
+    [ValidateSet('phone', 'legacy', 'wear', 'watchface')] [string] $Artifact = 'phone',
     [string] $Bundle,
     [string] $Previous,
     [string] $ArchiveRoot,
@@ -160,6 +164,9 @@ param(
     [string] $WorkDir,
     [switch] $Help
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
@@ -186,7 +193,7 @@ function Resolve-ArchiveRoot {
         . (Join-Path $PSScriptRoot '../utils/project-paths.ps1')
         $root = Get-ArtifactSink -Kind Deobfuscation -Quiet
     }
-    if (-not $root -or -not (Test-Path -LiteralPath $root -PathType Container)) {
+    if (-not $root -or -not (Test-FmsFileDoPath -LiteralPath $root -PathType Container)) {
         $problem = "deobfuscation archive root not reachable: '$root'; set FMS_SINK_DEOBFUSCATION, or pass -ArchiveRoot, -Previous or -PreviousBadgingFile"
         return [pscustomobject]@{ Problem = $problem; Path = '' }
     }
@@ -249,15 +256,15 @@ function Resolve-Aapt2 {
         $sdkRoots = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Android/Sdk' })) | Where-Object { $_ }
         foreach ($sdk in $sdkRoots) {
             $toolsDir = Join-Path $sdk 'build-tools'
-            if (-not (Test-Path -LiteralPath $toolsDir -PathType Container)) { continue }
-            $newest = Get-ChildItem -LiteralPath $toolsDir -Directory -ErrorAction SilentlyContinue |
-                Where-Object { $_.Name -match '^\d+(\.\d+)*' -and (Test-Path -LiteralPath (Join-Path $_.FullName $exe) -PathType Leaf) } |
+            if (-not (Test-FmsFileDoPath -LiteralPath $toolsDir -PathType Container)) { continue }
+            $newest = Get-FmsFileDoChildItem -LiteralPath $toolsDir -Directory -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match '^\d+(\.\d+)*' -and (Test-FmsFileDoPath -LiteralPath (Join-Path $_.FullName $exe) -PathType Leaf) } |
                 Sort-Object { [version](([regex]::Match($_.Name, '^\d+(\.\d+){0,3}').Value) + $(if ($_.Name -notmatch '\.') { '.0' } else { '' })) } -Descending |
                 Select-Object -First 1
             if ($newest) { $aapt = Join-Path $newest.FullName $exe; break }
         }
     }
-    if (-not $aapt -or -not (Test-Path -LiteralPath $aapt -PathType Leaf)) {
+    if (-not $aapt -or -not (Test-FmsFileDoPath -LiteralPath $aapt -PathType Leaf)) {
         $problem = if ($aapt) { "aapt2 not found: $aapt" } else { 'aapt2 not found under build-tools of ANDROID_HOME, ANDROID_SDK_ROOT or %LOCALAPPDATA%\Android\Sdk; pass -Aapt2' }
         return [pscustomobject]@{ Problem = $problem; Path = '' }
     }
@@ -268,23 +275,23 @@ function Resolve-Bundletool {
     <# Returns Problem, Command (the argument prefix that runs bundletool). #>
     $bt = $Bundletool
     if (-not $bt) {
-        $onPath = Get-Command bundletool -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        $onPath = Find-FmsFileDoProgram bundletool -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($onPath) { $bt = $onPath.Source }
         else {
-            foreach ($dir in (($env:PATH -split [System.IO.Path]::PathSeparator) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) })) {
-                $jar = Get-ChildItem -LiteralPath $dir -File -Filter 'bundletool*.jar' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+            foreach ($dir in (($env:PATH -split [System.IO.Path]::PathSeparator) | Where-Object { $_ -and (Test-FmsFileDoPath -LiteralPath $_ -PathType Container) })) {
+                $jar = Get-FmsFileDoChildItem -LiteralPath $dir -File -Filter 'bundletool*.jar' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
                 if ($jar) { $bt = $jar.FullName; break }
             }
         }
     }
-    if (-not $bt -or -not (Test-Path -LiteralPath $bt -PathType Leaf)) {
+    if (-not $bt -or -not (Test-FmsFileDoPath -LiteralPath $bt -PathType Leaf)) {
         $problem = if ($bt) { "bundletool not found: $bt" } else { 'bundletool not found: pass -Bundletool <bundletool-all.jar> (none is on PATH)' }
         return [pscustomobject]@{ Problem = $problem; Command = @() }
     }
     if ($bt -notlike '*.jar') { return [pscustomobject]@{ Problem = ''; Command = @($bt) } }
-    $java = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $java = Find-FmsFileDoProgram java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     $javaPath = if ($java) { $java.Source } elseif ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME ($(if ($IsWindows) { 'bin/java.exe' } else { 'bin/java' })) } else { '' }
-    if (-not $javaPath -or -not (Test-Path -LiteralPath $javaPath -PathType Leaf)) {
+    if (-not $javaPath -or -not (Test-FmsFileDoPath -LiteralPath $javaPath -PathType Leaf)) {
         return [pscustomobject]@{ Problem = "java not found (on PATH or under JAVA_HOME) to run $bt"; Command = @() }
     }
     return [pscustomobject]@{ Problem = ''; Command = @($javaPath, '-jar', $bt) }
@@ -294,14 +301,11 @@ function Resolve-Bundletool {
 function Get-BundleModules {
     <# Returns Problem and Modules: the top folders of the bundle that hold a manifest. #>
     param([string] $BundlePath)
-    try { $zip = [System.IO.Compression.ZipFile]::OpenRead($BundlePath) }
+    try { $entries = @(Get-FmsFileDoZipEntries -Archive $BundlePath) }
     catch { return [pscustomobject]@{ Problem = "not a readable bundle: $BundlePath ($($_.Exception.Message))"; Modules = @() } }
-    try {
-        $modules = @(foreach ($entry in $zip.Entries) {
-                if ($entry.FullName -match '^([^/]+)/manifest/AndroidManifest\.xml$') { $Matches[1] }
-            })
-    }
-    finally { $zip.Dispose() }
+    $modules = @(foreach ($entry in $entries) {
+            if ($entry.FullName -match '^([^/]+)/manifest/AndroidManifest\.xml$') { $Matches[1] }
+        })
     $problem = if ($modules.Count -eq 0) { "no <module>/manifest/AndroidManifest.xml inside $BundlePath" } else { '' }
     return [pscustomobject]@{ Problem = $problem; Modules = @($modules | Sort-Object) }
 }
@@ -333,7 +337,7 @@ function Get-BundleBadging {
     <# Dumps the badging of one bundle (base module, or its universal APK). Returns Text and Problem. #>
     param([string] $BundlePath, [string] $Label)
     $out = [pscustomobject]@{ Text = ''; Problem = '' }
-    if (-not (Test-Path -LiteralPath $BundlePath -PathType Leaf)) { $out.Problem = "$Label bundle not found: $BundlePath"; return $out }
+    if (-not (Test-FmsFileDoPath -LiteralPath $BundlePath -PathType Leaf)) { $out.Problem = "$Label bundle not found: $BundlePath"; return $out }
     # .NET resolves a relative path against the process directory, not the PowerShell location.
     $BundlePath = (Resolve-Path -LiteralPath $BundlePath).ProviderPath
     $aapt = Resolve-Aapt2
@@ -359,8 +363,8 @@ function Get-BundleBadging {
     }
 
     $dir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Join-Path $WorkDir $Label))
-    Remove-FileDoItem -Path $dir -Permanent -IgnoreErrors
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    Remove-FmsFileDoItem -Path $dir -Permanent -IgnoreErrors
+    New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     $scratch = [System.Collections.Generic.List[string]]::new()
 
     if ($baseOnly) {
@@ -370,7 +374,7 @@ function Get-BundleBadging {
         try { New-BaseModuleApk -BundlePath $BundlePath -Destination $proto }
         catch { $out.Problem = "cannot repack the base module of the $Label bundle: $($_.Exception.Message)"; return $out }
         $log = & $aapt.Path 'convert' '--output-format' 'binary' '-o' $apk $proto 2>&1 | Out-String
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $apk -PathType Leaf)) {
+        if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath -LiteralPath $apk -PathType Leaf)) {
             $out.Problem = "aapt2 convert failed for $Label bundle (exit $LASTEXITCODE): $($log.Trim())"
             return $out
         }
@@ -382,24 +386,21 @@ function Get-BundleBadging {
         $exe = $bt.Command[0]
         $prefix = @($bt.Command | Select-Object -Skip 1)
         $btLog = & $exe @prefix 'build-apks' "--bundle=$BundlePath" "--output=$apks" '--mode=universal' 2>&1 | Out-String
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $apks -PathType Leaf)) {
+        if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath -LiteralPath $apks -PathType Leaf)) {
             $out.Problem = "bundletool build-apks failed for $Label bundle (exit $LASTEXITCODE): $($btLog.Trim())"
             return $out
         }
-        $zip = [System.IO.Compression.ZipFile]::OpenRead($apks)
-        try {
-            $entry = $zip.Entries | Where-Object { $_.FullName -eq 'universal.apk' } | Select-Object -First 1
-            if (-not $entry) { $out.Problem = "no universal.apk inside $apks"; return $out }
-            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $apk, $true)
-        }
-        finally { $zip.Dispose() }
+        $apksEntries = @(Get-FmsFileDoZipEntries -Archive $apks)
+        $hasUniversal = @($apksEntries | Where-Object { $_.FullName -eq 'universal.apk' }).Count -gt 0
+        if (-not $hasUniversal) { $out.Problem = "no universal.apk inside $apks"; return $out }
+        Expand-FmsFileDoZipEntry -Archive $apks -Entry 'universal.apk' -Destination $apk -Replace
     }
 
     $text = & $aapt.Path 'dump' 'badging' $apk 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) { $out.Problem = "aapt2 dump badging failed for $Label (exit $LASTEXITCODE): $($text.Trim())"; return $out }
     # The dump is the evidence the release keeps; the APKs it came from are rebuilt on demand.
-    [System.IO.File]::WriteAllText((Join-Path $dir 'badging.txt'), $text)
-    foreach ($scratchFile in $scratch.ToArray()) { Remove-FileDoItem -Path $scratchFile -Permanent -IgnoreErrors }
+    (Write-FmsFileDoText ((Join-Path $dir 'badging.txt')) ($text))
+    foreach ($scratchFile in $scratch.ToArray()) { Remove-FmsFileDoItem -Path $scratchFile -Permanent -IgnoreErrors }
     $out.Text = $text
     return $out
 }
@@ -407,8 +408,8 @@ function Get-BundleBadging {
 function Get-BadgingInput {
     param([string] $DumpFile, [string] $BundlePath, [string] $Label)
     if ($DumpFile) {
-        if (-not (Test-Path -LiteralPath $DumpFile -PathType Leaf)) { return [pscustomobject]@{ Text = ''; Problem = "$Label badging file not found: $DumpFile"; Origin = $DumpFile } }
-        return [pscustomobject]@{ Text = [System.IO.File]::ReadAllText($DumpFile); Problem = ''; Origin = $DumpFile }
+        if (-not (Test-FmsFileDoPath -LiteralPath $DumpFile -PathType Leaf)) { return [pscustomobject]@{ Text = ''; Problem = "$Label badging file not found: $DumpFile"; Origin = $DumpFile } }
+        return [pscustomobject]@{ Text = (Read-FmsFileDoText ($DumpFile)); Problem = ''; Origin = $DumpFile }
     }
     $dumped = Get-BundleBadging -BundlePath $BundlePath -Label $Label
     return [pscustomobject]@{ Text = $dumped.Text; Problem = $dumped.Problem; Origin = $BundlePath }
@@ -418,12 +419,13 @@ function Get-BadgingInput {
 if (-not $BadgingFile -and -not $Bundle) {
     $buildOutput = @{
         phone     = 'app_v2/build/outputs/bundle/standardRelease'
+        legacy    = 'app_v2/build/outputs/bundle/legacyRelease'
         wear      = 'wear/build/outputs/bundle/standardRelease'
         watchface = 'watchface/build/outputs/bundle/release'
     }
     $bundleRoot = Join-Path $projectRoot $buildOutput[$Artifact]
-    if (Test-Path -LiteralPath $bundleRoot -PathType Container) {
-        $found = Get-ChildItem -LiteralPath $bundleRoot -File -Filter '*.aab' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (Test-FmsFileDoPath -LiteralPath $bundleRoot -PathType Container) {
+        $found = Get-FmsFileDoChildItem -LiteralPath $bundleRoot -File -Filter '*.aab' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if ($found) { $Bundle = $found.FullName }
     }
     if (-not $Bundle) {
@@ -443,7 +445,7 @@ if ($new.Problem) {
 }
 # The phone bundle judged as a watch one would pass against the watch baseline's wider required set,
 # so a watch artifact has to prove what it is. The reverse mistake already fails on type.watch.
-if ($Artifact -ne 'phone') {
+if ($Artifact -in 'wear', 'watchface') {
     $isWatch = $new.Required.Contains('android.hardware.type.watch')
     $isFace = $new.Package.EndsWith('.watchface', [StringComparison]::Ordinal)
     if (-not $isWatch -or ($isFace -ne ($Artifact -eq 'watchface'))) {
@@ -453,12 +455,29 @@ if ($Artifact -ne 'phone') {
     }
 }
 
+# The two phone bundles carry one package name, so the package check below cannot tell them apart: a
+# standard bundle judged against the legacy baseline would report a raised minSdk that never happened,
+# and the reverse would report nothing at all.
+function Get-PhoneFamilyProblem {
+    param($Badging, [string] $Origin)
+    if ($Artifact -notin 'phone', 'legacy') { return '' }
+    $eightDigits = $null -ne $Badging.VersionCode -and $Badging.VersionCode -ge 10000000 -and $Badging.VersionCode -le 99999999
+    $isLegacy = $eightDigits -and $Badging.MinSdk -lt 26
+    if ($isLegacy -eq ($Artifact -eq 'legacy')) { return '' }
+    return "not the $Artifact bundle: versionCode $($Badging.VersionCode), minSdk $($Badging.MinSdk) - $Origin"
+}
+$familyProblem = Get-PhoneFamilyProblem -Badging $new -Origin $newInput.Origin
+if ($familyProblem) {
+    Write-Host "assert-required-features-vs-previous: COULD NOT VERIFY ($familyProblem)" -ForegroundColor Red
+    exit 2
+}
+
 # --- Snapshot only ---------------------------------------------------------------------------
 if ($SnapshotTo) {
     $snapshotPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($SnapshotTo)
     try {
-        New-Item -ItemType Directory -Path (Split-Path -Parent $snapshotPath) -Force | Out-Null
-        [System.IO.File]::WriteAllText($snapshotPath, $newInput.Text)
+        New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $snapshotPath) -Force | Out-Null
+        (Write-FmsFileDoText ($snapshotPath) ($newInput.Text))
     }
     catch {
         Write-Host "assert-required-features-vs-previous: COULD NOT VERIFY (snapshot not written: $snapshotPath ($($_.Exception.Message)))" -ForegroundColor Red
@@ -478,12 +497,12 @@ if (-not $PreviousBadgingFile -and -not $Previous) {
     # A folder at or above the judged versionCode is this build (retained before the Play commit) or
     # a later one, never the previous release - the same rule assert-fgs-types-vs-previous.ps1 keeps.
     $judgedCode = if ($null -ne $new.VersionCode) { $new.VersionCode } else { [long]::MaxValue }
-    $below = @(Get-ChildItem -LiteralPath $archive.Path -Directory -ErrorAction SilentlyContinue |
+    $below = @(Get-FmsFileDoChildItem -LiteralPath $archive.Path -Directory -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -match '^\d+$' -and [long]$_.Name -lt $judgedCode } |
             Sort-Object { [long]$_.Name } -Descending)
-    $has = { param($folder, $file) Test-Path -LiteralPath (Join-Path $folder.FullName $file) -PathType Leaf }
+    $has = { param($folder, $file) Test-FmsFileDoPath -LiteralPath (Join-Path $folder.FullName $file) -PathType Leaf }
     # fgs-types.json marks a phone production release that may lack the snapshot; no such second
-    # mark exists for a watch artifact.
+    # mark exists for the other artifacts.
     $newest = $below | Where-Object { (& $has $_ $confirmedName) -or ($Artifact -eq 'phone' -and (& $has $_ 'fgs-types.json')) } | Select-Object -First 1
     $baselineCode = if ($newest) { [long]$newest.Name } else { 0 }
     $unconfirmed = @($below | Where-Object {
@@ -514,6 +533,11 @@ if ($prev.Problem) {
 }
 if ($prev.Package -cne $new.Package) {
     Write-Host "assert-required-features-vs-previous: COULD NOT VERIFY (the previous release is another package: $($prev.Package), judged $($new.Package) - $($prevInput.Origin))" -ForegroundColor Red
+    exit 2
+}
+$familyProblem = Get-PhoneFamilyProblem -Badging $prev -Origin $prevInput.Origin
+if ($familyProblem) {
+    Write-Host "assert-required-features-vs-previous: COULD NOT VERIFY (the previous release is of another family - $familyProblem)" -ForegroundColor Red
     exit 2
 }
 
@@ -576,14 +600,14 @@ if ($RecordPending) {
     if (-not $recordProblem) {
         $releaseDir = Join-Path $archive.Path "$($new.VersionCode)"
         $confirmedPath = Join-Path $releaseDir $confirmedName
-        if (Test-Path -LiteralPath $confirmedPath -PathType Leaf) {
+        if (Test-FmsFileDoPath -LiteralPath $confirmedPath -PathType Leaf) {
             Write-Host "required-features: $confirmedName already confirmed for versionCode $($new.VersionCode), nothing recorded"
         }
         else {
             $pendingPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Join-Path $releaseDir $pendingName))
             try {
-                New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
-                [System.IO.File]::WriteAllText($pendingPath, $newInput.Text)
+                New-FmsFileDoItem -ItemType Directory -Path $releaseDir -Force | Out-Null
+                (Write-FmsFileDoText ($pendingPath) ($newInput.Text))
                 Write-Host "required-features: pending snapshot -> $pendingPath"
             }
             catch { $recordProblem = "$pendingPath ($($_.Exception.Message))" }

@@ -43,6 +43,7 @@ class AuthSessionsActivity : BaseActivity<ActivityAuthSessionsBinding>() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setUpNavigation(this)
+        binding.toolbar.wrapTitle(maxLines = 2)
     }
 
     override fun observeData() = Unit

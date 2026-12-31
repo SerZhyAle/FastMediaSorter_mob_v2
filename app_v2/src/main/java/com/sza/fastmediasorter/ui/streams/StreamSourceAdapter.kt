@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.os.ConfigurationCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.DiffUtil
@@ -27,12 +28,14 @@ import com.sza.fastmediasorter.ui.browse.InlinePlaybackAnimator
 import com.sza.fastmediasorter.ui.common.recycler.notifyChangedRuns
 import com.sza.fastmediasorter.ui.player.helpers.LanguageFlagFormatter
 import com.sza.fastmediasorter.ui.streams.helpers.StreamBroadcastEndpointManager
+import com.sza.fastmediasorter.ui.streams.helpers.StreamLanguageOptionMapper
 import com.sza.fastmediasorter.ui.streams.helpers.StreamSignal
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicRubricCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.Locale
 
 /**
  * Renders the stream catalog. Row tap launches playback ([onPlay]); the pin affordance promotes the
@@ -93,6 +96,8 @@ class StreamSourceAdapter(
 
     private var playingSignal = StreamSignal.FLOWING
 
+    private var playingConnecting = false
+
     /**
      * S1502: play outcome per channel id, pushed in from its own Flow instead of read off the row.
      * Only the rows whose outcome actually moved are repainted, and only their status bullet.
@@ -123,6 +128,15 @@ class StreamSourceAdapter(
     fun setPlayingSignal(signal: StreamSignal) {
         if (playingSignal == signal) return
         playingSignal = signal
+        currentList.forEachIndexed { index, item ->
+            if (item.id == playingId) notifyItemChanged(index)
+        }
+    }
+
+    /** Marks the active row as still connecting (or done), so it does not claim playback before audio. */
+    fun setPlayingConnecting(connecting: Boolean) {
+        if (playingConnecting == connecting) return
+        playingConnecting = connecting
         currentList.forEachIndexed { index, item ->
             if (item.id == playingId) notifyItemChanged(index)
         }
@@ -189,7 +203,8 @@ class StreamSourceAdapter(
         private fun bindPlayingState(isPlaying: Boolean) {
             val paused = isPlaying && playingPaused
             val stallMark = playingSignal.markRes.takeIf { isPlaying }
-            val label = if (paused) R.string.streams_paused else stallMark ?: R.string.streams_now_playing
+            val active = if (playingConnecting) R.string.streams_connecting else R.string.streams_now_playing
+            val label = if (paused) R.string.streams_paused else stallMark ?: active
             binding.tvNowPlaying.setText(label)
             binding.tvNowPlaying.visibility = if (isPlaying) View.VISIBLE else View.GONE
             if (isPlaying && !paused && stallMark == null) {
@@ -222,7 +237,7 @@ class StreamSourceAdapter(
             bindChip(binding.tvTopic, StreamTopicRubricCatalog.label(binding.root.context, source.topic))
             // Country is shown before language as flag+code (e.g. "🇺🇦 UA"); manual rows leave it null.
             bindChip(binding.tvCountry, countryChipText(binding.tvCountry, source.country))
-            bindChip(binding.tvLanguage, source.language)
+            bindChip(binding.tvLanguage, languageChipText(binding.tvLanguage, source.language))
             val anyChipVisible = listOf(
                 binding.tvGeo,
                 binding.tvTopic,
@@ -287,9 +302,9 @@ class StreamSourceAdapter(
          * holder is still bound to the same url (a recycled row must not flash a previous channel's logo).
          *
          * S0785: when the url has no tile (null index or a decode that yields nothing), fall back to the
-         * channel's country flag in the same slot so the row keeps its alignment instead of collapsing;
-         * a row with neither shows its media-kind glyph, as the grid tile does (ICON-EXTERNAL rule 4:
-         * a missing picture is replaced by the glyph of what it stands for, never an empty slot).
+         * channel's country flag in the same slot so the row keeps its alignment instead of collapsing.
+         * A row with neither collapses the slot: the kind icon next to it already is the glyph of what the
+         * channel is (ICON-EXTERNAL rule 4), and a second copy of it reads as two different things.
          */
         private fun bindFavicon(source: StreamSourceEntity) {
             val url = source.url
@@ -323,21 +338,9 @@ class StreamSourceAdapter(
         /** S0785: the country flag fills the leading slot when no favicon tile is available. */
         private fun showFaviconFallback(source: StreamSourceEntity) {
             val code = source.country?.trim()?.takeIf { it.isNotBlank() }
-            if (code != null && LanguageFlagFormatter.applyCountryFlagGlyph(binding.tvFaviconFlag, code)) {
-                binding.ivFavicon.visibility = View.GONE
-                binding.tvFaviconFlag.visibility = View.VISIBLE
-                return
-            }
-            binding.tvFaviconFlag.visibility = View.GONE
-            val view = binding.ivFavicon
-            view.setImageResource(if (source.mediaKind == "AUDIO") R.drawable.ic_audio else R.drawable.ic_video)
-            ImageViewCompat.setImageTintList(
-                view,
-                ColorStateList.valueOf(
-                    MaterialColors.getColor(view, com.google.android.material.R.attr.colorOnSurfaceVariant)
-                )
-            )
-            view.visibility = View.VISIBLE
+            val flagShown = code != null && LanguageFlagFormatter.applyCountryFlagGlyph(binding.tvFaviconFlag, code)
+            binding.ivFavicon.visibility = View.GONE
+            binding.tvFaviconFlag.visibility = if (flagShown) View.VISIBLE else View.GONE
         }
 
         // S1169: partial-rebind entry points used by the payload path - repaint one affordance only.
@@ -443,6 +446,11 @@ class StreamSourceAdapter(
                 view.contentDescription = context.getString(R.string.stream_access_restricted_desc)
             }
             view.visibility = View.VISIBLE
+        }
+
+        private fun languageChipText(view: TextView, language: String?): String? {
+            val locale = ConfigurationCompat.getLocales(view.resources.configuration)[0] ?: Locale.getDefault()
+            return StreamLanguageOptionMapper.shortNames(language, locale)
         }
 
         /** Catalog metadata only - manual/imported rows leave topic/language null, so hide the chip. */

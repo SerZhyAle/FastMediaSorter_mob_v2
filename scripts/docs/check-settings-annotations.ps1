@@ -32,10 +32,15 @@ param(
     [string] $AnnotationsPath = (Join-Path $PSScriptRoot '..\..\docs\settings\settings-annotations.json')
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
-if (-not (Test-Path $ManifestPath)) { Write-Host "Manifest not found: $ManifestPath" -ForegroundColor Red; exit 1 }
-if (-not (Test-Path $AnnotationsPath)) { Write-Host "Annotations not found: $AnnotationsPath" -ForegroundColor Red; exit 1 }
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
+if (-not (Test-FmsFileDoPath $ManifestPath)) { Write-Host "Manifest not found: $ManifestPath" -ForegroundColor Red; exit 1 }
+if (-not (Test-FmsFileDoPath $AnnotationsPath)) { Write-Host "Annotations not found: $AnnotationsPath" -ForegroundColor Red; exit 1 }
 
 # S3345: ConvertFrom-Json below is tolerant of escapes JSON does not define - it read
 # "прив\'язується" as "прив'язується" for years while python json and JSON.parse refused the whole
@@ -44,7 +49,7 @@ if (-not (Test-Path $AnnotationsPath)) { Write-Host "Annotations not found: $Ann
 # read hides it again.
 function Assert-StrictJson([string] $path) {
     try {
-        $doc = [System.Text.Json.JsonDocument]::Parse((Get-Content $path -Raw))
+        $doc = [System.Text.Json.JsonDocument]::Parse((Get-FmsFileDoContent $path -Raw))
         $doc.Dispose()
     } catch {
         $inner = $_.Exception
@@ -64,8 +69,8 @@ function Assert-StrictJson([string] $path) {
 Assert-StrictJson $ManifestPath
 Assert-StrictJson $AnnotationsPath
 
-$manifest = (Get-Content $ManifestPath -Raw | ConvertFrom-Json).entries
-$annot = Get-Content $AnnotationsPath -Raw | ConvertFrom-Json
+$manifest = (Get-FmsFileDoContent $ManifestPath -Raw | ConvertFrom-Json).entries
+$annot = Get-FmsFileDoContent $AnnotationsPath -Raw | ConvertFrom-Json
 
 # The same view id can appear in multiple sections, so dedup before comparing.
 $manifestKeys = $manifest.key | Sort-Object -Unique
@@ -86,13 +91,13 @@ if (($orphan.Count -or $missing.Count) -and $env:FMS_TIER -ne 'Release') {
     # name is not fragment_settings_*, so the catalog's R.layout references name it.
     $docScopeCatalog = Join-Path $PSScriptRoot '..\..\app_v2\src\main\java\com\sza\fastmediasorter\ui\settings\search\SettingsDocScopeCatalog.kt'
     $docScopeLayouts = @()
-    if (Test-Path -LiteralPath $docScopeCatalog) {
-        $docScopeLayouts = @([regex]::Matches((Get-Content -LiteralPath $docScopeCatalog -Raw), 'R\.layout\.(\w+)') |
+    if (Test-FmsFileDoPath -LiteralPath $docScopeCatalog) {
+        $docScopeLayouts = @([regex]::Matches((Get-FmsFileDoContent -LiteralPath $docScopeCatalog -Raw), 'R\.layout\.(\w+)') |
             ForEach-Object { "$($_.Groups[1].Value).xml" })
     }
-    $layoutFiles = @(Get-ChildItem -Path $layoutRoot -Recurse -Filter '*.xml' |
+    $layoutFiles = @(Get-FmsFileDoChildItem -Path $layoutRoot -Recurse -Filter '*.xml' -File |
         Where-Object { $_.Name -like 'fragment_settings_*.xml' -or $_.Name -in $docScopeLayouts })
-    $layoutText = ($layoutFiles | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+    $layoutText = ($layoutFiles | ForEach-Object { Get-FmsFileDoContent $_.FullName -Raw }) -join "`n"
     if ($orphan.Count) {
         $pending = @($orphan | Where-Object { $layoutText -match ('@\+id/' + [regex]::Escape($_) + '"') })
         $orphan = @($orphan | Where-Object { $_ -notin $pending })

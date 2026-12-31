@@ -9,6 +9,11 @@
   Sourced, never executed directly, so it declares no exit codes of its own.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 # S4901: the one tree source that reads a never-idle window. `android layout --no-idle --full`
 # (Android CLI, `winget install --id Google.AndroidCLI`) returned the player's tree in 1.8 s while audio
 # played and `uiautomator dump` refused, and matched a back-to-back uiautomator dump of a quiet screen
@@ -24,8 +29,8 @@ $script:AndroidCliHelperPackage = 'com.android.cli.interact.instrumentation'
 function Get-AndroidCliPath {
     $override = $env:FMS_ANDROID_CLI
     if ($override -eq 'off') { return $null }
-    if ($override) { return $(if (Test-Path -LiteralPath $override -PathType Leaf) { $override } else { $null }) }
-    $cmd = Get-Command 'android' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($override) { return $(if (Test-FmsFileDoPath -LiteralPath $override -PathType Leaf) { $override } else { $null }) }
+    $cmd = Find-FmsFileDoProgram 'android' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     return $(if ($cmd) { $cmd.Source } else { $null })
 }
 
@@ -59,14 +64,14 @@ function Read-UiTreeViaAndroidCli {
             }
             return @{ ok = $false; xml = $null; idleRefusal = $true; cliBlocked = $true; raw = 'android layout timed out (Play Protect?)' }
         }
-        if (-not (Test-Path -LiteralPath $out -PathType Leaf)) { return $null }
-        $xml = ConvertFrom-AndroidCliLayout -Json (Get-Content -LiteralPath $out -Raw -Encoding UTF8)
+        if (-not (Test-FmsFileDoPath -LiteralPath $out -PathType Leaf)) { return $null }
+        $xml = ConvertFrom-AndroidCliLayout -Json (Get-FmsFileDoContent -LiteralPath $out -Raw -Encoding UTF8)
         return @{ ok = $true; xml = $xml; idleRefusal = $false; raw = 'android layout --no-idle'; source = 'android-cli' }
     } catch {
         Write-Host "NOTE android layout fallback failed on ${Id}: $($_.Exception.Message)" -ForegroundColor Yellow
         return $null
     } finally {
-        Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $out -Permanent -IgnoreErrors
         Invoke-Adb $Id @('shell', 'am', 'force-stop', $script:AndroidCliHelperPackage) -AllowFail | Out-Null
     }
 }
@@ -126,12 +131,12 @@ function Read-UiTreeOnce {
         try {
             Invoke-Adb $Id @('pull', $RemotePath, $tempLocal) -AllowFail | Out-Null
             Invoke-Adb $Id @('shell', 'rm', '-f', $RemotePath) -AllowFail | Out-Null
-            if (Test-Path -LiteralPath $tempLocal -PathType Leaf) {
-                $fileXml = Get-Content -LiteralPath $tempLocal -Raw -Encoding UTF8
+            if (Test-FmsFileDoPath -LiteralPath $tempLocal -PathType Leaf) {
+                $fileXml = Get-FmsFileDoContent -LiteralPath $tempLocal -Raw -Encoding UTF8
                 return @{ ok = $true; xml = $fileXml; idleRefusal = $false; raw = $dumpOut }
             }
         } finally {
-            Remove-Item -LiteralPath $tempLocal -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $tempLocal -Permanent -IgnoreErrors
         }
     }
     return @{ ok = $false; xml = $null; idleRefusal = $false; raw = $dumpOut }
@@ -172,7 +177,7 @@ function Read-UiTreeSettled {
                 $sawIdleRefusal = $true
                 if ($budget -gt $script:UiTreeIdleAttempts) { $budget = $script:UiTreeIdleAttempts }
             }
-            if ($attempt -lt $budget) { Start-Sleep -Milliseconds ($retryDelayMs * $attempt) }
+            if ($attempt -lt $budget) { Wait-FmsFileDoDuration -Milliseconds ($retryDelayMs * $attempt) }
         }
     }
 
@@ -184,7 +189,7 @@ function Read-UiTreeSettled {
     }
 
     $previous = $firstRead.xml
-    Set-Content -LiteralPath $Destination -Value $previous -NoNewline -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $Destination -Value $previous -NoNewline -Encoding UTF8
 
     if (-not $Stable -or $firstRead.source -eq 'android-cli') {
         if ($firstRead.source -eq 'android-cli') {
@@ -196,7 +201,7 @@ function Read-UiTreeSettled {
     $settled = $false
     $wentNonIdle = $false
     for ($read = 2; $read -le $Attempts; $read++) {
-        Start-Sleep -Milliseconds $stableDelayMs
+        Wait-FmsFileDoDuration -Milliseconds $stableDelayMs
         $nextRead = Read-UiTreeOnce -Id $Id -RemotePath $remote
         if ($nextRead.idleRefusal) { $wentNonIdle = $true; break }
         if (-not $nextRead.ok) { continue }
@@ -204,7 +209,7 @@ function Read-UiTreeSettled {
         if ($current -eq $previous) { $settled = $true; break }
         $previous = $current
     }
-    Set-Content -LiteralPath $Destination -Value $previous -NoNewline -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $Destination -Value $previous -NoNewline -Encoding UTF8
     if ($wentNonIdle) {
         Write-Host ("NOTE the screen stopped idling before the read could be confirmed on $Id - the listing is " +
             "the first tree and may lag the screen (S3289: a live readout blocks every further dump)") -ForegroundColor Yellow

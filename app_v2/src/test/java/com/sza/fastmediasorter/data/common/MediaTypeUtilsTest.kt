@@ -27,9 +27,20 @@ class MediaTypeUtilsTest {
     }
 
     @Test
-    fun `getMediaType returns AUDIO for wav and wave extensions`() {
-        assertEquals(MediaType.AUDIO, MediaTypeUtils.getMediaType("S2925_tone.wav"))
-        assertEquals(MediaType.AUDIO, MediaTypeUtils.getMediaType("sound.wave"))
+    fun `wav and wave are excluded from supported audio`() {
+        assertNull(MediaTypeUtils.getMediaType("S2925_tone.wav"))
+        assertNull(MediaTypeUtils.getMediaType("sound.wave"))
+        assertNull(MediaTypeUtils.getMediaTypeFromMime("audio/wav"))
+        assertNull(MediaTypeUtils.getMediaTypeFromMime("audio/x-wav"))
+        assertNull(MediaTypeUtils.getMediaTypeFromMime("audio/vnd.wave"))
+        assertNull(MediaTypeUtils.getMediaTypeFromMimeOrExtension("audio/*", "tone.wav"))
+        assertNull(MediaTypeUtils.getMediaTypeFromMimeOrExtension("audio/wav", "tone.bin"))
+        assertEquals(MediaType.BINARY_OTHER, MediaTypeUtils.getMediaTypeForAllFiles("tone.wav", isAllFilesMode = true))
+        assertNull(MediaTypeUtils.getBrowsableMediaTypeForAllFiles("audio/wav", "tone.wav", isAllFilesMode = false))
+        assertEquals(
+            MediaType.BINARY_OTHER,
+            MediaTypeUtils.getBrowsableMediaTypeForAllFiles("audio/wav", "tone.wav", isAllFilesMode = true)
+        )
     }
 
     @Test

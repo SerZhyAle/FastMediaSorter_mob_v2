@@ -71,12 +71,17 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 if (-not $LogDir) {
     $LogDir = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path 'temp'
 }
-if (-not (Test-Path -LiteralPath $LogDir -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $LogDir -PathType Container)) {
     Write-Host "measure-build-lock-wait: log directory not found: $LogDir" -ForegroundColor Red
     exit 2
 }
@@ -89,14 +94,14 @@ $namePattern = '^check_fast_(?<module>.+)_(?<mode>[A-Za-z]+)_(?<stamp>\d{8}_\d{6
 
 $runs = [System.Collections.Generic.List[object]]::new()
 $refusals = [System.Collections.Generic.List[object]]::new()
-foreach ($file in Get-ChildItem -LiteralPath $LogDir -Filter 'check_fast_*.log' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $LogDir -Filter 'check_fast_*.log' -File) {
     if ($file.Name -notmatch $namePattern) { continue }
     $mode = $Matches['mode']
     $module = $Matches['module']
     $requested = [datetime]::ParseExact($Matches['stamp'], 'yyyyMMdd_HHmmss', $null)
     if ($requested -lt $Since -or $requested -gt $Until) { continue }
 
-    $head = Get-Content -LiteralPath $file.FullName -TotalCount 12
+    $head = Get-FmsFileDoContent -LiteralPath $file.FullName -TotalCount 12
     $domainLine = $head | Where-Object { $_.StartsWith('Build Domains: ') } | Select-Object -First 1
     $domains = if ($domainLine) { $domainLine.Substring(15).Trim() } else { 'unknown' }
     if ($Domain -and @($domains -split '\s*,\s*') -notcontains $Domain) { continue }
@@ -219,7 +224,7 @@ $dominatedWork = [int](($waitDominated | Measure-Object HoldSeconds -Sum).Sum)
 # 120 s one, and both are printed rather than one being chosen here.
 $budgetSeconds = 60
 $refusalHelper = Join-Path (Split-Path -Parent $PSScriptRoot) 'builders\build-queue-refusal.ps1'
-if (Test-Path -LiteralPath $refusalHelper) {
+if (Test-FmsFileDoPath -LiteralPath $refusalHelper) {
     # Read the constant rather than restating it: two copies would let the reported "budget" drift
     # from the one the refusal actually applies, and this table exists to judge that exact number.
     $budgetMatch = Select-String -LiteralPath $refusalHelper -Pattern 'BuildQueueForegroundBudgetSeconds\s*=\s*(\d+)' | Select-Object -First 1

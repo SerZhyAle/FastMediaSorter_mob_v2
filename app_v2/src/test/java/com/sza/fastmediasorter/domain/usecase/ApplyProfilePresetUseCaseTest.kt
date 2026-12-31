@@ -396,6 +396,24 @@ class ApplyProfilePresetUseCaseTest {
         assertEquals(false, disabled.launcherStrongFocusFrame)
     }
 
+    @Test
+    fun `FMSAND-5692 phone and tablet presets enable broadcasting while other profiles leave it off`() {
+        val assetManager = mockk<AssetManager> {
+            every { open(any<String>()) } answers { File(PRESET_ASSET).inputStream() }
+        }
+        val context = mockk<Context> { every { assets } returns assetManager }
+        val matrix = DeviceProfilePresetCsvDataSource(context).load()
+        fun applyProfile(type: DeviceProfileType): AppSettings =
+            matrix.getValue(type).entries.fold(AppSettings()) { acc, (field, raw) ->
+                applier.applyOverride(acc, field, raw)
+            }
+
+        assertTrue(applyProfile(DeviceProfileType.PERSONAL_SMARTPHONE).enableBroadcasting)
+        assertTrue(applyProfile(DeviceProfileType.HOME_TABLET).enableBroadcasting)
+        assertEquals(false, applyProfile(DeviceProfileType.TV_MEDIA_BOX).enableBroadcasting)
+        assertEquals(false, applyProfile(DeviceProfileType.PHOTO_FRAME).enableBroadcasting)
+    }
+
     // FMSAND-5678: the launcher reset reads this to land where Welcome lands - the current profile folded
     // onto factory values, never onto what the user holds now, and nothing written on the way.
     @Test

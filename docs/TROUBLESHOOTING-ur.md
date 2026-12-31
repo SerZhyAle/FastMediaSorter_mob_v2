@@ -12,7 +12,7 @@ permalink: /docs/TROUBLESHOOTING-ur.html
 
 # ٹربل شوٹنگ گائیڈ
 
-Fast Media Sorter & Organizer کے لیے موجودہ ٹربل شوٹنگ گائیڈ۔ جب مسئلہ منتخب کردہ بلڈ پاتھ (Standard، Lite، Photos، Legacy، یا XR / noLegal) پر منحصر ہو تو [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) میں مستند فلیور میٹرکس استعمال کریں۔
+Fast Media Sorter & Organizer کے لیے موجودہ ٹربل شوٹنگ گائیڈ۔ جب مسئلہ منتخب کردہ بلڈ پاتھ (Standard، Lite، Photos، Legacy، یا XR / noLegal) پر منحصر ہو تو [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) میں مستند فلیور میٹرکس استعمال کریں۔
 
 ---
 
@@ -345,7 +345,7 @@ ICY میٹا ڈیٹا کے لیے ایک ایسا Icecast/Shoutcast اسٹریم
 
 - ⚠️ **کوئی RAW فوٹو سپورٹ نہیں** (CR2، NEF، ARW)
 - ⚠️ **نیٹ ورک Undo دستیاب نہیں** (فائلیں مستقل طور پر حذف ہوتی ہیں)
-- ⚠️ **کلاؤڈ اسٹوریج Lite کے سوا ہر فلیور میں بلٹ اِن ہے**؛ کوئی مخصوص بلڈ کون سے پرووائیڈرز پیش کرتی ہے یہ اب بھی ڈیوائس پلیٹ فارم پر منحصر ہو سکتا ہے، اور [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) فی فلیور گرِڈ ہے
+- ⚠️ **کلاؤڈ اسٹوریج Lite کے سوا ہر فلیور میں بلٹ اِن ہے**؛ کوئی مخصوص بلڈ کون سے پرووائیڈرز پیش کرتی ہے یہ اب بھی ڈیوائس پلیٹ فارم پر منحصر ہو سکتا ہے، اور [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) فی فلیور گرِڈ ہے
 - ⚠️ **کوئی ملٹی ڈیوائس سنک نہیں** (پسندیدہ مقامی ہوتے ہیں)
 
 ---

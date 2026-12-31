@@ -6,7 +6,7 @@ permalink: /docs/TECH_STACK.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.12.08 22:43</sub>
+<sub class="doc-stamp">26.12.22 17:35</sub>
 
 # Technology Stack
 
@@ -28,7 +28,7 @@ The pins below are maintained by `scripts/quality/generate-toolchain-pins.ps1`; 
 - compileSdk: 37
 - targetSdk: 37
 - minSdk (standard): 26
-- minSdk (legacy): 23
+- minSdk (legacy): 24
 - Kotlin: 2.4.21
 - Room: 2.8.5
 - Media3 (ExoPlayer): 1.11.1

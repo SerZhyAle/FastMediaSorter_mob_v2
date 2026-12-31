@@ -8,6 +8,7 @@ class MediaFileDiffCallback : DiffUtil.ItemCallback<MediaFile>() {
 
     companion object {
         const val PAYLOAD_AUDIO_METADATA = "audio_metadata"
+        const val PAYLOAD_FOLDER_COUNT = "folder_count"
     }
 
     override fun areItemsTheSame(oldItem: MediaFile, newItem: MediaFile): Boolean =
@@ -36,6 +37,11 @@ class MediaFileDiffCallback : DiffUtil.ItemCallback<MediaFile>() {
                 ) == newItem
             ) {
                 return PAYLOAD_AUDIO_METADATA
+            }
+        }
+        if (oldItem.isDirectory && newItem.isDirectory && oldItem.childCount != newItem.childCount) {
+            if (oldItem.copy(childCount = newItem.childCount) == newItem) {
+                return PAYLOAD_FOLDER_COUNT
             }
         }
         return null // Full rebind needed for other changes

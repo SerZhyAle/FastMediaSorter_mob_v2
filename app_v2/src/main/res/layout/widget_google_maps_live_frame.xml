@@ -7,8 +7,8 @@
     android:contentDescription="@string/launcher_gadget_google_maps_live"
     android:padding="@dimen/padding_tiny">
 
-    <WebView
-        android:id="@+id/webViewLiveMap"
+    <FrameLayout
+        android:id="@+id/hostLiveMap"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@string/launcher_gadget_google_maps_live" />

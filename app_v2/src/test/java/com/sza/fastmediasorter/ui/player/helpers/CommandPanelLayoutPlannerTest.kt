@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import com.sza.fastmediasorter.domain.model.DisplayMode
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -304,7 +305,7 @@ class CommandPanelLayoutPlannerTest {
             allowVrLaunch = true,
         )
 
-        // Sorted by priority: SEND_TO(25), FULLSCREEN(50), EDIT(210), CAST(230), SAVE_FRAME(235),
+        // Sorted by priority: SEND_TO(25), FULLSCREEN(50), EDIT(210), CAST(230), SAVE_FRAME(235), TRIM_CLIP(236),
         // ROTATION_TOGGLE(490), INFO(495), STREAM_INFO(496), HELP(680). CAST present because
         // testMediaCapabilities().supportsCast is true and Wi-Fi is connected; ROTATION_TOGGLE
         // present because showRotationToggle is on.
@@ -314,6 +315,7 @@ class CommandPanelLayoutPlannerTest {
             CommandPanelLayoutPlanner.PlayerCommand.EDIT,
             CommandPanelLayoutPlanner.PlayerCommand.CAST,
             CommandPanelLayoutPlanner.PlayerCommand.SAVE_FRAME,
+            CommandPanelLayoutPlanner.PlayerCommand.TRIM_CLIP,
             CommandPanelLayoutPlanner.PlayerCommand.ROTATION_TOGGLE,
             CommandPanelLayoutPlanner.PlayerCommand.INFO,
             CommandPanelLayoutPlanner.PlayerCommand.STREAM_INFO,
@@ -344,6 +346,7 @@ class CommandPanelLayoutPlannerTest {
             CommandPanelLayoutPlanner.PlayerCommand.FULLSCREEN,
             CommandPanelLayoutPlanner.PlayerCommand.EDIT,
             CommandPanelLayoutPlanner.PlayerCommand.SAVE_FRAME,
+            CommandPanelLayoutPlanner.PlayerCommand.TRIM_CLIP,
             CommandPanelLayoutPlanner.PlayerCommand.INFO,
             CommandPanelLayoutPlanner.PlayerCommand.STREAM_INFO,
             CommandPanelLayoutPlanner.PlayerCommand.HELP,
@@ -480,5 +483,136 @@ class CommandPanelLayoutPlannerTest {
         val result = planner.filterForTvMode(raw, state)
 
         assertTrue(result.contains(CommandPanelLayoutPlanner.PlayerCommand.EDIT))
+    }
+
+    @Test
+    fun `slideshow settings is overflow-only for image and video and omitted for text and streams`() {
+        val imageCommands = planner.buildActiveCommands(
+            state = localImageState(),
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertTrue(CommandPanelLayoutPlanner.PlayerCommand.SLIDESHOW_SETTINGS in imageCommands)
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.SLIDESHOW_SETTINGS.barCapable)
+
+        val videoCommands = planner.buildActiveCommands(
+            state = localVideoState(),
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertTrue(CommandPanelLayoutPlanner.PlayerCommand.SLIDESHOW_SETTINGS in videoCommands)
+
+        val textState = localImageState().copy(
+            files = listOf(
+                MediaFile(
+                    name = "note.txt",
+                    path = "/storage/emulated/0/note.txt",
+                    type = MediaType.TEXT,
+                    size = 64L,
+                    createdDate = 0L,
+                )
+            ),
+            currentIndex = 0,
+        )
+        val textCommands = planner.buildActiveCommands(
+            state = textState,
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.SLIDESHOW_SETTINGS in textCommands)
+
+        val streamCommands = planner.buildActiveCommands(
+            state = streamVideoState(),
+            canWrite = false,
+            canRead = true,
+            isWifiConnected = true,
+        )
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.SLIDESHOW_SETTINGS in streamCommands)
+    }
+
+    @Test
+    fun `image text settings is hidden on regular photo and shown when translation or ocr is enabled`() {
+        val defaultCommands = planner.buildActiveCommands(
+            state = localImageState(),
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.IMAGE_TEXT_SETTINGS in defaultCommands)
+
+        val translationCommands = planner.buildActiveCommands(
+            state = localImageState().copy(enableTranslation = true),
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertTrue(CommandPanelLayoutPlanner.PlayerCommand.IMAGE_TEXT_SETTINGS in translationCommands)
+
+        val ocrCommands = planner.buildActiveCommands(
+            state = localImageState().copy(enableOcr = true),
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertTrue(CommandPanelLayoutPlanner.PlayerCommand.IMAGE_TEXT_SETTINGS in ocrCommands)
+    }
+
+    @Test
+    fun `photo menu exposes recognize and translate overflow action when translation is available`() {
+        val disabledCommands = planner.buildActiveCommands(
+            state = localImageState(),
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.RECOGNIZE_TRANSLATE_IMAGE in disabledCommands)
+
+        val translatablePlanner = CommandPanelLayoutPlanner(testMediaCapabilities()) { true }
+        val discoverableCommands = translatablePlanner.buildActiveCommands(
+            state = localImageState(),
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertTrue(CommandPanelLayoutPlanner.PlayerCommand.RECOGNIZE_TRANSLATE_IMAGE in discoverableCommands)
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.RECOGNIZE_TRANSLATE_IMAGE.barCapable)
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.TRANSLATE_IMAGE in discoverableCommands)
+
+        val enabledCommands = translatablePlanner.buildActiveCommands(
+            state = localImageState().copy(enableTranslation = true),
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertTrue(CommandPanelLayoutPlanner.PlayerCommand.TRANSLATE_IMAGE in enabledCommands)
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.RECOGNIZE_TRANSLATE_IMAGE in enabledCommands)
+    }
+
+    @Test
+    fun `overflow emits only the opposite browse view mode switch`() {
+        val listModeState = localImageState()
+        val listModeCommands = planner.buildActiveCommands(
+            state = listModeState,
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertTrue(CommandPanelLayoutPlanner.PlayerCommand.FILE_GRID in listModeCommands)
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.FILE_LIST in listModeCommands)
+
+        val gridModeState = listModeState.copy(
+            resource = listModeState.resource?.copy(displayMode = DisplayMode.GRID)
+        )
+        val gridModeCommands = planner.buildActiveCommands(
+            state = gridModeState,
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+        )
+        assertTrue(CommandPanelLayoutPlanner.PlayerCommand.FILE_LIST in gridModeCommands)
+        assertFalse(CommandPanelLayoutPlanner.PlayerCommand.FILE_GRID in gridModeCommands)
     }
 }

@@ -22,8 +22,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $sut = Join-Path $repoRoot 'scripts/check_device_profile_presets.ps1'
@@ -82,14 +87,14 @@ function New-Sandbox {
         [string[]]$ExtraAppSettingsFields
     )
 
-    if (Test-Path $sandbox) { Remove-Item -Recurse -Force $sandbox }
+    if (Test-FmsFileDoPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
     $kt = Join-Path $sandbox 'app_v2/src/main/java/com/sza/fastmediasorter'
     foreach ($d in @(
             (Join-Path $sandbox 'scripts'),
             (Join-Path $sandbox 'docs/settings'),
             (Join-Path $sandbox 'app_v2/src/main/assets'),
             (Join-Path $kt 'domain/model'), (Join-Path $kt 'data/model'), (Join-Path $kt 'data/preset'))) {
-        New-Item -ItemType Directory -Force $d | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Force $d | Out-Null
     }
 
     $settingsSrc = $appSettingsSrc
@@ -97,15 +102,15 @@ function New-Sandbox {
         $extra = ($ExtraAppSettingsFields | ForEach-Object { "    $_," }) -join "`n"
         $settingsSrc = $appSettingsSrc -replace '\)$', "$extra`n)"
     }
-    Set-Content -LiteralPath (Join-Path $kt 'domain/model/AppSettings.kt') -Value $settingsSrc
-    Set-Content -LiteralPath (Join-Path $kt 'data/model/DeviceProfile.kt') -Value $deviceProfileSrc
+    Set-FmsFileDoContent -LiteralPath (Join-Path $kt 'domain/model/AppSettings.kt') -Value $settingsSrc
+    Set-FmsFileDoContent -LiteralPath (Join-Path $kt 'data/model/DeviceProfile.kt') -Value $deviceProfileSrc
 
     $branchLines = ($Branches | ForEach-Object { "        `"$_`" -> settings.copy($_ = raw.toBool())" }) -join "`n"
     $applierSrc = "fun applyOverride(settings: AppSettings, field: String, raw: String): AppSettings {`n" +
         "    return when (field) {`n$branchLines`n        else -> skip(field, raw, settings)`n    }`n}"
-    Set-Content -LiteralPath (Join-Path $kt 'data/preset/DeviceProfilePresetApplier.kt') -Value $applierSrc
+    Set-FmsFileDoContent -LiteralPath (Join-Path $kt 'data/preset/DeviceProfilePresetApplier.kt') -Value $applierSrc
 
-    Set-Content -LiteralPath (Join-Path $sandbox 'app_v2/src/main/assets/device_profile_presets.csv') -Value $CsvLines
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'app_v2/src/main/assets/device_profile_presets.csv') -Value $CsvLines
 
     $entries = $RegistryFields | ForEach-Object { [pscustomobject]@{ field = $_; reason = 'test fixture' } }
     # A reviewed fixture omitting 'reason' is how case 7 reaches the missing-reason rule.
@@ -116,10 +121,10 @@ function New-Sandbox {
         else { $reviewedEntries += [pscustomobject]@{ field = $rv.field } }
     }
     $json = [pscustomobject]@{ fields = @($entries); reviewed = @($reviewedEntries) } | ConvertTo-Json -Depth 4
-    Set-Content -LiteralPath (Join-Path $sandbox 'docs/settings/device-profile-nonpresettable.json') -Value $json
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'docs/settings/device-profile-nonpresettable.json') -Value $json
 
     $copied = Join-Path $sandbox 'scripts/check_device_profile_presets.ps1'
-    Copy-Item -LiteralPath $sut -Destination $copied -Force
+    Copy-FmsFileDoItem -Source $sut -Destination $copied -Replace -Permanent
     return $copied
 }
 
@@ -270,7 +275,7 @@ $r = Invoke-Gate -CsvLines ($baselineCsv + '"powerSavingTrigger","BELOW_20",""')
     -ExtraAppSettingsFields @('val powerSavingTrigger: PowerSavingTrigger = PowerSavingTrigger.DEFAULT')
 Assert-Equal 'on-list powerSavingTrigger -> exit 0' 0 $r.Exit
 
-if (Test-Path $sandbox) { Remove-Item -Recurse -Force $sandbox }
+if (Test-FmsFileDoPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 
 Write-Host "check-device-profile-presets.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

@@ -36,14 +36,15 @@ object MainCommandBarPlanner {
         availableWidthPx: Int,
         reservedWidthPx: Int,
         labelsPreferred: Boolean,
-        candidates: List<CommandCandidate>
+        candidates: List<CommandCandidate>,
+        reservedIconOnlyWidthPx: Int = reservedWidthPx
     ): CommandBarPlan {
-        val budgetPx = availableWidthPx - reservedWidthPx
-        val labelsFit = labelsPreferred && candidates.sumOf { it.labelledWidthPx } <= budgetPx
+        val labelledBudgetPx = availableWidthPx - reservedWidthPx
+        val labelsFit = labelsPreferred && candidates.sumOf { it.labelledWidthPx } <= labelledBudgetPx
         val visibleIds = if (labelsFit) {
             candidates.map { it.viewId }
         } else {
-            fittingPrefix(candidates, budgetPx)
+            fittingPrefix(candidates, availableWidthPx - reservedIconOnlyWidthPx)
         }
         val visible = visibleIds.toSet()
         return CommandBarPlan(

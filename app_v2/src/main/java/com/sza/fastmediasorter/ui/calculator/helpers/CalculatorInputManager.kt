@@ -4,9 +4,6 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.AbsoluteSizeSpan
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.Gravity
@@ -74,6 +71,7 @@ class CalculatorInputManager(
     private val settingsStore = CalculatorSettingsStore(context)
     private val displayFormatter = CalculatorDisplayFormatter()
     private val keypadModeManager = CalculatorKeypadModeManager(binding)
+    private val keyHintManager = CalculatorKeyHintManager(context)
     private val clipboardBridge = CalculatorClipboardBridge(context)
     private var settings: CalculatorSettings = CalculatorSettings.DEFAULT
 
@@ -174,6 +172,7 @@ class CalculatorInputManager(
 
     /** Lets queued writes finish, then stops the storage worker; call when the host is destroyed. */
     fun release() {
+        keyHintManager.release()
         storageExecutor.shutdown()
     }
 
@@ -214,37 +213,8 @@ class CalculatorInputManager(
                 // finger on 7 would type a 7 and then take the sine of it.
                 true
             }
-            showHintOn(key, action.hint)
+            keyHintManager.show(key, action.hint)
         }
-    }
-
-    /**
-     * S1719: writes the key's own symbol and, under it in small type, what a long press does.
-     *
-     * Rendered into the button's text rather than added as a second view in the layouts: a key is one
-     * `MaterialButton` cell of a `GridLayout`, so a separate label would mean wrapping seventeen cells
-     * in two layout files and re-deriving their column weights and touch targets. Writing the hint
-     * here also means portrait and landscape cannot disagree - there is nothing to keep in step.
-     */
-    private fun showHintOn(key: MaterialButton, hint: CalculatorLongPressMap.Hint) {
-        val hintText = when (hint) {
-            is CalculatorLongPressMap.Hint.Notation -> hint.text
-            is CalculatorLongPressMap.Hint.Word -> context.getString(hint.res)
-        }
-        val symbol = key.text?.toString().orEmpty().substringBefore('\n')
-        val combined = SpannableString("$symbol\n$hintText")
-        // Sized from the shared key text size, not from the key's own: the plus key's glyph is larger than
-        // the others', and a span relative to it made "Копировать" wider than the key.
-        val keyTextSizePx = context.resources.getDimension(R.dimen.calculator_button_text_size)
-        combined.setSpan(
-            AbsoluteSizeSpan((keyTextSizePx * HINT_TEXT_SCALE).roundToInt(), false),
-            symbol.length + 1,
-            combined.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-        )
-        // The symbol keeps its own line, so re-binding never stacks a second hint on an existing one.
-        key.maxLines = HINT_KEY_MAX_LINES
-        key.text = combined
     }
 
     /** S1719: one long-press action, expressed as the call the menu already makes. */
@@ -536,29 +506,102 @@ class CalculatorInputManager(
         ).roundToInt()
 
     private fun handleMenuItem(itemId: Int): Boolean = when (itemId) {
-        MENU_COPY -> { clipboardBridge.copy(engine.display); true }
-        MENU_PASTE -> { pasteNumber(); true }
-        MENU_ROUND -> { update { roundDisplay() }; true }
-        MENU_FUNCTION -> { showFunctionChooser(); true }
-        MENU_SHARE_RESULT -> { shareResult(); true }
-        MENU_SAVE_HISTORY -> { saveHistory(); true }
-        MENU_CLEAR_HISTORY -> { clearHistory(); true }
-        MENU_SETTINGS -> { onSettingsRequested(); true }
-        FN_SIN -> { update { sine() }; true }
-        FN_COS -> { update { cosine() }; true }
-        FN_TAN -> { update { tangent() }; true }
-        FN_COT -> { update { cotangent() }; true }
-        FN_SQRT -> { update { squareRoot() }; true }
-        FN_CBRT -> { update { cubeRoot() }; true }
-        FN_SQUARE -> { update { square() }; true }
-        FN_POWER -> { update { inputOperator("^") }; true }
-        FN_RECIPROCAL -> { update { reciprocal() }; true }
-        FN_LOG10 -> { update { log10() }; true }
-        FN_LN -> { update { naturalLog() }; true }
-        FN_FACTORIAL -> { update { factorial() }; true }
-        FN_PI -> { update { inputPi() }; true }
-        FN_INTEGER_DIVIDE -> { update { inputOperator("DIV") }; true }
-        FN_MOD -> { update { inputOperator("mod") }; true }
+        MENU_COPY -> {
+            clipboardBridge.copy(engine.display)
+            true
+        }
+        MENU_PASTE -> {
+            pasteNumber()
+            true
+        }
+        MENU_ROUND -> {
+            update { roundDisplay() }
+            true
+        }
+        MENU_FUNCTION -> {
+            showFunctionChooser()
+            true
+        }
+        MENU_SHARE_RESULT -> {
+            shareResult()
+            true
+        }
+        MENU_SAVE_HISTORY -> {
+            saveHistory()
+            true
+        }
+        MENU_CLEAR_HISTORY -> {
+            clearHistory()
+            true
+        }
+        MENU_SETTINGS -> {
+            onSettingsRequested()
+            true
+        }
+        else -> handleFunctionItem(itemId)
+    }
+
+    private fun handleFunctionItem(itemId: Int): Boolean = when (itemId) {
+        FN_SIN -> {
+            update { sine() }
+            true
+        }
+        FN_COS -> {
+            update { cosine() }
+            true
+        }
+        FN_TAN -> {
+            update { tangent() }
+            true
+        }
+        FN_COT -> {
+            update { cotangent() }
+            true
+        }
+        FN_SQRT -> {
+            update { squareRoot() }
+            true
+        }
+        FN_CBRT -> {
+            update { cubeRoot() }
+            true
+        }
+        FN_SQUARE -> {
+            update { square() }
+            true
+        }
+        FN_POWER -> {
+            update { inputOperator("^") }
+            true
+        }
+        FN_RECIPROCAL -> {
+            update { reciprocal() }
+            true
+        }
+        FN_LOG10 -> {
+            update { log10() }
+            true
+        }
+        FN_LN -> {
+            update { naturalLog() }
+            true
+        }
+        FN_FACTORIAL -> {
+            update { factorial() }
+            true
+        }
+        FN_PI -> {
+            update { inputPi() }
+            true
+        }
+        FN_INTEGER_DIVIDE -> {
+            update { inputOperator("DIV") }
+            true
+        }
+        FN_MOD -> {
+            update { inputOperator("mod") }
+            true
+        }
         else -> false
     }
 
@@ -642,12 +685,6 @@ class CalculatorInputManager(
     }
 
     private companion object {
-        /** S1719: the hint reads as a caption under the key's symbol, not as a second symbol. */
-        const val HINT_TEXT_SCALE = 0.42f
-
-        /** Symbol line plus hint line - never more, so a re-bind cannot stack hints. */
-        const val HINT_KEY_MAX_LINES = 2
-
         const val HISTORY_FILE_NAME = "calculator_history.txt"
         const val STORAGE_THREAD_NAME = "CalculatorStorage"
 

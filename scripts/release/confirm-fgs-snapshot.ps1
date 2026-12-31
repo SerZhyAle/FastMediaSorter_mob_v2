@@ -27,11 +27,14 @@
     snapshot is read, and the exit code answers for that snapshot. The two share a versionCode and
     are published as separate commits, so one is never confirmed on the other's behalf.
 
+    -Artifact legacy confirms the Android 7 bundle of the phone listing: the same two snapshots under
+    its own names (fgs-types.legacy.json, required-features.legacy.txt) and its own versionCode.
+
 .PARAMETER VersionCode
     The versionCode Play production now carries; the archive key of the snapshot.
 
 .PARAMETER Artifact
-    The committed artifact: phone (default), wear or watchface.
+    The committed artifact: phone (default), legacy, wear or watchface.
 
 .PARAMETER ArchiveRoot
     The deobfuscation archive root that holds <versionCode>/fgs-types.pending.json. Default: the
@@ -57,10 +60,13 @@
 [CmdletBinding()]
 param(
     [long] $VersionCode,
-    [ValidateSet('phone', 'wear', 'watchface')] [string] $Artifact = 'phone',
+    [ValidateSet('phone', 'legacy', 'wear', 'watchface')] [string] $Artifact = 'phone',
     [string] $ArchiveRoot,
     [switch] $Help
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
@@ -80,7 +86,7 @@ if (-not $ArchiveRoot) {
     . (Join-Path $PSScriptRoot '../utils/project-paths.ps1')
     $ArchiveRoot = Get-ArtifactSink -Kind Deobfuscation -Quiet
 }
-if (-not $ArchiveRoot -or -not (Test-Path -LiteralPath $ArchiveRoot -PathType Container)) {
+if (-not $ArchiveRoot -or -not (Test-FmsFileDoPath -LiteralPath $ArchiveRoot -PathType Container)) {
     Write-Host "confirm-fgs-snapshot: COULD NOT VERIFY (archive root not found: $ArchiveRoot)" -ForegroundColor Red
     exit 2
 }
@@ -90,18 +96,18 @@ $releaseDir = Join-Path $ArchiveRoot "$VersionCode"
 $snapshotStem = if ($Artifact -eq 'phone') { 'required-features' } else { "required-features.$($Artifact.ToLowerInvariant())" }
 $featuresPending = Join-Path $releaseDir "$snapshotStem.pending.txt"
 $featuresConfirmed = Join-Path $releaseDir "$snapshotStem.txt"
-if (Test-Path -LiteralPath $featuresPending -PathType Leaf) {
-    if (Test-Path -LiteralPath $featuresConfirmed -PathType Leaf) {
-        Remove-FileDoItem -Path $featuresPending -Permanent
+if (Test-FmsFileDoPath -LiteralPath $featuresPending -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $featuresConfirmed -PathType Leaf) {
+        Remove-FmsFileDoItem -Path $featuresPending -Permanent
     }
     else {
-        Move-FileDoItem -Source $featuresPending -Destination $featuresConfirmed -Replace -Permanent
+        Move-FmsFileDoItem -Source $featuresPending -Destination $featuresConfirmed -Replace -Permanent
         Write-Host "confirm-fgs-snapshot: required-features snapshot confirmed -> $featuresConfirmed" -ForegroundColor Green
     }
 }
 
-if ($Artifact -ne 'phone') {
-    if (Test-Path -LiteralPath $featuresConfirmed -PathType Leaf) {
+if ($Artifact -in 'wear', 'watchface') {
+    if (Test-FmsFileDoPath -LiteralPath $featuresConfirmed -PathType Leaf) {
         Write-Host "confirm-fgs-snapshot: PASS (versionCode $VersionCode $Artifact confirmed: $featuresConfirmed)" -ForegroundColor Green
         exit 0
     }
@@ -109,13 +115,14 @@ if ($Artifact -ne 'phone') {
     exit 1
 }
 
-$pendingPath = Join-Path $releaseDir 'fgs-types.pending.json'
-$confirmedPath = Join-Path $releaseDir 'fgs-types.json'
-$hasPending = Test-Path -LiteralPath $pendingPath -PathType Leaf
-$hasConfirmed = Test-Path -LiteralPath $confirmedPath -PathType Leaf
+$fgsStem = if ($Artifact -eq 'legacy') { 'fgs-types.legacy' } else { 'fgs-types' }
+$pendingPath = Join-Path $releaseDir "$fgsStem.pending.json"
+$confirmedPath = Join-Path $releaseDir "$fgsStem.json"
+$hasPending = Test-FmsFileDoPath -LiteralPath $pendingPath -PathType Leaf
+$hasConfirmed = Test-FmsFileDoPath -LiteralPath $confirmedPath -PathType Leaf
 
 if ($hasConfirmed) {
-    if ($hasPending) { Remove-FileDoItem -Path $pendingPath -Permanent }
+    if ($hasPending) { Remove-FmsFileDoItem -Path $pendingPath -Permanent }
     Write-Host "confirm-fgs-snapshot: PASS (versionCode $VersionCode already confirmed: $confirmedPath)" -ForegroundColor Green
     exit 0
 }
@@ -125,7 +132,7 @@ if (-not $hasPending) {
 }
 
 $snap = $null
-try { $snap = [System.IO.File]::ReadAllText($pendingPath) | ConvertFrom-Json } catch { $snap = $null }
+try { $snap = (Read-FmsFileDoText ($pendingPath)) | ConvertFrom-Json } catch { $snap = $null }
 if (-not $snap -or $snap.PSObject.Properties.Name -notcontains 'types' -or $snap.PSObject.Properties.Name -notcontains 'versionCode') {
     Write-Host "confirm-fgs-snapshot: COULD NOT VERIFY (pending snapshot unreadable or has no types/versionCode: $pendingPath)" -ForegroundColor Red
     exit 2
@@ -135,7 +142,7 @@ if ([long]$snap.versionCode -ne $VersionCode) {
     exit 2
 }
 
-Move-FileDoItem -Source $pendingPath -Destination $confirmedPath -Replace -Permanent
+Move-FmsFileDoItem -Source $pendingPath -Destination $confirmedPath -Replace -Permanent
 $typeList = if (@($snap.types).Count -gt 0) { @($snap.types) -join ', ' } else { '(none)' }
 Write-Host "confirm-fgs-snapshot: PASS (versionCode $VersionCode confirmed; types: $typeList -> $confirmedPath)" -ForegroundColor Green
 exit 0

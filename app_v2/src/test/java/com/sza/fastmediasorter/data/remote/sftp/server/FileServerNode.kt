@@ -39,6 +39,8 @@ class FileServerNode(private val file: File) : SftpServerNode {
         return if (file.renameTo(target)) FileServerNode(target) else null
     }
 
+    override fun setLastModified(lastModifiedMillis: Long): Boolean = file.setLastModified(lastModifiedMillis)
+
     override fun openChannel(mode: SftpServerNode.ChannelMode): SeekableByteChannel {
         val options = when (mode) {
             SftpServerNode.ChannelMode.READ -> setOf(StandardOpenOption.READ)

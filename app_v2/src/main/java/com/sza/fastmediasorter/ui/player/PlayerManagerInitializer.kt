@@ -7,7 +7,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.mutation.Mutation
@@ -18,6 +17,7 @@ import com.sza.fastmediasorter.ui.player.fileops.PlayerFileOperation
 import com.sza.fastmediasorter.ui.player.helpers.AudioEmptyStateController
 import com.sza.fastmediasorter.ui.player.helpers.AudioServiceController
 import com.sza.fastmediasorter.ui.player.helpers.AudioSlideshowPhotoModeManager
+import com.sza.fastmediasorter.ui.player.helpers.BackgroundSleepTimer
 import com.sza.fastmediasorter.ui.player.helpers.BlackScreenOverlayManager
 import com.sza.fastmediasorter.ui.player.helpers.DocumentPrintManager
 import com.sza.fastmediasorter.ui.player.helpers.ExoPlayerControlsManager
@@ -54,6 +54,8 @@ import com.sza.fastmediasorter.ui.player.helpers.TranslationManager
 import com.sza.fastmediasorter.ui.player.helpers.UndoOperationManager
 import com.sza.fastmediasorter.ui.player.helpers.seekBackward
 import com.sza.fastmediasorter.ui.player.helpers.seekForward
+import com.sza.fastmediasorter.ui.player.standalone.StandaloneFileOpHandlers
+import com.sza.fastmediasorter.ui.player.standalone.StandaloneNetworkClients
 import com.sza.fastmediasorter.util.showBoundTo
 import dagger.Lazy
 import dagger.hilt.EntryPoints
@@ -192,6 +194,24 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
         lifecycleManager.recordMutation(mutation)
     }
 
+    /** A rename the dialog already performed, journaled with the address and name the provider gave. */
+    private fun recordDocumentRenameMutation(oldPath: String, newPath: String, newName: String) {
+        val lifecycleManager = activity.lifecycleManager
+        val resourceId = lifecycleManager.currentResourceId() ?: return
+        val resourceType = lifecycleManager.currentResourceType() ?: return
+        val normalizer = lifecycleManager.pathNormalizer()
+        lifecycleManager.recordMutation(
+            Mutation.Rename(
+                resourceId = resourceId,
+                oldCanonicalPath = normalizer.canonical(oldPath, resourceType),
+                newCanonicalPath = normalizer.canonical(newPath, resourceType),
+                opId = UUID.randomUUID().toString(),
+                timestampMs = System.currentTimeMillis(),
+                document = Mutation.Rename.Document(address = newPath, name = newName),
+            )
+        )
+    }
+
     /** Join a directory path and a basename with exactly one `/`. */
     private fun joinPath(dir: String, name: String): String {
         val trimmed = dir.trimEnd('/')
@@ -242,9 +262,11 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
     }
 
     private fun initBackgroundMedia() {
-        activity.safeViews.tvBackgroundMusicTrack.setOnClickListener {
+        activity.safeViews.tvBackgroundMusicTrack.setOnClickListener { view ->
             ensureAudioBackgroundManagersConfigured()
-            activity.backgroundMusicManager.skipToNextRandomTrack()
+            if (activity.isDialogAndUiStateManagerInitialized) {
+                activity.dialogAndUiStateManager.showBackgroundMusicPillMenu(view)
+            }
         }
     }
 
@@ -414,9 +436,6 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
                 override fun onBeforeRenameDialog(oldPath: String) {
                     if (oldPath != activity.viewModel.state.value.currentFile?.path) return
                     activity.stopVideoPlayback()
-                    activity.viewModel.state.value.resource?.let { resource ->
-                        MediaFilesCacheManager.removeFile(resource.id, oldPath)
-                    }
                 }
 
                 override fun onRenameRequested(oldPath: String, newName: String) {
@@ -424,19 +443,20 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
 
                     val currentFile = activity.viewModel.state.value.currentFile ?: return
                     val currentResource = activity.viewModel.state.value.resource
-                    val operation = PlayerFileOperation.rename(currentFile, currentResource, newName)
-                    val newPath = buildRenamedPath(oldPath, newName)
-
-                    val found = activity.viewModel.updateRenamedFilePath(oldPath, newPath)
-                    if (!found) {
-                        activity.viewModel.reloadAfterRename()
-                    }
-
-                    activity.playerFileOperationQueue.enqueue(operation)
+                    // The list takes the new address only when the queue reports success: opened any
+                    // earlier, it is a file the server does not have yet.
+                    activity.playerFileOperationQueue.enqueue(
+                        PlayerFileOperation.rename(currentFile, currentResource, newName)
+                    )
                 }
 
-                override fun onRenameComplete(oldPath: String, newPath: String) {
-                    val found = activity.viewModel.updateRenamedFilePath(oldPath, newPath)
+                override fun onRenameComplete(oldPath: String, newPath: String, newName: String) {
+                    // The old address is dead now; playback stops only here, so a refused rename plays on.
+                    if (oldPath == activity.viewModel.state.value.currentFile?.path) {
+                        activity.stopVideoPlayback()
+                    }
+                    recordDocumentRenameMutation(oldPath, newPath, newName)
+                    val found = activity.viewModel.updateRenamedFilePath(oldPath, newPath, newName)
                     if (!found) {
                         activity.viewModel.reloadAfterRename()
                     }
@@ -480,6 +500,7 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
             bigButtonsMode = bigButtonsMode,
             allowVrLaunch = { activity.playerVrLaunchManager?.isOverflowEntryVisible() == true },
             isTvMode = { activity.isTvExperience() },
+            isInPipMode = { activity.isInPipModeNow() },
         ).apply {
             isAnimatedContentProvider = { activity.isCurrentAnimatedContent() }
         }
@@ -518,23 +539,30 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
         )
 
         activity.imageLoadingManager.setAudioEmptyStateController(activity.audioEmptyStateController!!)
+        // A re-inflate builds a new loader, and the settings collector stays silent across a rotation:
+        // without this the redrawn photo loses its dynamic background until the next state change.
+        activity.currentSettings?.let { settings ->
+            activity.imageLoadingManager.setLetterboxHaloSettings(settings.letterboxHalo)
+            activity.imageLoadingManager.setDynamicBackgroundEnabled(settings.dynamicBackgroundExtension)
+        }
     }
 
     private fun initNetworkAndTranslation() {
         activity.networkFileManager = NetworkFileManager(
             context = activity,
-            smbClient = activity.smbClientLazy,
-            sftpClient = activity.sftpClientLazy,
-            ftpClient = activity.ftpClientLazy,
-            googleDriveClient = activity.googleDriveClientLazy,
-            dropboxClient = activity.dropboxClientLazy,
-            oneDriveClient = activity.oneDriveClientLazy,
-            credentialsRepository = activity.playerHostFactory.credentialsRepository,
-            smbFileOperationHandler = activity.smbFileOperationHandlerLazy,
-            sftpFileOperationHandler = activity.sftpFileOperationHandlerLazy,
-            ftpFileOperationHandler = activity.ftpFileOperationHandlerLazy,
-            cloudFileOperationHandler = activity.cloudFileOperationHandlerLazy,
-            unifiedCache = activity.unifiedCacheLazy,
+            clients = StandaloneNetworkClients(
+                smbClient = activity.smbClientLazy,
+                sftpClient = activity.sftpClientLazy,
+                ftpClient = activity.ftpClientLazy,
+                credentialsRepository = activity.playerHostFactory.credentialsRepository,
+            ),
+            handlers = StandaloneFileOpHandlers(
+                smbFileOperationHandler = activity.smbFileOperationHandlerLazy,
+                sftpFileOperationHandler = activity.sftpFileOperationHandlerLazy,
+                ftpFileOperationHandler = activity.ftpFileOperationHandlerLazy,
+                cloudFileOperationHandler = activity.cloudFileOperationHandlerLazy,
+                unifiedCache = activity.unifiedCacheLazy,
+            ),
             callback = object : NetworkFileManager.NetworkFileCallback {
                 override fun getCurrentResource(): com.sza.fastmediasorter.domain.model.MediaResource? =
                     activity.viewModel.state.value.resource
@@ -550,6 +578,17 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
             callback = object : TranslationManager.TranslationCallback {
                 override fun showError(message: String) {
                     activity.showError(message)
+                }
+                override fun showExtensionsRequiredError(message: String) {
+                    activity.showErrorWithAction(
+                        message = message,
+                        actionLabel = activity.getString(R.string.action_open),
+                        onAction = {
+                            activity.startActivity(
+                                com.sza.fastmediasorter.ui.settings.SettingsActivity.openExtensionsIntent(activity)
+                            )
+                        }
+                    )
                 }
                 override fun showModelDownloadPrompt(
                     languageName: String,
@@ -612,9 +651,9 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
             settingsRepository = activity.playerHostFactory.settingsRepository,
         )
 
-        // Observe stereoMode StateFlow and apply GL effects to the player whenever it changes.
-        // Runs on Main dispatcher (lifecycleScope default) - safe for ExoPlayer.setVideoEffects().
-        // S0895: repeatOnLifecycle(STARTED) - was a bare collect that kept applying GL effects
+        // Observe stereoMode StateFlow and apply the panel crop whenever it changes.
+        // Runs on Main dispatcher (lifecycleScope default), which the view matrix requires.
+        // S0895: repeatOnLifecycle(STARTED) - was a bare collect that kept applying the crop
         // while the Activity was stopped (baselined in the unsafe-collect neuroslop gate).
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -923,32 +962,53 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
         )
     }
 
+    private fun buildPipChromeToHide(): List<android.view.View> = listOf(
+        activity.activityBinding.toolbar,
+        activity.activityBinding.topCommandPanel,
+        activity.safeViews.copyToPanel,
+        activity.safeViews.moveToPanel,
+        activity.activityBinding.controlsOverlay,
+        activity.activityBinding.streamWaitLabel,
+        activity.activityBinding.streamProgramLabel,
+        activity.activityBinding.tvFileNameOverlay,
+        // S2026: the fullscreen-exit "X" is the way back to the command panel in fullscreen
+        // (S1115), but in PiP it is redundant - the system's own PiP controls expand and close
+        // the window - and it covers a large part of the small window.
+        activity.safeViews.btnDocumentFullscreenExit,
+        // S5427: the first-run touch-zone hint is a full-window scrim, and no touch reaches a PiP
+        // window, so it cannot be dismissed there - hide it with the rest of the chrome instead.
+        activity.safeViews.firstRunHintOverlay,
+    )
+
     /** Binding-bound half: badge/PiP helpers that only capture views and register nothing standing. */
     private fun initBindingBoundMediaServices() {
-        activity.sleepTimerManager = SleepTimerManager(
+        val sleepTimer = SleepTimerManager(
             vinylView = activity.activityBinding.vinylIndicator,
             sleepTimerBadge = activity.activityBinding.sleepTimerBadge,
-            playerProvider = { activity._videoPlayerManager?.getPlayer() }
+            playerProvider = {
+                // Background audio plays in the service; the screen's own player is idle then.
+                val isAudio = activity.isMediaLoaderManagerInitialized &&
+                    activity.mediaLoaderManager.isServiceAudioActive
+                val servicePlayer = if (isAudio) activity.audioServiceController?.player else null
+                servicePlayer ?: activity._videoPlayerManager?.getPlayer()
+            }
         )
+        activity.sleepTimerManager?.handOverTo(sleepTimer)
+        sleepTimer.takeBackFrom(BackgroundSleepTimer.shared)
+        activity.sleepTimerManager = sleepTimer
+        val chromeToHide = buildPipChromeToHide()
+        val existingPip = activity.pipManager
+        if (existingPip != null) {
+            existingPip.rebind(
+                newPlayerView = activity.activityBinding.playerView,
+                newChromeToHide = chromeToHide,
+            )
+            return
+        }
         activity.pipManager = PictureInPictureManager(
             activity = activity,
             playerView = activity.activityBinding.playerView,
-            chromeToHide = listOf(
-                activity.activityBinding.toolbar,
-                activity.activityBinding.topCommandPanel,
-                activity.safeViews.copyToPanel,
-                activity.safeViews.moveToPanel,
-                activity.activityBinding.streamWaitLabel,
-                activity.activityBinding.streamProgramLabel,
-                activity.activityBinding.tvFileNameOverlay,
-                // S2026: the fullscreen-exit "X" is the way back to the command panel in fullscreen
-                // (S1115), but in PiP it is redundant - the system's own PiP controls expand and close
-                // the window - and it covers a large part of the small window.
-                activity.safeViews.btnDocumentFullscreenExit,
-                // S5427: the first-run touch-zone hint is a full-window scrim, and no touch reaches a PiP
-                // window, so it cannot be dismissed there - hide it with the rest of the chrome instead.
-                activity.safeViews.firstRunHintOverlay,
-            ),
+            chromeToHide = chromeToHide,
             getPlayer = { activity.videoPlayerManager.getPlayer() },
             onPlay = {
                 val isAudio = activity.isMediaLoaderManagerInitialized &&
@@ -970,11 +1030,8 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
             },
             isVideoPlaying = {
                 val currentFile = activity.viewModel.state.value.currentFile
-                when (currentFile?.type) {
-                    MediaType.VIDEO -> activity.videoPlayerManager.getPlayer()?.isPlaying == true
-                    MediaType.AUDIO -> activity.audioServiceController?.player?.isPlaying == true
-                    else -> false
-                }
+                currentFile?.type == MediaType.VIDEO &&
+                    activity.videoPlayerManager.getPlayer()?.isPlaying == true
             }
         )
     }

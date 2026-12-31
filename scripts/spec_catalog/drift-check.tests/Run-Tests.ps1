@@ -30,11 +30,16 @@ param(
     [string]$SubjectId = 'S1800'
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 $driftCheck = Join-Path $repoRoot 'scripts/spec_catalog/drift-check.ps1'
@@ -52,19 +57,19 @@ function Add-Pass([string]$Case) { Write-Host "  ok   $Case" -ForegroundColor Da
 # Resolve ripgrep even when PATH (notably under -NoProfile) omits its install directory:
 # the same shell-dependent absence that made this suite's verdict differ between shells, and
 # the same remedy publish-github-release.ps1 uses for gh.
-$rgCmd = Get-Command rg -ErrorAction SilentlyContinue
+$rgCmd = Find-FmsFileDoProgram rg -ErrorAction SilentlyContinue
 if (-not $rgCmd) {
     foreach ($rgDirCandidate in @(
         (Join-Path ${env:LOCALAPPDATA} 'Microsoft\WinGet\Links'),
         (Join-Path ${env:ProgramFiles} 'ripgrep'),
         (Join-Path ${env:ProgramW6432} 'ripgrep')
     )) {
-        if ($rgDirCandidate -and (Test-Path -LiteralPath (Join-Path $rgDirCandidate 'rg.exe'))) {
+        if ($rgDirCandidate -and (Test-FmsFileDoPath -LiteralPath (Join-Path $rgDirCandidate 'rg.exe'))) {
             $env:PATH = "$rgDirCandidate;$env:PATH"
             break
         }
     }
-    $rgCmd = Get-Command rg -ErrorAction SilentlyContinue
+    $rgCmd = Find-FmsFileDoProgram rg -ErrorAction SilentlyContinue
 }
 if (-not $rgCmd) {
     Write-Error "drift-check tests: rg is not on PATH, so only one backend exists here and the comparison cannot be made." -ErrorAction Continue
@@ -86,12 +91,12 @@ function Invoke-DriftCheck([bool]$WithRg) {
 
 try {
     # --- Case 1/2: a marker in an untracked file is seen by BOTH backends ------------------------
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $probe) | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $probe) | Out-Null
     @(
         'package com.sza.fastmediasorter'
         ''
         "// $SubjectId`: drift-check regression probe. Created and deleted by drift-check.tests."
-    ) | Set-Content -Path $probe -Encoding UTF8
+    ) | Set-FmsFileDoContent -Path $probe -Encoding UTF8
 
     $withRg = Invoke-DriftCheck $true
     $noRg = Invoke-DriftCheck $false
@@ -118,7 +123,7 @@ try {
     } else { Add-Pass 'both backends report the same marker set' }
 }
 finally {
-    if (Test-Path $probe) { Remove-Item $probe -Force }
+    if (Test-FmsFileDoPath $probe) { Remove-FmsFileDoItem -Path $probe -Permanent }
 }
 
 # --- Case 4: with the probe gone, both backends agree it is clean -------------------------------

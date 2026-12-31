@@ -10,7 +10,7 @@ import android.graphics.RectF
  * S0964: the panel is the visible HUD on user launches (`FILE_URI`) - it is rendered into the
  * HUD quad via `queueHud` on state changes (never per frame, S0290 rule). The diagnostic
  * playlist keeps the 1024x128 filename banner and uses this class as interaction model only.
- * All captions are injected localized by the Activity - the renderer stays Context-free.
+ * All captions are injected localized by [VrPlaybackPanel] - the renderer stays Context-free.
  *
  * S1228 (owner, 2026-07-27, in-headset review): the panel was a 1024x640 block on a 0.48x0.30 m
  * quad centred in view - the text measured ~0.015 m tall at 1.5 m ("шрифт как маленькие кубики")
@@ -26,12 +26,14 @@ import android.graphics.RectF
  * S1223: a third header-band button, HELP, sits immediately left of hide and reopens the one-time
  * controls legend. It is not terminal - it changes nothing about the session - but it shares the
  * band and therefore the same click-before-the-control-row precedence.
+ *
+ * A session opened from the folder grid shows one more button there, GRID, immediately left of HELP.
  */
 class HudCanvasRenderer {
 
     companion object {
         // S1228: 1024x640 block -> 2560x360 strip (~7.1:1). Paired with a 1.40x0.197 m quad in
-        // DiagnosticXrActivity, so glyph height goes 0.015 m -> 0.028 m at the 1.5 m watch distance.
+        // VrPlaybackPanel, so glyph height goes 0.015 m -> 0.028 m at the 1.5 m watch distance.
         const val WIDTH = 2560
         const val HEIGHT = 360
 
@@ -151,6 +153,14 @@ class HudCanvasRenderer {
         TERMINAL_TOP + TERMINAL_H
     )
 
+    // The way back to the folder grid. HIDE and EXIT keep their places in both kinds of session.
+    val gridRect = RectF(
+        HEADER_RIGHT_ANCHOR - MARGIN - TERMINAL_W,
+        TERMINAL_TOP,
+        HEADER_RIGHT_ANCHOR - MARGIN,
+        TERMINAL_TOP + TERMINAL_H
+    )
+
     // S1239: fixed like the terminal buttons rather than relaid out like the row blocks - the band
     // owns its own strip of the strip. Painted and hit-tested from this one instance.
     val seekTrackRect = RectF(SEEK_LEFT, SEEK_TOP, SEEK_RIGHT, SEEK_TOP + SEEK_H)
@@ -166,7 +176,8 @@ class HudCanvasRenderer {
     var volume = 1.0f // 0.0 to 1.0
     var depth = 0.5f // 0.0 to 1.0
     var currentFilename = "Loading.."
-    var fps = 0.0f
+    var showFps = false
+    var fps = 0
 
     // S0964: captions/labels are set by the Activity (localized); EN defaults are fallbacks.
     var audioCaption = "AUDIO"
@@ -220,6 +231,10 @@ class HudCanvasRenderer {
     var hideLabel = "HIDE"
     var exitLabel = "EXIT"
     var helpLabel = "HELP"
+    var gridLabel = "GRID"
+
+    // False for a session with no grid behind it: the button is then neither painted nor hit.
+    var gridButtonVisible = false
 
     // Cursor position for rendering feedback (drawn from UV in dispatch)
     var hoverX = -1f
@@ -325,6 +340,9 @@ class HudCanvasRenderer {
         }
 
         drawButton(canvas, exitRect, exitLabel, exitPaint)
+        if (gridButtonVisible) {
+            drawButton(canvas, gridRect, gridLabel, accentPaint)
+        }
         drawButton(canvas, helpRect, helpLabel, accentPaint)
         drawButton(canvas, hideRect, hideLabel, accentPaint)
 
@@ -332,17 +350,18 @@ class HudCanvasRenderer {
     }
 
     private fun drawHeaderLine(canvas: Canvas) {
-        val status = "FPS %.1f".format(fps)
+        val status = if (showFps) "FPS $fps" else ""
         val statusWidth = statusPaint.measureText(status)
         // S1232: the header text now lives between the two terminal buttons, so its budget is
         // measured from exit's right edge rather than from a fixed left margin.
-        // S1223: right-aligned against HELP rather than HIDE - HELP is now the leftmost of the
-        // right-hand buttons, so it is what the text must stop short of.
+        // S1223: right-aligned against the leftmost of the right-hand buttons, which is what the text
+        // must stop short of.
+        val rightEdge = if (gridButtonVisible) gridRect.left else helpRect.left
         val nameLeft = exitRect.right + MARGIN
-        val nameBudget = helpRect.left - nameLeft - statusWidth - STATUS_GAP - MARGIN
+        val nameBudget = rightEdge - nameLeft - statusWidth - STATUS_GAP - MARGIN
         val name = ellipsize("FILE: $currentFilename", headerPaint, nameBudget)
         canvas.drawText(name, nameLeft, HEADER_BASELINE, headerPaint)
-        canvas.drawText(status, helpRect.left - STATUS_GAP - statusWidth, HEADER_BASELINE, statusPaint)
+        canvas.drawText(status, rightEdge - STATUS_GAP - statusWidth, HEADER_BASELINE, statusPaint)
     }
 
     /**

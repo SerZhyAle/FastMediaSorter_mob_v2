@@ -83,6 +83,7 @@ class WearAccountBroadcastRepositoryImpl @Inject constructor(
                     deviceName = device?.name,
                     isOnline = device?.isOnline ?: true,
                     broadcasts = records.map { toRow(entry.identity, it) }.sortedBy { it.title.orEmpty().lowercase() },
+                    product = device?.product,
                 )
             }
             .sortedWith(compareByDescending<WearBroadcasterGroup> { it.isOnline }.thenBy { it.deviceName.orEmpty() })

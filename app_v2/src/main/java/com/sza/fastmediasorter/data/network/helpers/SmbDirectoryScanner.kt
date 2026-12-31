@@ -44,8 +44,18 @@ class SmbDirectoryScanner(
         val path: String,
         val isDirectory: Boolean,
         val size: Long,
-        val lastModified: Long
+        val lastModified: Long,
+        val isReadOnly: Boolean = false,
+        val isHidden: Boolean = false,
+        val isSystem: Boolean = false
     )
+
+    companion object {
+        const val FILE_ATTRIBUTE_READONLY = 0x01L
+        const val FILE_ATTRIBUTE_HIDDEN = 0x02L
+        const val FILE_ATTRIBUTE_SYSTEM = 0x04L
+        const val FILE_ATTRIBUTE_DIRECTORY = 0x10L
+    }
 
     /**
      * Parallel recursive directory scanner using coroutines.
@@ -103,7 +113,7 @@ class SmbDirectoryScanner(
                     "$dirPath/${fileInfo.fileName}"
                 }
 
-                val isDirectory = fileInfo.fileAttributes and 0x10 != 0L // FILE_ATTRIBUTE_DIRECTORY = 0x10
+                val isDirectory = fileInfo.fileAttributes and FILE_ATTRIBUTE_DIRECTORY != 0L
 
                 if (isDirectory) {
                     if (TrashFolderContract.matchesTrashSegment(fileInfo.fileName)) continue
@@ -132,7 +142,10 @@ class SmbDirectoryScanner(
                             path = fullPath,
                             isDirectory = false,
                             size = fileSize,
-                            lastModified = lastModified
+                            lastModified = lastModified,
+                            isReadOnly = fileInfo.fileAttributes and FILE_ATTRIBUTE_READONLY != 0L,
+                            isHidden = fileInfo.fileAttributes and FILE_ATTRIBUTE_HIDDEN != 0L,
+                            isSystem = fileInfo.fileAttributes and FILE_ATTRIBUTE_SYSTEM != 0L
                         )
 
                         // Thread-safe add to results
@@ -205,7 +218,10 @@ class SmbDirectoryScanner(
                             path = fullPath,
                             isDirectory = false,
                             size = fileSize,
-                            lastModified = lastModified
+                            lastModified = lastModified,
+                            isReadOnly = fileInfo.fileAttributes and FILE_ATTRIBUTE_READONLY != 0L,
+                            isHidden = fileInfo.fileAttributes and FILE_ATTRIBUTE_HIDDEN != 0L,
+                            isSystem = fileInfo.fileAttributes and FILE_ATTRIBUTE_SYSTEM != 0L
                         )
                     )
                 }
@@ -219,7 +235,7 @@ class SmbDirectoryScanner(
 
                 if (fileInfo.fileName == "." || fileInfo.fileName == "..") continue
 
-                val isDirectory = fileInfo.fileAttributes and 0x10 != 0L
+                val isDirectory = fileInfo.fileAttributes and FILE_ATTRIBUTE_DIRECTORY != 0L
                 if (!isDirectory) continue // Skip files in second pass
 
                 if (TrashFolderContract.matchesTrashSegment(fileInfo.fileName)) continue
@@ -273,7 +289,10 @@ class SmbDirectoryScanner(
 
                 if (fileInfo.fileName == "." || fileInfo.fileName == "..") continue
 
-                val isDirectory = fileInfo.fileAttributes and 0x10 != 0L
+                val isDirectory = fileInfo.fileAttributes and FILE_ATTRIBUTE_DIRECTORY != 0L
+                val isReadOnly = fileInfo.fileAttributes and FILE_ATTRIBUTE_READONLY != 0L
+                val isHidden = fileInfo.fileAttributes and FILE_ATTRIBUTE_HIDDEN != 0L
+                val isSystem = fileInfo.fileAttributes and FILE_ATTRIBUTE_SYSTEM != 0L
                 val fullPath = if (dirPath.isEmpty()) {
                     fileInfo.fileName
                 } else {
@@ -290,7 +309,10 @@ class SmbDirectoryScanner(
                                 path = fullPath,
                                 isDirectory = true,
                                 size = 0L, // Directories don't have size
-                                lastModified = lastModified
+                                lastModified = lastModified,
+                                isReadOnly = isReadOnly,
+                                isHidden = isHidden,
+                                isSystem = isSystem
                             )
                         )
                     }
@@ -308,7 +330,10 @@ class SmbDirectoryScanner(
                             path = fullPath,
                             isDirectory = false,
                             size = fileSize,
-                            lastModified = lastModified
+                            lastModified = lastModified,
+                            isReadOnly = isReadOnly,
+                            isHidden = isHidden,
+                            isSystem = isSystem
                         )
                     )
 
@@ -376,7 +401,10 @@ class SmbDirectoryScanner(
                             path = fullPath,
                             isDirectory = false,
                             size = fileSize,
-                            lastModified = lastModified
+                            lastModified = lastModified,
+                            isReadOnly = fileInfo.fileAttributes and FILE_ATTRIBUTE_READONLY != 0L,
+                            isHidden = fileInfo.fileAttributes and FILE_ATTRIBUTE_HIDDEN != 0L,
+                            isSystem = fileInfo.fileAttributes and FILE_ATTRIBUTE_SYSTEM != 0L
                         )
                     )
                 }

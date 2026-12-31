@@ -23,6 +23,7 @@ import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.testing.InMemoryRoomRule
 import com.sza.fastmediasorter.testing.fakes.FakeBroadcastSecretBox
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

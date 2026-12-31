@@ -42,6 +42,9 @@ param(
     [string] $OutFile
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -64,13 +67,13 @@ $languageTable = @{
     'it'      = @{ endonym = 'Italiano';   dir = 'ltr' }
 }
 
-if (-not (Test-Path -LiteralPath $LocalesConfig)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $LocalesConfig)) {
     Write-Host "generate-site-languages: source missing: $LocalesConfig" -ForegroundColor Red
     exit 2
 }
 
 try {
-    [xml]$xml = Get-Content -LiteralPath $LocalesConfig -Raw -Encoding UTF8
+    [xml]$xml = Get-FmsFileDoContent -LiteralPath $LocalesConfig -Raw -Encoding UTF8
 } catch {
     Write-Host "generate-site-languages: cannot parse $LocalesConfig - $($_.Exception.Message)" -ForegroundColor Red
     exit 2
@@ -106,10 +109,10 @@ foreach ($tag in $tags) {
 }
 
 $outDir = Split-Path -Parent $OutFile
-if ($outDir -and -not (Test-Path -LiteralPath $outDir)) {
-    New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+if ($outDir -and -not (Test-FmsFileDoPath -LiteralPath $outDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null
 }
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-[System.IO.File]::WriteAllText($OutFile, (($lines -join "`n") + "`n"), $utf8NoBom)
+(Write-FmsFileDoText ($OutFile) ((($lines -join "`n") + "`n")) ($utf8NoBom))
 Write-Host "generate-site-languages: wrote $($tags.Count) language(s) to $OutFile"
 exit 0

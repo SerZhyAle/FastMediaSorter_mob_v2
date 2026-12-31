@@ -64,6 +64,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 # S2828: the chargeability test, shared with the other fixed-input gates.
@@ -149,15 +152,15 @@ function Read-MarkdownTable([string[]] $Lines, [int] $AnchorIndex) {
 
 # ---------------------------------------------------------------- load inputs
 
-if (-not (Test-Path -LiteralPath $manifestPath)) { Fail-Unverifiable "manifest not found: $manifestPath" }
-if (-not (Test-Path -LiteralPath $snapshotPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) { Fail-Unverifiable "manifest not found: $manifestPath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $snapshotPath)) {
     Fail-Unverifiable "snapshot not found: $snapshotPath - run scripts/docs/generate-flavor-matrix.ps1 first."
 }
 
 try { $manifest = Import-PowerShellDataFile -LiteralPath $manifestPath }
 catch { Fail-Unverifiable "manifest unreadable: $($_.Exception.Message)" }
 
-try { $snapshot = Get-Content -LiteralPath $snapshotPath -Raw | ConvertFrom-Json }
+try { $snapshot = Get-FmsFileDoContent -LiteralPath $snapshotPath -Raw | ConvertFrom-Json }
 catch { Fail-Unverifiable "snapshot unreadable: $($_.Exception.Message)" }
 
 # S2828: the declared input set - the documents carrying a checked table, the manifest that maps
@@ -173,7 +176,7 @@ $chargeable = Test-FixedInputsChargeable -ChangedFiles $ChangedFiles -InputPaths
 
 # A stale snapshot would let the gate certify documents against yesterday's build file.
 $generator = Join-Path $RepoRoot 'scripts/docs/generate-flavor-matrix.ps1'
-if (Test-Path -LiteralPath $generator) {
+if (Test-FmsFileDoPath -LiteralPath $generator) {
     & (Get-Process -Id $PID).Path -NoProfile -File $generator -Check -Quiet 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) {
         # Staleness is the snapshot lagging app_v2/build.gradle.kts, which is another ticket's
@@ -215,11 +218,11 @@ $cellsChecked = 0
 
 foreach ($spec in $tables) {
     $path = Join-Path $RepoRoot $spec.Path
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         Add-Finding 'anchor' $spec.Id $spec.Path 0 "document not found"
         continue
     }
-    $lines = Get-Content -LiteralPath $path
+    $lines = Get-FmsFileDoContent -LiteralPath $path
 
     $anchorIdx = -1
     for ($i = 0; $i -lt $lines.Count; $i++) {

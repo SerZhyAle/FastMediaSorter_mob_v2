@@ -12,7 +12,7 @@ permalink: /docs/TROUBLESHOOTING-zh-hans.html
 
 # 故障排查指南
 
-Fast Media Sorter & Organizer 的最新故障排查指南。当问题与所选的构建路径（Standard、Lite、Photos、Legacy 或 XR / noLegal）有关时，请使用 [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) 中的权威版本对照表。
+Fast Media Sorter & Organizer 的最新故障排查指南。当问题与所选的构建路径（Standard、Lite、Photos、Legacy 或 XR / noLegal）有关时，请使用 [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) 中的权威版本对照表。
 
 ---
 
@@ -345,7 +345,7 @@ ICY 元数据需要一个会发送 `Icy-MetaData: 1` 头的 Icecast/Shoutcast �
 
 - ⚠️ **不支持 RAW 照片**（CR2、NEF、ARW）
 - ⚠️ **网络文件的撤销功能不可用**（文件为硬删除）
-- ⚠️ **除 Lite 外的每个版本都内置云存储功能**；具体某个构建提供哪些提供商，仍可能取决于设备平台，[FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) 是按版本划分的对照表
+- ⚠️ **除 Lite 外的每个版本都内置云存储功能**；具体某个构建提供哪些提供商，仍可能取决于设备平台，[FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) 是按版本划分的对照表
 - ⚠️ **不支持多设备同步**（收藏是本地的）
 
 ---

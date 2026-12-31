@@ -171,6 +171,23 @@ class LocalCopyFileOperationTest {
     }
 
     @Test
+    fun `folder that refuses the temp suffix gets a temp name with the media extension`() = runTest {
+        val dest = tempFolder.newFolder("dest")
+        // A directory under that name refuses the stream the way a media folder of Android does.
+        File(dest, "photo.jpg.temp_copy").mkdir()
+        val target = File(dest, "photo.jpg")
+
+        writeFileAtomically(target) { output ->
+            output.write(ByteArray(PARTIAL_BYTES))
+            assertTrue(File(dest, ".temp_copy.photo.jpg").exists())
+            assertFalse(target.exists())
+        }
+
+        assertEquals(PARTIAL_BYTES.toLong(), target.length())
+        assertFalse(File(dest, ".temp_copy.photo.jpg").exists())
+    }
+
+    @Test
     fun `stale temp file from a killed run does not block the retry`() = runTest {
         val src = tempFolder.newFolder("src")
         val dest = tempFolder.newFolder("dest")

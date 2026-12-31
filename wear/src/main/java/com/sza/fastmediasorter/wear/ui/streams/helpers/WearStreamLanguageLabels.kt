@@ -1,6 +1,6 @@
 package com.sza.fastmediasorter.wear.ui.streams.helpers
 
-import com.sza.fastmediasorter.domain.streams.facets.StreamFacetLabels
+import com.sza.streams.catalog.facets.StreamFacetLabels
 import java.util.Locale
 
 /**

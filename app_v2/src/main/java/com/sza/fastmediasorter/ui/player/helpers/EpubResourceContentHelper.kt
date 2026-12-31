@@ -23,6 +23,13 @@ class EpubResourceContentHelper {
     fun preprocessHtml(htmlContent: String, resource: Resource, book: Book?, style: ReaderStyle): String {
         val doc = Jsoup.parse(htmlContent)
 
+        // Overview mode otherwise fits a desktop-width page into the reader and shrinks the text.
+        if (doc.head().selectFirst("meta[name=viewport]") == null) {
+            doc.head().appendElement("meta")
+                .attr("name", "viewport")
+                .attr("content", "width=device-width, initial-scale=1")
+        }
+
         doc.select("script").remove()
         // The chapter's base URL is the asset root, so a book-relative stylesheet can never load.
         doc.select("link[rel~=(?i)stylesheet]")

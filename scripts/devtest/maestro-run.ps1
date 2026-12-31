@@ -54,6 +54,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -91,7 +94,7 @@ function Fail {
 function Find-Maestro {
     # Priority: PATH, then MAESTRO_HOME\bin, then the default ~/.maestro/bin install.
     foreach ($name in 'maestro', 'maestro.bat', 'maestro.cmd', 'maestro.ps1') {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $cmd = Find-FmsFileDoProgram $name -ErrorAction SilentlyContinue
         if ($cmd) { return $cmd.Source }
     }
     $roots = @()
@@ -101,7 +104,7 @@ function Find-Maestro {
     foreach ($root in $roots) {
         foreach ($leaf in 'bin\maestro.bat', 'bin\maestro.cmd', 'bin\maestro') {
             $candidate = Join-Path $root $leaf
-            if (Test-Path -Path $candidate -PathType Leaf) { return $candidate }
+            if (Test-FmsFileDoPath -Path $candidate -PathType Leaf) { return $candidate }
         }
     }
     return $null
@@ -109,7 +112,7 @@ function Find-Maestro {
 
 # ---------- step 1: flow file ----------
 
-if (-not (Test-Path -Path $Flow -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -Path $Flow -PathType Leaf)) {
     Fail 1 "flow file not found: $Flow"
 }
 $flowFull = (Resolve-Path -Path $Flow).Path
@@ -130,8 +133,8 @@ Write-Line "OK maestro: $maestro" 'Green'
 # fail on this runner's logs (S3025).
 $repoRoot = (Resolve-Path -Path (Join-Path $PSScriptRoot '..\..')).Path
 $tempDir  = Join-Path $repoRoot 'temp/scratch/maestro'
-if (-not (Test-Path -Path $tempDir -PathType Container)) {
-    New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -Path $tempDir -PathType Container)) {
+    New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null
 }
 $flowName = [System.IO.Path]::GetFileNameWithoutExtension($flowFull)
 $stamp    = (Get-Date).ToString('yyyyMMdd_HHmm')
@@ -171,8 +174,8 @@ if ($maestroExit -eq 0) {
 # Maestro prints "no devices"/"Unable to launch"/connection text on infra failure; a step
 # failure prints "Assertion is false"/"Element not found"/a flow step trace.
 $logText = ''
-if (Test-Path -Path $logFile -PathType Leaf) {
-    $logText = (Get-Content -Path $logFile -Raw -ErrorAction SilentlyContinue)
+if (Test-FmsFileDoPath -Path $logFile -PathType Leaf) {
+    $logText = (Get-FmsFileDoContent -Path $logFile -Raw -ErrorAction SilentlyContinue)
 }
 $infraPattern = 'no devices|no connected device|not enough devices|Missing \d+ device|it is not connected|Unable to launch|Unable to find|connection refused|locked a portion of the file|MAESTRO_CLI|java\.lang|ADB'
 if ($logText -match $infraPattern -and $logText -notmatch 'Assertion|Element .*not|not visible|did not') {

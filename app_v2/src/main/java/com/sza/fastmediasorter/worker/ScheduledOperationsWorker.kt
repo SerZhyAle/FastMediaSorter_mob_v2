@@ -303,24 +303,27 @@ class ScheduledOperationsWorker @AssistedInject constructor(
 
     private fun notifyPermissionRequired() {
         createNotificationChannel()
-        val text = context.getString(R.string.scheduled_ops_notif_permission_text)
+        // An edition that cannot hold All-files access has nothing to grant, so it says what does help.
+        val canGrant = StoragePermissionRule.requiresAllFilesAccess(context)
+        val text = context.getString(
+            if (canGrant) R.string.scheduled_ops_notif_permission_text else R.string.scheduled_ops_notif_by_hand_text
+        )
+        val action = if (canGrant) buildAllFilesAccessIntent() else buildScreenIntent()
         val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(context.getString(R.string.scheduled_ops_notif_permission_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setSmallIcon(NotificationIcons.STATUS_BAR)
             .setAutoCancel(true)
-            .apply { buildAllFilesAccessIntent()?.let { setContentIntent(it) } }
+            .apply { action?.let { setContentIntent(it) } }
             .build()
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(PERMISSION_NOTIFICATION_ID, notification)
     }
 
-    // S2012: no content intent where the merged manifest declares no all-files access - the
-    // notification still reports the operation could not finish, but it must not send the user to a
-    // system screen that would leave them exactly where they started.
+    // S2012: only for a merged manifest that declares all-files access - elsewhere the system screen
+    // would leave the user exactly where they started.
     private fun buildAllFilesAccessIntent(): PendingIntent? {
-        if (!StoragePermissionRule.requiresAllFilesAccess(context)) return null
         return try {
             val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                 data = Uri.parse("package:${context.packageName}")

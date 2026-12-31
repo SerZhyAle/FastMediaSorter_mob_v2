@@ -103,16 +103,41 @@ data class NetworkCredentialsEntity(
      */
     @get:Ignore
     val decryptedSshPrivateKey: String?
-        get() = sshPrivateKey?.let { encrypted ->
-            try {
-                CryptoHelper.decrypt(encrypted)
-            } catch (e: Exception) {
-                Timber.e(e, "SSH private key decryption failed for credentialId: $credentialId")
-                null
+        get() = sshPrivateKey?.let { stored ->
+            if (isPlaintextSshPrivateKey(stored)) {
+                Timber.i("SSH private key is plaintext for credentialId: $credentialId (legacy row)")
+                stored
+            } else {
+                try {
+                    CryptoHelper.decrypt(stored)
+                } catch (e: Exception) {
+                    Timber.e(e, "SSH private key decryption failed for credentialId: $credentialId")
+                    null
+                }
             }
         }
     
     companion object {
+        private const val PEM_KEY_PREFIX = "-----BEGIN "
+        private const val SSH2_KEY_PREFIX = "---- BEGIN "
+        private const val PUTTY_KEY_PREFIX = "PuTTY-User-Key-File-"
+        private const val UTF8_BOM = "\uFEFF"
+
+        /** Detects legacy rows saved unencrypted before update-path encryption was fixed. */
+        fun isPlaintextSshPrivateKey(stored: String?): Boolean {
+            if (stored.isNullOrBlank()) return false
+            val trimmed = stored.trimStart().removePrefix(UTF8_BOM).trimStart()
+            return trimmed.startsWith(PEM_KEY_PREFIX) ||
+                trimmed.startsWith(SSH2_KEY_PREFIX) ||
+                trimmed.startsWith(PUTTY_KEY_PREFIX)
+        }
+
+        /** Encrypts a legacy plaintext SSH key on save; leaves ciphertext and null untouched. */
+        fun encryptSshPrivateKeyIfPlaintext(stored: String?): String? {
+            if (stored == null || !isPlaintextSshPrivateKey(stored)) return stored
+            return CryptoHelper.encrypt(stored) ?: stored
+        }
+
         /**
          * Creates entity with encrypted password.
          * Use this factory method instead of constructor when storing passwords.

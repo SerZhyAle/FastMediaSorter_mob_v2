@@ -1,4 +1,4 @@
-﻿#requires -Version 7.0
+#requires -Version 7.0
 <#
 .SYNOPSIS
     S1939: run the RELEASE-SCOPE quality gates in ONE process over the whole tree.
@@ -36,6 +36,7 @@
       - assert-play-listing-screenshot-geometry (S2602 caption band under 20%, one shape per
                                         carousel; S2764 no transparency, no wear device frame)
       - assert-delivery-size-estimates (S2652 compiled download sizes vs the published assets)
+      - assert-libvlc-delivery         (FMSAND-6026 hosted libVLC: disclosed GPL parts, sources, noLegal only)
       - assert-unreferenced-strings    (S1568 string keys nothing under <module>/src references)
       - assert-splash-brand-sync       (S1706 generated splash drawables vs strings and template)
       - assert-icon-inventory-sync     (S0815 icon docs vs the settings icon/title sources)
@@ -50,6 +51,7 @@
       - assert-docs-seo-limits (S4895 published documentation titles and descriptions stay under the rule 5 limits)
       - assert-temp-root-inventory     (S3030 every top-level entry of temp/ is declared or ticket-bound)
       - assert-lock-path-coverage      (S3456 every tracked path matches a lock path rule)
+      - assert-no-ignored-sources      (FMSAND-6210 no build input file hidden by an ignore rule)
       - assert-wear-store-boundary     (S3178 both Wear merged manifests vs the store boundary policy)
       - assert-install-trust           (S3451 trust page sections, APK hand-out links, never-does facts)
       - assert-docs-coverage           (S3422 every active feature is mapped to a documentation page)
@@ -92,6 +94,12 @@
     unchanged, because a gate wrongly skipped certifies a release scope nobody judged. This does not
     scope any gate's own subject - each one still measures the whole tree when it runs (Rule 33).
 
+.PARAMETER Wave
+    FMSAND-5698. All (the default) runs every member. Detectors runs every member except the heavy
+    ones named in $heavyGates (today assert-release-tier-closure.ps1), so the sweep's cheap findings
+    arrive first; Heavy runs only those. A member outside the wave reports SKIPPED, and a partial wave
+    posts no "release scope clean" finding: only the two waves together judge the release scope.
+
 .PARAMETER Help
     Show help documentation and usage.
 
@@ -124,8 +132,14 @@ param(
     # S3010. Run only the gates that read at least one of these input groups, as named by
     # scripts/quality/release-scope-fingerprint.ps1. Omitted - the default and the only shape any
     # existing call site uses - runs every gate exactly as before.
-    [string[]]$OnlyGroups = @()
+    [string[]]$OnlyGroups = @(),
+
+    [ValidateSet('All', 'Detectors', 'Heavy')]
+    [string]$Wave = 'All'
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -140,7 +154,7 @@ $env:FMS_TIER = 'Release'
 # so its absence or a load failure leaves every verdict exactly as before.
 $campaignLibLoaded = $false
 $campaignLib = Join-Path $PSScriptRoot '../release/lib/release-campaign.ps1'
-if (Test-Path -LiteralPath $campaignLib) {
+if (Test-FmsFileDoPath -LiteralPath $campaignLib) {
     try {
         . $campaignLib
         $campaignLibLoaded = $true
@@ -156,7 +170,7 @@ if ($Help) {
 if ($ReuseFinding) {
     try {
         $chatStore = Join-Path $PSScriptRoot '../utils/agent-chat-store.ps1'
-        if (Test-Path -LiteralPath $chatStore) {
+        if (Test-FmsFileDoPath -LiteralPath $chatStore) {
             . $chatStore
             $match = Get-AgentChatCoveringFinding -Topic 'gates:release-scope' -Request 'assert-release-scope-gates.ps1' -OwnAgentOnly
             if ($null -ne $match) {
@@ -187,7 +201,7 @@ if ($ReuseFinding) {
 # median of the very figure the timing gate judges toward zero.
 $batchStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else {
@@ -207,7 +221,7 @@ $gates = [ordered]@{
     # Not passed -Quiet: which claim drifted, and by how much, is the whole content of its report.
     'assert-gate-timing-claims.ps1'    = @()
     # S4133. Judges the published stream catalog's language and country columns against the fold of
-    # scripts/streams/modules/StreamPublisher.Facets.ps1 (STREAM-BANK 2.3, amendment O). Rule 33: a
+    # stream-bank/modules/StreamPublisher.Facets.ps1 (STREAM-BANK 2.3, amendment O). Rule 33: a
     # cell that is not a fixed point reaches a user only when the owner publishes the catalog, and the
     # subject is the whole file against the whole vocabulary, so no single changed row can be blamed;
     # each finding names its own value, its row count and what the fold turns it into; and re-running
@@ -283,6 +297,10 @@ $gates = [ordered]@{
     # answers COULD NOT VERIFY with exit 2 (CHECK-VERDICT 0.12 item A).
     # Not passed -Quiet: the per-payload drift line is the report, green or red.
     'assert-delivery-size-estimates.ps1' = @('-AllowOffline')
+    # FMSAND-6026. The libVLC binaries hosted for noLegal, against the licence notice, the source
+    # archives next to them and the flavor boundary. Reads the network and the Gradle cache, hence
+    # -AllowOffline for the same reason as its sibling above; the static subjects are judged regardless.
+    'assert-libvlc-delivery.ps1'       = @('-AllowOffline')
     'assert-unreferenced-strings.ps1'  = @('-Quiet')
     'assert-splash-brand-sync.ps1'     = @('-Quiet')
     'assert-icon-inventory-sync.ps1'   = @()
@@ -369,6 +387,10 @@ $gates = [ordered]@{
     # edit. Release scope: the subject is the repository root, not a changed file, and the cost of
     # a miss is over-serialisation until the release, not a defect a user sees.
     'assert-lock-path-coverage.ps1'    = @('-Quiet')
+    # FMSAND-6210. No file of a build input tree is hidden by an ignore rule. Release scope: its subject is the
+    # whole tree, and the miss shows only on a clean checkout. Left out of $gateInputGroups on purpose: an
+    # ignore rule in any .gitignore can move the verdict.
+    'assert-no-ignored-sources.ps1'    = @('-Gate', '-Quiet')
     # S3178. The two Wear merged manifests against wear/config/store-boundary-policy.json. Release
     # scope on all four Rule 33 criteria: a sensitive permission in the store variant reaches a user
     # only when the Wear bundle is published; its subject is a built artifact rather than a changed
@@ -497,8 +519,8 @@ $gateInputGroups = @{
 $OnlyGroups = @($OnlyGroups | ForEach-Object { ([string]$_) -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($OnlyGroups.Count -gt 0) {
     $groupsFile = Join-Path $PSScriptRoot 'release-scope-fingerprint.groups.json'
-    if (Test-Path -LiteralPath $groupsFile) {
-        $knownGroups = @((Get-Content -LiteralPath $groupsFile -Raw -Encoding UTF8 |
+    if (Test-FmsFileDoPath -LiteralPath $groupsFile) {
+        $knownGroups = @((Get-FmsFileDoContent -LiteralPath $groupsFile -Raw -Encoding UTF8 |
                 ConvertFrom-Json).groups.PSObject.Properties.Name)
         $unknownGroups = @($OnlyGroups | Where-Object { $knownGroups -notcontains $_ })
         if ($unknownGroups.Count -gt 0) {
@@ -509,6 +531,19 @@ if ($OnlyGroups.Count -gt 0) {
             Write-Host 'assert-release-scope-gates: COULD NOT VERIFY (see the error above)'
             exit 2
         }
+    }
+}
+
+# FMSAND-5698: the members too slow for the sweep's first wave. Release 52's closure ran here before
+# the content gates, so 636 untranslated strings surfaced about 40 minutes into the sweep.
+$heavyGates = @('assert-release-tier-closure.ps1')
+
+function Test-GateInWave {
+    param([string]$GateName)
+    switch ($Wave) {
+        'Detectors' { return $heavyGates -notcontains $GateName }
+        'Heavy' { return $heavyGates -contains $GateName }
+        default { return $true }
     }
 }
 
@@ -534,15 +569,21 @@ if ($walk) {
 $results = [System.Collections.Generic.List[object]]::new()
 $missing = 0
 $skipped = 0
+$waveSkipped = 0
 $notApplicable = 0
 foreach ($entry in $gates.GetEnumerator()) {
+    if (-not (Test-GateInWave -GateName $entry.Key)) {
+        $results.Add([pscustomobject]@{ Gate = $entry.Key; Status = 'SKIPPED'; Ms = 0 })
+        $waveSkipped++
+        continue
+    }
     if (-not (Test-GateSelected -GateName $entry.Key)) {
         $results.Add([pscustomobject]@{ Gate = $entry.Key; Status = 'SKIPPED'; Ms = 0 })
         $skipped++
         continue
     }
     $path = Join-Path $PSScriptRoot $entry.Key
-    if (-not (Test-Path $path)) {
+    if (-not (Test-FmsFileDoPath $path)) {
         $results.Add([pscustomobject]@{ Gate = $entry.Key; Status = 'MISSING'; Ms = 0 })
         Write-GateTelemetryRecord -Runner 'assert-release-scope-gates' -Gate $entry.Key `
             -Status 'MISSING' -ExitCode 2 -ElapsedMs 0
@@ -592,6 +633,9 @@ else {
     }
     if ($skipped -gt 0) {
         Write-Host ("  {0} gate(s) skipped - none of their input groups moved (-OnlyGroups {1})" -f $skipped, ($OnlyGroups -join ', ')) -ForegroundColor DarkGray
+    }
+    if ($waveSkipped -gt 0) {
+        Write-Host ("  {0} gate(s) outside -Wave {1}" -f $waveSkipped, $Wave) -ForegroundColor DarkGray
     }
 }
 
@@ -663,6 +707,7 @@ if ($failed -gt 0) {
 }
 
 $passedRun = @($results | Where-Object { $_.Status -eq 'PASS' }).Count
+$skipped += $waveSkipped
 # S4130: CHECK-VERDICT 0.12 rule 2.14 - every gate that ran answered NOT APPLICABLE, so the release
 # scope was not inspected: exit 0 under that word, never PASS, and no "scope clean" finding posted.
 if ($notApplicable -gt 0 -and $passedRun -eq 0) {
@@ -671,16 +716,22 @@ if ($notApplicable -gt 0 -and $passedRun -eq 0) {
     exit 0
 }
 
+# A partial wave judged part of the scope only, so it posts no "release scope clean" finding.
+if ($Wave -ne 'All') {
+    Write-GateBatchTelemetryRecord -Runner 'assert-release-scope-gates' -ExitCode 0 -ElapsedMs $batchMs
+    Write-Host "assert-release-scope-gates: PASS (-Wave $Wave only: $passedRun passed, $notApplicable not applicable, $waveSkipped outside the wave)." -ForegroundColor Green
+    exit 0
+}
 # S2409: post a best-effort finding on a clean run.
 try {
     $chatStore = Join-Path $PSScriptRoot '../utils/agent-chat-store.ps1'
-    if (Test-Path -LiteralPath $chatStore) {
+    if (Test-FmsFileDoPath -LiteralPath $chatStore) {
         . $chatStore
         $candidateScopes = @('app_v2/src', 'wear/src', 'scripts', 'docs', 'fastlane', 'store_assets')
         $repoRoot = Join-Path $PSScriptRoot '../..'
         $scopeList = @()
         foreach ($cs in $candidateScopes) {
-            if (Test-Path -LiteralPath (Join-Path $repoRoot $cs)) {
+            if (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $cs)) {
                 $scopeList += $cs
             }
         }

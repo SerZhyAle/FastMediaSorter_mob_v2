@@ -1,6 +1,6 @@
 package com.sza.fastmediasorter.ui.streams.helpers
 
-import com.sza.fastmediasorter.domain.streams.facets.StreamFacetVocabulary
+import com.sza.streams.catalog.facets.StreamFacetVocabulary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

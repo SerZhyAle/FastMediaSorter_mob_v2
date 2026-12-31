@@ -41,6 +41,9 @@ param(
     [switch]$CheckRegressions
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 trap { Write-Host "ERROR: $_" -ForegroundColor Red; exit 1 }
 
@@ -48,12 +51,12 @@ $repoRoot   = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $featuresJsonl = Join-Path $repoRoot 'docs/ALL_FEATURES.jsonl'
 $buildGradle   = Join-Path $repoRoot 'app_v2/build.gradle.kts'
 
-if (-not (Test-Path $featuresJsonl)) { Write-Host 'ALL_FEATURES.jsonl not found' -ForegroundColor Red; exit 2 }
-if (-not (Test-Path $buildGradle))   { Write-Host 'build.gradle.kts not found' -ForegroundColor Red; exit 2 }
+if (-not (Test-FmsFileDoPath $featuresJsonl)) { Write-Host 'ALL_FEATURES.jsonl not found' -ForegroundColor Red; exit 2 }
+if (-not (Test-FmsFileDoPath $buildGradle))   { Write-Host 'build.gradle.kts not found' -ForegroundColor Red; exit 2 }
 
 # ---- standard capabilities from the developer inventory -------------------
 $capabilities = @()
-foreach ($line in Get-Content -Path $featuresJsonl) {
+foreach ($line in Get-FmsFileDoContent -Path $featuresJsonl) {
     $t = $line.Trim()
     if (-not $t) { continue }
     $rec = $t | ConvertFrom-Json
@@ -70,7 +73,7 @@ foreach ($line in Get-Content -Path $featuresJsonl) {
 }
 
 # ---- standard BuildConfig flags ------------------------------------------
-$gradleRaw = Get-Content -Raw -Path $buildGradle
+$gradleRaw = Get-FmsFileDoContent -Raw -Path $buildGradle
 # Isolate the `create("standard") { ... }` segment: from the standard marker up to
 # the next flavor `create("` declaration. Split is robust to line-number drift.
 $stdStart = $gradleRaw.IndexOf('create("standard")')
@@ -108,9 +111,9 @@ $snapshot = [ordered]@{
 
 # ---- output --------------------------------------------------------------
 $outDir = Split-Path -Parent (Join-Path $repoRoot $OutFile)
-if ($outDir -and -not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
+if ($outDir -and -not (Test-FmsFileDoPath $outDir)) { New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null }
 $snapshotJson = ConvertTo-Json -InputObject $snapshot -Depth 6
-Set-Content -Path (Join-Path $repoRoot $OutFile) -Value $snapshotJson -Encoding utf8
+Set-FmsFileDoContent -Path (Join-Path $repoRoot $OutFile) -Value $snapshotJson -Encoding utf8
 
 if ($CheckRegressions) {
     if ($regressionCandidates.Count -gt 0) {

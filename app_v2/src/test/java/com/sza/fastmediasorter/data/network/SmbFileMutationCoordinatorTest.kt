@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.network
 
+import com.hierynomus.smbj.share.Directory
 import com.hierynomus.smbj.share.DiskShare
 import com.hierynomus.smbj.share.File
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
@@ -12,6 +13,9 @@ import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 
 /**
  * Unit tests for [SmbFileMutationCoordinator] - rename/move decision logic over a mocked SMBJ
@@ -52,10 +56,10 @@ class SmbFileMutationCoordinatorTest {
         val file = mockk<File>(relaxed = true)
         val share = mockk<DiskShare>()
         every { share.fileExists("dir/new.txt") } returns false
-        every { share.openFile("dir/old.txt", any(), any(), any(), any(), any()) } returns file
+        every { share.open("dir/old.txt", any(), any(), any(), any(), any()) } returns file
         val result = coordinatorFor(share).renameFile(info, "/dir/old.txt", "new.txt")
         assertTrue(result is SmbResult.Success)
-        verify { file.rename("dir/new.txt", false) }
+        verify { file.rename("dir\\new.txt", false) }
     }
 
     @Test
@@ -63,17 +67,38 @@ class SmbFileMutationCoordinatorTest {
         val file = mockk<File>(relaxed = true)
         val share = mockk<DiskShare>()
         every { share.fileExists("other/moved.txt") } returns false
-        every { share.openFile("dir/old.txt", any(), any(), any(), any(), any()) } returns file
+        every { share.open("dir/old.txt", any(), any(), any(), any(), any()) } returns file
         val result = coordinatorFor(share).renameFile(info, "dir/old.txt", "other/moved.txt")
         assertTrue(result is SmbResult.Success)
-        verify { file.rename("other/moved.txt", false) }
+        verify { file.rename("other\\moved.txt", false) }
+    }
+
+    @Test
+    fun `rename works on a folder`() = runTest {
+        val folder = mockk<Directory>(relaxed = true)
+        val share = mockk<DiskShare>()
+        every { share.fileExists("dir/new") } returns false
+        every { share.open("dir/old", any(), any(), any(), any(), any()) } returns folder
+        val result = coordinatorFor(share).renameFile(info, "dir/old", "new")
+        assertTrue(result is SmbResult.Success)
+        verify { folder.rename("dir\\new", false) }
+    }
+
+    @Test
+    fun `rename lets a change of letter case through`() = runTest {
+        val file = mockk<File>(relaxed = true)
+        val share = mockk<DiskShare>()
+        every { share.fileExists("dir/Old.txt") } returns true
+        every { share.open("dir/old.txt", any(), any(), any(), any(), any()) } returns file
+        val result = coordinatorFor(share).renameFile(info, "dir/old.txt", "Old.txt")
+        assertTrue(result is SmbResult.Success)
     }
 
     @Test
     fun `rename reports error when source open fails`() = runTest {
         val share = mockk<DiskShare>()
         every { share.fileExists("dir/new.txt") } returns false
-        every { share.openFile(any(), any(), any(), any(), any(), any()) } throws RuntimeException("no perm")
+        every { share.open(any(), any(), any(), any(), any(), any()) } throws RuntimeException("no perm")
         val result = coordinatorFor(share).renameFile(info, "dir/old.txt", "new.txt")
         assertTrue((result as SmbResult.Error).message.contains("Failed to open source file"))
     }
@@ -95,6 +120,25 @@ class SmbFileMutationCoordinatorTest {
         every { share.fileExists("dst.txt") } returns true
         val result = coordinatorFor(share).moveFile(info, "src.txt", "dst.txt")
         assertTrue((result as SmbResult.Error).message.contains("Destination file already exists"))
+    }
+
+    @Test
+    fun `move removes its partial target when the copy fails`() = runTest {
+        val source = mockk<File>(relaxed = true)
+        val target = mockk<File>(relaxed = true)
+        every { source.inputStream } returns object : InputStream() {
+            override fun read(): Int = throw IOException("connection lost")
+        }
+        every { target.outputStream } returns ByteArrayOutputStream()
+        val share = mockk<DiskShare>()
+        every { share.fileExists("src.txt") } returns true
+        every { share.fileExists("dst.txt") } returns false
+        every { share.openFile("src.txt", any(), any(), any(), any(), any()) } returns source
+        every { share.openFile("dst.txt", any(), any(), any(), any(), any()) } returns target
+        val result = coordinatorFor(share).moveFile(info, "src.txt", "dst.txt")
+        assertTrue(result is SmbResult.Error)
+        verify { target.deleteOnClose() }
+        verify(exactly = 0) { source.deleteOnClose() }
     }
 
     @Test

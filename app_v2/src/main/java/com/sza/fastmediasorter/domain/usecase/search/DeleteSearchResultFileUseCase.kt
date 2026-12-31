@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase.search
 
+import android.app.PendingIntent
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.data.repository.CachedFileListRepository
 import com.sza.fastmediasorter.domain.model.AppSettings
@@ -10,6 +11,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
+import com.sza.fastmediasorter.domain.usecase.executeWithConsent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -31,13 +33,10 @@ class DeleteSearchResultFileUseCase @Inject constructor(
     suspend fun deleteFile(
         item: UnifiedSearchResultItem,
         softDelete: Boolean = true,
+        askConsent: suspend (PendingIntent) -> Boolean = { false },
     ): FileOperationResult = withContext(ioDispatcher) {
-        val result = fileOperationUseCase.execute(
-            FileOperation.Delete(
-                files = listOf(File(item.file.path)),
-                softDelete = softDelete,
-            )
-        )
+        val operation = FileOperation.Delete(files = listOf(File(item.file.path)), softDelete = softDelete)
+        val result = fileOperationUseCase.executeWithConsent(operation, askConsent)
         if (result is FileOperationResult.Success || result is FileOperationResult.PartialSuccess) {
             cachedFileListRepository.deleteFile(item.resourceId, item.file.path)
         }

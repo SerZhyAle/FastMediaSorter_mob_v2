@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.TypedValue
+import android.view.View
 import android.widget.EditText
 import android.widget.ScrollView
 import androidx.core.view.doOnLayout
@@ -32,14 +33,21 @@ class TextEditorAutoFitFontManager(
         override fun afterTextChanged(s: Editable?) = recomputeAndApply()
     }
 
+    // The keyboard shrinks the viewport without any text change, so the fit must follow its height.
+    private val viewportListener = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+        if (bottom - top != oldBottom - oldTop) editText.post { recomputeAndApply() }
+    }
+
     /** Install text watcher. Call once on enter-edit-mode after initial content is set. */
     fun attach() {
         editText.addTextChangedListener(watcher)
+        scrollView.addOnLayoutChangeListener(viewportListener)
     }
 
     /** Remove text watcher. Call on exit-edit-mode. */
     fun detach() {
         editText.removeTextChangedListener(watcher)
+        scrollView.removeOnLayoutChangeListener(viewportListener)
     }
 
     /** Current auto-fit or manual-override size used as the baseline for subsequent swipe gestures. */
@@ -79,15 +87,15 @@ class TextEditorAutoFitFontManager(
             return
         }
 
-        val availableHeight = scrollView.height
+        val availableHeight = scrollView.height - scrollView.paddingTop - scrollView.paddingBottom
 
         // Step down from maxSizeSp until layout height fits or we hit floor
         var chosen = maxSizeSp
         while (chosen > minSizeSp) {
             editText.setTextSize(TypedValue.COMPLEX_UNIT_SP, chosen)
             editText.measure(
-                android.view.View.MeasureSpec.makeMeasureSpec(editText.width, android.view.View.MeasureSpec.EXACTLY),
-                android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED)
+                View.MeasureSpec.makeMeasureSpec(editText.width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
             )
             val contentHeight = editText.measuredHeight
             if (contentHeight <= availableHeight) break

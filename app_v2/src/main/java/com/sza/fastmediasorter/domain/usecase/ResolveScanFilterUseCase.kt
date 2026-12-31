@@ -1,8 +1,10 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import javax.inject.Inject
@@ -14,6 +16,10 @@ data class ScanFilter(
     val mediaTypes: Set<MediaType>,
     val sizeFilter: SizeFilter
 )
+
+/** Folders always pass; no filter passes everything. */
+fun SizeFilter?.accepts(file: MediaFile): Boolean =
+    this == null || file.isDirectory || MediaTypeUtils.isFileSizeInRange(file.size, file.type, this)
 
 /**
  * Single source of truth for "which files of this resource does the app see".

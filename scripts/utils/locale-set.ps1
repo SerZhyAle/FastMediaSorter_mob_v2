@@ -38,6 +38,9 @@
       3 - locales_config.xml missing or declaring no locale.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $script:LocaleSetRepoRoot = Join-Path $PSScriptRoot '..\..'
 $script:LocaleSetStrictTags = @('en', 'ru', 'uk')
 $script:LocaleSetCache = @{}
@@ -63,12 +66,12 @@ function Get-SupportedLocales {
     if ($script:LocaleSetCache.ContainsKey($Module)) { return $script:LocaleSetCache[$Module] }
 
     $configPath = Get-LocaleSetConfigPath -Module $Module
-    if (-not (Test-Path $configPath)) {
+    if (-not (Test-FmsFileDoPath $configPath)) {
         Write-Error "locale-set: declaration not found: $configPath" -ErrorAction Continue
         exit 3
     }
 
-    [xml]$xml = Get-Content $configPath -Encoding UTF8
+    [xml]$xml = Get-FmsFileDoContent $configPath -Encoding UTF8
     $tags = @($xml.'locale-config'.locale | ForEach-Object { $_.name } | Where-Object { $_ })
     if ($tags.Count -eq 0) {
         Write-Error "locale-set: no <locale> declared in $configPath" -ErrorAction Continue

@@ -10,7 +10,7 @@
   The rows are written straight into the app database rather than through the in-app catalog
   refresh. The production import downloads a zip release asset, so driving it would make the seed
   depend on network reachability and on the release asset matching the working tree - two things a
-  performance baseline must not vary with. Seeding from `delivery/stream-catalog/streams.csv`
+  performance baseline must not vary with. Seeding from `stream-bank/data/streams.csv`
   reproduces the exact catalog the tree ships.
 
   Only catalog columns are written (id, url, title, mediaKind, sourceOrigin, sortIndex, pinned,
@@ -43,6 +43,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -50,8 +53,9 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot     = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $DebugPackage = 'com.sza.fastmediasorter.debug'
 $DbName       = 'fastmediasorter_v2.db'
-$CatalogCsv   = Join-Path $RepoRoot 'delivery/stream-catalog/streams.csv'
+$CatalogCsv   = Join-Path $RepoRoot 'stream-bank/data/streams.csv'
 $WorkDir      = Join-Path $RepoRoot 'temp/S1502/seed'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 # Fixed so a re-seed produces byte-identical rows; a wall-clock value would make two baseline runs
 # differ in a column the sort mode reads.
@@ -59,12 +63,12 @@ $SeedAddedAt = 1700000000000
 
 function Get-Adb {
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)) {
-        if ($root) { $c = Join-Path $root 'platform-tools\adb.exe'; if (Test-Path $c) { return $c } }
+        if ($root) { $c = Join-Path $root 'platform-tools\adb.exe'; if (Test-FmsFileDoPath $c) { return $c } }
     }
-    $onPath = Get-Command adb -ErrorAction SilentlyContinue
+    $onPath = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($onPath) { return $onPath.Source }
     $known = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-    if (Test-Path $known) { return $known }
+    if (Test-FmsFileDoPath $known) { return $known }
     return $null
 }
 
@@ -74,9 +78,9 @@ function Get-Sqlite3 {
     param([string]$Adb)
     if ($Adb) {
         $sibling = Join-Path (Split-Path -Parent $Adb) 'sqlite3.exe'
-        if (Test-Path $sibling) { return $sibling }
+        if (Test-FmsFileDoPath $sibling) { return $sibling }
     }
-    $onPath = Get-Command sqlite3 -ErrorAction SilentlyContinue
+    $onPath = Find-FmsFileDoProgram sqlite3 -ErrorAction SilentlyContinue
     if ($onPath) { return $onPath.Source }
     return $null
 }
@@ -104,7 +108,7 @@ if (-not $adb) { Fail -Message 'adb not found' -Code 1 }
 $sqlite = Get-Sqlite3 -Adb $adb
 if (-not $sqlite) { Fail -Message 'sqlite3 not found (expected beside adb in platform-tools)' -Code 1 }
 
-if (-not (Test-Path $CatalogCsv)) { Fail -Message "catalog csv not found: $CatalogCsv" -Code 1 }
+if (-not (Test-FmsFileDoPath $CatalogCsv)) { Fail -Message "catalog csv not found: $CatalogCsv" -Code 1 }
 
 $adbTarget = @(); if ($DeviceId) { $adbTarget = @('-s', $DeviceId) }
 
@@ -121,7 +125,7 @@ $rows = Import-Csv -Path $CatalogCsv
 $expected = $rows.Count
 if ($expected -le 0) { Fail -Message 'catalog csv parsed to zero rows' -Code 1 }
 
-New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $WorkDir | Out-Null
 $sqlPath   = Join-Path $WorkDir 'seed.sql'
 $localDb   = Join-Path $WorkDir $DbName
 
@@ -164,14 +168,14 @@ foreach ($row in $rows) {
 
 [void]$sb.AppendLine('COMMIT;')
 [void]$sb.AppendLine('VACUUM;')
-Set-Content -Path $sqlPath -Value $sb.ToString() -Encoding UTF8
+Set-FmsFileDoContent -Path $sqlPath -Value $sb.ToString() -Encoding UTF8
 
 # ---------- pull, seed, push ----------
 # Stop the app first: a live process holds the WAL open, so a copy taken underneath it can miss
 # rows that were never checkpointed into the main file.
 & $adb @adbTarget shell am force-stop $DebugPackage *> $null
 
-Remove-Item -Path "$localDb*" -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $WorkDir -Filter "$DbName*" -File | ForEach-Object FullName) -Permanent -IgnoreErrors
 foreach ($suffix in @('', '-wal', '-shm')) {
     $remote = "databases/$DbName$suffix"
     $exists = "$(& $adb @adbTarget shell "run-as $DebugPackage test -f $remote && echo YES || echo NO" 2>&1)".Trim()
@@ -184,7 +188,7 @@ foreach ($suffix in @('', '-wal', '-shm')) {
         -RedirectStandardOutput "$localDb$suffix" | Out-Null
 }
 
-if (-not (Test-Path $localDb)) {
+if (-not (Test-FmsFileDoPath $localDb)) {
     Fail -Message "could not pull databases/$DbName - launch the app once so the database exists" -Code 1
 }
 

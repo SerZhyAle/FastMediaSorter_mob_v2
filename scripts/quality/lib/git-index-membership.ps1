@@ -50,13 +50,16 @@
     looked at. Caught 2026-09-06 by case G of the S2616 contract suite, against the gate written in
     that same ticket.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 function Assert-GitWorkTree {
     param([Parameter(Mandatory)] [string] $WorkTree)
 
-    if (-not (Test-Path -LiteralPath $WorkTree -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $WorkTree -PathType Container)) {
         throw "work tree not found: $WorkTree"
     }
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    if (-not (Find-FmsFileDoProgram git -ErrorAction SilentlyContinue)) {
         throw 'git is not on PATH, so the index cannot be read.'
     }
 

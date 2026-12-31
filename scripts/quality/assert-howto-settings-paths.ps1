@@ -43,21 +43,26 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $manifestPath = Join-Path $RepoRoot 'docs/settings/settings-manifest.json'
 $vocabPath    = Join-Path $RepoRoot 'docs/settings/howto-path-vocab.json'
 
-if (-not (Test-Path $manifestPath)) { Write-Host "assert-howto-settings-paths: COULD NOT VERIFY (manifest not found: $manifestPath)" -ForegroundColor Red; exit 2 }
-if (-not (Test-Path $vocabPath))    { Write-Host "assert-howto-settings-paths: COULD NOT VERIFY (vocab not found: $vocabPath)" -ForegroundColor Red; exit 2 }
+if (-not (Test-FmsFileDoPath $manifestPath)) { Write-Host "assert-howto-settings-paths: COULD NOT VERIFY (manifest not found: $manifestPath)" -ForegroundColor Red; exit 2 }
+if (-not (Test-FmsFileDoPath $vocabPath))    { Write-Host "assert-howto-settings-paths: COULD NOT VERIFY (vocab not found: $vocabPath)" -ForegroundColor Red; exit 2 }
 
 $arrow   = [char]0x2192
 $locales = @('en', 'ru', 'uk')
 $titleProp  = @{ en = 'titleEn'; ru = 'titleRu'; uk = 'titleUk' }
 $anchorWord = @{ en = 'Settings'; ru = 'Настройки'; uk = 'Налаштування' }
 
-$manifest = (Get-Content $manifestPath -Raw | ConvertFrom-Json).entries
-$vocab    = Get-Content $vocabPath -Raw | ConvertFrom-Json
+$manifest = (Get-FmsFileDoContent $manifestPath -Raw | ConvertFrom-Json).entries
+$vocab    = Get-FmsFileDoContent $vocabPath -Raw | ConvertFrom-Json
 
 # --- tab display name -> destination, per locale -----------------------------
 $tabByName = @{}
@@ -191,11 +196,11 @@ function Scan-File([string] $relPath, [string] $loc) {
     $recs      = New-Object System.Collections.ArrayList
     $localFail = New-Object System.Collections.ArrayList
     $path = Join-Path $RepoRoot $relPath
-    if (-not (Test-Path $path)) {
+    if (-not (Test-FmsFileDoPath $path)) {
         [void]$localFail.Add("missing guide file: $relPath")
         return @{ recs = $recs; failures = $localFail }
     }
-    $lines  = [System.IO.File]::ReadAllLines($path, [System.Text.Encoding]::UTF8)
+    $lines  = @(Read-FmsFileDoLines ($path) ([System.Text.Encoding]::UTF8))
     $anchor = $anchorWord[$loc]
 
     for ($ln = 0; $ln -lt $lines.Count; $ln++) {
@@ -280,9 +285,9 @@ $fileGroups = [System.Collections.ArrayList]@(
 # settings recipes to hold in step. Resolve-only, because a translated scenario may
 # split or merge a step.
 $howtoDir    = Join-Path $RepoRoot 'docs/howto'
-$howtoGuides = @(Get-ChildItem -LiteralPath $howtoDir -Filter '*.md' -File |
+$howtoGuides = @(Get-FmsFileDoChildItem -LiteralPath $howtoDir -Filter '*.md' -File |
     Where-Object { $_.BaseName -notmatch '-(ar|bn|de|es|fr|hi|it|pt|ru|uk|ur|zh-hans)$' } |
-    Where-Object { (Test-Path (Join-Path $howtoDir "$($_.BaseName)-ru.md")) -and (Test-Path (Join-Path $howtoDir "$($_.BaseName)-uk.md")) } |
+    Where-Object { (Test-FmsFileDoPath (Join-Path $howtoDir "$($_.BaseName)-ru.md")) -and (Test-FmsFileDoPath (Join-Path $howtoDir "$($_.BaseName)-uk.md")) } |
     Sort-Object Name | ForEach-Object { $_.BaseName })
 foreach ($b in $howtoGuides) {
     [void]$fileGroups.Add(@{ name = "howto/$b"; parity = $false; files = @{ en = "docs/howto/$b.md"; ru = "docs/howto/$b-ru.md"; uk = "docs/howto/$b-uk.md" } })

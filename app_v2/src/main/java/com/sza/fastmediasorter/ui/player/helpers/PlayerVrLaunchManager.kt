@@ -7,16 +7,15 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.snackbar.Snackbar
+import androidx.media3.common.C
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.core.xr.StartVrPlaybackUseCase
-import com.sza.fastmediasorter.core.xr.VrLaunchInput
+import com.sza.fastmediasorter.core.xr.VrLaunchDeliveryMode
 import com.sza.fastmediasorter.core.xr.VrLaunchMode
 import com.sza.fastmediasorter.core.xr.VrLaunchPayloadHolder
 import com.sza.fastmediasorter.core.xr.VrLaunchPlaylistFactory
 import com.sza.fastmediasorter.core.xr.VrLaunchPoint
-import com.sza.fastmediasorter.core.xr.VrLaunchResult
 import com.sza.fastmediasorter.core.xr.VrLaunchSourceKind
 import com.sza.fastmediasorter.core.xr.VrLaunchUnavailableReason
 import com.sza.fastmediasorter.core.xr.VrMediaType
@@ -26,6 +25,7 @@ import com.sza.fastmediasorter.core.xr.XrDetectionState
 import com.sza.fastmediasorter.core.xr.toLaunchUriString
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.main.MainActivity
 import com.sza.fastmediasorter.ui.player.PlayerActivity
@@ -34,6 +34,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -44,23 +45,26 @@ internal class PlayerVrLaunchManager(
     private val settingsRepository: SettingsRepository,
     private val detectionFacade: XrDetectionFacade,
     private val startVrPlaybackUseCase: StartVrPlaybackUseCase,
-    private val payloadHolder: VrLaunchPayloadHolder,
+    payloadHolder: VrLaunchPayloadHolder,
 ) {
     private val safeViews = PlayerBindingSafeViews(activity.activityBinding)
 
     private var latestSurfaceState = SurfaceState()
     private var transientBadgeState: TransientBadgeState? = null
     private var launchJob: Job? = null
-    private var pendingReturnTarget: VrPanelReturnTarget.Player? = null
-    private var pendingReturnResult: VrLaunchResult? = null
+    private val returnManager = PlayerVrReturnManager(activity, viewModel, payloadHolder, ::launchFromBadge)
+
+    private val autoEntry = PlayerVrAutoEntry { activity.intent }
 
     fun bind() {
         safeViews.vrLaunchBadgeContainer.setOnClickListener { launchFromBadge() }
         safeViews.btnVrLaunchPromptOpenSettings.setOnClickListener { dismissPromptAndOpenSettings() }
         safeViews.btnVrLaunchPromptDismiss.setOnClickListener { dismissPrompt() }
 
-        consumeReturnIntent()
+        returnManager.consumeReturnIntent()
+        returnManager.returnedFilePath?.let(autoEntry::markHandled)
         render()
+        observeAutoEntry()
 
         activity.lifecycleScope.launch {
             activity.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -83,10 +87,40 @@ internal class PlayerVrLaunchManager(
                         // S1114: keep the transport-row VR button in sync with XR availability.
                         activity.exoPlayerControlsManager.updateVrEntryButtonVisibility()
                     }
-                    applyPendingReturnIfReady()
+                    surfaceState.filePath?.let(returnManager::onCurrentFile)
                 }
             }
         }
+    }
+
+    private fun observeAutoEntry() {
+        activity.lifecycleScope.launch {
+            activity.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    viewModel.state,
+                    detectionFacade.state(),
+                    viewModel.detectedStereoForFile,
+                    viewModel.stereoMode,
+                ) { playerState, detectionState, detected, effective ->
+                    val file = playerState.currentFile?.takeIf {
+                        detectionState == XrDetectionState.AVAILABLE_ENABLED &&
+                            !playerState.isSlideShowActive &&
+                            it.path == detected.first &&
+                            isVrEntryEligible(it)
+                    }
+                    file?.let { Triple(it.path, detected.second, effective) }
+                }.collect { candidate ->
+                    if (candidate != null) autoEnter(candidate.first, candidate.second, candidate.third)
+                }
+            }
+        }
+    }
+
+    private suspend fun autoEnter(path: String, detected: StereoMode, effective: StereoMode) {
+        Timber.d("FMSAND-5933: auto-entry candidate detected=$detected effective=$effective")
+        // Read the stored value: the ViewModel's flow starts from the default, which is ON.
+        if (!settingsRepository.getSettings().first().vrAutoImmersive) return
+        if (autoEntry.claim(path, detected, effective)) launch(VrLaunchPoint.PLAYER_BADGE)
     }
 
     fun isOverflowEntryVisible(): Boolean = latestSurfaceState.overflowEntryVisible
@@ -109,6 +143,10 @@ internal class PlayerVrLaunchManager(
     fun launchFromControlsRow() {
         launch(VrLaunchPoint.CONTROLS_ROW)
     }
+
+    fun onVideoPlayerBuilt() = returnManager.onVideoPlayerBuilt()
+
+    fun onImageContentLoaded() = returnManager.onImageContentLoaded()
 
     private fun launch(source: VrLaunchPoint) {
         if (launchJob?.isActive == true) return
@@ -196,6 +234,8 @@ internal class PlayerVrLaunchManager(
             mediaType = mediaType,
             source = source,
             snapshot = snapshot,
+            // launch() removes this player's task, so only the panel return can bring it back.
+            deliveryMode = VrLaunchDeliveryMode.LEGACY_PANEL_RETURN,
             playlist = playlist,
             playlistIndex = playlistIndex,
             sourceKind = if (isNetworkStream) {
@@ -204,6 +244,7 @@ internal class PlayerVrLaunchManager(
                 VrLaunchSourceKind.LOCAL_FILE
             },
             displayTitle = currentFile.name,
+            continuation = viewModel.state.value.toVrContinuation(),
         )
     }
 
@@ -211,8 +252,9 @@ internal class PlayerVrLaunchManager(
         currentFile: MediaFile,
         snapshot: com.sza.fastmediasorter.core.xr.PlayerStateSnapshot,
     ): VrPanelReturnTarget.Player {
+        val resourceId = viewModel.state.value.resourceId
         return VrPanelReturnTarget.Player(
-            resourceId = viewModel.state.value.resourceId,
+            resourceId = resourceId,
             windowId = activity.windowId,
             sourceFilePath = currentFile.path,
             playlistIndex = viewModel.state.value.currentIndex,
@@ -220,6 +262,8 @@ internal class PlayerVrLaunchManager(
             resumeSlideshowEnabled = viewModel.state.value.isSlideShowActive,
             detectedStereoModeName = viewModel.detectedStereoMode.value.name,
             snapshot = snapshot,
+            sourcePinProof = viewModel.sourcePinSession.sourcePinProofFor(resourceId),
+            fileFilter = viewModel.activeFileFilter,
         )
     }
 
@@ -231,7 +275,7 @@ internal class PlayerVrLaunchManager(
         return com.sza.fastmediasorter.core.xr.PlayerStateSnapshot(
             fileUriString = currentFile.path,
             playlistIndex = viewModel.state.value.currentIndex,
-            videoPositionMs = videoPlayer?.currentPosition ?: 0L,
+            videoPositionMs = videoPlayer?.carriedPositionMs() ?: C.TIME_UNSET,
             videoPlaybackSpeed = videoPlayer?.playbackParameters?.speed ?: 1.0f,
             photoZoom = activity.activityBinding.photoView.scale,
             photoPanX = photoRect?.centerX() ?: 0f,
@@ -242,74 +286,6 @@ internal class PlayerVrLaunchManager(
             videoIsPlaying = videoPlayer?.isPlaying == true,
             videoVolume = videoPlayer?.volume ?: 1.0f,
         )
-    }
-
-    private fun consumeReturnIntent() {
-        pendingReturnResult = payloadHolder.consume<VrLaunchResult>(
-            activity.intent.getStringExtra(VrLaunchInput.EXTRA_LAUNCH_RESULT_TOKEN)
-        )
-        pendingReturnTarget = payloadHolder.consume<VrPanelReturnTarget>(
-            activity.intent.getStringExtra(VrLaunchInput.EXTRA_RETURN_TARGET_TOKEN)
-        ) as? VrPanelReturnTarget.Player
-    }
-
-    private fun applyPendingReturnIfReady() {
-        val target = pendingReturnTarget ?: return
-        val result = pendingReturnResult ?: return
-        val currentFilePath = viewModel.state.value.currentFile?.path ?: return
-        if (currentFilePath != target.sourceFilePath) return
-
-        if (target.snapshot.commandPanelVisible) {
-            viewModel.enterCommandPanelMode()
-            activity.isExplicitFullscreenMode = false
-        } else {
-            viewModel.enterFullscreenMode()
-            activity.isExplicitFullscreenMode = target.snapshot.fullscreen
-        }
-
-        if (result == VrLaunchResult.CompletedNormally || result == VrLaunchResult.CancelledByUser) {
-            val videoPlayer = activity._videoPlayerManager?.getPlayer()
-            if (videoPlayer != null) {
-                videoPlayer.seekTo(target.snapshot.videoPositionMs)
-                videoPlayer.playbackParameters = androidx.media3.common.PlaybackParameters(target.snapshot.videoPlaybackSpeed)
-                videoPlayer.volume = target.snapshot.videoVolume
-                if (target.snapshot.videoIsPlaying) {
-                    videoPlayer.play()
-                } else {
-                    videoPlayer.pause()
-                }
-            }
-
-            val photoView = activity.activityBinding.photoView
-            if (photoView.isVisible) {
-                photoView.post {
-                    photoView.setScale(
-                        target.snapshot.photoZoom,
-                        target.snapshot.photoPanX,
-                        target.snapshot.photoPanY,
-                        false
-                    )
-                }
-            }
-        }
-
-        when (result) {
-            is VrLaunchResult.Crashed -> showReturnSnackbar(R.string.player_vr_return_crashed)
-            is VrLaunchResult.Unavailable -> showReturnSnackbar(R.string.player_vr_return_unavailable)
-            VrLaunchResult.CancelledByUser,
-            VrLaunchResult.CompletedNormally -> Unit
-        }
-
-        activity.intent.removeExtra(VrLaunchInput.EXTRA_LAUNCH_RESULT_TOKEN)
-        activity.intent.removeExtra(VrLaunchInput.EXTRA_RETURN_TARGET_TOKEN)
-        pendingReturnTarget = null
-        pendingReturnResult = null
-    }
-
-    private fun showReturnSnackbar(messageRes: Int) {
-        Snackbar.make(activity.activityBinding.root, messageRes, Snackbar.LENGTH_LONG)
-            .setAction(R.string.action_retry) { launchFromBadge() }
-            .show()
     }
 
     private fun render() {
@@ -356,7 +332,6 @@ internal class PlayerVrLaunchManager(
             val defaultEnd = activity.resources.getDimensionPixelSize(R.dimen.player_epub_button_margin_end)
             val spacing = activity.resources.getDimensionPixelSize(R.dimen.margin_small)
             val anchors = listOfNotNull(
-                binding.btnTouchZonesHelp?.takeIf { it.isVisible },
                 binding.tvAnimatedBadge.takeIf { it.isVisible },
                 binding.sleepTimerBadge.takeIf { it.isVisible },
                 binding.tvPlayerFpsOverlay.takeIf { it.isVisible },
@@ -380,8 +355,7 @@ internal class PlayerVrLaunchManager(
     private fun shouldShowBadgeChrome(): Boolean {
         return activity.activityBinding.topCommandPanel.isVisible ||
             activity.activityBinding.controlsOverlay.isVisible ||
-            activity.activityBinding.tvFileNameOverlay.isVisible ||
-            (activity.activityBinding.btnTouchZonesHelp?.isVisible == true)
+            activity.activityBinding.tvFileNameOverlay.isVisible
     }
 
     private fun buildSurfaceState(

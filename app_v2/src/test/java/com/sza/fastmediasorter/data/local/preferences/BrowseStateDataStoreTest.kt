@@ -22,7 +22,9 @@ import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -152,6 +154,29 @@ class BrowseStateDataStoreTest {
 
         val preferences = dataStore.data.first()
         assertNull(preferences[longPreferencesKey("filter_min_date")])
+    }
+
+    @Test
+    fun `showSystemFolders round-trips and clears when disabled`() = runTest {
+        store.saveFilter(RESOURCE_A, createFileFilter(showSystemFolders = true))
+
+        val loaded = store.filter(RESOURCE_A).first()
+        requireNotNull(loaded)
+        assertEquals(true, loaded.showSystemFolders)
+
+        store.saveFilter(RESOURCE_A, createFileFilter(showSystemFolders = false))
+        assertNull(store.filter(RESOURCE_A).first())
+    }
+
+    @Test
+    fun `drive notice is acknowledged for one resource and outlives a cleared filter`() = runTest {
+        assertFalse(store.isDriveScopeNoticeAcknowledged(RESOURCE_A))
+
+        store.acknowledgeDriveScopeNotice(RESOURCE_A)
+        store.clearFilter(RESOURCE_A)
+
+        assertTrue(store.isDriveScopeNoticeAcknowledged(RESOURCE_A))
+        assertFalse(store.isDriveScopeNoticeAcknowledged(RESOURCE_B))
     }
 
     private companion object {

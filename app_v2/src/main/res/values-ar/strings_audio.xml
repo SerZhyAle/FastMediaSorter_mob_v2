@@ -35,7 +35,7 @@
     <string name="audio_replaygain_track_label">مستوى إعادة التشغيل (للمسار): %1$.2f ديسيبل</string>
     <string name="audio_sample_rate_label">معدل أخذ العينات: %1$d هرتز</string>
     <string name="audio_size_limit">الحد الأقصى لحجم ملف الصوت</string>
-    <string name="audio_size_limits">حدود حجم الملفات الصوتية (كيلوبايت)</string>
+    <string name="audio_size_limits">حدود حجم الصوت (ميغابايت)</string>
     <string name="audio_title_label">العنوان: %1$s</string>
     <string name="audio_track">مسار صوتي</string>
 </resources>

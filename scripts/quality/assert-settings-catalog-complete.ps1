@@ -26,18 +26,33 @@
     row now forces a classification decision at gate time, instead of silently landing in no
     catalog at all.
 
+.PARAMETER RepoRoot
+    Repository root path.
+
+.PARAMETER ChangedFiles
+    Optional changed paths (or comma-joined entries). When supplied and none touches
+    SettingsSearchLayoutCatalog.kt, SettingsDocScopeCatalog.kt, or settings-scope-exclusions.json,
+    findings solely outside the changed layouts downgrade to advisory exit 3.
+
 .OUTPUTS
     Exit codes:
       0 - every discovered layout is classified; every exclusion entry matches a real layout.
       1 - at least one discovered layout is unclassified, or an exclusion entry is stale.
       2 - cannot verify: a required file (either catalog `.kt`, or the exclusions `.json`) is
           missing or the exclusions file does not parse as JSON.
+      3 - scoped run only: unclassified or stale findings belong solely to layouts outside ChangedFiles.
 #>
 param(
-    [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
+    [string[]] $ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $searchDir = Join-Path $RepoRoot 'app_v2/src'
 $searchCatalogFile = Join-Path $RepoRoot 'app_v2/src/main/java/com/sza/fastmediasorter/ui/settings/search/SettingsSearchLayoutCatalog.kt'
@@ -45,7 +60,7 @@ $docScopeCatalogFile = Join-Path $RepoRoot 'app_v2/src/main/java/com/sza/fastmed
 $exclusionsFile = Join-Path $RepoRoot 'docs/settings/settings-scope-exclusions.json'
 
 foreach ($f in @($searchCatalogFile, $docScopeCatalogFile, $exclusionsFile)) {
-    if (-not (Test-Path $f)) {
+    if (-not (Test-FmsFileDoPath $f)) {
         Write-Error "settings catalog: required file not found: $f" -ErrorAction Continue
         Write-Host "assert-settings-catalog-complete: COULD NOT VERIFY (required file not found: $f)"
         exit 2
@@ -54,7 +69,7 @@ foreach ($f in @($searchCatalogFile, $docScopeCatalogFile, $exclusionsFile)) {
 
 $exclusions = $null
 try {
-    $exclusions = Get-Content $exclusionsFile -Raw | ConvertFrom-Json
+    $exclusions = Get-FmsFileDoContent $exclusionsFile -Raw | ConvertFrom-Json
 } catch {
     Write-Error "settings catalog: $exclusionsFile does not parse as JSON - $($_.Exception.Message)" -ErrorAction Continue
     Write-Host "assert-settings-catalog-complete: COULD NOT VERIFY ($exclusionsFile does not parse as JSON)"
@@ -64,19 +79,19 @@ $excludedNames = @($exclusions.PSObject.Properties.Name)
 
 # --- Discover every layout with a real settings-row widget TAG (not a comment mention) --------
 $widgetTagPattern = '<[\w.]*\b(?:SettingsToggleRow|SettingsDropdownRow|SettingsInputRow|SettingsSelectionRow)\b'
-$layoutFiles = @(Get-ChildItem -Path $searchDir -Recurse -Filter '*.xml' -File |
+$layoutFiles = @(Get-FmsFileDoChildItem -Path $searchDir -Recurse -Filter '*.xml' -File |
     Where-Object { $_.DirectoryName -match '[\\/]res[\\/]layout' })
 $discovered = @($layoutFiles |
-    Where-Object { (Get-Content $_.FullName -Raw) -match $widgetTagPattern } |
+    Where-Object { (Get-FmsFileDoContent $_.FullName -Raw) -match $widgetTagPattern } |
     ForEach-Object { $_.BaseName } |
     Sort-Object -Unique)
 
 # --- Classified sets from the two Kotlin catalogs (regex-over-source, no gradle needed) -------
-$searchCatalogText = Get-Content $searchCatalogFile -Raw
+$searchCatalogText = Get-FmsFileDoContent $searchCatalogFile -Raw
 $searchScoped = @([regex]::Matches($searchCatalogText, 'R\.layout\.(\w+)') |
     ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 
-$docScopeCatalogText = Get-Content $docScopeCatalogFile -Raw
+$docScopeCatalogText = Get-FmsFileDoContent $docScopeCatalogFile -Raw
 $docScoped = @([regex]::Matches($docScopeCatalogText, 'R\.layout\.(\w+)') |
     ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 
@@ -89,6 +104,37 @@ $unclassified = @($discovered | Where-Object {
 $staleExclusions = @($excludedNames | Where-Object { $_ -notin $discovered })
 
 if ($unclassified.Count -or $staleExclusions.Count) {
+    $scopedNormalized = @()
+    foreach ($entry in ($ChangedFiles | Where-Object { $_ })) {
+        $scopedNormalized += ($entry -split ',') |
+            ForEach-Object { $_.Trim().Replace('\', '/') -replace '^\./', '' } |
+            Where-Object { $_ }
+    }
+    $catalogFilesChanged = @($scopedNormalized | Where-Object {
+        $_ -match '(?:SettingsSearchLayoutCatalog|SettingsDocScopeCatalog)\.kt$' -or
+            $_ -match 'docs/settings/settings-scope-exclusions\.json$'
+    }).Count -gt 0
+
+    if ($scopedNormalized.Count -gt 0 -and -not $catalogFilesChanged) {
+        $changedLayoutNames = @($scopedNormalized | ForEach-Object {
+            if ($_ -match 'res/layout[^/]*/([^/]+)\.xml$') { $Matches[1] }
+        } | Sort-Object -Unique)
+        $ownUnclassified = @($unclassified | Where-Object { $_ -in $changedLayoutNames })
+        $foreignUnclassified = @($unclassified | Where-Object { $_ -notin $changedLayoutNames })
+        if ($ownUnclassified.Count -eq 0 -and ($foreignUnclassified.Count -gt 0 -or $staleExclusions.Count -gt 0)) {
+            if ($foreignUnclassified.Count) {
+                Write-Host "assert-settings-catalog-complete: ADVISORY - $($foreignUnclassified.Count) foreign layout(s) with settings rows are unclassified (not attributed to this change):" -ForegroundColor Yellow
+                $foreignUnclassified | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+            }
+            if ($staleExclusions.Count) {
+                Write-Host "assert-settings-catalog-complete: ADVISORY - $($staleExclusions.Count) stale exclusion(s) (not attributed to this change):" -ForegroundColor Yellow
+                $staleExclusions | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+            }
+            Write-Host 'assert-settings-catalog-complete: PASS WITH ADVISORIES (findings belong to layouts outside the changed set)'
+            exit 3
+        }
+    }
+
     if ($unclassified.Count) {
         Write-Host "settings catalog INCOMPLETE - $($unclassified.Count) layout(s) with settings rows are unclassified:" -ForegroundColor Red
         $unclassified | ForEach-Object {

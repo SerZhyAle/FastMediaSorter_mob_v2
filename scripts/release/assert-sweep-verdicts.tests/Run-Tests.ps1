@@ -24,14 +24,19 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Set-FmsFileDoFileTime { param([Alias('LiteralPath')][string]$Path,[datetime]$Time,[switch]$Utc,[switch]$Force) if ($Utc) { (Get-Item -LiteralPath $Path -Force).LastWriteTimeUtc = $Time } else { (Get-Item -LiteralPath $Path -Force).LastWriteTime = $Time } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $script = Join-Path $repoRoot 'scripts/release/assert-sweep-verdicts.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Host "FAIL | not found: $script" -ForegroundColor Red
     exit 1
 }
@@ -52,15 +57,15 @@ function Assert-Equal {
 }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s4249-verdicts-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path (Join-Path $root 'temp') -Force | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $root 'scripts\quality') -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'temp') -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'scripts\quality') -Force | Out-Null
 $groupsPath = Join-Path $root 'scripts\quality\release-scope-fingerprint.groups.json'
 
 function Write-Groups {
     param([bool]$WithVerdictGroups = $true)
     $body = [ordered]@{ groups = [ordered]@{ 'phone-src' = @('app_v2/src'); 'wear-src' = @('wear/src'); docs = @('docs') } }
     if ($WithVerdictGroups) { $body['verdictGroups'] = [ordered]@{ phone = @('phone-src'); wear = @('wear-src') } }
-    Set-Content -LiteralPath $groupsPath -Encoding utf8NoBOM -Value ($body | ConvertTo-Json -Depth 5)
+    Set-FmsFileDoContent -LiteralPath $groupsPath -Encoding utf8NoBOM -Value ($body | ConvertTo-Json -Depth 5)
 }
 
 # One record per scope. $Since maps a group to its `since` stamp; a group left out of the map gets
@@ -78,7 +83,7 @@ function Write-Records {
             }
             $groups[$group] = $entry
         }
-        Set-Content -LiteralPath (Join-Path $root "temp\$name") -Encoding utf8NoBOM `
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root "temp\$name") -Encoding utf8NoBOM `
             -Value ([ordered]@{ schema = 1; recordedAt = $At.ToString('s'); groups = $groups } | ConvertTo-Json -Depth 6)
     }
 }
@@ -86,8 +91,8 @@ function Write-Records {
 function New-Verdict {
     param([string]$Name, [bool]$Pass = $true, [bool]$Blocked = $false, [datetime]$Written = $recordedAt.AddMinutes(30))
     $path = Join-Path $root $Name
-    Set-Content -LiteralPath $path -Encoding utf8NoBOM -Value (@{ pass = $Pass; blocked = $Blocked; breakdown = @{} } | ConvertTo-Json)
-    (Get-Item -LiteralPath $path).LastWriteTime = $Written
+    Set-FmsFileDoContent -LiteralPath $path -Encoding utf8NoBOM -Value (@{ pass = $Pass; blocked = $Blocked; breakdown = @{} } | ConvertTo-Json)
+    Set-FmsFileDoFileTime -LiteralPath $path -Time ($Written)
     return $path
 }
 
@@ -191,12 +196,12 @@ try {
         -Actual (Invoke-Check @('-PhoneVerdict', $phone, '-WearVerdicts', "$small,$large"))
 
     Write-Groups
-    Remove-Item -LiteralPath (Join-Path $root 'temp\RELEASE-FREEZE-FINGERPRINTS-WEAR.json') -Force
+    Remove-FmsFileDoItem -Path (Join-Path $root 'temp\RELEASE-FREEZE-FINGERPRINTS-WEAR.json') -Permanent
     Assert-Equal -Label 'a scope with no fingerprint record exits 2' -Expected 2 `
         -Actual (Invoke-Check @('-PhoneVerdict', $phone, '-WearVerdicts', "$small,$large"))
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 Write-Host ""

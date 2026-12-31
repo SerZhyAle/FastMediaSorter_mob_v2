@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.08 21:30</sub>
+<sub class="doc-stamp">26.12.31 14:30</sub>
 
 # On-demand delivery inventory (S0386)
 
@@ -75,8 +75,8 @@ on that, so each set appears in exactly one of them (S2066).
   payloads are worth refusing independently.
 - **Set E - libVLC decoder (noLegal, arm64-v8a only)** - `arm64-v8a-libvlc-v2.so` (45,875,392 bytes),
   `arm64-v8a-libvlcjni-v2.so` (101,104 bytes). Extracted from `org.videolan.android:libvlc-all:3.7.8`
-  and republished by `pwsh -NoProfile -File scripts/builders/publish-libvlc-so.ps1`, which refuses to
-  upload when a measured hash differs from the pin compiled into `DeliverableDescriptorCatalog.kt`.
+  and republished by `scripts/builders/publish-libvlc-so.ps1`, which refuses to upload when a measured
+  hash differs from its pin in `scripts/builders/libvlc-delivery.json`.
   Prior `v1` assets (`arm64-v8a-libvlc-v1.so` 46,087,168 bytes, `arm64-v8a-libvlcjni-v1.so` 94,440 bytes,
   from `libvlc-all:3.7.5`) stay permanently on the release for already-shipped installs.
   This set is **downloaded, never bundled**: it is the reason S1971 exists, since the two files are
@@ -84,6 +84,16 @@ on that, so each set appears in exactly one of them (S2066).
   libVLC's own `loadLibraries()` answers a failed load with `System.exit(1)` rather than an exception.
   `libc++_shared.so` is **not** part of the set: the APK's copy comes from another dependency and the
   runtime pairing is left exactly as it is today.
+- **Corresponding source of Set E (FMSAND-6026)** - no app version fetches these; they are the source
+  offer for the two binaries above, which as a whole are GPL-3.0-or-later:
+  - `v2`: `libvlc-3.7.8-sources-v2.tar`, `libvlc-3.7.8-build-config-v2.txt`
+  - `v1`: `libvlc-3.7.5-sources-v1.tar`, `libvlc-3.7.5-build-config-v1.txt`
+
+  Each archive holds libvlcjni, VLC with its Android patches applied and the source archive of every
+  linked library; the text file carries the commits, the compiler, the configure line and the list of GPL
+  parts. They stay on the release for as long as the binary of the same revision does. Built by
+  `scripts/builders/package-libvlc-sources.sh`, uploaded before the binaries by the publisher, checked by
+  `scripts/quality/assert-libvlc-delivery.ps1`.
 
 ## Bundled in the APK - asset retained for older installs
 
@@ -143,7 +153,7 @@ since S2879 fails `pre<Variant>Build` rather than letting a flavor ship without 
 `stream-catalog.zip` is also served to web pages, which cannot read a release asset, from
 `https://raw.githubusercontent.com/SerZhyAle/FastMediaSorter_mob_v2/delivery-web-v1/stream-catalog.zip`:
 the one commit of branch `delivery-web-v1`, written by the stream publisher in the same run as the release
-upload. No app build reads it. Operating page: `stream-catalog/README.md` "Browser route".
+upload. No app build reads it. Operating page: `stream-bank/data/README.md` "Browser route".
 
 ## Optional URL-override manifest
 

@@ -56,14 +56,19 @@ param(
     [Parameter(ParameterSetName = 'List')][switch]$List
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $srcRoot = Join-Path $root 'app_v2/src'
 $exceptionsPath = Join-Path $PSScriptRoot 'orientation-layout-pairing-exceptions.txt'
 
-if (-not (Test-Path -LiteralPath $srcRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot)) {
     Write-Error "assert-orientation-layout-pairing: source root not found: $srcRoot" -ErrorAction Continue
     Write-Host "assert-orientation-layout-pairing: COULD NOT VERIFY (source root not found: $srcRoot)"
     exit 2
@@ -84,8 +89,8 @@ function ConvertTo-LayoutBase {
 $exemptActivities = @{}
 # list of [PSCustomObject]@{ Layout; Prefix (bool); Owners (string[]) }
 $layoutOwnerMappings = New-Object System.Collections.Generic.List[object]
-if (Test-Path -LiteralPath $exceptionsPath) {
-    foreach ($line in [System.IO.File]::ReadAllLines($exceptionsPath)) {
+if (Test-FmsFileDoPath -LiteralPath $exceptionsPath) {
+    foreach ($line in @(Read-FmsFileDoLines ($exceptionsPath))) {
         $t = $line.Trim()
         if ($t -eq '' -or $t.StartsWith('#')) { continue }
         $name = ($t -split '\s+#')[0].Trim()
@@ -109,15 +114,15 @@ if (Test-Path -LiteralPath $exceptionsPath) {
 
 # --- Index every landscape layout base name across all resource trees. -----------------
 $landscapeLayouts = @{}
-$layoutDirs = Get-ChildItem -Path $srcRoot -Recurse -Directory -Filter 'layout-land' -ErrorAction SilentlyContinue
+$layoutDirs = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Directory -Filter 'layout-land' -ErrorAction SilentlyContinue
 foreach ($dir in $layoutDirs) {
-    foreach ($file in (Get-ChildItem -Path $dir.FullName -Filter '*.xml' -File -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -Path $dir.FullName -Filter '*.xml' -File -ErrorAction SilentlyContinue)) {
         $landscapeLayouts[$file.BaseName] = $true
     }
 }
 
 # --- Walk every manifest and correlate each <activity> against the landscape set. ------
-$manifests = @(Get-ChildItem -Path $srcRoot -Recurse -Filter 'AndroidManifest.xml' -File -ErrorAction SilentlyContinue)
+$manifests = @(Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter 'AndroidManifest.xml' -File -ErrorAction SilentlyContinue)
 if ($manifests.Count -eq 0) {
     Write-Error "assert-orientation-layout-pairing: no AndroidManifest.xml found under $srcRoot" -ErrorAction Continue
     Write-Host "assert-orientation-layout-pairing: COULD NOT VERIFY (no AndroidManifest.xml found under $srcRoot)"
@@ -129,7 +134,7 @@ $fixedOrientations = @('portrait', 'reversePortrait', 'sensorPortrait', 'userPor
 
 $findingsByActivity = @{}
 foreach ($m in $manifests) {
-    $text = [System.IO.File]::ReadAllText($m.FullName)
+    $text = (Read-FmsFileDoText ($m.FullName))
     foreach ($element in [regex]::Matches($text, '(?s)<activity\b[^>]*?/?>')) {
         $el = $element.Value
         $nameMatch = [regex]::Match($el, 'android:name\s*=\s*"([^"]+)"')

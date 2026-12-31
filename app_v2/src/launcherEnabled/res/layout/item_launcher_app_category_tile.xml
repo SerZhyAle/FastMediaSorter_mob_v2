@@ -14,7 +14,8 @@
     android:gravity="center"
     android:minHeight="@dimen/launcher_all_apps_group_tile_min_height"
     android:orientation="vertical"
-    android:padding="@dimen/margin_small">
+    android:paddingTop="@dimen/margin_small"
+    android:paddingBottom="@dimen/margin_small">
 
     <!-- S4976: a two-cell tile previews ten icons, two rows of five equal slots; fitCenter keeps each
          icon square and the 24dp row height caps it on wide cells. -->
@@ -22,7 +23,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:importantForAccessibility="noHideDescendants"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingStart="@dimen/margin_small"
+        android:paddingEnd="@dimen/margin_small">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -49,11 +52,13 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- The caption takes the tile's full width, so a long one-word title is not cut; the count wraps below. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingEnd="@dimen/margin_tiny">
 
         <ImageView
             android:id="@+id/groupIndicator"
@@ -68,7 +73,12 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:breakStrategy="simple"
+            android:ellipsize="end"
             android:gravity="center"
-            android:textColor="?attr/colorOnSurface" />
+            android:hyphenationFrequency="none"
+            android:maxLines="3"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

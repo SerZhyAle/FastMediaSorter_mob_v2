@@ -149,8 +149,8 @@
     <string name="welcome_networks_companion_note">میڈیا کسی Windows کمپیوٹر پر ہے؟ Fast Media Sorter &amp; Sharing for Windows چند کلک میں وہ فولڈر یہاں شیئر کر دیتا ہے - کسی سرور کی ترتیب کی ضرورت نہیں۔</string>
     <string name="welcome_networks_companion_button">Windows ایپ حاصل کریں</string>
     <string name="welcome_networks_example_smb">مثلاً: Windows کمپیوٹر پر ایک شیئر کردہ فولڈر، Synology یا QNAP جیسا NAS، یا راؤٹر میں لگی USB ڈسک۔</string>
-    <string name="welcome_networks_example_ftp">مثلاً: FTP پر ہوسٹنگ اکاؤنٹ، SFTP پر آپ کا اپنا گھریلو سرور، یا ایسا کیمرہ جو تصاویر FTP فولڈر میں بھیجتا ہے۔</string>
-    <string name="welcome_networks_example_cloud">مثلاً: ایک بار Google Drive میں سائن ان کریں اور اپنی تصویری بیک اپ کو کسی بھی عام فولڈر کی طرح دیکھیں۔</string>
+    <string name="welcome_networks_example_ftp">مثلاً: ویب سائٹ ہوسٹنگ اکاؤنٹ، آپ کا اپنا گھریلو سرور، یا ایسا کیمرہ جو تصاویر سرور پر بھیجتا ہے۔</string>
+    <string name="welcome_networks_example_cloud">مثلاً: ایک بار OneDrive میں سائن ان کریں اور اپنی تصویری بیک اپ کو کسی بھی عام فولڈر کی طرح دیکھیں۔</string>
     <string name="welcome_default_player_details">طے شدہ ایپ ہونے کا مطلب یہ ہے کہ کہیں اور سے کھولی گئی فائل - گیلری، میسنجر یا فائل مینیجر سے - نظام کے پلیئر کے بجائے یہاں آتی ہے۔</string>
     <string name="welcome_default_player_revert_note">یہ مستقل نہیں: Android اس انتخاب کو اپنی ترتیبات میں رکھتا ہے اور اسے کسی بھی وقت واپس بدلا جا سکتا ہے۔</string>
     <string name="welcome_role_file_manager">فائل مینیجر</string>
@@ -275,4 +275,5 @@
     <string name="welcome_default_player_hint_tv">کوئی ایک بٹن منتخب کریں - ایک ڈائیلاگ ظاہر ہوگا۔ Fast Media Sorter &amp; Organizer منتخب کریں اور <b>ہمیشہ</b> دبائیں۔</string>
     <string name="welcome_language_button_label">زبان: %1$s</string>
     <string name="welcome_enable_all_hint">تمام خصوصیات اور اجازتیں آن کرتا ہے اور سیٹ اپ مکمل کرتا ہے</string>
+    <string name="profile_current_badge">موجودہ</string>
 </resources>

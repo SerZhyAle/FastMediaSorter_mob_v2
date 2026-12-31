@@ -26,15 +26,20 @@
       1 - at least one case failed
       2 - the suite could not run (the subject script is missing)
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $suiteDir = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $suiteDir '..\..\..')).Path
 $subject = Join-Path $repoRoot 'scripts/devtest/resolve-ticket-module.ps1'
 
-if (-not (Test-Path -LiteralPath $subject)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $subject)) {
     Write-Error "resolve-ticket-module.tests: cannot run - $subject is missing." -ErrorAction Continue
     exit 2
 }
@@ -68,17 +73,17 @@ function Assert-Match {
 
 # ---------- the throwaway tree (Rule 10.1: scratch under temp/) ----------
 $runDir = Join-Path $repoRoot ("temp/scratch/resolve-ticket-module-suite-{0}" -f $PID)
-Get-ChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'resolve-ticket-module-suite-*' -Directory -ErrorAction SilentlyContinue |
-    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+Get-FmsFileDoChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'resolve-ticket-module-suite-*' -Directory -ErrorAction SilentlyContinue |
+    ForEach-Object { Remove-FmsFileDoItem -Path $_.FullName -Permanent -IgnoreErrors }
 
 # The scan roots are the module directories the profile names, so the fake tree mirrors them.
 $phoneDir = Join-Path $runDir 'app_v2/src/main/java'
 $watchDir = Join-Path $runDir 'wear/src/main/java'
-New-Item -ItemType Directory -Path $phoneDir -Force | Out-Null
-New-Item -ItemType Directory -Path $watchDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $phoneDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $watchDir -Force | Out-Null
 
 # S9001 phone-only, S9002 watch-only, S9003 both. S9004 exists nowhere on purpose.
-Set-Content -LiteralPath (Join-Path $phoneDir 'PhoneScreen.kt') -Encoding utf8 -Value @'
+Set-FmsFileDoContent -LiteralPath (Join-Path $phoneDir 'PhoneScreen.kt') -Encoding utf8 -Value @'
 package fake
 class PhoneScreen {
     fun onOpen() {
@@ -87,7 +92,7 @@ class PhoneScreen {
     }
 }
 '@
-Set-Content -LiteralPath (Join-Path $watchDir 'WatchScreen.kt') -Encoding utf8 -Value @'
+Set-FmsFileDoContent -LiteralPath (Join-Path $watchDir 'WatchScreen.kt') -Encoding utf8 -Value @'
 package fake
 class WatchScreen {
     fun onOpen() {
@@ -136,7 +141,7 @@ try {
     Assert-Match '^([1-9]\d*)$' "$LASTEXITCODE" 'a malformed ticket id is refused with a non-zero exit'
 }
 finally {
-    Remove-Item -LiteralPath $runDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $runDir -Permanent -IgnoreErrors
 }
 
 Write-Host ''

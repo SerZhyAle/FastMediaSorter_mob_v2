@@ -47,6 +47,9 @@ param(
     [string]$LastFailedDir
 )
 
+$fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 $MaestroDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectRoot = Split-Path -Parent $MaestroDir
@@ -57,12 +60,12 @@ if (-not $LastFailedDir) { $LastFailedDir = Join-Path $ProjectRoot 'temp/scratch
 $paths = @($Inputs | ForEach-Object { ([string]$_) -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $results = @()
 foreach ($path in $paths) {
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) {
         Write-Host "merge-shard-results: COULD NOT VERIFY - shard result missing: $path" -ForegroundColor Red
         exit 2
     }
     try {
-        $results += , (Get-Content -LiteralPath $path -Raw | ConvertFrom-Json)
+        $results += , (Get-FmsFileDoContent -LiteralPath $path -Raw | ConvertFrom-Json)
     } catch {
         Write-Host "merge-shard-results: COULD NOT VERIFY - shard result unreadable: $path ($($_.Exception.Message))" -ForegroundColor Red
         exit 2
@@ -77,11 +80,11 @@ try {
 }
 
 $outDir = Split-Path -Parent $Output
-if ($outDir -and -not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
-Set-Content -LiteralPath $Output -Encoding utf8NoBOM -Value ($merged | ConvertTo-Json -Depth 6 -Compress)
+if ($outDir -and -not (Test-FmsFileDoPath -LiteralPath $outDir)) { New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null }
+Set-FmsFileDoContent -LiteralPath $Output -Encoding utf8NoBOM -Value ($merged | ConvertTo-Json -Depth 6 -Compress)
 
-if (-not (Test-Path -LiteralPath $LastFailedDir)) { New-Item -ItemType Directory -Path $LastFailedDir -Force | Out-Null }
-Set-Content -LiteralPath (Join-Path $LastFailedDir (Get-LastFailedFileName)) -Encoding utf8NoBOM `
+if (-not (Test-FmsFileDoPath -LiteralPath $LastFailedDir)) { New-FmsFileDoItem -ItemType Directory -Path $LastFailedDir -Force | Out-Null }
+Set-FmsFileDoContent -LiteralPath (Join-Path $LastFailedDir (Get-LastFailedFileName)) -Encoding utf8NoBOM `
     -Value (ConvertTo-Json -InputObject @(Get-FailedFlowNames -Flows $merged.flows) -Compress)
 
 $code = Get-MergedExitCode -Merged $merged

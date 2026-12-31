@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.xr.helpers
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.ui.player.StereoDetector
 import timber.log.Timber
+import java.nio.channels.FileChannel
 
 enum class ProjectionType(val value: Int) {
     SPHERE_360(0),
@@ -90,6 +91,12 @@ class VrStereoConfigResolver(private val stereoDetector: StereoDetector) {
      */
     fun resolveFromMetadata(localPath: String): RenderConfig? =
         stereoDetector.detectFromMp4Path(localPath).toRenderConfigOrNull()
+
+    fun resolveFromMetadata(channel: FileChannel, label: String): RenderConfig? =
+        stereoDetector.detectFromMp4Channel(channel, label).toRenderConfigOrNull()
+
+    /** A format already decided elsewhere (the flat player's manual choice); null for AUTO/UNKNOWN. */
+    fun resolveMode(mode: StereoMode): RenderConfig? = mode.toRenderConfigOrNull()
 
     /**
      * S0771: map the shared [StereoDetector] verdict onto the immersive renderer's projection/layout

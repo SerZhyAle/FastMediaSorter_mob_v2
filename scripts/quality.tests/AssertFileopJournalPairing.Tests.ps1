@@ -18,8 +18,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:pass = 0
 $script:fail = 0
@@ -42,7 +47,7 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-fileop-journal-pairing.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("fileop-journal-fixture-{0}" -f $PID)
 $treeRelative = 'app_v2/src/main/java/com/sza/fastmediasorter/data/transfer'
@@ -51,22 +56,22 @@ $allowlist = Join-Path $fixtureRoot 'allowlist.txt'
 $baseline = Join-Path $fixtureRoot 'baseline.txt'
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
-    New-Item -ItemType Directory -Path $treeDir -Force | Out-Null
-    Set-Content -LiteralPath $allowlist -Value @('# fixture allowlist') -Encoding UTF8
-    Set-Content -LiteralPath $baseline -Value @('# fixture baseline') -Encoding UTF8
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $treeDir -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath $allowlist -Value @('# fixture allowlist') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $baseline -Value @('# fixture baseline') -Encoding UTF8
 }
 
 function Set-Strategy([string]$FileName, [string[]]$Body) {
-    Set-Content -LiteralPath (Join-Path $treeDir $FileName) -Value $Body -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $treeDir $FileName) -Value $Body -Encoding UTF8
 }
 
 function Set-Allowlist([string[]]$Rows) {
-    Set-Content -LiteralPath $allowlist -Value (@('# fixture allowlist') + $Rows) -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $allowlist -Value (@('# fixture allowlist') + $Rows) -Encoding UTF8
 }
 
 function Set-Baseline([string[]]$Tokens) {
-    Set-Content -LiteralPath $baseline -Value (@('# fixture baseline') + $Tokens) -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $baseline -Value (@('# fixture baseline') + $Tokens) -Encoding UTF8
 }
 
 function Invoke-Pairing {
@@ -194,7 +199,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "AssertFileopJournalPairing.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

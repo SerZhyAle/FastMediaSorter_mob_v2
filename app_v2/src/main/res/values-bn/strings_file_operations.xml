@@ -74,8 +74,6 @@
     <string name="delete_failed">ফাইলগুলো মুছে ফেলা যায়নি।</string>
     <string name="delete_folder_confirm">\"%1$s\" ফোল্ডার এবং এর ভেতরের সবকিছু মুছে ফেলতে চান? এটি আর পূর্বাবস্থায় ফেরানো যাবে না।</string>
     <string name="delete_folder_trash_confirm">ফোল্ডার \"%1$s\" ও এর সব কনটেন্ট মুছবেন? মুছে ফেলার বদলে এটি ট্র্যাশে যাবে।</string>
-    <string name="delete_n_files_from_network_title">নেটওয়ার্ক থেকে %d টি ফাইল মুছে ফেলবেন?</string>
-    <string name="delete_n_folders_confirm">%1$d ফোল্ডারগুলো এবং এর ভেতরের সবকিছু মুছে ফেলবেন? এটি আর পূর্বাবস্থায় ফেরানো যাবে না।</string>
     <string name="delete_old_files">পুরানো ফাইলগুলি মুছে ফেলুন</string>
     <string name="delete_permanently">স্থায়ীভাবে মুছে ফেলুন</string>
     <string name="delete_permission_denied">এই ফাইলটি মুছে ফেলার অনুমতি নেই।</string>
@@ -84,7 +82,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">কিছু ফাইলের জন্য ট্র্যাশ অনুপলব্ধ - সেগুলি স্থায়ীভাবে মুছে ফেলা হয়েছে।</string>
     <string name="deleted_n_file_s">%1$d টি ফাইল মুছে ফেলা হয়েছে</string>
     <string name="deleted_n_files">%1$d টি ফাইল মুছে ফেলা হয়েছে।</string>
-    <string name="deleted_n_of_m_files">%2$d টি ফাইলের মধ্যে %1$d টি মুছে ফেলা হয়েছে।</string>
     <string name="file_already_exists">ফাইলটি ইতিমধ্যেই বিদ্যমান: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (বাদ দেওয়া হয়েছে - %2$s-এ ইতিমধ্যে বিদ্যমান)</string>
     <string name="file_already_exists_skip">%1$s (বাদ দেওয়া হয়েছে - ফাইলটি আগে থেকেই বিদ্যমান)</string>
@@ -158,4 +155,22 @@
     <string name="addresource_connection_auth_failed">সার্ভার সাইন-ইন গ্রহণ করেনি। ব্যবহারকারীর নাম এবং পাসওয়ার্ড বা কী পরীক্ষা করুন।</string>
     <string name="addresource_connection_unreachable">সার্ভারে পৌঁছানো যাচ্ছে না। ঠিকানা ও পোর্ট পরীক্ষা করুন এবং দেখুন সার্ভার চালু আছে কি না।</string>
     <string name="addresource_connection_host_not_found">সার্ভারের নাম পাওয়া যায়নি। ঠিকানার বানান পরীক্ষা করুন।</string>
+    <string name="file_info_type_image">ছবি</string>
+    <string name="file_info_type_video">ভিডিও</string>
+    <string name="file_info_type_audio">অডিও</string>
+    <string name="file_info_type_text">টেক্সট</string>
+    <string name="file_info_type_archive">আর্কাইভ</string>
+    <string name="file_info_type_disk_image">ডিস্ক ইমেজ</string>
+    <string name="file_info_type_binary">অন্য ফাইল</string>
+    <string name="file_info_type_office">অফিস ডকুমেন্ট</string>
+    <string name="file_info_type_program">প্রোগ্রাম</string>
+    <string name="addresource_connection_refused">সার্ভার সংযোগ প্রত্যাখ্যান করেছে। পোর্ট নম্বর এবং সেখানে ফাইল পরিষেবা চলছে কিনা যাচাই করুন।</string>
+    <string name="sftp_test_success_password">%1$s:%2$d-এ SFTP সংযোগ সফল। পাসওয়ার্ড দিয়ে সাইন ইন হয়েছে।</string>
+    <string name="sftp_test_success_key">%1$s:%2$d-এ SFTP সংযোগ সফল। প্রাইভেট কী দিয়ে সাইন ইন হয়েছে।</string>
+    <string name="ftp_test_success">%1$s:%2$d-এ FTP সংযোগ সফল (প্যাসিভ মোড)।</string>
+    <string name="import_fav_preview_new">যোগ করার নতুন পছন্দসই: %1$d</string>
+    <string name="import_fav_preview_existing">আগে থেকেই পছন্দসইতে: %1$d</string>
+    <string name="import_fav_preview_more">এবং আরও %1$d টি..</string>
+    <string name="delete_moved_to_system_trash">Android-এর ট্র্যাশে সরানো হয়েছে - ৩০ দিনের মধ্যে Files বা Gallery অ্যাপে পুনরুদ্ধার করা যাবে।</string>
+    <string name="move_source_not_deleted">মূল ফাইলটি মোছা যায়নি, তাই ফাইলটি সরানো হয়নি।</string>
 </resources>

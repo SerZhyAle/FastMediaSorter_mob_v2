@@ -75,4 +75,25 @@ class FileFilterTest {
         assertFalse(filter.isEmpty())
         assertEquals(4, filter.activeFilterCount())
     }
+
+    @Test
+    fun `showSystemFolders marks filter non-empty and controls system folder matching`() {
+        val showFilter = FileFilter(showSystemFolders = true)
+        assertFalse(showFilter.isEmpty())
+        assertEquals(1, showFilter.activeFilterCount())
+
+        val systemFolder = MediaFile(
+            name = "\$Recycle.Bin",
+            path = "smb://host/c/\$Recycle.Bin",
+            type = MediaType.IMAGE,
+            size = 0L,
+            createdDate = 0L,
+            isDirectory = true,
+        )
+        val normalFolder = systemFolder.copy(name = "Photos", path = "smb://host/c/Photos")
+
+        assertFalse(FileFilter().matches(systemFolder))
+        assertTrue(showFilter.matches(systemFolder))
+        assertTrue(FileFilter().matches(normalFolder))
+    }
 }

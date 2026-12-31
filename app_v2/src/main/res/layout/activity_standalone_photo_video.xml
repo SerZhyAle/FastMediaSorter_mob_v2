@@ -22,7 +22,7 @@
         <!-- S0389/S0390: scrollable so the full action set stays reachable when it overflows a narrow
              phone width (otherwise the centred row clips btnPagePrev / btnOverflowMenu to a sliver).
              fillViewport keeps the row centred while it still fits. -->
-        <HorizontalScrollView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:scrollbars="none" android:fillViewport="true">
+        <HorizontalScrollView android:id="@+id/topCommandScroll" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:scrollbars="none" android:fillViewport="true">
 
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
 

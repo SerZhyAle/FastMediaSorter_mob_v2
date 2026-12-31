@@ -9,10 +9,12 @@
 #>
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $testsRoot = $PSScriptRoot
 . (Join-Path $testsRoot 'Test-Helpers.ps1')
 
-$testFiles = @(Get-ChildItem -LiteralPath $testsRoot -Filter '*.Tests.ps1' | Sort-Object Name)
+$testFiles = @(Get-FmsFileDoChildItem -LiteralPath $testsRoot -Filter '*.Tests.ps1' -File | Sort-Object Name)
 foreach ($file in $testFiles) {
     . $file.FullName
 }

@@ -117,7 +117,13 @@ class WearSyncSettingsFragment : Fragment() {
                     getString(R.string.paired_watch_resource_added, event.name)
                 )
                 is WearWatchResourceEvent.Open ->
-                    startActivity(BrowseActivity.createIntent(requireContext(), event.resourceId))
+                    startActivity(
+                        BrowseActivity.createIntent(
+                            requireContext(),
+                            event.resourceId,
+                            revealFileName = event.revealFileName
+                        )
+                    )
                 WearWatchResourceEvent.Failed -> toast(getString(R.string.friendly_copy_error_generic))
             }
         }

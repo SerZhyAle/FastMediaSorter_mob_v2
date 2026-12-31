@@ -61,6 +61,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -333,7 +336,7 @@ else {
             Stop-VectorExport -Code 2 -Message 'FMS_CONTRACTS_ROOT is not set and neither -NoCatalog nor -OutPath was passed.'
         }
         $catalogVectorsDir = Join-Path $CatalogRoot 'anywhere-access/vectors'
-        if (-not (Test-Path -LiteralPath $catalogVectorsDir -PathType Container)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $catalogVectorsDir -PathType Container)) {
             Stop-VectorExport -Code 2 -Message "anywhere-access/vectors folder not found under $CatalogRoot."
         }
         $targets.Add((Join-Path $catalogVectorsDir 'descriptor-v2.json'))
@@ -342,10 +345,10 @@ else {
 
 if ($Check) {
     foreach ($target in $targets) {
-        if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $target -PathType Leaf)) {
             Stop-VectorExport -Code 2 -Message "target file missing: $target"
         }
-        $existingBytes = [System.IO.File]::ReadAllBytes($target)
+        $existingBytes = (Get-FmsFileDoBytes $target)
         if (-not [System.Linq.Enumerable]::SequenceEqual($existingBytes, $renderedBytes)) {
             Stop-VectorExport -Code 1 -Message "target differs from generated vectors: $target"
         }
@@ -356,11 +359,11 @@ if ($Check) {
 
 foreach ($target in $targets) {
     $parent = Split-Path -Path $target -Parent
-    if (-not (Test-Path -LiteralPath $parent -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $parent -PathType Container)) {
         Stop-VectorExport -Code 2 -Message "parent directory missing: $parent"
     }
-    [System.IO.File]::WriteAllBytes($target, $renderedBytes)
-    $sha = Get-FileDoSha256 -Path $target
+    (Write-FmsFileDoBytes ($target) ($renderedBytes))
+    $sha = Get-FmsFileDoSha256 -Path $target
     Write-Host "  wrote $target (sha256=$sha)"
 }
 

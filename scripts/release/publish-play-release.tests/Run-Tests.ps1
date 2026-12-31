@@ -37,8 +37,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pyScript = Join-Path $repoRoot 'scripts/release/publish-play-release.py'
@@ -46,7 +51,7 @@ $ps1Script = Join-Path $repoRoot 'scripts/release/publish-play-release.ps1'
 $venvPython = Join-Path $repoRoot '.venv/Scripts/python.exe'
 
 foreach ($required in @($pyScript, $ps1Script, $venvPython)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "publish-play-release.tests: CANNOT RUN - not found: $required"
         exit 2
     }
@@ -109,12 +114,12 @@ print('numretries=%d' % mod.API_NUM_RETRIES)
 
 $probeFile = Join-Path ([IO.Path]::GetTempPath()) ("s2346-classifier-probe-{0}.py" -f $PID)
 try {
-    Set-Content -LiteralPath $probeFile -Value $probe -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $probeFile -Value $probe -Encoding utf8
     $probeOut = & $venvPython $probeFile $pyScript 2>&1 | Out-String
     $probeExit = $LASTEXITCODE
 }
 finally {
-    Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $probeFile -Permanent -IgnoreErrors
 }
 
 if ($probeExit -ne 0) {
@@ -149,7 +154,7 @@ Assert-That 'the retry count is positive' `
 # --- Cases 14-17: which calls ask for the retry, and which must not ------------------------------
 # Comments are stripped and whitespace collapsed first: every call chain in this script is written
 # across several lines, and the constants' own comments name .execute() in prose.
-$pyCode = (Get-Content -LiteralPath $pyScript |
+$pyCode = (Get-FmsFileDoContent -LiteralPath $pyScript |
     Where-Object { $_ -notmatch '^\s*#' }) -join ' '
 $pyCode = [regex]::Replace($pyCode, '\s+', ' ')
 
@@ -188,7 +193,7 @@ Assert-That 'the hand-rolled chunk loop is gone' `
     'it retried any exception five times with no pause, spending requests on payload Play had already rejected'
 
 # --- Cases 20-21: the wrapper carries code 2 outward ---------------------------------------------
-$ps1Code = Get-Content -LiteralPath $ps1Script -Raw
+$ps1Code = Get-FmsFileDoContent -LiteralPath $ps1Script -Raw
 
 Assert-That 'the wrapper has a branch that exits 2' `
     ($ps1Code -match '(?m)^\s*exit 2\s*$') `
@@ -206,11 +211,13 @@ $packageProbe = @'
 import importlib.util, json, os, sys, tempfile
 from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(sys.argv[1]))
+scripts = os.path.dirname(sys.argv[1])
+sys.path[:0] = [scripts, os.path.join(scripts, 'play-publishing.tests')]
 spec = importlib.util.spec_from_file_location('play_release_publisher', sys.argv[1])
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 import play_publishing as play
+from bundle_fixture import write_bundle
 
 class Call:
     def __init__(self, recorder, name, kwargs, result):
@@ -228,9 +235,11 @@ class Endpoint:
 
 class Edits(Endpoint):
     def bundles(self):
-        return Endpoint(self._recorder, {'list': {'bundles': [{'versionCode': 5, 'sha256': play.file_sha256(aab)}]}})
+        library = [{'versionCode': code, 'sha256': play.file_sha256(path)}
+                   for code, path in ((5, aab), (261222174, standard), (26122217, legacy))]
+        return Endpoint(self._recorder, {'list': {'bundles': library}})
     def tracks(self):
-        return Endpoint(self._recorder, {})
+        return Endpoint(self._recorder, {'get': {'releases': [{'versionCodes': live_codes}]}})
 
 class Service:
     def __init__(self, recorder):
@@ -257,12 +266,16 @@ def run(argv):
 
 scratch = tempfile.TemporaryDirectory()
 work = scratch.name
+live_codes = ['261216164']
 preflight = Path(work) / 'preflight.json'
 go = Path(work) / 'release.md'
 play.state_root = lambda: Path(work) / 'state'
 play.confirm_overview = lambda *args: None
 aab = os.path.join(work, 'Probe_watchface_release.aab')
 open(aab, 'wb').close()
+standard = write_bundle(os.path.join(work, 'standard.aab'), 261222174, '2.61.2221.743', 26)
+legacy = write_bundle(os.path.join(work, 'legacy.aab'), 26122217, '2.61.2221.743-Legacy', 24)
+phone_pair = ['internal', 'completed', '--aab', standard, '--legacy-aab', legacy, '--version-code', '261222174']
 notes = os.path.join(work, 'notes.txt')
 with open(notes, 'w', encoding='utf-8') as f:
     f.write('<en-US>\nFirst.\n</en-US>\n<ru-RU>\nПервый.\n</ru-RU>\n')
@@ -270,8 +283,10 @@ with open(notes, 'w', encoding='utf-8') as f:
 print('defaultpackage=%s' % (mod.parse_args([])['package_name'] or mod.PACKAGE_NAME))
 print('declaredpackage=%s' % mod.PACKAGE_NAME)
 
-code, calls = run(['internal', 'completed', '--aab', aab, '--version-code', '5', '--version-name', 'offline-build'])
+code, calls = run(phone_pair)
 print('defaultexit=%d' % code)
+print('paircodes=%s' % ','.join(str(k['body']['releases'][0]['versionCodes']) for name, _, k in calls if name == 'update'))
+print('paircommits=%d' % sum(name == 'commit' for name, _, _ in calls))
 print('defaultcalls=%s' % ','.join(sorted({str(p) for _, p, _ in calls})))
 
 code, calls = run(['internal', 'completed', '--aab', aab, '--version-code', '5', '--version-name', 'offline-build',
@@ -287,22 +302,40 @@ code, calls = run(['internal', 'completed', '--aab', aab, '--version-code', '5',
 print('nonotesexit=%d' % code)
 print('nonotescalls=%d' % len(calls))
 
+def one_bundle(path, code, name, reason):
+    batch = Path(work) / 'batch.json'
+    batch.write_text(json.dumps({'packageName': mod.PACKAGE_NAME, 'releases': [{
+        'track': 'production', 'artifacts': [{'aab': path, 'versionCode': code, 'versionName': name}],
+        **({'legacyLeftOut': reason} if reason else {})}]}), encoding='utf-8')
+    return ['--batch', str(batch)]
+
+live_codes[:] = ['261216164', '26121616']
+code, calls = run(one_bundle(standard, 261222174, '2.61.2221.743', 'not accepted yet'))
+print('withdrawexit=%d' % code)
+print('withdrawupdates=%d' % sum(name in ('update', 'commit') for name, _, _ in calls))
+live_codes[:] = ['261216164']
+code, calls = run(one_bundle(standard, 261222174, '2.61.2221.743', 'not accepted yet'))
+print('aloneexit=%d' % code)
+print('alonecodes=%s' % ','.join(str(k['body']['releases'][0]['versionCodes']) for name, _, k in calls if name == 'update'))
+for key, planned in (('silentalone', (standard, 261222174, '2.61.2221.743', None)),
+                     ('legacyalone', (legacy, 26122217, '2.61.2221.743-Legacy', 'wrong bundle'))):
+    print('%s=%d' % (key, mod.main([*one_bundle(*planned), '--dry-run'])))
+
 nogo = []
 mod.connect_publisher = lambda package: (Service(nogo), None)
-code = mod.main(['internal', 'completed', '--aab', aab, '--version-code', '6', '--version-name', 'offline-build',
-                 '--preflight', str(preflight)])
+code = mod.main([*phone_pair, '--preflight', str(preflight)])
 print('nogoexit=%d' % code)
 print('nogocalls=%d' % len(nogo))
 '@
 
 $packageProbeFile = Join-Path ([IO.Path]::GetTempPath()) ("s4009-package-probe-{0}.py" -f $PID)
 try {
-    Set-Content -LiteralPath $packageProbeFile -Value $packageProbe -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $packageProbeFile -Value $packageProbe -Encoding utf8
     $packageOut = & $venvPython $packageProbeFile $pyScript 2>&1 | Out-String
     $packageExit = $LASTEXITCODE
 }
 finally {
-    Remove-Item -LiteralPath $packageProbeFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $packageProbeFile -Permanent -IgnoreErrors
 }
 $pkg = @{}
 foreach ($line in ($packageOut -split "`r?`n")) {
@@ -320,6 +353,22 @@ Assert-That 'the default package is the declared phone package' `
 Assert-That 'with no --package every API call names the default package' `
     ((Get-PackageObservation 'defaultexit') -eq '0' -and (Get-PackageObservation 'defaultcalls') -eq 'com.sza.fastmediasorter') `
     "expected: exit 0, calls com.sza.fastmediasorter | actual: exit $(Get-PackageObservation 'defaultexit'), calls $(Get-PackageObservation 'defaultcalls')"
+
+Assert-That 'one track update names both phone bundles and one commit carries them' `
+    ((Get-PackageObservation 'paircodes') -eq "['261222174', '26122217']" -and (Get-PackageObservation 'paircommits') -eq '1') `
+    "expected: ['261222174', '26122217'] in 1 commit | actual: $(Get-PackageObservation 'paircodes') in $(Get-PackageObservation 'paircommits')"
+
+Assert-That 'a standard bundle alone is staged when the legacy one is left out by name' `
+    ((Get-PackageObservation 'aloneexit') -eq '0' -and (Get-PackageObservation 'alonecodes') -eq "['261222174']") `
+    "expected: exit 0, ['261222174'] | actual: exit $(Get-PackageObservation 'aloneexit'), $(Get-PackageObservation 'alonecodes')"
+
+Assert-That 'it is refused when the live track serves a legacy bundle' `
+    ((Get-PackageObservation 'withdrawexit') -eq '1' -and (Get-PackageObservation 'withdrawupdates') -eq '0') `
+    "expected: exit 1, 0 updates or commits | actual: exit $(Get-PackageObservation 'withdrawexit'), $(Get-PackageObservation 'withdrawupdates')"
+
+Assert-That 'one bundle without the reason, and a legacy bundle alone, are refused before any API call' `
+    ((Get-PackageObservation 'silentalone') -eq '1' -and (Get-PackageObservation 'legacyalone') -eq '1') `
+    "expected: 1, 1 | actual: $(Get-PackageObservation 'silentalone'), $(Get-PackageObservation 'legacyalone')"
 
 Assert-That 'an explicit --package reaches every API call' `
     ((Get-PackageObservation 'explicitexit') -eq '0' -and (Get-PackageObservation 'explicitcalls') -eq 'probe.other.app') `
@@ -342,13 +391,14 @@ Assert-That 'the wrapper hands -Go to the uploader' `
     'a wrapper that drops -Go refuses every publication it is asked to make'
 
 Assert-That 'the package literal is declared once in the uploader' `
-    ([regex]::Matches((Get-Content -LiteralPath $pyScript -Raw), [regex]::Escape("'com.sza.fastmediasorter'")).Count -eq 1) `
+    ([regex]::Matches((Get-FmsFileDoContent -LiteralPath $pyScript -Raw), [regex]::Escape("'com.sza.fastmediasorter'")).Count -eq 1) `
     'a second copy of the literal is a second place the package can drift from the argument'
 
 # --- Cases 28-31: the committed-bundle record and the FGS snapshot confirmation (S4499) ----------
 Assert-That 'a committed edit prints the PLAY-COMMITTED record the wrapper reads' `
-    ($packageOut -match '(?m)^PLAY-COMMITTED versionCode=5 versionName=offline-build package=com\.sza\.fastmediasorter track=internal status=completed held=0\s*$') `
-    "expected: a PLAY-COMMITTED line for versionCode 5 with held=0 | actual output tail: $(($packageOut -split "`r?`n" | Select-Object -Last 8) -join ' | ')"
+    ($packageOut -match '(?m)^PLAY-COMMITTED versionCode=261222174 versionName=2\.61\.2221\.743 package=com\.sza\.fastmediasorter track=internal status=completed held=0\s*$' -and
+        $packageOut -match '(?m)^PLAY-COMMITTED versionCode=26122217 versionName=2\.61\.2221\.743-Legacy package=com\.sza\.fastmediasorter track=internal status=completed held=0\s*$') `
+    "expected: one PLAY-COMMITTED line per phone bundle with held=0 | actual output tail: $(($packageOut -split "`r?`n" | Select-Object -Last 8) -join ' | ')"
 
 Assert-That 'the record is printed for another package too, naming that package' `
     ($packageOut -match '(?m)^PLAY-COMMITTED versionCode=5 versionName=offline-build package=probe\.other\.app track=internal status=completed held=0\s*$') `
@@ -361,13 +411,22 @@ Assert-That 'the wrapper confirms a snapshot only for a completed, not held, pro
 # The map itself is run, so a track or a package that stops matching is caught, not only its text.
 $mapText = [regex]::Match($ps1Code, '(?s)\$snapshotArtifact = switch \(.*?\r?\n    \}').Value
 $artifactOf = [scriptblock]::Create('param($commit) $phonePackage = ''com.sza.fastmediasorter''; ' + $mapText + '; "$snapshotArtifact"')
-$mapped = foreach ($key in 'com.sza.fastmediasorter/production', 'com.sza.fastmediasorter/wear:production', 'com.sza.fastmediasorter.watchface/wear:production', 'com.sza.fastmediasorter/internal', 'com.sza.fastmediasorter/wear:internal', 'probe.other.app/production') {
-    $package, $track = $key -split '/', 2
-    "$(& $artifactOf ([pscustomobject]@{ Package = $package; Track = $track }))"
+$mapped = foreach ($key in 'com.sza.fastmediasorter/production/261222174', 'com.sza.fastmediasorter/production/26122217', 'com.sza.fastmediasorter/wear:production/261222178', 'com.sza.fastmediasorter.watchface/wear:production/261222178', 'com.sza.fastmediasorter/internal/261222174', 'com.sza.fastmediasorter/wear:internal/261222178', 'probe.other.app/production/5') {
+    $package, $track, $code = $key -split '/'
+    "$(& $artifactOf ([pscustomobject]@{ Package = $package; Track = $track; VersionCode = [long]$code }))"
 }
 Assert-That 'each production commit maps to its own artifact and no other track maps at all' `
-    ($mapText -and (($mapped -join ',') -eq 'phone,wear,watchface,,,')) `
-    "expected: phone,wear,watchface,,, | actual: $($mapped -join ',')"
+    ($mapText -and (($mapped -join ',') -eq 'phone,legacy,wear,watchface,,,')) `
+    "expected: phone,legacy,wear,watchface,,, | actual: $($mapped -join ',')"
+
+$ledgerText = [regex]::Match($ps1Code, '(?s)\$ledgerKey = switch \(.*?\r?\n    \}').Value
+$ledgerOf = [scriptblock]::Create('param($commit) $phonePackage = ''com.sza.fastmediasorter''; ' + $ledgerText + '; "$ledgerKey"')
+$ledgerRows = foreach ($code in 261222174, 26122217) {
+    "$(& $ledgerOf ([pscustomobject]@{ Package = 'com.sza.fastmediasorter'; Track = 'production'; VersionCode = [long]$code }))"
+}
+Assert-That 'the two phone bundles of one release file one ledger row' `
+    ($ledgerText -and (($ledgerRows -join ',') -eq 'play,')) `
+    "expected: play, | actual: $($ledgerRows -join ',')"
 
 Assert-That 'the confirmation names the committed artifact' `
     ($ps1Code -match '& \$confirmScript -VersionCode \$commit\.VersionCode -Artifact \$snapshotArtifact') `

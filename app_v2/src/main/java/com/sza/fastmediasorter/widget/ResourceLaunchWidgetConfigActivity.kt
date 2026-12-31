@@ -29,6 +29,7 @@ import com.sza.fastmediasorter.data.local.db.ResourceEntity
 import com.sza.fastmediasorter.databinding.ActivityResourceLaunchWidgetConfigBinding
 import com.sza.fastmediasorter.ui.common.compose.FastMediaSorterComposeTheme
 import com.sza.fastmediasorter.ui.common.input.UiSurface
+import com.sza.fastmediasorter.utils.SafHelper
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.EntryPointAccessors
@@ -71,9 +72,7 @@ class ResourceLaunchWidgetConfigActivity : BaseActivity<ActivityResourceLaunchWi
         return super.onKeyDown(keyCode, event)
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
+    override fun forwardBeforeContent(savedInstanceState: Bundle?): Boolean {
         setResult(RESULT_CANCELED)
 
         appWidgetId = intent?.extras?.getInt(
@@ -81,10 +80,11 @@ class ResourceLaunchWidgetConfigActivity : BaseActivity<ActivityResourceLaunchWi
             AppWidgetManager.INVALID_APPWIDGET_ID
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
 
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        if (appWidgetId <= AppWidgetManager.INVALID_APPWIDGET_ID) {
             finish()
-            return
+            return true
         }
+        return false
     }
 
     override fun setupViews() {
@@ -260,7 +260,7 @@ fun ResourceItem(
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                text = resource.path,
+                text = SafHelper.formatDisplayPath(resource.path),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

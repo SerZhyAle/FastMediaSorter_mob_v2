@@ -99,7 +99,11 @@ internal class AddResourceSftpFtpCoordinator(
                         Timber.d("SFTP test connection successful")
                         bridge.emit(
                             AddResourceEvent.ShowTestResult(
-                                message = testResult.message,
+                                message = context.getString(
+                                    R.string.sftp_test_success_password,
+                                    testResult.host,
+                                    testResult.port
+                                ),
                                 isSuccess = true,
                                 presentedFingerprint = testResult.presentedFingerprint
                             )
@@ -115,8 +119,9 @@ internal class AddResourceSftpFtpCoordinator(
                         port = port,
                         username = username,
                         password = password
-                    ).onSuccess { message ->
+                    ).onSuccess {
                         Timber.d("FTP test connection successful")
+                        val message = context.getString(R.string.ftp_test_success, host, port)
                         bridge.emit(AddResourceEvent.ShowTestResult(message, isSuccess = true))
                     }.onFailure { e ->
                         Timber.e(e, "FTP test connection failed")

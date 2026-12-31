@@ -1,9 +1,9 @@
 <en-US>
-Buttons show a second line of text when the chosen source provides one. The button sources include the watch battery, the date and the next alarm.
+A small app emblem now sits between the two top buttons. It hides in always-on mode and on a photo background.
 </en-US>
 <ru-RU>
-Кнопки показывают вторую строку текста, если выбранный источник её передаёт. Среди источников для кнопок - заряд часов, дата и следующий будильник.
+Между двумя верхними кнопками появился небольшой значок приложения. Он скрывается в режиме «всегда включено» и на фоне с фотографией.
 </ru-RU>
 <uk>
-Кнопки показують другий рядок тексту, якщо вибране джерело його передає. Серед джерел для кнопок - заряд годинника, дата й наступний будильник.
+Між двома верхніми кнопками з'явився невеликий значок застосунку. Він ховається в режимі «завжди увімкнено» та на тлі з фотографією.
 </uk>

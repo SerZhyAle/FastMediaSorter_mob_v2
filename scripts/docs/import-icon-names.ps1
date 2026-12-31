@@ -53,7 +53,12 @@ param(
     [switch] $DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
 function Stop-Verdict([int] $code, [string] $word, [string[]] $reasons) {
@@ -67,10 +72,10 @@ if ([string]::IsNullOrWhiteSpace($CatalogRoot)) {
     Stop-Verdict 2 'COULD NOT VERIFY' @('no catalog root: pass -CatalogRoot or set FMS_CONTRACTS_ROOT')
 }
 $vocabPath = Join-Path (Join-Path $CatalogRoot 'iconography') 'vocabulary.jsonl'
-if (-not (Test-Path -LiteralPath $vocabPath)) { Stop-Verdict 2 'COULD NOT VERIFY' @("vocabulary not found: $vocabPath") }
+if (-not (Test-FmsFileDoPath -LiteralPath $vocabPath)) { Stop-Verdict 2 'COULD NOT VERIFY' @("vocabulary not found: $vocabPath") }
 $resDir = Join-Path $RepoRoot 'app_v2/src/main/res'
 $localesPath = Join-Path $resDir 'xml/locales_config.xml'
-if (-not (Test-Path -LiteralPath $localesPath)) { Stop-Verdict 2 'COULD NOT VERIFY' @("locales not found: $localesPath") }
+if (-not (Test-FmsFileDoPath -LiteralPath $localesPath)) { Stop-Verdict 2 'COULD NOT VERIFY' @("locales not found: $localesPath") }
 
 $authored = @('en', 'ru', 'uk')
 $preferredOrder = @('de', 'it', 'es', 'fr', 'pt', 'ar', 'hi', 'bn', 'ur', 'zh')
@@ -89,9 +94,9 @@ function Get-NameText([System.Xml.XmlElement] $node) {
 function Read-Strings([string] $dir) {
     $map = @{}
     $path = Join-Path $resDir $dir
-    if (-not (Test-Path -LiteralPath $path)) { return $map }
-    foreach ($f in Get-ChildItem -LiteralPath $path -Filter 'strings*.xml' | Sort-Object Name) {
-        try { [xml] $x = [System.IO.File]::ReadAllText($f.FullName, $utf8) }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $map }
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $path -Filter 'strings*.xml' -File | Sort-Object Name) {
+        try { [xml] $x = (Read-FmsFileDoText ($f.FullName) ($utf8)) }
         catch { Stop-Verdict 1 'FAIL' @("cannot parse $($f.FullName): $($_.Exception.Message)") }
         foreach ($s in @($x.resources.string)) {
             if ($null -eq $s -or $s.GetAttribute('translatable') -eq 'false') { continue }
@@ -102,7 +107,7 @@ function Read-Strings([string] $dir) {
     return $map
 }
 
-[xml] $localesXml = [System.IO.File]::ReadAllText($localesPath, $utf8)
+[xml] $localesXml = (Read-FmsFileDoText ($localesPath) ($utf8))
 $further = [ordered]@{}
 foreach ($loc in @($localesXml.'locale-config'.locale)) {
     $tag = $loc.GetAttribute('name', 'http://schemas.android.com/apk/res/android')
@@ -117,7 +122,7 @@ $strings = @{ en = Read-Strings 'values'; ru = Read-Strings 'values-ru'; uk = Re
 foreach ($code in $further.Keys) { $strings[$code] = Read-Strings $further[$code] }
 
 # ------------------------------------------------------------------ vocabulary
-$lines = [System.IO.File]::ReadAllText($vocabPath, $utf8).Split("`n")
+$lines = (Read-FmsFileDoText ($vocabPath) ($utf8)).Split("`n")
 $records = New-Object System.Collections.Generic.List[object]
 for ($i = 0; $i -lt $lines.Count; $i++) {
     if ([string]::IsNullOrWhiteSpace($lines[$i])) { continue }
@@ -273,5 +278,5 @@ foreach ($k in ($refused.Keys | Sort-Object)) { Write-Host ('  refused:  ' + $re
 foreach ($t in ($records | ForEach-Object Ties | Sort-Object)) { Write-Host ('  tied:     ' + $t) }
 Write-Host ("import-icon-names: records $($records.Count), matched $matched, names imported $written, " +
     "refused $($refused.Count), tied $(@($records | ForEach-Object Ties).Count), changed: $changed" + $(if ($DryRun) { ' (dry run)' } else { '' }))
-if (-not $DryRun -and $changed) { [System.IO.File]::WriteAllText($vocabPath, ($lines -join "`n"), $utf8) }
+if (-not $DryRun -and $changed) { (Write-FmsFileDoText ($vocabPath) (($lines -join "`n")) ($utf8)) }
 exit 0

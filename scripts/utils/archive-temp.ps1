@@ -49,6 +49,9 @@ param(
     [string]$SelectCli
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -56,11 +59,11 @@ $repoRoot = if ($RepoRoot) { (Resolve-Path -LiteralPath $RepoRoot).Path } else {
 $temp = if ($TempDir) { (Resolve-Path -LiteralPath $TempDir).Path } else { Join-Path $repoRoot 'temp' }
 $selectCli = if ($SelectCli) { (Resolve-Path -LiteralPath $SelectCli).Path } else { Join-Path $repoRoot 'scripts/spec_catalog/select.ps1' }
 
-if (-not (Test-Path -LiteralPath $temp)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $temp)) {
     Write-Error "temp/ not found at $temp" -ErrorAction Continue
     exit 2
 }
-if (-not (Test-Path -LiteralPath $selectCli)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $selectCli)) {
     Write-Error "spec catalog CLI not found at $selectCli" -ErrorAction Continue
     exit 2
 }
@@ -122,7 +125,7 @@ function Get-Category {
 
 $plan = [System.Collections.Generic.List[object]]::new()
 
-foreach ($item in Get-ChildItem -LiteralPath $temp -Force) {
+foreach ($item in Get-FmsFileDoChildItem -LiteralPath $temp -Force) {
     $name = $item.Name
 
     if ($item.PSIsContainer) {
@@ -155,8 +158,8 @@ foreach ($item in Get-ChildItem -LiteralPath $temp -Force) {
 
 if ($IncludeScratch) {
     $scratch = Join-Path $temp 'scratch'
-    if (Test-Path -LiteralPath $scratch) {
-        foreach ($item in Get-ChildItem -LiteralPath $scratch -Force) {
+    if (Test-FmsFileDoPath -LiteralPath $scratch) {
+        foreach ($item in Get-FmsFileDoChildItem -LiteralPath $scratch -Force) {
             if ($item.LastWriteTime -ge $cutoff) { continue }
             $plan.Add([pscustomobject]@{ Item = $item; Category = 'scratch'; Reason = 'stale scratch entry' })
         }
@@ -171,7 +174,7 @@ if ($plan.Count -eq 0) {
 $totalMb = [math]::Round((
     $plan | ForEach-Object {
         if ($_.Item.PSIsContainer) {
-            (Get-ChildItem -LiteralPath $_.Item.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
+            (Get-FmsFileDoChildItem -LiteralPath $_.Item.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
                 Measure-Object -Property Length -Sum).Sum
         } else { $_.Item.Length }
     } | Measure-Object -Sum
@@ -193,10 +196,10 @@ $failed = 0
 foreach ($entry in $plan) {
     $targetDir = Join-Path $dest $entry.Category
     try {
-        if (-not (Test-Path -LiteralPath $targetDir)) {
-            New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+        if (-not (Test-FmsFileDoPath -LiteralPath $targetDir)) {
+            New-FmsFileDoItem -ItemType Directory -Path $targetDir -Force | Out-Null
         }
-        Move-FileDoItem -Source $entry.Item.FullName -Destination $targetDir -Replace -Permanent
+        Move-FmsFileDoItem -Source $entry.Item.FullName -Destination $targetDir -Replace -Permanent
         $moved++
     } catch {
         Write-Warning "failed to move $($entry.Item.Name): $($_.Exception.Message)"

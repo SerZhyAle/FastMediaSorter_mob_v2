@@ -2,10 +2,12 @@ package com.sza.fastmediasorter.ui.addresource.widgets
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Rect
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.util.AttributeSet
+import android.widget.EditText
 import androidx.core.content.ContextCompat
 import com.google.android.material.textfield.TextInputEditText
 import com.sza.fastmediasorter.R
@@ -21,11 +23,16 @@ import timber.log.Timber
 class IpAddressEditText @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = android.R.attr.editTextStyle
+    // The AppCompat attribute is the one TextInputLayout's theme overlay restyles; the platform one
+    // bypasses it and leaves this field shorter than its neighbours.
+    defStyleAttr: Int = androidx.appcompat.R.attr.editTextStyle
 ) : TextInputEditText(context, attrs, defStyleAttr) {
 
     private var validationEnabled = true
-    
+
+    /** The field that receives the port of a "host:port" entry. */
+    var portField: EditText? = null
+
     init {
         // Apply IP address input filter
         filters = arrayOf(IpAddressInputFilter())
@@ -47,6 +54,33 @@ class IpAddressEditText @JvmOverloads constructor(
         })
     }
     
+    /**
+     * Splits a "host:port" entry between this field and [portField]. Callers run it before reading
+     * the address; it is not done per keystroke, where the first port digit would already split.
+     */
+    fun commitHostPort() {
+        val target = portField ?: return
+        val entry = IpAddressInputFilter.splitHostPort(text?.toString().orEmpty()) ?: return
+        setText(entry.host)
+        setSelection(text?.length ?: 0)
+        target.setText(entry.port.toString())
+    }
+
+    override fun onFocusChanged(focused: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
+        super.onFocusChanged(focused, direction, previouslyFocusedRect)
+        if (!focused) {
+            commitHostPort()
+        }
+    }
+
+    override fun onTextContextMenuItem(id: Int): Boolean {
+        val handled = super.onTextContextMenuItem(id)
+        if (id == android.R.id.paste || id == android.R.id.pasteAsPlainText) {
+            commitHostPort()
+        }
+        return handled
+    }
+
     /**
      * Enable or disable validation highlighting
      */
@@ -83,17 +117,8 @@ class IpAddressEditText @JvmOverloads constructor(
      * Check if input is a valid IP address or hostname
      */
     private fun isValidIpOrHostname(input: String): Boolean {
-        // Check for valid IPv4 address
-        if (isValidIpv4(input)) {
-            return true
-        }
-        
-        // Check for valid hostname
-        if (isValidHostname(input)) {
-            return true
-        }
-        
-        return false
+        val host = IpAddressInputFilter.splitHostPort(input)?.host ?: input
+        return isValidIpv4(host) || isValidHostname(host)
     }
     
     /**

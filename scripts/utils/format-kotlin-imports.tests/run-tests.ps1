@@ -6,17 +6,22 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 $scriptDir = $PSScriptRoot
 $sorterScript = Join-Path (Split-Path $scriptDir -Parent) 'format-kotlin-imports.ps1'
 $tempDir = Join-Path $scriptDir 'temp_test_workspace'
 
-if (Test-Path $tempDir) {
-    Remove-Item -Recurse -Force $tempDir
+if (Test-FmsFileDoPath $tempDir) {
+    Remove-FmsFileDoItem -Path $tempDir -Permanent
 }
-New-Item -ItemType Directory -Path $tempDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $tempDir | Out-Null
 
 try {
     # Test 1: Unsorted imports across 5 groups (standard, java, javax, kotlin, aliases) + duplicate
@@ -39,7 +44,7 @@ class Test1 {
     val x = 1
 }
 "@
-    [System.IO.File]::WriteAllText($testFile1, $input1, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($testFile1) ($input1) ([System.Text.UTF8Encoding]::new($false)))
     
     # Run formatter
     & pwsh -NoProfile -File $sorterScript -FilePath $testFile1
@@ -47,7 +52,7 @@ class Test1 {
         throw "Test 1 failed: sorter exited with $LASTEXITCODE"
     }
     
-    $output1 = Get-Content -Path $testFile1 -Raw
+    $output1 = Get-FmsFileDoContent -Path $testFile1 -Raw
     
     # Expected ordering:
     # Group 1: android.content.Context, androidx.annotation.NonNull, kotlinx.coroutines.flow.Flow
@@ -99,7 +104,7 @@ import java.io.File
 
 class TestComment
 "@
-    [System.IO.File]::WriteAllText($testFileComment, $inputComment, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($testFileComment) ($inputComment) ([System.Text.UTF8Encoding]::new($false)))
     
     & pwsh -NoProfile -File $sorterScript -FilePath $testFileComment -Check
     if ($LASTEXITCODE -ne 1) {
@@ -107,7 +112,7 @@ class TestComment
     }
     
     # Ensure file was not modified
-    $contentAfter = Get-Content -Path $testFileComment -Raw
+    $contentAfter = Get-FmsFileDoContent -Path $testFileComment -Raw
     if ($contentAfter -ne $inputComment) {
         throw "Test 3 failed: file with comment should not have been modified!"
     }
@@ -117,7 +122,7 @@ class TestComment
     if ($LASTEXITCODE -ne 2) {
         throw "Test 4 failed: write mode on a refused file must exit 2, got $LASTEXITCODE"
     }
-    $contentAfterWrite = Get-Content -Path $testFileComment -Raw
+    $contentAfterWrite = Get-FmsFileDoContent -Path $testFileComment -Raw
     if ($contentAfterWrite -ne $inputComment) {
         throw "Test 4 failed: a refused file must stay byte-identical!"
     }
@@ -126,7 +131,7 @@ class TestComment
     exit 0
 }
 finally {
-    if (Test-Path $tempDir) {
-        Remove-Item -Recurse -Force $tempDir
+    if (Test-FmsFileDoPath $tempDir) {
+        Remove-FmsFileDoItem -Path $tempDir -Permanent
     }
 }

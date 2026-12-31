@@ -140,10 +140,30 @@
                             android:nextFocusDown="@+id/btnInternetScanSubnet"
                             android:text="@string/network_monitor_action_check_resource" />
 
-                        <TextView
-                            android:id="@+id/internetCheckResourceHint"
-                            style="@style/Widget.FastMediaSorter.NetworkMonitor.Note"
-                            android:text="@string/network_monitor_check_resource_hint" />
+                        <LinearLayout
+                            android:id="@+id/layoutInternetCheckResourceHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/internetCheckResourceHint"
+                                style="@style/Widget.FastMediaSorter.NetworkMonitor.Note"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:text="@string/network_monitor_check_resource_hint" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnDismissInternetCheckResourceHint"
+                                style="@style/Widget.FastMediaSorter.Button.Icon"
+                                android:layout_width="@dimen/token_touch_target_min"
+                                android:layout_height="@dimen/token_touch_target_min"
+                                android:contentDescription="@string/close"
+                                android:focusable="true"
+                                app:icon="@drawable/ic_clear"
+                                app:iconTint="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnInternetScanSubnet"

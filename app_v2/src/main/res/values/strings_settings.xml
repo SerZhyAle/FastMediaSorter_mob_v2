@@ -136,7 +136,7 @@
     <string name="setting_confirm_delete_desc">Ask for confirmation before deleting files</string>
     <string name="setting_confirm_delete_player_desc">Ask for confirmation before deleting files in the player</string>
     <string name="setting_confirm_move_desc">Ask for confirmation before moving files</string>
-    <string name="setting_crop_images_to_fullscreen_desc">Fills the entire screen, but cropping the edges of the image</string>
+    <string name="setting_crop_images_to_fullscreen_desc">Fills the entire screen by cropping the edges of the image</string>
     <string name="setting_default_grid_mode_desc">The file browser opens in grid mode instead of list</string>
     <string name="setting_default_remember_file_list_desc">Cache file lists locally for faster loading of new resources</string>
     <string name="setting_detailed_errors_desc">Show full error details instead of simplified messages</string>
@@ -179,7 +179,7 @@
     <string name="setting_show_video_thumbnails_desc">Creates preview frames for video files in the file browser</string>
     <string name="setting_skip_camera_filename_dialog">Don\'t ask for filename for captured photo and video</string>
     <string name="setting_skip_camera_filename_dialog_summary">Use timestamp filename without prompting after capture</string>
-    <string name="setting_slideshow_background_music_desc">A list of audio during viewing (select images - listen to audio)</string>
+    <string name="setting_slideshow_background_music_desc">Play background music softly during photo slideshows</string>
     <string name="setting_small_controls_desc">Shrink the bottom control buttons in the player to save space</string>
     <string name="setting_support_audio_desc">Playback of MP3, FLAC, AAC, OGG, and other audio formats</string>
     <string name="setting_support_epub_desc">Reads EPUB books with bookmarks and table of contents</string>
@@ -305,4 +305,8 @@
     <string name="setting_video_recording_destination_default_camera">Default: if current resource is unavailable, device camera folder</string>
     <string name="setting_translation_desc_without_ocr">Translates text in documents and books. The camera translator is not available on this device.</string>
     <string name="settings_category_statistics_logs">Statistics and debug logs</string>
+    <string name="skip_videos_in_slideshow">Skip videos during slideshow</string>
+    <string name="setting_skip_videos_in_slideshow_desc">Automatically skip video files when slideshow advances</string>
+    <string name="settings_category_sorting_slideshow_summary">Sort order, interval, and slideshow music</string>
+    <string name="background_audio_group_summary">Keep playing audio when the app is minimized</string>
 </resources>

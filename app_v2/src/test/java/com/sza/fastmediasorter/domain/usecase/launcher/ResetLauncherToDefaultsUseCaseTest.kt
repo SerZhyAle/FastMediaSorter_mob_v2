@@ -1,5 +1,9 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
+import com.sza.fastmediasorter.data.model.DetectionConfidence
+import com.sza.fastmediasorter.data.model.DeviceProfile
+import com.sza.fastmediasorter.data.model.DeviceProfileSource
+import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.domain.launcher.ConfiguredWidgetInstanceCleaner
 import com.sza.fastmediasorter.domain.launcher.LauncherDesktopStores
 import com.sza.fastmediasorter.domain.model.AppSettings
@@ -22,6 +26,7 @@ import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -198,6 +203,20 @@ class ResetLauncherToDefaultsUseCaseTest {
         }
     }
 
+    // The delete starts the launcher's re-seed, which measures the grid beside the taskbar these settings place.
+    @Test
+    fun `reset writes the launcher settings before the desktop is deleted`() = runBlocking {
+        var writtenBeforeDelete = 0
+        coEvery { desktop.clearAll() } coAnswers {
+            writtenBeforeDelete = settings.updatedSettings.size
+            emptyList()
+        }
+
+        useCase(CHOSEN_DENSITY)
+
+        assertEquals(1, writtenBeforeDelete)
+    }
+
     // FMSAND-5683: user-pinned taskbar icons survive a launcher reset.
     @Test
     fun `reset keeps existing taskbar pins and does not reseed`() = runBlocking {
@@ -229,6 +248,69 @@ class ResetLauncherToDefaultsUseCaseTest {
             pins.addPin(LauncherCellCommand.App(FREQUENT_PKG))
             installedApps.clearLaunchStats()
         }
+    }
+
+    @Test
+    fun `reset with new targetProfileType switches profile and applies preset before clearAll`() = runBlocking {
+        coEvery { profilePreset.freshInstallSettingsFor(DeviceProfileType.HOME_TABLET) } returns AppSettings()
+        coEvery { profilePreset.currentProfile() } returns DeviceProfile(
+            type = DeviceProfileType.PERSONAL_SMARTPHONE,
+            source = DeviceProfileSource.AUTO_DETECTED,
+            confidence = DetectionConfidence.MEDIUM,
+            presetVersion = 1,
+            appliedAtInstallTime = true,
+            lastModified = 0L,
+        )
+        coEvery {
+            profilePreset.switchToManualProfileAndApply(DeviceProfileType.HOME_TABLET, any())
+        } returns Result.success(Unit)
+
+        val completed = useCase(CHOSEN_DENSITY, DeviceProfileType.HOME_TABLET)
+
+        assertTrue("the reset reported failure", completed)
+        coVerifyOrder {
+            profilePreset.switchToManualProfileAndApply(DeviceProfileType.HOME_TABLET, any())
+            desktop.clearAll()
+        }
+    }
+
+    @Test
+    fun `reset with unchanged targetProfileType skips profile switch`() = runBlocking {
+        coEvery { profilePreset.freshInstallSettingsFor(DeviceProfileType.PERSONAL_SMARTPHONE) } returns AppSettings()
+        coEvery { profilePreset.currentProfile() } returns DeviceProfile(
+            type = DeviceProfileType.PERSONAL_SMARTPHONE,
+            source = DeviceProfileSource.MANUAL_SELECTION,
+            confidence = DetectionConfidence.NONE,
+            presetVersion = 1,
+            appliedAtInstallTime = true,
+            lastModified = 0L,
+        )
+
+        val completed = useCase(CHOSEN_DENSITY, DeviceProfileType.PERSONAL_SMARTPHONE)
+
+        assertTrue("the reset reported failure", completed)
+        coVerify(exactly = 0) { profilePreset.switchToManualProfileAndApply(any(), any()) }
+    }
+
+    @Test
+    fun `reset aborts before clearAll when targetProfileType preset apply fails`() = runBlocking {
+        coEvery { profilePreset.freshInstallSettingsFor(DeviceProfileType.HOME_TABLET) } returns AppSettings()
+        coEvery { profilePreset.currentProfile() } returns DeviceProfile(
+            type = DeviceProfileType.PERSONAL_SMARTPHONE,
+            source = DeviceProfileSource.MANUAL_SELECTION,
+            confidence = DetectionConfidence.NONE,
+            presetVersion = 1,
+            appliedAtInstallTime = true,
+            lastModified = 0L,
+        )
+        coEvery {
+            profilePreset.switchToManualProfileAndApply(DeviceProfileType.HOME_TABLET, any())
+        } returns Result.failure(IllegalStateException("preset failed"))
+
+        val completed = useCase(CHOSEN_DENSITY, DeviceProfileType.HOME_TABLET)
+
+        assertFalse("the reset must report failure when profile switch fails", completed)
+        coVerify(exactly = 0) { desktop.clearAll() }
     }
 
     private companion object {

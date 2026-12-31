@@ -35,8 +35,13 @@
 [CmdletBinding(PositionalBinding = $false)]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 
@@ -74,7 +79,7 @@ function Get-GateOutcome([string]$oldStatus, [string]$newStatus, [string]$id) {
 # Read the file the forwarder will actually run. Get-Command on a function is no use here: the fix
 # is a branch inside an existing function, not a new symbol, so only the text answers.
 $libPath = (Get-SzaHarnessScript 'spec_catalog/_lib.ps1')
-if (-not $libPath -or -not (Test-Path -LiteralPath $libPath)) {
+if (-not $libPath -or -not (Test-FmsFileDoPath -LiteralPath $libPath)) {
     Write-Host "Cannot resolve spec_catalog/_lib.ps1 in the harness." -ForegroundColor Red
     exit 2
 }
@@ -111,11 +116,11 @@ $subject = $null
 # a branch that did not run is an error rather than an empty list.
 $roots = @()
 $parked = @()
-if ($probeLib -and (Test-Path -LiteralPath $probeLib)) {
+if ($probeLib -and (Test-FmsFileDoPath -LiteralPath $probeLib)) {
     . $probeLib
     $roots = @(Get-ProbeSourceRoot -RepoRoot $repoRoot)
     if ($roots.Count -gt 0) {
-        $parked = @(Get-Content -LiteralPath (Get-SzaPath 'journal') |
+        $parked = @(Get-FmsFileDoContent -LiteralPath (Get-SzaPath 'journal') |
             ForEach-Object { $_ | ConvertFrom-Json } |
             Where-Object { $_.status -eq 'BlockNeedUserTest' } |
             ForEach-Object { $_.id })
@@ -148,7 +153,7 @@ $exitFixPresent = (Select-String -LiteralPath $libPath -Pattern 'S2934' -SimpleM
 # A parked ticket excused in the baseline: it has no executable path to instrument, so it carries
 # no probe and is the natural negative fixture - nothing to remove, nothing to refuse.
 $excusedSubject = $null
-if ($probeLib -and (Test-Path -LiteralPath $probeLib) -and $roots.Count -gt 0) {
+if ($probeLib -and (Test-FmsFileDoPath -LiteralPath $probeLib) -and $roots.Count -gt 0) {
     $excusedIds = Get-ExcusedProbeTickets -BaselinePath (Get-ProbeBaselinePath -RepoRoot $repoRoot)
     foreach ($id in ($parked | Where-Object { $excusedIds.Contains($_) } | Select-Object -First 4)) {
         if (-not (Test-TicketProbeInSource -Id $id -SourceRoots $roots).Found) { $excusedSubject = $id; break }
@@ -179,7 +184,7 @@ $removalPresent = (Select-String -LiteralPath $libPath -Pattern 'function Invoke
 # The harness update.ps1, never the forwarder: the forwarder writes its own repository into
 # SZA_PROJECT_ROOT, which would point the remover at the live tree.
 $harnessUpdate = Join-Path (Split-Path -Parent $libPath) 'update.ps1'
-if (-not $removalPresent -or -not (Test-Path -LiteralPath $harnessUpdate)) {
+if (-not $removalPresent -or -not (Test-FmsFileDoPath -LiteralPath $harnessUpdate)) {
     foreach ($case in @('E4', 'E5', 'E6', 'E7')) {
         Skip-Case $case 'S4270 not in the resolved harness _lib.ps1 - the canon change is not deployed yet'
     }
@@ -191,41 +196,40 @@ if (-not $removalPresent -or -not (Test-Path -LiteralPath $harnessUpdate)) {
     $pxKtText = "package p`n`nimport timber.log.Timber`n`nclass A {`n    fun a() {`n" +
         "        Timber.d(`"S9002: exit fixture`")`n        work()`n        Timber.i(`"permanent`")`n    }`n}`n"
     $pxUtf8 = [System.Text.UTF8Encoding]::new($false)
-    $pxPwsh = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+    $pxPwsh = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
     $liveProfilePath = Join-Path $repoRoot '.sza-profile.json'
-    $liveRemover = [string]((Get-Content -LiteralPath $liveProfilePath -Raw | ConvertFrom-Json).probes.removeCommand)
+    $liveRemover = [string]((Get-FmsFileDoContent -LiteralPath $liveProfilePath -Raw | ConvertFrom-Json).probes.removeCommand)
 
     function Reset-ProbeProject([bool]$removeOnExit, [string]$removeCommand) {
-        if (Test-Path -LiteralPath $px) { Remove-Item -LiteralPath $px -Recurse -Force }
-        New-Item -ItemType Directory -Force -Path (Join-Path $px 'PLAN'), (Join-Path $px 'temp'),
+        if (Test-FmsFileDoPath -LiteralPath $px) { Remove-FmsFileDoItem -Path $px -Permanent }
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $px 'PLAN'), (Join-Path $px 'temp'),
             (Join-Path $px 'scripts/quality'), (Split-Path -Parent $pxKt) | Out-Null
-        $tree = Get-Content -LiteralPath $liveProfilePath -Raw | ConvertFrom-Json -AsHashtable
+        $tree = Get-FmsFileDoContent -LiteralPath $liveProfilePath -Raw | ConvertFrom-Json -AsHashtable
         $tree['probes']['removeOnExit'] = $removeOnExit
         $tree['probes']['removeCommand'] = $removeCommand
-        [System.IO.File]::WriteAllText((Join-Path $px '.sza-profile.json'), ($tree | ConvertTo-Json -Depth 64), $pxUtf8)
+        (Write-FmsFileDoText ((Join-Path $px '.sza-profile.json')) (($tree | ConvertTo-Json -Depth 64)) ($pxUtf8))
         # The remover resolves the repository from its own location, so this copy rewrites only the
         # fixture below it (S2925).
-        Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/remove-ticket-probes.ps1') -Destination (Join-Path $px 'scripts/quality')
-        [System.IO.File]::WriteAllText((Join-Path $px 'CLAUDE.md'), "# sandbox`n", $pxUtf8)
-        [System.IO.File]::WriteAllText((Join-Path $px 'PLAN/S9002_probe-exit.md'), "# S9002`n`n**Status:** BlockNeedUserTest`n", $pxUtf8)
-        [System.IO.File]::WriteAllText((Join-Path $px 'PLAN/spec-catalog.jsonl'),
-            ('{"id":"S9002","name":"probe-exit","status":"BlockNeedUserTest","priority":50,' +
-            '"file":"PLAN/S9002_probe-exit.md","created":"2026-10-15","updated":"2026-10-15 12:00"}' + "`n"), $pxUtf8)
-        [System.IO.File]::WriteAllText($pxKt, $pxKtText, $pxUtf8)
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/remove-ticket-probes.ps1') -Destination (Join-Path $px 'scripts/quality') -Replace -Permanent
+        (Write-FmsFileDoText ((Join-Path $px 'CLAUDE.md')) ("# sandbox`n") ($pxUtf8))
+        (Write-FmsFileDoText ((Join-Path $px 'PLAN/S9002_probe-exit.md')) ("# S9002`n`n**Status:** BlockNeedUserTest`n") ($pxUtf8))
+        (Write-FmsFileDoText ((Join-Path $px 'PLAN/spec-catalog.jsonl')) (('{"id":"S9002","name":"probe-exit","status":"BlockNeedUserTest","priority":50,' +
+            '"file":"PLAN/S9002_probe-exit.md","created":"2026-10-15","updated":"2026-10-15 12:00"}' + "`n")) ($pxUtf8))
+        (Write-FmsFileDoText ($pxKt) ($pxKtText) ($pxUtf8))
     }
 
     function Invoke-ProbeExit {
         $out = @(& $pxPwsh -NoProfile -File $harnessUpdate -Id S9002 -Status 'In Progress' 2>&1 6>&1 |
             ForEach-Object { [string]$_ }) -join "`n"
         $code = $LASTEXITCODE
-        $record = Get-Content -LiteralPath (Join-Path $px 'PLAN/spec-catalog.jsonl') | Where-Object { $_.Trim() } |
+        $record = Get-FmsFileDoContent -LiteralPath (Join-Path $px 'PLAN/spec-catalog.jsonl') | Where-Object { $_.Trim() } |
             ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.id -eq 'S9002' }
         return [pscustomobject]@{
             Code      = $code
             Out       = $out
             Status    = [string]$record.status
-            Source    = [System.IO.File]::ReadAllText($pxKt)
-            LocksLeft = @(Get-ChildItem -LiteralPath (Join-Path $px 'temp') -Filter '*.LOCK' -File).Count
+            Source    = (Read-FmsFileDoText ($pxKt))
+            LocksLeft = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $px 'temp') -Filter '*.LOCK' -File).Count
         }
     }
 
@@ -266,7 +270,7 @@ if (-not $removalPresent -or -not (Test-Path -LiteralPath $harnessUpdate)) {
     } finally {
         $env:SZA_PROJECT_ROOT = $inheritedRoot
         $env:FMS_SKIP_RELEASE_QUEUE = $inheritedSkip
-        Remove-Item -LiteralPath $px -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $px -Permanent -IgnoreErrors
     }
 }
 
@@ -278,49 +282,49 @@ Write-Host "F: a closing transition relocates small temp/ evidence before the ga
 # and a missing script is the undeployed state this case must SKIP on.
 $relocator = Join-Path (Split-Path -Parent $libPath) 'relocate-temp-evidence.ps1'
 $relocatorWired = (Select-String -LiteralPath $libPath -Pattern 'relocate-temp-evidence.ps1' -SimpleMatch -Quiet) -eq $true
-if (-not $relocator -or -not (Test-Path -LiteralPath $relocator) -or -not $relocatorWired) {
+if (-not $relocator -or -not (Test-FmsFileDoPath -LiteralPath $relocator) -or -not $relocatorWired) {
     Skip-Case 'F1' 'relocate-temp-evidence.ps1 not in the resolved harness - the canon change is not deployed yet'
     Skip-Case 'F2' 'relocate-temp-evidence.ps1 not in the resolved harness - the canon change is not deployed yet'
     Skip-Case 'F3' 'relocate-temp-evidence.ps1 not in the resolved harness - the canon change is not deployed yet'
 } else {
     $fx = Join-Path $repoRoot ('temp/scratch/closing-gates-relocate-' + [guid]::NewGuid().ToString('N'))
     $gate = (Get-SzaHarnessScript 'spec_catalog/check-evidence-durable.ps1')
-    $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+    $pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
     $inheritedRoot = $env:SZA_PROJECT_ROOT
     try {
-        New-Item -ItemType Directory -Force -Path (Join-Path $fx 'PLAN'), (Join-Path $fx 'temp/S9001') | Out-Null
-        Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination $fx
-        Set-Content -LiteralPath (Join-Path $fx 'PLAN/spec-catalog.jsonl') -Encoding utf8NoBOM `
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $fx 'PLAN'), (Join-Path $fx 'temp/S9001') | Out-Null
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination $fx -Replace -Permanent
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fx 'PLAN/spec-catalog.jsonl') -Encoding utf8NoBOM `
             -Value '{"id":"S9001","name":"fixture","file":"PLAN/S9001_fixture.md","status":"In Progress"}'
-        Set-Content -LiteralPath (Join-Path $fx 'temp/S9001/small.log') -Value 'verdict: PASS' -Encoding utf8NoBOM
-        Set-Content -LiteralPath (Join-Path $fx 'temp/S9001/big.log') -Value ('x' * 70000) -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fx 'temp/S9001/small.log') -Value 'verdict: PASS' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fx 'temp/S9001/big.log') -Value ('x' * 70000) -Encoding utf8NoBOM
         $specFile = Join-Path $fx 'PLAN/S9001_fixture.md'
-        Set-Content -LiteralPath $specFile -Encoding utf8NoBOM -Value @(
+        Set-FmsFileDoContent -LiteralPath $specFile -Encoding utf8NoBOM -Value @(
             '# S9001', '', '## 0. Captured', '', 'raw note temp/S9001/small.log', '',
             '## Last Audit', '', '- PASS - log `temp/S9001/small.log`.', '- PASS - big `temp/S9001/big.log`.')
         $env:SZA_PROJECT_ROOT = $fx
         & $pwshExe -NoProfile -File $relocator -Id S9001 *> $null
         $gateFirst = @(& $pwshExe -NoProfile -File $gate -Id S9001 2>&1 | ForEach-Object { [string]$_ })
         $gateFirstExit = $LASTEXITCODE
-        $specText = Get-Content -LiteralPath $specFile -Raw
+        $specText = Get-FmsFileDoContent -LiteralPath $specFile -Raw
         Assert-That 'F1 a small cited file is copied into attachments/ and the citation rewritten' `
-            ((Test-Path -LiteralPath (Join-Path $fx 'PLAN/S9001_fixture/attachments/small.log')) -and
+            ((Test-FmsFileDoPath -LiteralPath (Join-Path $fx 'PLAN/S9001_fixture/attachments/small.log')) -and
             $specText -match '`PLAN/S9001_fixture/attachments/small\.log`') "spec: $specText"
         Assert-That 'F2 section 0 and an oversized file are left, and the gate still refuses the big one' `
             ($specText -match 'raw note temp/S9001/small\.log' -and $gateFirstExit -eq 1 -and
             ($gateFirst -join "`n") -match 'big\.log' -and ($gateFirst -join "`n") -notmatch 'small\.log') `
             "gate exit $gateFirstExit; $($gateFirst -join ' | ')"
-        Set-Content -LiteralPath $specFile -Encoding utf8NoBOM -Value (($specText -split '\r?\n') |
+        Set-FmsFileDoContent -LiteralPath $specFile -Encoding utf8NoBOM -Value (($specText -split '\r?\n') |
                 Where-Object { $_ -notmatch 'big\.log' })
         & $pwshExe -NoProfile -File $relocator -Id S9001 *> $null
         & $pwshExe -NoProfile -File $gate -Id S9001 *> $null
         $gateSecondExit = $LASTEXITCODE
         Assert-That 'F3 a second run reuses the identical attachment and the gate passes' `
-            ($gateSecondExit -eq 0 -and @(Get-ChildItem -LiteralPath (Join-Path $fx 'PLAN/S9001_fixture/attachments')).Count -eq 1) `
+            ($gateSecondExit -eq 0 -and @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $fx 'PLAN/S9001_fixture/attachments')).Count -eq 1) `
             "gate exit $gateSecondExit"
     } finally {
         $env:SZA_PROJECT_ROOT = $inheritedRoot
-        Remove-Item -LiteralPath $fx -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $fx -Permanent -IgnoreErrors
     }
 }
 

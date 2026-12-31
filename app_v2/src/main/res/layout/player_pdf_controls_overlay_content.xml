@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.sza.fastmediasorter.ui.player.views.ReaderControlsBar xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/pdfControlsLayout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -24,17 +25,25 @@
         android:padding="@dimen/player_search_panel_padding"
         android:contentDescription="@string/previous_page" />
 
-    <ImageButton
+    <TextView
         android:id="@+id/btnPdfHome"
-        android:layout_width="@dimen/player_pdf_button_size"
+        android:layout_width="wrap_content"
         android:layout_height="@dimen/player_pdf_button_size"
-        android:src="@drawable/ic_first_page"
+        android:minWidth="@dimen/player_pdf_button_size"
         android:background="@drawable/bg_circle_dark"
-        app:tint="@color/activity_player_unified_btnPdfHome_tint"
-        android:scaleType="fitCenter"
-        android:padding="@dimen/player_search_panel_padding"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:paddingHorizontal="@dimen/player_search_panel_padding"
+        android:text="1"
+        android:textColor="@color/activity_player_unified_btnPdfHome_tint"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Bar.Command"
+        android:foreground="@drawable/focus_button_background"
+        app:drawableStartCompat="@drawable/ic_first_page"
+        app:drawableTint="@color/activity_player_unified_btnPdfHome_tint"
         android:layout_marginStart="@dimen/player_reader_home_gap"
-        android:contentDescription="@string/to_begin" />
+        android:contentDescription="@string/to_begin"
+        tools:ignore="HardcodedText" />
 
     <Space
         android:layout_width="0dp"
@@ -139,7 +148,7 @@
         android:layout_width="wrap_content"
         android:layout_height="@dimen/player_pdf_button_size"
         android:background="@drawable/bg_circle_dark"
-        android:text="TXT"
+        android:text="@string/pdf_text_mode_button"
         android:textColor="@color/selector_player_button_tint"
         android:textSize="@dimen/player_audio_info_text_size"
         android:textStyle="bold"

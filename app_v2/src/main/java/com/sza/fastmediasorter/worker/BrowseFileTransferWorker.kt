@@ -25,7 +25,10 @@ import com.sza.fastmediasorter.data.transfer.DirectoryOperationRefusal
 import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
 import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.UndoOperation
+import com.sza.fastmediasorter.domain.transfer.DateNotPreservedReason
+import com.sza.fastmediasorter.domain.transfer.TransferDateCaveatCollector
 import com.sza.fastmediasorter.domain.transfer.TransferProgressReporter
+import com.sza.fastmediasorter.domain.transfer.WatchFilePath
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationProgress
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
@@ -320,6 +323,7 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                 operationType = request.operationType,
                 pendingIntent = fileResult.pendingIntent,
                 grantOnly = fileResult.grantOnly,
+                pendingCopies = fileResult.copies,
             )
         }
     }
@@ -340,35 +344,38 @@ class BrowseFileTransferWorker @AssistedInject constructor(
         val errors = mutableListOf<String>()
         val succeededSources = mutableListOf<String>()
         var pinRefused = false
+        val dateCaveats = TransferDateCaveatCollector()
         val job = currentCoroutineContext()[Job]
-        for (source in directorySources) {
-            currentCoroutineContext().ensureActive()
-            val onEntry: (Int, Int, String) -> Unit = { processed, total, entryName ->
-                // The walk is not a suspending caller, so cancellation is surfaced by throwing from
-                // here; the worker's own catch turns it into the Cancelled terminal event.
-                job?.ensureActive()
-                entriesProcessed = processed
-                publishDirectoryProgress(request, total, entryName)
-            }
-            val result = when (request.operationType) {
-                FileOperationType.COPY ->
-                    directoryOperationHandler.executeCopyDirectory(source.path, request.destinationPath, onEntry)
-                FileOperationType.MOVE ->
-                    directoryOperationHandler.executeMoveDirectory(source.path, request.destinationPath, onEntry)
-                FileOperationType.DELETE ->
-                    directoryOperationHandler.executeDeleteDirectory(source.path, onEntry)
-                else -> kotlin.Result.failure(IllegalArgumentException("Unsupported op=${request.operationType}"))
-            }
-            val failure = result.exceptionOrNull()
-            if (failure == null) {
-                val count = result.getOrDefault(0)
-                succeeded += if (request.operationType == FileOperationType.DELETE) count else 1
-                succeededSources += source.path
-            } else {
-                errors += directoryFailureText(failure, source.displayName)
-                if (PinRefusedFinder.isPinRefused(failure)) {
-                    pinRefused = true
-                    break
+        withContext(dateCaveats) {
+            for (source in directorySources) {
+                currentCoroutineContext().ensureActive()
+                val onEntry: (Int, Int, String) -> Unit = { processed, total, entryName ->
+                    // The walk is not a suspending caller, so cancellation is surfaced by throwing from
+                    // here; the worker's own catch turns it into the Cancelled terminal event.
+                    job?.ensureActive()
+                    entriesProcessed = processed
+                    publishDirectoryProgress(request, total, entryName)
+                }
+                val result = when (request.operationType) {
+                    FileOperationType.COPY ->
+                        directoryOperationHandler.executeCopyDirectory(source.path, request.destinationPath, onEntry)
+                    FileOperationType.MOVE ->
+                        directoryOperationHandler.executeMoveDirectory(source.path, request.destinationPath, onEntry)
+                    FileOperationType.DELETE ->
+                        directoryOperationHandler.executeDeleteDirectory(source.path, onEntry)
+                    else -> kotlin.Result.failure(IllegalArgumentException("Unsupported op=${request.operationType}"))
+                }
+                val failure = result.exceptionOrNull()
+                if (failure == null) {
+                    val count = result.getOrDefault(0)
+                    succeeded += if (request.operationType == FileOperationType.DELETE) count else 1
+                    succeededSources += source.path
+                } else {
+                    errors += directoryFailureText(failure, source.displayName)
+                    if (PinRefusedFinder.isPinRefused(failure)) {
+                        pinRefused = true
+                        break
+                    }
                 }
             }
         }
@@ -379,6 +386,7 @@ class BrowseFileTransferWorker @AssistedInject constructor(
             errors = errors,
             succeededSources = succeededSources,
             pinRefused = pinRefused,
+            dateNotPreservedReasons = dateCaveats.snapshot(),
         ).also { directoryOutcome = it }
     }
 
@@ -486,7 +494,8 @@ class BrowseFileTransferWorker @AssistedInject constructor(
             displayName = displayName,
             size = size,
         )
-        path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") -> {
+        path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") ||
+            WatchFilePath.isWatchFile(path) -> {
             // Capture the source fields into locals first: inside `object : File(..)` the bare name
             // `path` resolves to the File.getPath() member being overridden - not this receiver's
             // property - so returning `path` from getPath()/getAbsolutePath() recurses forever
@@ -754,7 +763,12 @@ private fun buildSuccessTerminalEvent(
     dirOutcome: DirectoryOutcome,
 ): BrowseFileTransferTerminalEvent {
     val fallbackPaths = fileResult.softDeleteFallbackPaths
-    val undo = buildUndoOperation(request, fileResult.copiedFilePaths, dirOutcome, fallbackPaths.toSet())
+    val dateReasons = fileResult.dateNotPreservedReasons + dirOutcome.dateNotPreservedReasons
+    val dateRemote = DateNotPreservedReason.REMOTE_SERVER_IGNORED in dateReasons
+    val dateLocal = DateNotPreservedReason.LOCAL_STORAGE_FORBADE in dateReasons
+    // Neither a permanent delete nor Android's trash can be undone from our .trash.
+    val beyondUndo = (fallbackPaths + fileResult.systemTrashPaths).toSet()
+    val undo = buildUndoOperation(request, fileResult.copiedFilePaths, dirOutcome, beyondUndo)
     return if (dirOutcome.failedCount > 0) {
         BrowseFileTransferTerminalEvent.PartialSuccess(
             workId = workId,
@@ -768,9 +782,13 @@ private fun buildSuccessTerminalEvent(
             skippedCount = fileResult.skippedCount,
             skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
             destinationName = request.destinationName,
+            destinationResourceId = request.destinationResourceId,
             softDeleteFallbackCount = fallbackPaths.size,
+            systemTrashCount = fileResult.systemTrashPaths.size,
             pinRefused = dirOutcome.pinRefused,
             pinRefusedResourceId = if (dirOutcome.pinRefused) pinRefusedResourceId(request) else null,
+            dateNotPreservedRemote = dateRemote,
+            dateNotPreservedLocal = dateLocal,
         )
     } else {
         BrowseFileTransferTerminalEvent.Success(
@@ -781,7 +799,11 @@ private fun buildSuccessTerminalEvent(
             skippedCount = fileResult.skippedCount,
             skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
             destinationName = request.destinationName,
+            destinationResourceId = request.destinationResourceId,
             softDeleteFallbackCount = fallbackPaths.size,
+            systemTrashCount = fileResult.systemTrashPaths.size,
+            dateNotPreservedRemote = dateRemote,
+            dateNotPreservedLocal = dateLocal,
         )
     }
 }
@@ -794,6 +816,7 @@ private fun buildPartialTerminalEvent(
     filePinRefused: Boolean,
 ): BrowseFileTransferTerminalEvent.PartialSuccess {
     val anyPinRefused = filePinRefused || dirOutcome.pinRefused
+    val dateReasons = fileResult.dateNotPreservedReasons + dirOutcome.dateNotPreservedReasons
     val mergedDetails = (fileResult.errors.asSequence() + dirOutcome.errors.asSequence())
         .take(MAX_ERROR_DETAILS)
         .joinToString("\n")
@@ -811,8 +834,11 @@ private fun buildPartialTerminalEvent(
         hostKeyActual = fileResult.hostKeyMismatch()?.second,
         destinationName = request.destinationName,
         softDeleteFallbackCount = fileResult.softDeleteFallbackPaths.size,
+        systemTrashCount = fileResult.systemTrashPaths.size,
         pinRefused = anyPinRefused,
         pinRefusedResourceId = if (anyPinRefused) pinRefusedResourceId(request) else null,
+        dateNotPreservedRemote = DateNotPreservedReason.REMOTE_SERVER_IGNORED in dateReasons,
+        dateNotPreservedLocal = DateNotPreservedReason.LOCAL_STORAGE_FORBADE in dateReasons,
     )
 }
 
@@ -860,6 +886,7 @@ private data class DirectoryOutcome(
     /** S1326: source paths of the folders that fully succeeded, for the undo record. */
     val succeededSources: List<String> = emptyList(),
     val pinRefused: Boolean = false,
+    val dateNotPreservedReasons: Set<DateNotPreservedReason> = emptySet(),
 )
 
 /**
@@ -867,7 +894,7 @@ private data class DirectoryOutcome(
  * the tree indefinitely - and a batch in which any folder failed offers no folder undo at all,
  * because a half-moved tree cannot be put back by reversing the whole request.
  *
- * [hardDeletedPaths] are files the provider could not move into the trash; they are gone for good, so
+ * [hardDeletedPaths] are files our own trash does not hold, deleted for good or moved into Android's, so
  * an Undo record naming them would promise a restore that finds nothing.
  */
 private fun buildUndoOperation(

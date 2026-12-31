@@ -9,7 +9,12 @@ param (
     [string]$SnippetDir = "docs/content/snippets"
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Resolve-Path "$PSScriptRoot/../.."
 $contentRoot = Join-Path $repoRoot $ContentDir
 $snippetRoot = Join-Path $repoRoot $SnippetDir
@@ -21,20 +26,20 @@ Write-Host "=== Documentation External Content Quality Gate ===" -ForegroundColo
 $errors = [System.Collections.Generic.List[string]]::new()
 
 # 1. Check directories and tools
-if (-not (Test-Path $contentRoot)) {
+if (-not (Test-FmsFileDoPath $contentRoot)) {
     $errors.Add("External content directory missing at $contentRoot")
 }
-if (-not (Test-Path $snippetRoot)) {
+if (-not (Test-FmsFileDoPath $snippetRoot)) {
     $errors.Add("External snippets directory missing at $snippetRoot")
 }
-if (-not (Test-Path $generatorScript)) {
+if (-not (Test-FmsFileDoPath $generatorScript)) {
     $errors.Add("Documentation page generator script missing at $generatorScript")
 }
 
 # 2. Load page manifest for ID cross-checking
 $manifestPageIds = [System.Collections.Generic.HashSet[string]]::new()
-if (Test-Path $manifestPath) {
-    Get-Content $manifestPath | ForEach-Object {
+if (Test-FmsFileDoPath $manifestPath) {
+    Get-FmsFileDoContent $manifestPath | ForEach-Object {
         if (-not [string]::IsNullOrWhiteSpace($_)) {
             $p = ConvertFrom-Json $_
             if ($p.page_id) { $manifestPageIds.Add($p.page_id) | Out-Null }
@@ -43,8 +48,8 @@ if (Test-Path $manifestPath) {
 }
 
 # 3. Validate Markdown Recipes
-if (Test-Path $contentRoot) {
-    $recipes = Get-ChildItem -Path $contentRoot -Filter *.md
+if (Test-FmsFileDoPath $contentRoot) {
+    $recipes = Get-FmsFileDoChildItem -Path $contentRoot -Filter *.md -File
     Write-Host "Scanned $($recipes.Count) external Markdown recipe file(s)." -ForegroundColor Green
 
     if ($recipes.Count -eq 0) {
@@ -52,7 +57,7 @@ if (Test-Path $contentRoot) {
     }
 
     foreach ($rec in $recipes) {
-        $text = Get-Content $rec.FullName -Raw -Encoding utf8
+        $text = Get-FmsFileDoContent $rec.FullName -Raw -Encoding utf8
         if ($text -notmatch '^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$') {
             $errors.Add("File $($rec.Name) missing YAML frontmatter delimiters (---)")
             continue
@@ -77,7 +82,7 @@ if (Test-Path $contentRoot) {
         foreach ($sm in $snippetMatches) {
             $snipRel = $sm.Groups[1].Value.Trim().Trim('"').Trim("'")
             $snipFull = Join-Path $repoRoot $snipRel
-            if (-not (Test-Path $snipFull)) {
+            if (-not (Test-FmsFileDoPath $snipFull)) {
                 $errors.Add("File $($rec.Name) references missing snippet '$snipRel'")
             }
         }
@@ -87,7 +92,7 @@ if (Test-Path $contentRoot) {
         foreach ($im in $imgMatches) {
             $imgRel = $im.Groups[1].Value.Trim().Trim('"').Trim("'")
             $imgFull = Join-Path $repoRoot "documentation/$imgRel"
-            if (-not (Test-Path $imgFull)) {
+            if (-not (Test-FmsFileDoPath $imgFull)) {
                 $errors.Add("File $($rec.Name) references missing image '$imgRel'")
             }
         }
@@ -95,7 +100,7 @@ if (Test-Path $contentRoot) {
 }
 
 # 4. Verify HTML Page Compilation & Synchronization
-if (Test-Path $generatorScript) {
+if (Test-FmsFileDoPath $generatorScript) {
     Write-Host "`n--- Running Generator Synchronization Check ---" -ForegroundColor Yellow
     & pwsh -NoProfile -File $generatorScript -Check
     if ($LASTEXITCODE -ne 0) {
@@ -106,8 +111,8 @@ if (Test-Path $generatorScript) {
 # 5. A YAML escape that survived into a page: the generator unescapes double-quoted scalars, but a
 # block scalar (|) takes \" literally, so the published text would show the backslash (S3503).
 $docsRoot = Join-Path $repoRoot 'documentation'
-if (Test-Path $docsRoot) {
-    foreach ($hit in (Get-ChildItem -Path $docsRoot -Filter *.html -Recurse | Select-String -Pattern '\"' -SimpleMatch)) {
+if (Test-FmsFileDoPath $docsRoot) {
+    foreach ($hit in (Get-FmsFileDoChildItem -Path $docsRoot -Filter *.html -Recurse -File | Select-String -Pattern '\"' -SimpleMatch)) {
         $rel = [IO.Path]::GetRelativePath($repoRoot, $hit.Path)
         $errors.Add("Escaped quote \"" reached $($rel):$($hit.LineNumber) - fix the recipe source (a block scalar takes it literally).")
     }

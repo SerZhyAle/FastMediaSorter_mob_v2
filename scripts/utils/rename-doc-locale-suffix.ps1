@@ -27,6 +27,9 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -34,7 +37,7 @@ if (-not $RepoRoot) {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
 $docsRoot = Join-Path $RepoRoot 'docs'
-if (-not (Test-Path -LiteralPath $docsRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $docsRoot -PathType Container)) {
     # -ErrorAction Continue keeps the exit line reachable: the script-wide 'Stop' preference would
     # otherwise terminate here and the declared code 2 would never be returned.
     Write-Error "Not a valid checkout - docs/ not found under '$RepoRoot'." -ErrorAction Continue
@@ -53,7 +56,7 @@ $rules = @(
 )
 
 $planned = @()
-foreach ($file in Get-ChildItem -LiteralPath $docsRoot -Filter '*.md' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $docsRoot -Filter '*.md' -File) {
     foreach ($rule in $rules) {
         if ($file.Name -match $rule.Pattern) {
             $newName = [regex]::Replace($file.Name, $rule.Pattern, $rule.Replacement)
@@ -73,7 +76,7 @@ if (-not $planned) {
     exit 0
 }
 
-$collisions = @($planned | Where-Object { Test-Path -LiteralPath $_.To })
+$collisions = @($planned | Where-Object { Test-FmsFileDoPath -LiteralPath $_.To })
 if ($collisions) {
     foreach ($c in $collisions) {
         Write-Error "Target already exists: $($c.OldName) -> $($c.NewName)" -ErrorAction Continue
@@ -92,7 +95,7 @@ foreach ($p in $planned) {
         if ($LASTEXITCODE -eq 0 -and $tracked) {
             & git -C $RepoRoot mv -- $p.From $p.To
         } else {
-            Move-FileDoItem -Source $p.From -Destination $p.To -Permanent
+            Move-FmsFileDoItem -Source $p.From -Destination $p.To -Permanent
         }
     }
 }

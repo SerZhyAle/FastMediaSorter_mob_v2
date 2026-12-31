@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ICON-SET media.frame-forward: one video frame forward, kept distinct from next file. Tinted at usage site. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M20 8h2v8h-2zM12 7v10l7-5zM2 7h8v10H2zM4 9v6h4V9z" />
+</vector>

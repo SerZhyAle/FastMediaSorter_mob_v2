@@ -27,12 +27,17 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $module = Join-Path $repoRoot 'scripts/utils/project-paths.ps1'
-if (-not (Test-Path -LiteralPath $module -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $module -PathType Leaf)) {
     Write-Error "project-paths tests: module not found at '$module' - the harness resolved the repo root as '$repoRoot'." -ErrorAction Continue
     exit 1
 }
@@ -60,14 +65,14 @@ function Invoke-InFreshSession([string]$Body) {
     # and letting the case read as a pass on empty output - the first run of this suite scored
     # three false PASSes exactly that way.
     $header = "`$ErrorActionPreference = 'Stop'`n. '$module'`n"
-    Set-Content -LiteralPath $script -Value ($header + $Body) -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $script -Value ($header + $Body) -Encoding utf8
     $out = & pwsh -NoProfile -File $script 2>&1
     return [pscustomobject]@{ Output = ($out -join "`n"); ExitCode = $LASTEXITCODE }
 }
 
 $script:sandbox = Join-Path $repoRoot 'temp/S2326/tests'
-if (Test-Path -LiteralPath $script:sandbox) { Remove-Item -LiteralPath $script:sandbox -Recurse -Force }
-New-Item -ItemType Directory -Path $script:sandbox -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $script:sandbox) { Remove-FmsFileDoItem -Path $script:sandbox -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $script:sandbox -Force | Out-Null
 
 # Trees that must live outside the repository, because a directory inside it always has a real
 # project root above it. Removed in the same finally block as the sandbox.
@@ -91,9 +96,9 @@ try {
     $barrenRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("fms-s2326-{0}" -f [guid]::NewGuid().ToString('N'))
     $script:outside.Add($barrenRoot)
     $barren = Join-Path $barrenRoot 'deep/deeper'
-    New-Item -ItemType Directory -Path $barren -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $barren -Force | Out-Null
     # One of the three markers only: a partial match must not satisfy the walk either.
-    Set-Content -LiteralPath (Join-Path $barrenRoot 'a.ps1') -Value '# decoy' -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $barrenRoot 'a.ps1') -Value '# decoy' -Encoding utf8
     $b = Invoke-InFreshSession "try { Get-ProjectRoot -From '$barren' | Out-Null; 'NO-THROW' } catch { 'THREW: ' + `$_.Exception.Message }"
     Assert-That 'B1 a barren tree outside the repo raises rather than answering' `
         ($b.Output -like '*THREW*') "got '$($b.Output)'"
@@ -135,8 +140,8 @@ try {
         ($e3.Output.Trim() -eq (Resolve-Path -LiteralPath $script:sandbox).Path) "got '$($e3.Output.Trim())'"
 }
 finally {
-    Remove-Item -LiteralPath $script:sandbox -Recurse -Force -ErrorAction SilentlyContinue
-    foreach ($o in $script:outside) { Remove-Item -LiteralPath $o -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $script:sandbox -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $script:outside -Permanent -IgnoreErrors
     Write-Host 'sandbox removed' -ForegroundColor DarkGray
 }
 

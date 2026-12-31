@@ -1,0 +1,39 @@
+{
+  "contract": "DIAGNOSTIC-REPORT",
+  "since": "0.17",
+  "seed": "win-suite DiagnosticReportService.BuildEnvironmentText, environment-sample.txt",
+  "check": "Reader: parse each text and compare with expected (schema_version absent = 1, unknown keys ignored, 'unavailable' is not a number). Producer: every line of its own environment.txt matches linePattern and no line matches any forbiddenPattern.",
+  "linePattern": "^[a-z][a-z0-9_]*=.*$",
+  "forbiddenPatterns": [
+    "[A-Za-z]:[\\\\/]Users[\\\\/]",
+    "/data/user/[0-9]+/",
+    "[a-z][a-z0-9+.-]*://"
+  ],
+  "readerCases": [
+    {
+      "id": "version-key-present",
+      "text": "schema_version=1\ngenerated_utc=2026-09-24T12:00:00Z\napp_version=26.0924.1200\nchannels_total=19371\n",
+      "expected": { "schemaVersion": 1, "values": { "app_version": "26.0924.1200", "channels_total": "19371" } }
+    },
+    {
+      "id": "version-key-absent",
+      "text": "generated_utc=2026-09-24T12:00:00Z\napp_version=26.0924.1200\n",
+      "expected": { "schemaVersion": 1, "values": { "app_version": "26.0924.1200" } }
+    },
+    {
+      "id": "unknown-key-ignored",
+      "text": "schema_version=1\napp_version=1.0\nfuture_metric=5\n",
+      "expected": { "schemaVersion": 1, "values": { "app_version": "1.0" } }
+    },
+    {
+      "id": "unavailable-family",
+      "text": "schema_version=1\ncatalog_last_checked_utc=unavailable\nhistory_entries=unavailable\n",
+      "expected": { "schemaVersion": 1, "values": { "history_entries": "unavailable", "catalog_last_checked_utc": "unavailable" } }
+    },
+    {
+      "id": "value-holds-equals-sign",
+      "text": "schema_version=1\nos=Windows build=22631\n",
+      "expected": { "schemaVersion": 1, "values": { "os": "Windows build=22631" } }
+    }
+  ]
+}

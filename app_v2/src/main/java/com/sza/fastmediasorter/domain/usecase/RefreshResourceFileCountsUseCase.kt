@@ -112,13 +112,28 @@ class RefreshResourceFileCountsUseCase @Inject constructor(
     private suspend fun refreshResource(resource: MediaResource, settings: AppSettings) {
         try {
             val scanFilter = resolveScanFilter(resource, settings)
-            val fileCount = mediaScannerFactory.getScanner(resource.type).getFileCount(
-                path = resource.path,
-                supportedTypes = scanFilter.mediaTypes,
-                sizeFilter = scanFilter.sizeFilter,
-                credentialsId = resource.credentialsId,
-                scanSubdirectories = resource.scanSubdirectories,
-            )
+            val showHiddenFiles = settings.showHiddenFiles || resource.showHiddenFiles
+            val scanner = mediaScannerFactory.getScanner(resource.type)
+            // Match BrowseLoadingManager: subfolder mode lists root direct children (files + folders),
+            // whereas flat/recursive mode counts files across the resource tree.
+            val fileCount = if (resource.scanSubdirectories && resource.showSubfoldersAsItems) {
+                scanner.listDirectoryContents(
+                    path = resource.path,
+                    supportedTypes = scanFilter.mediaTypes,
+                    sizeFilter = scanFilter.sizeFilter,
+                    credentialsId = resource.credentialsId,
+                    showHiddenFiles = showHiddenFiles,
+                ).size
+            } else {
+                scanner.getFileCount(
+                    path = resource.path,
+                    supportedTypes = scanFilter.mediaTypes,
+                    sizeFilter = scanFilter.sizeFilter,
+                    credentialsId = resource.credentialsId,
+                    scanSubdirectories = resource.scanSubdirectories,
+                    showHiddenFiles = showHiddenFiles,
+                )
+            }
             if (fileCount != resource.fileCount) {
                 resourceRepository.updateFileCount(resource.id, fileCount)
             }

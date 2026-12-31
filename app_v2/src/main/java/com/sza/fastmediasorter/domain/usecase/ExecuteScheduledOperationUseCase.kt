@@ -296,6 +296,7 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
                                 sourceCredentialsId = sourceResource.credentialsId
                             )
                         )
+                        result.discardRefusedCopies()
                         handleFileResult(
                             result = result,
                             file = file,
@@ -495,6 +496,7 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
                         overwrite = operation.overwrite
                     )
                 )
+                result.discardRefusedCopies()
                 handleFileResult(
                     result = result,
                     file = file,
@@ -681,7 +683,13 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
      */
     private fun permissionStopError(result: FileOperationResult): String = when (result) {
         is FileOperationResult.AuthenticationRequired -> "Re-authentication required for ${result.provider}"
-        else -> "Permission required to delete source in background (grant All-files access)"
+        else -> DELETE_NEEDS_OPEN_APP
+    }
+
+    // Android asked before the original goes and nobody can answer here; a copy left behind would make every
+    // later run skip this file as already present.
+    private suspend fun FileOperationResult.discardRefusedCopies() {
+        if (this is FileOperationResult.PermissionRequired) fileOperationUseCase.discardCopies(copies)
     }
 
     private fun handleFileResult(

@@ -50,6 +50,7 @@ class ExchangeNotesRepository @Inject constructor(
                     notesRevision = result.listing.notesRevision,
                     full = result.listing.full,
                     notes = result.listing.notes.map(::remoteOf),
+                    recipientIds = result.listing.recipientIds,
                 )
             }
         }
@@ -89,6 +90,7 @@ class ExchangeNotesRepository @Inject constructor(
             NoteContent.Unsupported -> RemoteNoteContent.Unsupported
             NoteContent.SealedFailed -> RemoteNoteContent.Unopened
         },
+        recipientIds = note.recipientIds,
     )
 
     private fun keysOf(entry: DeviceExchangeAccountEntry) = ExchangeClipboardKeySource { devices ->

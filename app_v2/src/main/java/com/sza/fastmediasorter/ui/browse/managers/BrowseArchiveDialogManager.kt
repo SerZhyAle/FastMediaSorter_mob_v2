@@ -215,9 +215,14 @@ class BrowseArchiveDialogManager(
 
     fun onArchiveSuccess(archivePath: String, archivedCount: Int) {
         dismissArchiveProgressDialog()
+        val fileCount = context.resources.getQuantityString(
+            R.plurals.file_count_format_plural,
+            archivedCount,
+            archivedCount
+        )
         android.widget.Toast.makeText(
             context,
-            context.getString(R.string.archive_success, archivePath, archivedCount),
+            context.getString(R.string.archive_success, archivePath, fileCount),
             android.widget.Toast.LENGTH_LONG
         ).show()
     }

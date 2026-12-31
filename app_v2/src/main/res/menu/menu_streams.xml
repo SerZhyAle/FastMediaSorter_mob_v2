@@ -18,6 +18,15 @@
         android:title="@string/streams_import_catalog"
         app:showAsAction="always" />
 
+    <!-- FMSAND-5692: direct entry to BroadcastControlActivity from Streams (F5-01, worlds a/b/c).
+         Hidden until BroadcastSourceController.isAvailable and settings.enableBroadcasting hold. -->
+    <item
+        android:id="@+id/action_stream_start_broadcast"
+        android:icon="@drawable/ic_live_broadcast"
+        android:title="@string/broadcast_entry_start"
+        android:visible="false"
+        app:showAsAction="always" />
+
     <!-- S1473: the list-population commands live in the toolbar's own overflow, which the toolbar
          renders last by construction - no manual positioning of a "three dots" button. -->
     <item
@@ -36,6 +45,14 @@
         android:id="@+id/action_stream_import_broadcast"
         android:icon="@drawable/ic_stream"
         android:title="@string/broadcast_import_menu_label"
+        app:showAsAction="never" />
+
+    <!-- FMSAND-5743: visible only when both streams and cloud capabilities are compiled in. -->
+    <item
+        android:id="@+id/action_streams_sync"
+        android:icon="@drawable/ic_sync"
+        android:title="@string/streams_sync_menu_title"
+        android:visible="false"
         app:showAsAction="never" />
 
     <item

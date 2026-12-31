@@ -48,7 +48,7 @@
     <string name="epub_reader_font_size">字体大小</string>
     <string name="epub_reader_line_height">行高</string>
     <string name="epub_reader_margin">水平边距</string>
-    <string name="epub_reader_settings">书籍设置</string>
+    <string name="epub_reader_settings">书籍外观</string>
     <string name="epub_reader_theme">主题</string>
     <string name="epub_search_all_chapters">查看所有章节</string>
     <string name="epub_search_hint">搜索文本..</string>
@@ -106,4 +106,10 @@
     <string name="text_editor_checklist_state_plain">项目 %1$s，普通。点按可标记为就绪。</string>
     <string name="text_editor_checklist_state_ready">项目 %1$s，就绪。点按可标记为已完成。</string>
     <string name="text_editor_checklist_state_done">项目 %1$s，已完成。点按可恢复为普通。</string>
+    <string name="epub_chapter_title_fallback">第 %1$d 章</string>
+    <string name="epub_read_aloud_status">正在朗读</string>
+    <string name="epub_read_aloud_paused">朗读已暂停</string>
+    <string name="epub_read_aloud_pause">暂停朗读</string>
+    <string name="epub_read_aloud_resume">继续朗读</string>
+    <string name="epub_read_aloud_stop">停止朗读</string>
 </resources>

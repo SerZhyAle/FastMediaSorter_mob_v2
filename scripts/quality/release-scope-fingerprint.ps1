@@ -78,7 +78,12 @@ param(
     [string] $Scope = 'phone'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $RepoRoot = if ($env:FMS_REPO_ROOT) { $env:FMS_REPO_ROOT } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $RecordName = if ($Scope -eq 'wear') { 'temp\RELEASE-FREEZE-FINGERPRINTS-WEAR.json' } else { 'temp\RELEASE-FREEZE-FINGERPRINTS.json' }
@@ -94,12 +99,12 @@ $RecordPath = Join-Path $RepoRoot $RecordName
 # A path that does not exist contributes nothing rather than throwing: a module or a listing tree may
 # legitimately be absent, and a fingerprint that dies on a missing directory is one nobody runs.
 $GroupsFile = Join-Path $PSScriptRoot 'release-scope-fingerprint.groups.json'
-if (-not (Test-Path -LiteralPath $GroupsFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $GroupsFile)) {
     Write-Host "release-scope-fingerprint: group definitions missing - $GroupsFile" -ForegroundColor Red
     exit 2
 }
 $Groups = [ordered]@{}
-$groupsJson = Get-Content -LiteralPath $GroupsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+$groupsJson = Get-FmsFileDoContent -LiteralPath $GroupsFile -Raw -Encoding UTF8 | ConvertFrom-Json
 # S4249: a scope keeps only its own groups. A groups file without a scopes map, or a scope it does not
 # list, keeps every group - the pre-S4249 behaviour, and the safe default (re-measure, never assume).
 $scopeGroups = $null
@@ -131,8 +136,8 @@ function Get-GroupHash {
     $count = 0
     foreach ($relative in $RelativePaths) {
         $full = Join-Path $RepoRoot ($relative -replace '/', '\')
-        if (-not (Test-Path -LiteralPath $full)) { continue }
-        $files = Get-ChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
+        $files = Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue
         foreach ($file in ($files | Sort-Object FullName)) {
             [void]$builder.Append($file.FullName).Append('|').Append($file.Length).Append('|').Append($file.LastWriteTimeUtc.Ticks).Append("`n")
             $count++
@@ -166,8 +171,8 @@ switch ($Verb) {
         $map = Get-CurrentFingerprint
         $recordedAt = (Get-Date).ToString('s')
         $before = $null
-        if (Test-Path -LiteralPath $RecordPath) {
-            try { $before = Get-Content -LiteralPath $RecordPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+        if (Test-FmsFileDoPath -LiteralPath $RecordPath) {
+            try { $before = Get-FmsFileDoContent -LiteralPath $RecordPath -Raw -Encoding UTF8 | ConvertFrom-Json }
             catch { $before = $null }
         }
         $beforeGroups = $null
@@ -191,8 +196,8 @@ switch ($Verb) {
             groups     = $map
         }
         $dir = Split-Path -Parent $RecordPath
-        if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-        Set-Content -LiteralPath $RecordPath -Value ($record | ConvertTo-Json -Depth 6) -Encoding UTF8
+        if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+        Set-FmsFileDoContent -LiteralPath $RecordPath -Value ($record | ConvertTo-Json -Depth 6) -Encoding UTF8
 
         if ($Json) {
             Write-Output ($record | ConvertTo-Json -Depth 6 -Compress)
@@ -207,7 +212,7 @@ switch ($Verb) {
     }
 
     'Compare' {
-        if (-not (Test-Path -LiteralPath $RecordPath)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $RecordPath)) {
             if ($Json) { Write-Output '{"status":"no-record"}' }
             else { Write-Host "release-scope-fingerprint: no recorded fingerprint at $RecordPath - run -Verb Record first." -ForegroundColor Red }
             exit 2
@@ -215,7 +220,7 @@ switch ($Verb) {
 
         $previous = $null
         try {
-            $previous = Get-Content -LiteralPath $RecordPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $previous = Get-FmsFileDoContent -LiteralPath $RecordPath -Raw -Encoding UTF8 | ConvertFrom-Json
         }
         catch {
             if ($Json) { Write-Output '{"status":"unreadable"}' }

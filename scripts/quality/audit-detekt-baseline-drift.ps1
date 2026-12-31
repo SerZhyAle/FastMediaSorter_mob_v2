@@ -58,8 +58,13 @@ param(
     [string]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
@@ -115,11 +120,11 @@ function ConvertFrom-BaselineId {
 $baselinePath = Resolve-RepoPath $BaselineFile
 $reportPath = Resolve-RepoPath $ReportFile
 
-if (-not (Test-Path -LiteralPath $baselinePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
     Write-Error "Baseline file not found: $baselinePath" -ErrorAction Continue
     exit 2
 }
-if (-not (Test-Path -LiteralPath $reportPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $reportPath)) {
     Write-Error "Report file not found: $reportPath - regenerate with a fresh detekt run first" -ErrorAction Continue
     exit 2
 }
@@ -133,7 +138,7 @@ $scanRoot = if ($BaselineFile -match 'wear') {
 # --- Parse baseline entries ---
 $idLineRegex = [regex]'<ID>(?<id>.*?)</ID>'
 $baselineEntries = @()
-foreach ($line in Get-Content -LiteralPath $baselinePath) {
+foreach ($line in Get-FmsFileDoContent -LiteralPath $baselinePath) {
     $lineMatch = $idLineRegex.Match($line)
     if (-not $lineMatch.Success) { continue }
     $entry = ConvertFrom-BaselineId -Raw $lineMatch.Groups['id'].Value
@@ -145,7 +150,7 @@ foreach ($line in Get-Content -LiteralPath $baselinePath) {
 # <file> elements, e.g. right after a debt-clearing ticket lands) has no 'file' property at all under
 # PowerShell's XML adapter, and Set-StrictMode -Version Latest throws "property 'file' cannot be
 # found" on that dot access. SelectNodes always returns a (possibly empty) XmlNodeList, never throws.
-[xml]$reportXml = Get-Content -LiteralPath $reportPath -Raw
+[xml]$reportXml = Get-FmsFileDoContent -LiteralPath $reportPath -Raw
 $livePairs = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($fileNode in $reportXml.SelectNodes('//file')) {
     $fileName = Split-Path -Leaf $fileNode.name
@@ -160,7 +165,7 @@ $fileCache = @{}
 $results = @()
 foreach ($entry in $baselineEntries) {
     if (-not $fileCache.ContainsKey($entry.File)) {
-        $fileCache[$entry.File] = @(Get-ChildItem -Path $scanRoot -Recurse -Filter $entry.File -File -ErrorAction SilentlyContinue)
+        $fileCache[$entry.File] = @(Get-FmsFileDoChildItem -Path $scanRoot -Recurse -Filter $entry.File -File -ErrorAction SilentlyContinue)
     }
     $matches = $fileCache[$entry.File]
 
@@ -172,7 +177,7 @@ foreach ($entry in $baselineEntries) {
     $stillMatches = $false
     foreach ($fileMatch in $matches) {
         if (-not $entry.Snippet) { continue }
-        $liveText = Get-NormalizedWhitespace (Get-Content -LiteralPath $fileMatch.FullName -Raw)
+        $liveText = Get-NormalizedWhitespace (Get-FmsFileDoContent -LiteralPath $fileMatch.FullName -Raw)
         if ($liveText.Contains($entry.Snippet)) { $stillMatches = $true; break }
     }
 
@@ -200,7 +205,7 @@ Write-Host "Baseline entries: $($baselineEntries.Count). Reported: $($results.Co
 
 if ($Json) {
     $jsonPath = Resolve-RepoPath $Json
-    $results | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $jsonPath
+    $results | ConvertTo-Json -Depth 4 | Set-FmsFileDoContent -LiteralPath $jsonPath
     Write-Host "Written: $jsonPath"
 }
 

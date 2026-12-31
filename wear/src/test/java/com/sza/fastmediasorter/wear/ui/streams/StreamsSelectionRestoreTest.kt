@@ -153,6 +153,17 @@ class StreamsSelectionRestoreTest {
     }
 
     @Test
+    fun `a first emission without a catalogue row starts the download too`() = runBlocking {
+        // A sync of the marks, or the phone, can bring channels to a watch that has no catalogue yet.
+        val importUseCase = stubbedImport(CatalogImportResult.Empty)
+        val own = CATALOG.map { it.copy(origin = WearStreamChannel.ORIGIN_PHONE) }
+        buildViewModel(catalogFlow = flowOf(own), importUseCase = importUseCase)
+        delay(SETTLE_MS)
+
+        coVerify(exactly = 1) { importUseCase() }
+    }
+
+    @Test
     fun `a failed download is not repeated by later empty emissions`() = runBlocking {
         val importUseCase = stubbedImport(CatalogImportResult.Failure("offline"))
         val emissions = MutableSharedFlow<List<WearStreamChannel>>(replay = 1)
@@ -212,9 +223,10 @@ class StreamsSelectionRestoreTest {
         every { atlasStore.atlasFile() } returns null
         val streamPinsRepository = mockk<WearStreamPinsRepository>(relaxed = true)
         every { streamPinsRepository.observeWatchPins() } returns MutableStateFlow(emptySet())
+        every { streamPinsRepository.observeWatchPinOrder() } returns MutableStateFlow(emptyList())
         every { streamPinsRepository.getWatchPins() } returns emptySet()
         val phonePins = mockk<WearPhonePinsRepository>()
-        every { phonePins.observe() } returns MutableStateFlow(emptySet())
+        every { phonePins.observeOrder() } returns MutableStateFlow(emptyList())
         // S2669: stubbed rather than left relaxed for the same reason as the preference flows above -
         // the view model collects this one, and a relaxed mock answers a Flow-returning call with null.
         val collections = mockk<WearStreamCollectionRepository>(relaxed = true)

@@ -59,6 +59,11 @@ param(
     [switch]$AllSourceSets
 )
 
+$fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
+. (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'utils/locale-set.ps1')
 
 $repoRoot = Join-Path $PSScriptRoot '..'
@@ -71,13 +76,13 @@ function Get-StringOwningSourceSets {
     param([Parameter(Mandatory)][string]$ModuleName)
 
     $srcRoot = Join-Path $repoRoot "$ModuleName\src"
-    if (-not (Test-Path $srcRoot)) { return @() }
+    if (-not (Test-FmsFileDoPath $srcRoot)) { return @() }
 
-    @(Get-ChildItem -Path $srcRoot -Directory | Where-Object {
-            $res = Join-Path $_.FullName 'res'
-            (Test-Path $res) -and
-            @(Get-ChildItem -Path $res -Recurse -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue).Count -gt 0
-        } | ForEach-Object { $_.Name } | Sort-Object)
+    $cut = [System.IO.Path]::GetFullPath($srcRoot).Length + 1
+    @(Get-FmsFileDoFilePath -Path $srcRoot -Filter 'strings*.xml' | ForEach-Object {
+            $parts = $_.Substring($cut).Split('\')
+            if ($parts.Count -gt 2 -and $parts[1] -eq 'res') { $parts[0] }
+        } | Sort-Object -Unique)
 }
 
 # Returns a result record instead of exiting, so -AllSourceSets can aggregate across source sets.
@@ -86,7 +91,7 @@ function Invoke-SourceSetAudit {
     param([Parameter(Mandatory)][string]$Name)
 
     $resDir = Join-Path $repoRoot "$Module\src\$Name\res"
-    if (-not (Test-Path $resDir)) {
+    if (-not (Test-FmsFileDoPath $resDir)) {
         Write-Error "Resource dir not found: $resDir" -ErrorAction Continue
         return [pscustomobject]@{ SourceSet = $Name; Status = 'NORES'; KeyCount = 0; StrictMissing = 0 }
     }
@@ -99,19 +104,26 @@ function Invoke-SourceSetAudit {
                 Dir    = (Get-LocaleResourceDir -Tag $_)
                 Strict = (Test-StrictLocale -Tag $_)
             }
-        } | Where-Object { $_.Strict -or (Test-Path (Join-Path $resDir $_.Dir)) }
+        } | Where-Object { $_.Strict -or (Test-FmsFileDoPath (Join-Path $resDir $_.Dir)) }
     )
 
     $byLocale = @{}
+    $stringFiles = @{}
+    $localeDirs = @($locales | ForEach-Object { Join-Path $resDir $_.Dir } | Where-Object { Test-FmsFileDoPath $_ } | Sort-Object -Unique)
+    if ($localeDirs.Count) {
+        foreach ($group in (Get-FmsFileDoChildItem -LiteralPath $localeDirs -Filter 'strings*.xml' -File | Group-Object { $_.Directory.Name })) {
+            $stringFiles[$group.Name] = $group.Group
+        }
+    }
     foreach ($loc in $locales) {
         $dir = Join-Path $resDir $loc.Dir
-        if (-not (Test-Path $dir)) {
+        if (-not (Test-FmsFileDoPath $dir)) {
             $byLocale[$loc.Tag] = @()
             Write-Warning "  [$($loc.Tag)] locale dir not found: $dir"
             continue
         }
 
-        $files = Get-ChildItem -Path $dir -Filter "strings*.xml" -File | Sort-Object Name
+        $files = @($stringFiles[$loc.Dir] | Where-Object { $_ } | Sort-Object Name)
         if ($files.Count -eq 0) {
             $byLocale[$loc.Tag] = @()
             Write-Warning "  [$($loc.Tag)] no strings*.xml files found in: $dir"
@@ -119,7 +131,7 @@ function Invoke-SourceSetAudit {
         }
 
         $keys = foreach ($file in $files) {
-            [xml]$xml = Get-Content $file.FullName -Encoding UTF8
+            [xml]$xml = Get-FmsFileDoContent $file.FullName -Encoding UTF8
             $xml.resources.string |
             Where-Object { $_.name -like $pattern -and $_.translatable -ne "false" } |
             ForEach-Object { $_.name }

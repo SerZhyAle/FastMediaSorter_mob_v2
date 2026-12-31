@@ -46,6 +46,7 @@ import timber.log.Timber
 /** The empty-state line: item 1, under the title item. */
 private const val EMPTY_STATE_ITEM = 1
 private const val STATE_LINE_MAX_LINES = 2
+private const val P22_NOTICE_MAX_LINES = 3
 private val STATE_LINE_HORIZONTAL_PADDING = 16.dp
 private val STATE_LINE_VERTICAL_PADDING = 2.dp
 
@@ -76,6 +77,16 @@ fun WearExchangeServersScreen(
             listState = listState,
             onOpen = viewModel::open,
             onOpenBroadcasts = onOpenBroadcasts,
+            onSwitchMarks = viewModel::switchMarks,
+        )
+        is WearExchangeServersOverlay.AskMarks,
+        is WearExchangeServersOverlay.AskMarksDelete,
+        is WearExchangeServersOverlay.MarksDeleteFailed,
+        -> MarksDialog(
+            overlay = shown,
+            onTurnOn = viewModel::confirmMarks,
+            onDelete = viewModel::deleteMarks,
+            onDismiss = viewModel::dismiss,
         )
         is WearExchangeServersOverlay.Actions -> EntryActions(
             entry = shown.entry,
@@ -115,6 +126,7 @@ private fun ServerList(
     listState: ScalingLazyListState,
     onOpen: (WearExchangeEntry) -> Unit,
     onOpenBroadcasts: () -> Unit,
+    onSwitchMarks: (WearExchangeEntry, Boolean) -> Unit,
 ) {
     WearScreenScaffold(
         contentPadding = PaddingValues(0.dp),
@@ -166,7 +178,7 @@ private fun ServerList(
                 }
             }
             items(rows.orEmpty(), key = { it.entry.identity }) { row ->
-                ServerRowItem(row = row, onOpen = onOpen)
+                ServerRowItem(row = row, onOpen = onOpen, onSwitchMarks = onSwitchMarks)
             }
             // Contract DEVICE-EXCHANGE 27 item DE: what the server sees, in these words wherever it is described.
             item(key = "honest") {
@@ -186,6 +198,7 @@ private fun ServerList(
 private fun ServerRowItem(
     row: WearExchangeServerRow,
     onOpen: (WearExchangeEntry) -> Unit,
+    onSwitchMarks: (WearExchangeEntry, Boolean) -> Unit,
 ) {
     val stateColor = when (row.state) {
         WearExchangeServerState.CONNECTED -> MaterialTheme.colors.primary
@@ -218,7 +231,47 @@ private fun ServerRowItem(
                 .fillMaxWidth()
                 .padding(horizontal = STATE_LINE_HORIZONTAL_PADDING, vertical = STATE_LINE_VERTICAL_PADDING),
         )
+        CircleStateLine(circleState = row.circleState)
+        MarksBlock(row = row, onSwitch = { isOn -> onSwitchMarks(row.entry, isOn) })
     }
+}
+
+@Composable
+private fun CircleStateLine(circleState: WearExchangeCircleUiState) {
+    val label = circleStateLabel(circleState) ?: return
+    val isUpdateNotice = circleState == WearExchangeCircleUiState.SERVER_NEEDS_UPDATE
+    Text(
+        text = label,
+        style = MaterialTheme.typography.caption2,
+        color = if (circleState == WearExchangeCircleUiState.PERSONAL) {
+            MaterialTheme.colors.primary
+        } else {
+            MaterialTheme.colors.onSurfaceVariant
+        },
+        textAlign = TextAlign.Center,
+        maxLines = if (isUpdateNotice) P22_NOTICE_MAX_LINES else STATE_LINE_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = STATE_LINE_HORIZONTAL_PADDING, vertical = STATE_LINE_VERTICAL_PADDING),
+    )
+}
+
+@Composable
+private fun circleStateLabel(circleState: WearExchangeCircleUiState): String? = when (circleState) {
+    WearExchangeCircleUiState.PERSONAL -> stringResource(
+        R.string.wear_exchange_access_mode_line,
+        stringResource(R.string.wear_exchange_access_mode),
+        stringResource(R.string.wear_exchange_access_mode_personal),
+    )
+    WearExchangeCircleUiState.STRICT -> stringResource(
+        R.string.wear_exchange_access_mode_line,
+        stringResource(R.string.wear_exchange_access_mode),
+        stringResource(R.string.wear_exchange_access_mode_strict),
+    )
+    WearExchangeCircleUiState.SERVER_NEEDS_UPDATE ->
+        stringResource(R.string.wear_exchange_circle_server_update)
+    WearExchangeCircleUiState.GUEST_OR_NONE -> null
 }
 
 @StringRes
@@ -285,7 +338,7 @@ private fun CenteredText(text: String) {
 }
 
 // An IPv6 literal is bracketed, as the phone writes the address of an entry.
-private fun addressOf(entry: WearExchangeEntry): String {
+internal fun addressOf(entry: WearExchangeEntry): String {
     val host = if (':' in entry.host) "[${entry.host}]" else entry.host
     return "$host:${entry.port}"
 }

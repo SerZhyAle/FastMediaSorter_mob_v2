@@ -34,22 +34,26 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'site-languages'; files = '_data/languages.yml,app_v2/src/main/res/xml/locales_config.xml' })
 
 $generator = Join-Path $RepoRoot 'scripts/docs/generate-site-languages.ps1'
 $committed = Join-Path $RepoRoot '_data/languages.yml'
 
-if (-not (Test-Path -LiteralPath $generator)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $generator)) {
     Write-Host "assert-site-languages-current: generator missing: $generator" -ForegroundColor Red
     Write-Host 'assert-site-languages-current: COULD NOT VERIFY (see the error above)'
     exit 2
 }
 
 $tempDir = Join-Path $RepoRoot 'temp/scratch'
-New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null
 $fresh = Join-Path $tempDir ("site-languages-{0}.yml" -f [guid]::NewGuid().ToString('N'))
 
 try {
@@ -61,13 +65,13 @@ try {
         exit 2
     }
 
-    if (-not (Test-Path -LiteralPath $committed)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $committed)) {
         Write-Host "assert-site-languages-current: FAIL - _data/languages.yml is missing; run scripts/docs/generate-site-languages.ps1" -ForegroundColor Red
         exit 1
     }
 
-    $expected = [System.IO.File]::ReadAllText($fresh)
-    $actual = [System.IO.File]::ReadAllText($committed)
+    $expected = (Read-FmsFileDoText ($fresh))
+    $actual = (Read-FmsFileDoText ($committed))
     if ($expected -ne $actual) {
         Write-Host "assert-site-languages-current: FAIL - _data/languages.yml differs from a fresh render of app_v2/src/main/res/xml/locales_config.xml; run scripts/docs/generate-site-languages.ps1" -ForegroundColor Red
         if (-not $Quiet) {
@@ -80,5 +84,5 @@ try {
     Write-Host 'assert-site-languages-current: PASS (_data/languages.yml matches locales_config.xml)' -ForegroundColor Green
     exit 0
 } finally {
-    Remove-Item -LiteralPath $fresh -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fresh -Permanent -IgnoreErrors
 }

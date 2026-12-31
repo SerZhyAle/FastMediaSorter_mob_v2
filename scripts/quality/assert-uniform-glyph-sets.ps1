@@ -54,8 +54,13 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $AndroidNs = 'http://schemas.android.com/apk/res/android'
 $AppNs = 'http://schemas.android.com/apk/res-auto'
@@ -76,7 +81,7 @@ $UndrawnMenus = @{
 }
 
 $srcRoot = Join-Path $Root 'app_v2/src'
-if (-not (Test-Path -LiteralPath $srcRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot)) {
     Write-Output "assert-uniform-glyph-sets: COULD NOT VERIFY - $srcRoot is missing"
     exit 2
 }
@@ -147,11 +152,11 @@ function Measure-MenuLevel([System.Xml.XmlElement] $menu, [string] $file, [strin
     }
 }
 
-$menuFiles = Get-ChildItem -Path $srcRoot -Recurse -Filter '*.xml' -File |
+$menuFiles = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter '*.xml' -File |
     Where-Object { $_.Directory.Name -match '^menu(-|$)' }
 foreach ($mf in $menuFiles) {
     if ($UndrawnMenus.ContainsKey($mf.Name)) { continue }
-    [xml] $doc = Get-Content -Raw -LiteralPath $mf.FullName
+    [xml] $doc = Get-FmsFileDoContent -Raw -LiteralPath $mf.FullName
     if ($doc.DocumentElement.LocalName -ne 'menu') { continue }
     Measure-MenuLevel $doc.DocumentElement (Get-RelPath $mf.FullName) 'menu'
 }
@@ -166,10 +171,10 @@ function Get-SetOwner([System.Xml.XmlElement] $e, [string] $kind) {
     return $e.OwnerDocument.DocumentElement
 }
 
-$layoutFiles = Get-ChildItem -Path $srcRoot -Recurse -Filter '*.xml' -File |
+$layoutFiles = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter '*.xml' -File |
     Where-Object { $_.Directory.Name -match '^layout(-|$)' }
 foreach ($lf in $layoutFiles) {
-    $raw = Get-Content -Raw -LiteralPath $lf.FullName
+    $raw = Get-FmsFileDoContent -Raw -LiteralPath $lf.FullName
     if ($raw -notmatch 'CollapsibleSectionHeader|SettingsToggleRow|SettingsSelectionRow|SettingsDropdownRow|SettingsInputRow') { continue }
     [xml] $doc = $raw
     $sets = [ordered]@{}

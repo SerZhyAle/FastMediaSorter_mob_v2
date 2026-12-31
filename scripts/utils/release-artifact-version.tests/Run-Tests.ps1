@@ -26,8 +26,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 . (Join-Path $repoRoot 'scripts/utils/build-version-stamp.ps1')
@@ -49,13 +54,13 @@ function Assert-That {
 
 $run = Get-Date -Format 'yyyyMMdd-HHmmss'
 $sandboxRoot = Join-Path $repoRoot "temp/S3029/release-version-tests/$run"
-try { New-Item -ItemType Directory -Path $sandboxRoot -Force | Out-Null }
+try { New-FmsFileDoItem -ItemType Directory -Path $sandboxRoot -Force | Out-Null }
 catch { Write-Host "release-artifact-version tests: fixture could not be prepared - $_" -ForegroundColor Red; exit 2 }
 
 function New-Sandbox {
     param([string] $Name)
     $path = Join-Path $sandboxRoot $Name
-    New-Item -ItemType Directory -Path $path -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $path -Force | Out-Null
     return $path
 }
 
@@ -66,13 +71,13 @@ function Write-Metadata {
         [Parameter(Mandatory)][string] $VersionName,
         [Parameter(Mandatory)][int] $VersionCode
     )
-    New-Item -ItemType Directory -Path $Dir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $Dir -Force | Out-Null
     $json = @{
         version      = 3
         artifactType = @{ type = 'BUNDLE'; kind = 'Directory' }
         elements     = @(@{ type = 'SINGLE'; versionCode = $VersionCode; versionName = $VersionName; outputFile = 'app.aab' })
     } | ConvertTo-Json -Depth 6
-    Set-Content -LiteralPath (Join-Path $Dir 'output-metadata.json') -Value $json -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Dir 'output-metadata.json') -Value $json -Encoding utf8
 }
 
 try {
@@ -105,12 +110,24 @@ try {
     $winner = Get-ReleaseArtifactVersion -ProjectRoot $both
     Assert-That 'the first candidate wins' ($winner.VersionCode -eq 260912134) "got=$($winner.VersionCode)"
 
+    Write-Host 'The legacy bundle answers for itself'
+    $pair = New-Sandbox 'pair'
+    Write-Metadata -Dir (Get-ReleaseMetadataCandidate -ProjectRoot $pair)[1] -VersionName '2.60.9121.346' -VersionCode 260912134
+    $legacyDirs = @(Get-ReleaseMetadataCandidate -ProjectRoot $pair -Flavor legacy)
+    Write-Metadata -Dir (Join-Path $pair 'app_v2\build\outputs\apk\legacy\release') -VersionName '2.60.0101.000-Legacy' -VersionCode 26010100
+    Assert-That 'an APK alone does not answer for the legacy bundle' ($null -eq (Get-ReleaseArtifactVersion -ProjectRoot $pair -Flavor legacy)) 'expected $null'
+    Write-Metadata -Dir $legacyDirs[1] -VersionName '2.60.9121.346-Legacy' -VersionCode 26091213
+    $legacyFound = Get-ReleaseArtifactVersion -ProjectRoot $pair -Flavor legacy
+    Assert-That 'the legacy bundle carries the phone code without its last digit' (
+        $legacyFound.VersionCode -eq (ConvertTo-LegacyVersionCode 260912134)
+    ) "found=$($legacyFound | ConvertTo-Json -Compress)"
+
     Write-Host 'Nothing anywhere is not a wrong answer'
     $empty = New-Sandbox 'empty'
     Assert-That 'an unbuilt tree answers null' ($null -eq (Get-ReleaseArtifactVersion -ProjectRoot $empty)) 'expected $null'
 }
 finally {
-    Remove-Item -LiteralPath (Split-Path -Parent $sandboxRoot) -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path (Split-Path -Parent $sandboxRoot) -Permanent -IgnoreErrors
 }
 
 Write-Host ''

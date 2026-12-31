@@ -4,6 +4,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -103,7 +104,9 @@ object DialogHelpEntryManager {
         val usable = row != null && row.orientation == LinearLayout.HORIZONTAL && row.isTitleShown()
         if (!usable) return null
         row.findHostView(androidx.appcompat.R.id.alertTitle)?.let { title ->
-            title.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            title.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                gravity = Gravity.CENTER_VERTICAL
+            }
         }
         return ViewDialogHelpButtonBinding.inflate(LayoutInflater.from(row.context), row, true).root
     }

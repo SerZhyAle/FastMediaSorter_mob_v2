@@ -45,6 +45,9 @@ param(
     [string]$GateJournal
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -81,7 +84,7 @@ function Get-CommandHead([string]$Command) {
 
 $journalPath = if ($Journal) { $Journal } else { Get-ToolFailureJournalPath }
 
-if (-not (Test-Path -LiteralPath $journalPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $journalPath)) {
     Write-Host "explain-last-failure: no failures recorded yet - nothing to explain." -ForegroundColor Green
     exit 0
 }
@@ -146,7 +149,7 @@ foreach ($row in $selected) {
         if ([string]$row.command -like "*$marker*") { $isGateRunner = $true; break }
     }
 
-    if ($isGateRunner -and (Test-Path -LiteralPath $gateJournalPath)) {
+    if ($isGateRunner -and (Test-FmsFileDoPath -LiteralPath $gateJournalPath)) {
         if ($null -eq $gateRows) {
             try { $gateRows = @(Read-TailLines $gateJournalPath 4000) } catch { $gateRows = @() }
         }

@@ -26,6 +26,9 @@ param(
     [switch]$AutoVersion
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 . "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
@@ -131,7 +134,7 @@ while ($true) {
     $resolvedArtifact = Find-BuildArtifact -Dir $apkDir
     $apkPath = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 
-    if (-not $apkPath -or -not (Test-Path -Path $apkPath)) {
+    if (-not $apkPath -or -not (Test-FmsFileDoPath -Path $apkPath)) {
         Write-Host "Error: APK not found in $apkDir" -ForegroundColor Red
         exit 1
     }
@@ -185,7 +188,7 @@ while ($true) {
     Write-Host "Rebuilding from scratch once (S3510)." -ForegroundColor Yellow
     # Dropped first so that a full rebuild which fails still leaves the next run no snapshot to
     # trust, and that run rebuilds from scratch too.
-    Remove-FileDoItem -Path $statePath -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $statePath -Permanent -IgnoreErrors
     $sourceSnapshot = Get-DeviceBuildSourceSnapshot -ProjectRoot $projectRoot.Path -Previous $sourceSnapshot
     $fullRebuild = $true
 }
@@ -204,18 +207,18 @@ else {
 if (-not $hiltCrashSurvived) {
     # Copy to DOWNLOADS folder
     $downloadsDir = "$projectRoot\DOWNLOADS"
-    if (!(Test-Path -Path $downloadsDir)) {
-        New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+    if (!(Test-FmsFileDoPath -Path $downloadsDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
     }
     $destName = "FastMediaSorter_standard_debug.apk"
-    Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+    Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
     Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
     # Log build to journal
     $journalPath = "$downloadsDir\builds_versions.lst"
     $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     $logEntry = "$timestamp | standard-debug-device | $destName"
-    Add-Content -Path $journalPath -Value $logEntry
+    Add-FmsFileDoText -Path $journalPath -Value $logEntry
     Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.
@@ -225,8 +228,8 @@ if (-not $hiltCrashSurvived) {
 }
 
 # Initializing log saving
-if (!(Test-Path -Path $logDir)) {
-    New-Item -ItemType Directory -Path $logDir | Out-Null
+if (!(Test-FmsFileDoPath -Path $logDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $logDir | Out-Null
 }
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $logFile = "$logDir\logcat_standard_$timestamp.log"

@@ -31,6 +31,8 @@ import com.sza.fastmediasorter.domain.usecase.CheckPermissionStatusUseCase
 import com.sza.fastmediasorter.domain.usecase.PermissionAction
 import com.sza.fastmediasorter.domain.usecase.ResolvePermissionActionUseCase
 import com.sza.fastmediasorter.ui.common.OverlayFocusTrap
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
+import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.common.permissions.PermissionDenialHandler
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
 import com.sza.fastmediasorter.ui.common.widget.StandardToolbar
@@ -46,6 +48,7 @@ class PermissionsManagementFragment : Fragment() {
     companion object {
         private const val STATE_GRANT_ALL_IN_PROGRESS = "grant_all_in_progress"
         private const val STATE_SHOWN_SPECIAL_IN_RUN = "shown_special_in_run"
+        private const val HELP_SURFACE_ID = "fragment_permissions_management"
     }
 
     @Inject lateinit var registry: PermissionRegistryRepository
@@ -165,7 +168,9 @@ class PermissionsManagementFragment : Fragment() {
             openAppSettings()
         }
 
-        view.findViewById<StandardToolbar>(R.id.toolbar).setUpNavigation(requireActivity())
+        val toolbar = view.findViewById<StandardToolbar>(R.id.toolbar)
+        toolbar.setUpNavigation(requireActivity())
+        HelpToolbarEntryManager.install(toolbar, requireActivity(), HELP_SURFACE_ID, UiSurface.SETTINGS)
 
         refreshPermissionState()
 

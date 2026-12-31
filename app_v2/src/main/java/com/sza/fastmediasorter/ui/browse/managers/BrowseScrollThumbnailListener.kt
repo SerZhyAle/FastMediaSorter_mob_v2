@@ -13,7 +13,10 @@ import timber.log.Timber
  */
 class BrowseScrollThumbnailListener(
     private val adapter: MediaFileAdapter,
-    private val onScrollButtonsUpdate: (Int) -> Unit
+    private val onScrollButtonsUpdate: (Int) -> Unit,
+    private val onScrollStateChanged: (Int, Int) -> Unit = { _, _ -> },
+    private val onScrolledDelta: (Int, Int) -> Unit = { _, _ -> },
+    private val onVisibleRangeChanged: (Int, Int) -> Unit = { _, _ -> },
 ) : RecyclerView.OnScrollListener() {
 
     override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -29,6 +32,7 @@ class BrowseScrollThumbnailListener(
                         Timber.d("Scroll ended: loading visible thumbnails [$firstVisible..$lastVisible]")
                         adapter.loadVisibleThumbnails(firstVisible, lastVisible)
                         adapter.loadVisibleAudioMetadata(firstVisible, lastVisible)
+                        onVisibleRangeChanged(firstVisible, lastVisible)
                     }
                 }
                 onScrollButtonsUpdate(adapter.itemCount)
@@ -38,12 +42,14 @@ class BrowseScrollThumbnailListener(
                 adapter.setScrolling(true)
             }
         }
+        onScrollStateChanged(newState, adapter.itemCount)
     }
 
     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
         if (dy != 0 || dx != 0) {
             adapter.setScrolling(true)
         }
+        onScrolledDelta(dy, adapter.itemCount)
         onScrollButtonsUpdate(adapter.itemCount)
     }
 }

@@ -38,6 +38,9 @@ param(
     [string] $SiteRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/site-addresses.ps1')
 . (Join-Path $PSScriptRoot 'lib/doc-stamp.ps1')
@@ -69,14 +72,14 @@ $written = 0
 # Derived from the site root so a test site carries its own registry and the real one is never touched.
 $registryRel = 'dev/DOCUMENT_REGISTRY.jsonl'
 $registryPath = Join-Path $SiteRoot $registryRel
-if (-not (Test-Path -LiteralPath $registryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     $legacyPath = Join-Path $SiteRoot 'docs/DOCUMENT_REGISTRY.jsonl'
-    if (Test-Path -LiteralPath $legacyPath) {
+    if (Test-FmsFileDoPath -LiteralPath $legacyPath) {
         $registryRel = 'docs/DOCUMENT_REGISTRY.jsonl'
         $registryPath = $legacyPath
     }
 }
-$registryText = if (Test-Path -LiteralPath $registryPath) { [IO.File]::ReadAllText($registryPath) } else { $null }
+$registryText = if (Test-FmsFileDoPath -LiteralPath $registryPath) { (Read-FmsFileDoText ($registryPath)) } else { $null }
 $registrySynced = if ($null -ne $registryText) {
     Get-RegistryWithDerivedExclusions -RegistryText $registryText -Records $records -HelpPagePaths (Get-HelpPagePaths -SiteRoot $SiteRoot)
 } else { $null }
@@ -84,13 +87,13 @@ foreach ($record in $records) {
     $expected = Get-ForwarderHtml -Record $record
     $target = Join-Path $SiteRoot $record.from_path
     if ($Check) {
-        if (-not (Test-Path -LiteralPath $target)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $target)) {
             Write-Host "  [MISSING]  $($record.from_path)" -ForegroundColor Red
             $stale++
             continue
         }
         # The closure may add a last-edited stamp to an html page; it is not part of the forwarder text.
-        $onDisk = Remove-DocStamp -Text ([IO.File]::ReadAllText($target))
+        $onDisk = Remove-DocStamp -Text ((Read-FmsFileDoText ($target)))
         if ($onDisk -cne $expected) {
             Write-Host "  [OUTDATED] $($record.from_path)" -ForegroundColor Yellow
             $stale++
@@ -98,8 +101,8 @@ foreach ($record in $records) {
         continue
     }
     $dir = Split-Path -Parent $target
-    if (-not (Test-Path -LiteralPath $dir)) { $null = New-Item -ItemType Directory -Force $dir }
-    [IO.File]::WriteAllText($target, $expected, [Text.UTF8Encoding]::new($false))
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { $null = New-FmsFileDoItem -ItemType Directory -Force $dir }
+    (Write-FmsFileDoText ($target) ($expected) ([Text.UTF8Encoding]::new($false)))
     $written++
 }
 
@@ -108,7 +111,7 @@ if ($Check -and $null -ne $registryText -and $registrySynced -cne $registryText)
     $stale++
 }
 if (-not $Check -and $null -ne $registryText -and $registrySynced -cne $registryText) {
-    [IO.File]::WriteAllText($registryPath, $registrySynced, [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($registryPath) ($registrySynced) ([Text.UTF8Encoding]::new($false)))
     Write-Host "  [SYNCED]   $registryRel derived sitemap_exclude rows"
 }
 

@@ -3,7 +3,12 @@ package com.sza.fastmediasorter.domain.transfer
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 
 /** S4231: another device of the same Google account, as its Drive device record names it. */
-data class OwnDriveDevice(val deviceId: String, val displayName: String, val lastSeenMs: Long?)
+data class OwnDriveDevice(
+    val deviceId: String,
+    val displayName: String,
+    val lastSeenMs: Long?,
+    val product: String = "",
+)
 
 /** S4231: who to ask, via Google Drive, for the folder of an attached resource of another own device. */
 data class DriveProducerTarget(

@@ -263,8 +263,15 @@ class ImageDrawOverlayManager(
             hint = activity.getString(R.string.draw_overlay_filename_hint)
             setSingleLine(true)
         }
+        // setView() adds no insets of its own, so the field would sit flush against the dialog edge.
+        val padding = activity.resources.getDimensionPixelSize(R.dimen.dialog_padding_large)
+        val content = FrameLayout(activity).apply {
+            setPadding(padding, padding / 2, padding, 0)
+            addView(editText)
+        }
         MaterialAlertDialogBuilder(activity)
-            .setView(editText)
+            .setTitle(R.string.draw_overflow_save_new)
+            .setView(content)
             .setPositiveButton(R.string.ok) { _, _ ->
                 val confirmedFilename = editText.text?.toString()?.trim()
                     ?.takeIf { it.isNotEmpty() } ?: defaultFilename
@@ -651,8 +658,8 @@ class ImageDrawOverlayManager(
 
     /**
      * S4961 - colour the swatch's fill layer only. The swatch drawable is a
-     * layer-list whose outer ring is a fixed white outline; a whole-background
-     * tint recolours that outline with the swatch colour too, which is how the
+     * layer-list with a white selection ring and disc outline; a whole-background
+     * tint recolours those with the swatch colour too, which is how the
      * black swatch vanished into the grey toolbar. mutate() first: the four
      * swatches share the drawable's ConstantState, so an unmutated tint would
      * leak the last colour onto every swatch.

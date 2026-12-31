@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.utils.queryDisplayName
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -20,7 +21,10 @@ import java.io.IOException
  * Every picture is copied into the app cache at once: a clipboard or picker grant is transient and the
  * packet is staged only when the owner presses Send, so a URI kept as it came may be unreadable by then.
  */
-class FeedbackImageInputManager(private val context: Context) {
+class FeedbackImageInputManager(
+    private val context: Context,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
 
     private val folder: File get() = File(context.cacheDir, CACHE_FOLDER).apply { mkdirs() }
 
@@ -40,16 +44,18 @@ class FeedbackImageInputManager(private val context: Context) {
      * A cache file and its provider URI for the camera app to write into. Suspending because resolving the
      * cache folder creates it on disk, which a click handler must not do on the main thread.
      */
-    suspend fun newPhotoTarget(): Pair<File, Uri> = withContext(Dispatchers.IO) {
+    suspend fun newPhotoTarget(): Pair<File, Uri> = withContext(ioDispatcher) {
         val file = File(folder, "photo_${System.currentTimeMillis()}.jpg")
         file to FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }
 
-    fun fromPhoto(file: File): TicketAttachmentSource? = file.takeIf { it.length() > 0 }?.let {
-        TicketAttachmentSource(Uri.fromFile(it).toString(), it.name, JPEG_MIME, TicketAttachmentRole.SCREENSHOT)
+    suspend fun fromPhoto(file: File): TicketAttachmentSource? = withContext(ioDispatcher) {
+        file.takeIf { it.length() > 0 }?.let {
+            TicketAttachmentSource(Uri.fromFile(it).toString(), it.name, JPEG_MIME, TicketAttachmentRole.SCREENSHOT)
+        }
     }
 
-    private suspend fun copy(uri: Uri, mime: String): TicketAttachmentSource? = withContext(Dispatchers.IO) {
+    private suspend fun copy(uri: Uri, mime: String): TicketAttachmentSource? = withContext(ioDispatcher) {
         val name = context.contentResolver.queryDisplayName(uri)?.takeIf(String::isNotBlank)
             ?: "image_${System.currentTimeMillis()}.${mime.substringAfter('/')}"
         val target = File(folder, "${System.nanoTime()}_$name")

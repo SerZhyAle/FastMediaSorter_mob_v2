@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityResourceEditorBinding
 import com.sza.fastmediasorter.domain.model.ResourceEditorMode
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.ui.addresource.helpers.CreatedResourcePlacementManager
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
@@ -86,11 +87,15 @@ class ResourceEditorActivity : BaseActivity<ActivityResourceEditorBinding>() {
                 intent.getStringExtra(EXTRA_MODE) ?: ResourceEditorMode.CREATE.name
             )
             val resourceId = intent.getLongExtra(EXTRA_RESOURCE_ID, -1L).takeIf { it != -1L }
-            val resourceType = intent.getStringExtra(EXTRA_RESOURCE_TYPE)?.let { 
-                ResourceType.valueOf(it) 
+            val resourceType = intent.getStringExtra(EXTRA_RESOURCE_TYPE)?.let {
+                ResourceType.valueOf(it)
             }
+            val pinShortcutOnCreate = intent.getBooleanExtra(
+                CreatedResourcePlacementManager.EXTRA_PIN_SHORTCUT_ON_CREATE,
+                false,
+            )
 
-            val fragment = ResourceEditorFragment.newInstance(mode, resourceType, resourceId)
+            val fragment = ResourceEditorFragment.newInstance(mode, resourceType, resourceId, pinShortcutOnCreate)
             
             supportFragmentManager.beginTransaction()
                 .replace(R.id.fragmentContainer, fragment)
@@ -103,10 +108,17 @@ class ResourceEditorActivity : BaseActivity<ActivityResourceEditorBinding>() {
         private const val EXTRA_RESOURCE_ID = "extra_resource_id"
         private const val EXTRA_RESOURCE_TYPE = "extra_resource_type"
 
-        fun createAddIntent(context: Context, resourceType: ResourceType): Intent {
+        fun createAddIntent(
+            context: Context,
+            resourceType: ResourceType,
+            pinShortcutOnCreate: Boolean = false,
+        ): Intent {
             return Intent(context, ResourceEditorActivity::class.java).apply {
                 putExtra(EXTRA_MODE, ResourceEditorMode.CREATE.name)
                 putExtra(EXTRA_RESOURCE_TYPE, resourceType.name)
+                if (pinShortcutOnCreate) {
+                    putExtra(CreatedResourcePlacementManager.EXTRA_PIN_SHORTCUT_ON_CREATE, true)
+                }
             }
         }
 
@@ -117,10 +129,17 @@ class ResourceEditorActivity : BaseActivity<ActivityResourceEditorBinding>() {
             }
         }
 
-        fun createCopyIntent(context: Context, resourceId: Long): Intent {
+        fun createCopyIntent(
+            context: Context,
+            resourceId: Long,
+            pinShortcutOnCreate: Boolean = false,
+        ): Intent {
             return Intent(context, ResourceEditorActivity::class.java).apply {
                 putExtra(EXTRA_MODE, ResourceEditorMode.COPY.name)
                 putExtra(EXTRA_RESOURCE_ID, resourceId)
+                if (pinShortcutOnCreate) {
+                    putExtra(CreatedResourcePlacementManager.EXTRA_PIN_SHORTCUT_ON_CREATE, true)
+                }
             }
         }
     }

@@ -116,4 +116,4 @@ IP-адресу Quest можна знайти в **Налаштування → 
 ## Пов'язана документація
 
 - [Огляд VR-редакції](VR_EDITION-uk.md) - що робить VR-редакція та чим відрізняється від стандартної
-- [Скрипти збірки](../scripts/builders/README.md) - всі доступні команди збірки
+- [Скрипти збірки](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/scripts/builders/README.md) - всі доступні команди збірки

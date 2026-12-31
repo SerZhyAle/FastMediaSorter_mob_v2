@@ -2,10 +2,13 @@
 # The fingerprint of an English portal page body is the one value both must compute identically: the stamp
 # records it in the translation's front matter, the freshness dimension compares it with the current page.
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 function Get-PortalBodyFingerprint {
     <# SHA-256 of the page body: front matter removed, LF line ends, the doc-stamp line removed. #>
     param([Parameter(Mandatory)][string] $Path)
-    $text = [IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
+    $text = (Read-FmsFileDoText ($Path)).Replace("`r`n", "`n")
     if ($text.StartsWith("---`n")) {
         $end = $text.IndexOf("`n---`n", 4)
         if ($end -ge 0) { $text = $text.Substring($end + 5) }
@@ -18,7 +21,7 @@ function Get-PortalBodyFingerprint {
 function Get-PortalSourceStamp {
     <# The source_sha256 value a translation carries in its front matter, or '' when it carries none. #>
     param([Parameter(Mandatory)][string] $Path)
-    $text = [IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
+    $text = (Read-FmsFileDoText ($Path)).Replace("`r`n", "`n")
     if (-not $text.StartsWith("---`n")) { return '' }
     $end = $text.IndexOf("`n---`n", 4)
     if ($end -lt 0) { return '' }

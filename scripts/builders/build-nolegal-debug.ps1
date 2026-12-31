@@ -16,6 +16,9 @@ param(
     [string]$Abi = ''
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 . "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
@@ -39,11 +42,11 @@ $gradlew = "$projectRoot\gradlew.bat"
 # Clean stale Gradle CMake .tmp files that cause "Access is denied" lock errors.
 # These are left behind when a previous build is aborted; new builds cannot hash them.
 $cxxDebugDir = Join-Path $projectRoot "app_v2\build\intermediates\cxx\Debug"
-if (Test-Path $cxxDebugDir) {
-    $tmpFiles = @(Get-ChildItem -Path $cxxDebugDir -Recurse -Filter "*.tmp" -ErrorAction SilentlyContinue)
+if (Test-FmsFileDoPath $cxxDebugDir) {
+    $tmpFiles = @(Get-FmsFileDoChildItem -Path $cxxDebugDir -Recurse -Filter "*.tmp" -ErrorAction SilentlyContinue -File)
     foreach ($f in $tmpFiles) {
-        Remove-FileDoItem -Path $f.FullName -Permanent -IgnoreErrors
-        if (-not (Test-Path $f.FullName)) {
+        Remove-FmsFileDoItem -Path $f.FullName -Permanent -IgnoreErrors
+        if (-not (Test-FmsFileDoPath $f.FullName)) {
             Write-Host "  Cleaned stale lock: $($f.Name)" -ForegroundColor DarkGray
         }
     }
@@ -111,7 +114,7 @@ catch {
 }
 $apkPath = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 
-if (-not $apkPath -or -not (Test-Path -Path $apkPath)) {
+if (-not $apkPath -or -not (Test-FmsFileDoPath -Path $apkPath)) {
     Write-Host "Error: APK not found in $apkDir" -ForegroundColor Red
     exit 1
 }
@@ -121,8 +124,8 @@ Write-Host "Package name: com.sza.fastmediasorter.debug" -ForegroundColor Cyan
 
 # Copy to DOWNLOADS folder
 $downloadsDir = "$projectRoot\DOWNLOADS"
-if (!(Test-Path -Path $downloadsDir)) {
-    New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+if (!(Test-FmsFileDoPath -Path $downloadsDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_nolegal_debug.apk"
 # Judge what was produced, not what was intended. A packaging path that lost its version
@@ -137,14 +140,14 @@ if ($AutoVersion) {
     }
 }
 
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal
 $journalPath = "$downloadsDir\builds_versions.lst"
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $logEntry = "$timestamp | nolegal-debug | $destName"
-Add-Content -Path $journalPath -Value $logEntry
+Add-FmsFileDoText -Path $journalPath -Value $logEntry
 Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

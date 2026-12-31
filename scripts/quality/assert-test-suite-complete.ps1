@@ -35,7 +35,12 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'lib/flavor-source-map.ps1')
 
@@ -91,12 +96,12 @@ if ($null -eq $flavor) {
     exit 2
 }
 
-if (-not (Test-Path $sourceRoot)) {
+if (-not (Test-FmsFileDoPath $sourceRoot)) {
     Write-Error "assert-test-suite-complete: no test sources at $sourceRoot" -ErrorAction Continue
     Write-Host "assert-test-suite-complete: COULD NOT VERIFY (no test sources at $sourceRoot)"
     exit 2
 }
-if (-not (Test-Path $reportRoot)) {
+if (-not (Test-FmsFileDoPath $reportRoot)) {
     $msg = "assert-test-suite-complete: no reports at $reportRoot - run the suite first. " +
     '"Could not check" is not "checked and found nothing".'
     Write-Error $msg -ErrorAction Continue
@@ -123,7 +128,7 @@ function Get-PackageFromPath([string]$fullPath, [string]$root) {
 $sourceClasses = [System.Collections.Generic.List[object]]::new()
 $sourcePackages = @{}
 foreach ($root in $sourceRoots) {
-    foreach ($file in @(Get-ChildItem -Path $root -Recurse -Filter "*Test.kt" -File -ErrorAction SilentlyContinue)) {
+    foreach ($file in @(Get-FmsFileDoChildItem -Path $root -Recurse -Filter "*Test.kt" -File -ErrorAction SilentlyContinue)) {
         $sourceClasses.Add($file)
         $pkg = Get-PackageFromPath -fullPath $file.FullName -root $root
         if ($pkg) { $sourcePackages[$pkg] = $true }
@@ -138,7 +143,7 @@ if ($sourceClasses.Count -eq 0) {
 
 Write-Host "assert-test-suite-complete: source roots for $flavor - $($sourceRootsRelative -join ', ')"
 
-$reports = Get-ChildItem -Path $reportRoot -Filter "TEST-*.xml" -File
+$reports = Get-FmsFileDoChildItem -Path $reportRoot -Filter "TEST-*.xml" -File
 $reportPackages = @{}
 foreach ($report in $reports) {
     # TEST-<fqcn>.xml -> package is the fqcn minus the class name. The file name is only a fallback: Gradle
@@ -147,7 +152,7 @@ foreach ($report in $reports) {
     # read as a package with no report and failed a complete run as TRUNCATED. The testsuite element in
     # the first line of the report always carries the real name.
     $fqcn = $report.BaseName -replace '^TEST-', ''
-    $head = Get-Content -LiteralPath $report.FullName -TotalCount 3 -ErrorAction SilentlyContinue
+    $head = Get-FmsFileDoContent -LiteralPath $report.FullName -TotalCount 3 -ErrorAction SilentlyContinue
     $suiteName = [regex]::Match(($head -join "`n"), '<testsuite\s+name="([^"]+)"')
     if ($suiteName.Success) { $fqcn = $suiteName.Groups[1].Value }
     $lastDot = $fqcn.LastIndexOf('.')

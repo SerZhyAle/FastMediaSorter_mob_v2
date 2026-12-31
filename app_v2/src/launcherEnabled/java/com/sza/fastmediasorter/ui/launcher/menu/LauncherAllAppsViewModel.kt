@@ -51,6 +51,8 @@ class LauncherAllAppsViewModel @Inject constructor(
 ) : ViewModel() {
 
     init {
+        // Populate the installed-app cache if the screen opens before DeferredStartupWorker has run.
+        viewModelScope.launch { queryAllApps.ensurePopulated() }
         // S2736: here rather than in the deferred startup worker, which runs half a minute after launch
         // and could let this screen open on the order the migration is about to replace.
         viewModelScope.launch { applyAllAppsSortDefault() }

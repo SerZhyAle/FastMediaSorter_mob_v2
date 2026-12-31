@@ -19,6 +19,8 @@ import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.domain.unit.UnitSystemProvider
 import com.sza.fastmediasorter.ui.common.help.HelpOverlayEntryManager
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.ui.dialog.ColorPickerDialog
 import com.sza.fastmediasorter.ui.flashlight.helpers.FrontFlashlightBrightnessManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -49,6 +51,7 @@ class FrontFlashlightActivity : BaseActivity<ActivityFrontFlashlightBinding>() {
     private lateinit var gestureDetector: GestureDetector
 
     private val brightnessManager = FrontFlashlightBrightnessManager()
+    private val hintManager by lazy { OneTimeHintManager(this) }
     private var helpEntry: HelpOverlayEntryManager? = null
 
     private val brightnessCells: List<View> by lazy {
@@ -100,6 +103,12 @@ class FrontFlashlightActivity : BaseActivity<ActivityFrontFlashlightBinding>() {
         )
         gestureDetector = GestureDetector(this, FlashlightGestures())
         binding.btnColor.setOnClickListener { openColorPicker() }
+        hintManager.bind(
+            hintId = OneTimeHintIds.FRONT_FLASHLIGHT_EXIT,
+            container = binding.layoutExitHint,
+            closeButton = binding.btnDismissExitHint,
+            focusFallback = { binding.btnColor },
+        )
         bindBrightnessCells()
         refreshBrightnessSelection()
         supportFragmentManager.setFragmentResultListener(COLOR_REQUEST_KEY, this) { _, result ->

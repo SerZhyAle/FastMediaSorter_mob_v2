@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeAdminAccount
 import com.sza.fastmediasorter.domain.model.ExchangeAdminDevice
 import com.sza.fastmediasorter.domain.model.ExchangeAdminInvitation
 import com.sza.fastmediasorter.domain.model.ExchangeAdminKinds
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 
 /**
  * One row of the administration screen: an account, an invitation identified by a short mark of its hash,
@@ -71,6 +72,7 @@ class ExchangeAdminRowAdapter(
             },
         ).joinToString("\n")
         is ExchangeAdminRow.Device -> listOfNotNull(
+            row.device.product.takeIf(String::isNotBlank)?.let { RemoteDeviceWords.program(context, it) },
             context.getString(
                 if (row.device.online) {
                     R.string.exchange_admin_device_online

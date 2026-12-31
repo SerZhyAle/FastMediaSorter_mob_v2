@@ -28,6 +28,10 @@
 
 # Returned by Invoke-GradleWithProgress when the ceiling fired. 124 is what timeout(1) returns, so a
 # reader who has never opened this file still recognises it.
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $script:GradleProgressTimeoutExitCode = 124
 
 function Get-GradleProgressTimeoutExitCode {
@@ -72,7 +76,9 @@ function Get-GradleJvmSample {
     )
 
     if ($null -eq $Snapshot) {
-        $Snapshot = @(Get-Process -Name java -ErrorAction SilentlyContinue)
+        $Snapshot = @(Get-FmsFileDoProcesses -Name java -Details | ForEach-Object {
+                [pscustomobject]@{ Id = $_.ProcessId; ProcessName = 'java'; CPU = $_.CpuSeconds; WorkingSet64 = $_.WorkingSetBytes }
+            })
     }
 
     $sample = @{}
@@ -211,10 +217,10 @@ function Invoke-GradleWithProgress {
         $errorLogPath = "$LogPath.err"
         foreach ($path in @($LogPath, $errorLogPath)) {
             $directory = Split-Path -Parent $path
-            if ($directory -and -not (Test-Path -LiteralPath $directory)) {
-                New-Item -ItemType Directory -Path $directory -Force | Out-Null
+            if ($directory -and -not (Test-FmsFileDoPath -LiteralPath $directory)) {
+                New-FmsFileDoItem -ItemType Directory -Path $directory -Force | Out-Null
             }
-            Set-Content -LiteralPath $path -Value '' -NoNewline
+            Set-FmsFileDoContent -LiteralPath $path -Value '' -NoNewline
         }
         $process = Start-GradleClientProcess -GradleWrapper $GradleWrapper -Arguments $Arguments `
             -LogPath $LogPath -ErrorLogPath $errorLogPath
@@ -278,7 +284,7 @@ function Invoke-GradleWithProgress {
                 $lastHeartbeatAt = $now
             }
 
-            Start-Sleep -Seconds $PollSeconds
+            Wait-FmsFileDoDuration -Seconds $PollSeconds
         }
 
         if ($timedOut) {

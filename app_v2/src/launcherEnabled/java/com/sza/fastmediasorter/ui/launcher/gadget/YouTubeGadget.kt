@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.GadgetLauncherYoutubeBinding
+import com.sza.fastmediasorter.util.addWebViewOrNotice
 import com.sza.fastmediasorter.util.resolveActivityCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
@@ -55,6 +56,7 @@ private class YouTubeGadgetView(context: Context) : LauncherGadgetView(context) 
 
     private val binding = GadgetLauncherYoutubeBinding.inflate(LayoutInflater.from(context), this)
     private var isLoaded = false
+    private var webView: WebView? = null
 
     init {
         contentDescription = context.getString(R.string.launcher_gadget_youtube)
@@ -71,24 +73,25 @@ private class YouTubeGadgetView(context: Context) : LauncherGadgetView(context) 
         setupWebView()
         binding.gadgetYouTubeRefresh.setOnClickListener {
             binding.gadgetYouTubeProgress.isVisible = true
-            binding.gadgetYouTubeWebView.reload()
+            webView?.reload()
         }
         binding.gadgetYouTubeOpen.setOnClickListener {
-            openExternal(context, binding.gadgetYouTubeWebView.url ?: TARGET_URL)
+            openExternal(context, webView?.url ?: TARGET_URL)
         }
     }
 
     private fun setupWebView() {
-        val webView = binding.gadgetYouTubeWebView
-        webView.settings.apply {
+        val web = binding.gadgetYouTubeWebHost.addWebViewOrNotice("YouTubeGadget") ?: return
+        webView = web
+        web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
             useWideViewPort = true
             loadWithOverviewMode = true
         }
-        webView.webChromeClient = WebChromeClient()
-        webView.webViewClient = object : WebViewClient() {
+        web.webChromeClient = WebChromeClient()
+        web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 binding.gadgetYouTubeProgress.isVisible = true
             }
@@ -113,23 +116,24 @@ private class YouTubeGadgetView(context: Context) : LauncherGadgetView(context) 
     override suspend fun CoroutineScope.onActive() {
         if (!isLoaded) {
             binding.gadgetYouTubeProgress.isVisible = true
-            binding.gadgetYouTubeWebView.loadUrl(TARGET_URL)
+            webView?.loadUrl(TARGET_URL)
         } else {
-            binding.gadgetYouTubeWebView.onResume()
+            webView?.onResume()
         }
         try {
             awaitCancellation()
         } finally {
-            binding.gadgetYouTubeWebView.onPause()
+            webView?.onPause()
         }
     }
 
     override fun onDetachedFromWindow() {
-        binding.gadgetYouTubeWebView.run {
+        webView?.run {
             stopLoading()
             onPause()
             destroy()
         }
+        webView = null
         super.onDetachedFromWindow()
     }
 

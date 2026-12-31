@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.broadcast.BroadcastMode
 import com.sza.fastmediasorter.databinding.ItemDeviceBroadcastRowBinding
 import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcast
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 import com.sza.fastmediasorter.ui.streams.DeviceBroadcastsSectionState
 
 /**
@@ -30,12 +31,15 @@ class StreamDeviceBroadcastsManager(
     private val portalLink: View,
     private val onChosen: (ExchangeDeviceBroadcast) -> Unit,
     private val onKeep: (ExchangeDeviceBroadcast) -> Unit,
+    private val onCast: (ExchangeDeviceBroadcast) -> Unit = {},
     onPortalLink: () -> Unit,
 ) {
 
     // Rows stay bound to their items across store emissions: the list is rebuilt only when the shown items
     // differ by value, so an emission that flips just pending/incomplete keeps the focused row alive (C37).
     private var renderedItems: List<ExchangeDeviceBroadcast> = emptyList()
+    private var castAvailable: Boolean = false
+    private var lastState: DeviceBroadcastsSectionState? = null
 
     init {
         portalLink.setOnClickListener { onPortalLink() }
@@ -45,7 +49,15 @@ class StreamDeviceBroadcastsManager(
         section.isVisible = available
     }
 
+    fun setCastAvailable(available: Boolean) {
+        if (castAvailable == available) return
+        castAvailable = available
+        renderedItems = emptyList()
+        lastState?.let(::render)
+    }
+
     fun render(state: DeviceBroadcastsSectionState) {
+        lastState = state
         val listed = state.listed.takeIf { state.expanded }
         val items = listed?.items.orEmpty()
         val statusText = statusTextRes(state)
@@ -67,13 +79,29 @@ class StreamDeviceBroadcastsManager(
             ?: context.getString(R.string.streams_device_broadcast_untitled)
         val parts = listOfNotNull(
             item.deviceName?.takeIf { it.isNotBlank() },
+            item.deviceProduct?.takeIf { it.isNotBlank() }?.let { RemoteDeviceWords.program(context, it) },
             context.getString(modeLabelRes(item.mode)),
             problemLabel(item)?.let { context.getString(it) },
         )
         row.tvBroadcastDetails.text = parts.joinToString(DETAILS_SEPARATOR)
         row.broadcastRowPlayArea.setOnClickListener { onChosen(item) }
+        val showCast = item.playable && castAvailable
+        row.btnBroadcastCast.isVisible = showCast
         row.btnBroadcastKeep.isVisible = item.playable
-        row.broadcastRowPlayArea.nextFocusRightId = if (item.playable) R.id.btnBroadcastKeep else View.NO_ID
+        row.broadcastRowPlayArea.nextFocusRightId = when {
+            showCast -> R.id.btnBroadcastCast
+            item.playable -> R.id.btnBroadcastKeep
+            else -> View.NO_ID
+        }
+        row.btnBroadcastKeep.nextFocusLeftId =
+            if (showCast) R.id.btnBroadcastCast else R.id.broadcastRowPlayArea
+        if (showCast) {
+            TooltipCompat.setTooltipText(
+                row.btnBroadcastCast,
+                context.getString(R.string.exchange_cast_send),
+            )
+            row.btnBroadcastCast.setOnClickListener { onCast(item) }
+        }
         if (item.playable) {
             TooltipCompat.setTooltipText(
                 row.btnBroadcastKeep,

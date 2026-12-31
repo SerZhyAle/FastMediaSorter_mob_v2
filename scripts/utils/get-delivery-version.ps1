@@ -25,11 +25,14 @@ param(
     [string] $MetadataPath = (Join-Path $PSScriptRoot '..\..\app_v2\build\outputs\apk\noLegal\debug\output-metadata.json')
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 try {
-    $versionName = [string](Get-Content -LiteralPath $MetadataPath -Raw | ConvertFrom-Json).elements[0].versionName
+    $versionName = [string](Get-FmsFileDoContent -LiteralPath $MetadataPath -Raw | ConvertFrom-Json).elements[0].versionName
 }
 catch {
     [Console]::Error.WriteLine("get-delivery-version: cannot read ${MetadataPath}: $($_.Exception.Message)")

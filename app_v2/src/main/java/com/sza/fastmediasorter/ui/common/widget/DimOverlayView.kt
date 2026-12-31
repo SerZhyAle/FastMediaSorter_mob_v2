@@ -6,7 +6,11 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.os.SystemClock
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.GestureDetector
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -27,7 +31,7 @@ import kotlin.random.Random
  *
  * Single tap does not exit; it draws the shared tap response (S3370, sized up by S3475): an expanding
  * ring plus four tapered sparks on the cardinal points that fly out of the tap point and fade long
- * before the ring does.
+ * before the ring does. While the mark runs, a dim line at the bottom says how to leave.
  * Double tap or long press wakes / exits the dim mode, invoking [onExit].
  * Hardware Back or Escape key also exits.
  */
@@ -75,6 +79,12 @@ class DimOverlayView @JvmOverloads constructor(
         style = Paint.Style.FILL
         color = Color.WHITE
     }
+
+    private val hintPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.GRAY
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, HINT_TEXT_SP, resources.displayMetrics)
+    }
+    private var hintLayout: StaticLayout? = null
 
     @VisibleForTesting
     val gestureListener = object : GestureDetector.SimpleOnGestureListener() {
@@ -184,9 +194,28 @@ class DimOverlayView @JvmOverloads constructor(
                 ripplePaint.alpha = alpha
                 canvas.drawCircle(tapX, tapY, radius, ripplePaint)
                 drawSparkPair(canvas, elapsed, density)
+                drawExitHint(canvas, density)
                 postInvalidateOnAnimation()
             }
         }
+    }
+
+    private fun drawExitHint(canvas: Canvas, density: Float) {
+        val textWidth = (width - 2 * HINT_MARGIN_DP * density).toInt()
+        if (textWidth <= 0) return
+        val layout = hintLayout?.takeIf { it.width == textWidth } ?: buildHintLayout(textWidth)
+        canvas.save()
+        canvas.translate(HINT_MARGIN_DP * density, height - layout.height - HINT_BOTTOM_DP * density)
+        layout.draw(canvas)
+        canvas.restore()
+    }
+
+    private fun buildHintLayout(textWidth: Int): StaticLayout {
+        val hint = context.getString(R.string.dim_overlay_exit_hint)
+        return StaticLayout.Builder.obtain(hint, 0, hint.length, hintPaint, textWidth)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .build()
+            .also { hintLayout = it }
     }
 
     private fun drawSparkPair(canvas: Canvas, elapsedMillis: Long, density: Float) {
@@ -285,6 +314,9 @@ class DimOverlayView @JvmOverloads constructor(
         private const val HALF_TURN_DEGREES = 180
         private const val THREE_QUARTER_TURN_DEGREES = 270
         private const val HALF = 0.5f
+        private const val HINT_TEXT_SP = 14f
+        private const val HINT_MARGIN_DP = 24f
+        private const val HINT_BOTTOM_DP = 64f
         private const val SPARK_NORTH_COLOR = 0xFFE53935.toInt()
         private const val SPARK_SOUTH_COLOR = 0xFF448AFF.toInt()
 

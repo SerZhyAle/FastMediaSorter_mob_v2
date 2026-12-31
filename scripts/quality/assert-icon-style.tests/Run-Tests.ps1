@@ -25,23 +25,28 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $lib = Join-Path (Split-Path -Parent $PSScriptRoot) 'lib/icon-tint-rule.ps1'
-if (-not (Test-Path -LiteralPath $lib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $lib)) {
     Write-Error "rule library not found: $lib" -ErrorAction Continue
     exit 2
 }
 . $lib
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $sandbox = Join-Path $repoRoot ('temp/scratch/icon-tint-rule-tests-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
 
 $failed = 0
 function Write-Glyph([string] $name, [string] $body) {
     $p = Join-Path $sandbox "$name.xml"
-    [System.IO.File]::WriteAllText($p, $body)
+    (Write-FmsFileDoText ($p) ($body))
     return $p
 }
 function Assert-Case([string] $id, [bool] $ok, [string] $detail) {
@@ -72,7 +77,7 @@ try {
     Assert-Case 'C7 baked black fails' ($null -ne $r -and $r -match '#FF000000') "got '$r'"
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 if ($failed) { Write-Host "icon-tint-rule tests: FAIL ($failed)"; exit 1 }

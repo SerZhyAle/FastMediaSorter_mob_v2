@@ -69,7 +69,7 @@
 
     <!-- S0427: floor width of the quick-actions popup. A desktop cell can be ~63dp across, and a popup
          that narrow would ellipsize every action label to two words. -->
-    <dimen name="launcher_shortcut_popup_width">220dp</dimen>
+    <dimen name="launcher_shortcut_popup_width">260dp</dimen>
 
     <!-- S1401: smallest comfortable all-apps cell. The screen divides its measured width by this, so
          one layout serves both orientations and a wide screen simply gets more columns. -->
@@ -134,6 +134,8 @@
          full grid row - the grid measures rows x cellSize and maps a drop back through the same number, so
          a shorter row would desynchronise the two (strategic ADR-1). Only what is drawn inside it shrinks. -->
     <dimen name="launcher_section_strip_height">28dp</dimen>
+    <!-- FMSAND-6144: compact height for a resting row occupied solely by folded section drawers. -->
+    <dimen name="launcher_folded_drawer_row_height">48dp</dimen>
 
     <!-- S1430: the drawn track keeps the width of the system bar it replaces, while the view around it is
          wide enough to catch a finger - the owner chose the invisible touch zone over a thicker bar. -->
@@ -147,4 +149,8 @@
     <dimen name="launcher_screen_badge_text_size">96sp</dimen>
     <dimen name="launcher_screen_badge_margin">12dp</dimen>
     <dimen name="launcher_screen_badge_shadow_radius">6dp</dimen>
+
+    <dimen name="launcher_clock_padding_horizontal">10dp</dimen>
+    <dimen name="launcher_clock_time_inset_horizontal">4dp</dimen>
+    <dimen name="launcher_clock_date_margin_top">4dp</dimen>
 </resources>

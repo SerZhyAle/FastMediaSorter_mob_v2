@@ -32,6 +32,9 @@ param(
     [string]$FfmpegTag = 'n9.1'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 $ProjectRoot = Get-ProjectRoot
@@ -71,7 +74,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir | Out-Null
 
 Write-Host "[RUN] bash $BuildScript $MountPath" -ForegroundColor Green
 wsl bash -c "MEDIA3_TAG='$Media3Version' FFMPEG_TAG='$FfmpegTag' bash '$BuildScript' '$MountPath' 2>&1"
@@ -80,8 +83,8 @@ $exitCode = $LASTEXITCODE
 Write-Host ''
 if ($exitCode -eq 0) {
     $AarPath = Join-Path $OutDir 'fms-ffmpeg-dts.aar'
-    if (Test-Path $AarPath) {
-        $sizeMb = [math]::Round((Get-Item $AarPath).Length / 1MB, 2)
+    if (Test-FmsFileDoPath $AarPath) {
+        $sizeMb = [math]::Round((Get-FmsFileDoItemFact $AarPath).Length / 1MB, 2)
         Write-Host "SUCCESS: fms-ffmpeg-dts.aar ($sizeMb MB)" -ForegroundColor Green
     } else {
         Write-Error "Build exited 0 but AAR not found at $AarPath" -ErrorAction Continue

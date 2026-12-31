@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.sos
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.media.AudioManager
 import android.media.AudioTrack
 import io.mockk.every
@@ -109,6 +110,73 @@ class SosSoundGeneratorTest {
         assertEquals(2, current)
     }
 
+    @Test
+    fun `the next process gives back the volume of a siren that was killed`() {
+        val channel = givenLiveChannel(startingAt = 3)
+        givenPreferencesOnDisk()
+        givenAlarmTrackOpens()
+        SosSoundGenerator(SosSignalClock()).start(context)
+        assertEquals(LIVE_MAX, channel.volume)
+
+        // A fresh generator stands for the process started after the kill.
+        SosSoundGenerator(SosSignalClock()).restoreInterrupted(context)
+
+        assertEquals(3, channel.volume)
+    }
+
+    @Test
+    fun `a volume the owner moved after the kill stays where it is`() {
+        val channel = givenLiveChannel(startingAt = 3)
+        givenPreferencesOnDisk()
+        givenAlarmTrackOpens()
+        SosSoundGenerator(SosSignalClock()).start(context)
+        channel.volume = 5
+
+        SosSoundGenerator(SosSignalClock()).restoreInterrupted(context)
+
+        assertEquals(5, channel.volume)
+    }
+
+    @Test
+    fun `a running siren is not lowered by the recovery`() {
+        val channel = givenLiveChannel(startingAt = 3)
+        givenPreferencesOnDisk()
+        givenAlarmTrackOpens()
+        val generator = SosSoundGenerator(SosSignalClock())
+        generator.start(context)
+
+        generator.restoreInterrupted(context)
+        assertEquals(LIVE_MAX, channel.volume)
+
+        generator.stop(context)
+        assertEquals(3, channel.volume)
+    }
+
+    private class LiveChannel(var volume: Int)
+
+    private fun givenLiveChannel(startingAt: Int): LiveChannel {
+        val channel = LiveChannel(startingAt)
+        every { audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM) } returns LIVE_MAX
+        every { audioManager.getStreamVolume(AudioManager.STREAM_ALARM) } answers { channel.volume }
+        every { audioManager.setStreamVolume(AudioManager.STREAM_ALARM, any(), any()) } answers {
+            channel.volume = secondArg()
+        }
+        return channel
+    }
+
+    private fun givenPreferencesOnDisk() {
+        val stored = mutableMapOf<String, String?>()
+        val editor: SharedPreferences.Editor = mockk(relaxed = true)
+        every { editor.putString(any(), any()) } answers {
+            stored[firstArg()] = secondArg()
+            editor
+        }
+        val preferences: SharedPreferences = mockk(relaxed = true)
+        every { preferences.getString(any(), any()) } answers { stored[firstArg()] }
+        every { preferences.edit() } returns editor
+        every { context.getSharedPreferences(any(), any()) } returns preferences
+    }
+
     private fun givenChannel(max: Int, startingAt: Int) {
         every { audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM) } returns max
         every { audioManager.getStreamVolume(AudioManager.STREAM_ALARM) } returns startingAt
@@ -138,5 +206,9 @@ class SosSoundGeneratorTest {
         every { anyConstructed<TrackBuilder>().setTransferMode(any()) } answers { self as TrackBuilder }
         every { anyConstructed<TrackBuilder>().setBufferSizeInBytes(any()) } answers { self as TrackBuilder }
         every { anyConstructed<TrackBuilder>().build() } returns track
+    }
+
+    private companion object {
+        const val LIVE_MAX = 7
     }
 }

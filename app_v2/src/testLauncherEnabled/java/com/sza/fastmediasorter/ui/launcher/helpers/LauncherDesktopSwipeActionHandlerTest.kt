@@ -5,6 +5,8 @@ import com.sza.fastmediasorter.domain.model.ScreenshotGestureAction
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LauncherDesktopSwipeActionHandlerTest {
@@ -26,6 +28,22 @@ class LauncherDesktopSwipeActionHandlerTest {
             configured,
             resolveDesktopSwipeAction(LauncherAllAppsGestureManager.DesktopSwipeDirection.UP, 0, 3, configured),
         )
+    }
+
+    @Test
+    fun `hasHorizontalDesktopSwipeAction tracks paging bounds and configured actions`() {
+        val left = LauncherAllAppsGestureManager.DesktopSwipeDirection.LEFT
+        val right = LauncherAllAppsGestureManager.DesktopSwipeDirection.RIGHT
+        val up = LauncherAllAppsGestureManager.DesktopSwipeDirection.UP
+        val disabled = LauncherDesktopSwipeAction.EdgeGestureAction(ScreenshotGestureAction.DO_NOT_USE)
+
+        assertTrue(hasHorizontalDesktopSwipeAction(left, 0, 2, disabled, disabled))
+        assertFalse(hasHorizontalDesktopSwipeAction(right, 0, 2, disabled, disabled))
+        assertFalse(hasHorizontalDesktopSwipeAction(left, 1, 2, disabled, disabled))
+        assertTrue(hasHorizontalDesktopSwipeAction(right, 1, 2, disabled, disabled))
+        assertFalse(hasHorizontalDesktopSwipeAction(left, 0, 1, disabled, disabled))
+        assertTrue(hasHorizontalDesktopSwipeAction(left, 0, 1, configured, disabled))
+        assertFalse(hasHorizontalDesktopSwipeAction(up, 0, 2, configured, configured))
     }
 
     @Test

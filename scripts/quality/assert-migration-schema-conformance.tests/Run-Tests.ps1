@@ -18,13 +18,18 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateSource = Join-Path $repoRoot 'scripts/quality/assert-migration-schema-conformance.ps1'
 $registrySource = Join-Path $repoRoot 'scripts/quality/lib/room-databases.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $script:pass = 0
 $script:fail = 0
@@ -62,8 +67,8 @@ function New-WearHalf {
     $wearDbDir = Join-Path $Sandbox 'wear/src/main/java/com/sza/fastmediasorter/wear/data/db'
     $wearDiDir = Join-Path $Sandbox 'wear/src/main/java/com/sza/fastmediasorter/wear/di'
     $wearSchemaDir = Join-Path $Sandbox 'wear/schemas/com.sza.fastmediasorter.wear.data.db.WearVoiceNoteDatabase'
-    New-Item -ItemType Directory -Force -Path $wearDbDir, $wearDiDir | Out-Null
-    if (-not $OmitSchemaDir) { New-Item -ItemType Directory -Force -Path $wearSchemaDir | Out-Null }
+    New-FmsFileDoItem -ItemType Directory -Force -Path $wearDbDir, $wearDiDir | Out-Null
+    if (-not $OmitSchemaDir) { New-FmsFileDoItem -ItemType Directory -Force -Path $wearSchemaDir | Out-Null }
 
     # S2829: the watch's other two databases sit in the same directory, at version 1 with an exported
     # schema and no migration. They are written into every sandbox rather than only into the cases
@@ -71,15 +76,15 @@ function New-WearHalf {
     # on every case and the suite would stop testing what each case was written for. Their presence is
     # also the property under test: the third and fourth database must not disturb the first two.
     foreach ($sibling in @('WearHeartRateDatabase', 'WearBloodPressureDatabase')) {
-        Set-Content -Path (Join-Path $wearDbDir "$sibling.kt") -Encoding utf8NoBOM -Value @"
+        Set-FmsFileDoContent -Path (Join-Path $wearDbDir "$sibling.kt") -Encoding utf8NoBOM -Value @"
 package com.sza.fastmediasorter.wear.data.db
 
 @Database(entities = [${sibling}Entity::class], version = 1, exportSchema = true)
 abstract class $sibling
 "@
         $siblingSchemaDir = Join-Path $Sandbox "wear/schemas/com.sza.fastmediasorter.wear.data.db.$sibling"
-        New-Item -ItemType Directory -Force -Path $siblingSchemaDir | Out-Null
-        Set-Content -Path (Join-Path $siblingSchemaDir '1.json') -Encoding utf8NoBOM -Value (
+        New-FmsFileDoItem -ItemType Directory -Force -Path $siblingSchemaDir | Out-Null
+        Set-FmsFileDoContent -Path (Join-Path $siblingSchemaDir '1.json') -Encoding utf8NoBOM -Value (
             [pscustomobject]@{ formatVersion = 1; database = [pscustomobject]@{
                     version = 1; identityHash = 's1'
                     entities = @([pscustomobject]@{ tableName = 'history'; fields = @(
@@ -94,7 +99,7 @@ abstract class $sibling
     # S2830: a hop nobody claims. Written whatever the migration state is, because a directory with
     # no registered migration at all is exactly where the old gate was most confidently wrong.
     if (-not [string]::IsNullOrWhiteSpace($UnclaimedMigrationFile)) {
-        Set-Content -Path (Join-Path $wearDbDir $UnclaimedMigrationFile) -Encoding utf8NoBOM -Value @'
+        Set-FmsFileDoContent -Path (Join-Path $wearDbDir $UnclaimedMigrationFile) -Encoding utf8NoBOM -Value @'
 package com.sza.fastmediasorter.wear.data.db
 
 val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -106,7 +111,7 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 
     $decoy = if ($DecoyVersionConstant) { "const val version = 9$([Environment]::NewLine)" } else { '' }
-    Set-Content -Path (Join-Path $wearDbDir 'WearVoiceNoteDatabase.kt') -Encoding utf8NoBOM -Value @"
+    Set-FmsFileDoContent -Path (Join-Path $wearDbDir 'WearVoiceNoteDatabase.kt') -Encoding utf8NoBOM -Value @"
 package com.sza.fastmediasorter.wear.data.db
 
 $decoy@Database(entities = [VoiceNoteEntity::class], version = $wearVersion, exportSchema = true)
@@ -119,7 +124,7 @@ abstract class WearVoiceNoteDatabase
         # a hop with no address in its file name, wrapped in an object so its body is one brace level
         # deeper than the per-hop form. Both forms must reach the same verdict (S2830).
         if ($AggregateMigration) {
-            Set-Content -Path (Join-Path $wearDbDir 'WearVoiceNoteMigrations.kt') -Encoding utf8NoBOM -Value @"
+            Set-FmsFileDoContent -Path (Join-Path $wearDbDir 'WearVoiceNoteMigrations.kt') -Encoding utf8NoBOM -Value @"
 package com.sza.fastmediasorter.wear.data.db
 
 object WearVoiceNoteMigrations {
@@ -133,7 +138,7 @@ object WearVoiceNoteMigrations {
 "@
         }
         else {
-            Set-Content -Path (Join-Path $wearDbDir 'Migration1To2.kt') -Encoding utf8NoBOM -Value @"
+            Set-FmsFileDoContent -Path (Join-Path $wearDbDir 'Migration1To2.kt') -Encoding utf8NoBOM -Value @"
 package com.sza.fastmediasorter.wear.data.db
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -146,8 +151,8 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         if ($Register) { $wearRegistration = ".addMigrations(`n                MIGRATION_1_2,`n            )" }
 
         $chainDir = Join-Path $Sandbox 'wear/src/androidTest/java/com/sza/fastmediasorter/wear/data/db'
-        New-Item -ItemType Directory -Force -Path $chainDir | Out-Null
-        Set-Content -Path (Join-Path $chainDir 'WearVoiceNoteDatabaseMigrationChainTest.kt') -Encoding utf8NoBOM -Value @'
+        New-FmsFileDoItem -ItemType Directory -Force -Path $chainDir | Out-Null
+        Set-FmsFileDoContent -Path (Join-Path $chainDir 'WearVoiceNoteDatabaseMigrationChainTest.kt') -Encoding utf8NoBOM -Value @'
 package com.sza.fastmediasorter.wear.data.db
 
 class WearVoiceNoteDatabaseMigrationChainTest {
@@ -165,12 +170,12 @@ class WearVoiceNoteDatabaseMigrationChainTest {
     # S3078 split the watch registry rows: the voice-note builder lives in WearVoiceNoteModule.kt and the
     # two health databases register in WearHealthHistoryModule.kt. The gate refuses a row whose
     # RegistrationFile is absent, so the sandbox has to carry both or every case exits 2.
-    Set-Content -Path (Join-Path $wearDiDir 'WearHealthHistoryModule.kt') -Encoding utf8NoBOM -Value @'
+    Set-FmsFileDoContent -Path (Join-Path $wearDiDir 'WearHealthHistoryModule.kt') -Encoding utf8NoBOM -Value @'
 package com.sza.fastmediasorter.wear.di
 
 object WearHealthHistoryModule
 '@
-    Set-Content -Path (Join-Path $wearDiDir 'WearVoiceNoteModule.kt') -Encoding utf8NoBOM -Value @"
+    Set-FmsFileDoContent -Path (Join-Path $wearDiDir 'WearVoiceNoteModule.kt') -Encoding utf8NoBOM -Value @"
 package com.sza.fastmediasorter.wear.di
 
 object WearVoiceNoteModule {
@@ -184,7 +189,7 @@ object WearVoiceNoteModule {
     if ($OmitSchemaDir) { return }
 
     $wearFields = @([pscustomobject]@{ fieldPath = 'id'; columnName = 'id'; affinity = 'INTEGER'; notNull = $true })
-    Set-Content -Path (Join-Path $wearSchemaDir '1.json') -Encoding utf8NoBOM -Value (
+    Set-FmsFileDoContent -Path (Join-Path $wearSchemaDir '1.json') -Encoding utf8NoBOM -Value (
         [pscustomobject]@{ formatVersion = 1; database = [pscustomobject]@{
                 version = 1; identityHash = 'w1'
                 entities = @([pscustomobject]@{ tableName = 'voice_notes'; fields = $wearFields })
@@ -194,7 +199,7 @@ object WearVoiceNoteModule {
     if (-not $hasMigration) { return }
 
     $wearAdded = [pscustomobject]@{ fieldPath = $SchemaColumnName; columnName = $SchemaColumnName; affinity = 'INTEGER'; notNull = $false }
-    Set-Content -Path (Join-Path $wearSchemaDir '2.json') -Encoding utf8NoBOM -Value (
+    Set-FmsFileDoContent -Path (Join-Path $wearSchemaDir '2.json') -Encoding utf8NoBOM -Value (
         [pscustomobject]@{ formatVersion = 1; database = [pscustomobject]@{
                 version = 2; identityHash = 'w2'
                 entities = @([pscustomobject]@{ tableName = 'voice_notes'; fields = @($wearFields + $wearAdded) })
@@ -241,21 +246,24 @@ function New-Sandbox {
     $dbDir = Join-Path $sandbox 'app_v2/src/main/java/com/sza/fastmediasorter/data/local/db'
     $diDir = Join-Path $sandbox 'app_v2/src/main/java/com/sza/fastmediasorter/core/di'
     $schemaDir = Join-Path $sandbox 'app_v2/schemas/com.sza.fastmediasorter.data.local.db.AppDatabase'
-    New-Item -ItemType Directory -Force -Path $qualityDir, $libDir, $dbDir, $diDir, $schemaDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $qualityDir, $libDir, $dbDir, $diDir, $schemaDir | Out-Null
 
-    Copy-Item $gateSource (Join-Path $qualityDir 'assert-migration-schema-conformance.ps1')
+    Copy-FmsFileDoItem -Source $gateSource -Destination (Join-Path $qualityDir 'assert-migration-schema-conformance.ps1') -Replace -Permanent
+    # The script under test lists and deletes through this library, so the sandbox needs it beside the copy.
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/utils') | Out-Null
+    Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
     # The gate reads the database list from this library (S2355), so the sandbox is not a working
     # copy of the gate without it.
-    Copy-Item $registrySource (Join-Path $libDir 'room-databases.ps1')
+    Copy-FmsFileDoItem -Source $registrySource -Destination (Join-Path $libDir 'room-databases.ps1') -Replace -Permanent
     if ($PSBoundParameters.ContainsKey('BaselineText')) {
-        Set-Content -Path (Join-Path $qualityDir 'migration-schema-conformance-baseline.txt') -Value $BaselineText -Encoding utf8NoBOM
+        Set-FmsFileDoContent -Path (Join-Path $qualityDir 'migration-schema-conformance-baseline.txt') -Value $BaselineText -Encoding utf8NoBOM
     }
 
     New-WearHalf -Sandbox $sandbox -MigrationSql $WearMigrationSql -SchemaColumnName $WearSchemaColumnName `
         -Register $WearRegister -OmitSchemaDir $OmitWearSchemaDir -DecoyVersionConstant $WearDecoyVersionConstant `
         -AggregateMigration $WearAggregateMigration -UnclaimedMigrationFile $WearUnclaimedMigrationFile
 
-    Set-Content -Path (Join-Path $dbDir 'AppDatabase.kt') -Encoding utf8NoBOM -Value @'
+    Set-FmsFileDoContent -Path (Join-Path $dbDir 'AppDatabase.kt') -Encoding utf8NoBOM -Value @'
 package com.sza.fastmediasorter.data.local.db
 
 @Database(
@@ -266,7 +274,7 @@ package com.sza.fastmediasorter.data.local.db
 abstract class AppDatabase
 '@
 
-    Set-Content -Path (Join-Path $dbDir 'Migration53To54.kt') -Encoding utf8NoBOM -Value @"
+    Set-FmsFileDoContent -Path (Join-Path $dbDir 'Migration53To54.kt') -Encoding utf8NoBOM -Value @"
 package com.sza.fastmediasorter.data.local.db
 
 val MIGRATION_53_54 = object : Migration(53, 54) {
@@ -277,7 +285,7 @@ val MIGRATION_53_54 = object : Migration(53, 54) {
 "@
 
     if ($IncludeUnexportedOlderMigration) {
-        Set-Content -Path (Join-Path $dbDir 'Migration51To52.kt') -Encoding utf8NoBOM -Value @'
+        Set-FmsFileDoContent -Path (Join-Path $dbDir 'Migration51To52.kt') -Encoding utf8NoBOM -Value @'
 package com.sza.fastmediasorter.data.local.db
 
 val MIGRATION_51_52 = object : Migration(51, 52) {
@@ -290,7 +298,7 @@ val MIGRATION_51_52 = object : Migration(51, 52) {
 
     $registration = if ($Register) { "                MIGRATION_53_54`n" } else { '' }
     if ($IncludeUnexportedOlderMigration) { $registration = "                MIGRATION_51_52,`n" + $registration }
-    Set-Content -Path (Join-Path $diDir 'DatabaseModule.kt') -Encoding utf8NoBOM -Value @"
+    Set-FmsFileDoContent -Path (Join-Path $diDir 'DatabaseModule.kt') -Encoding utf8NoBOM -Value @"
 package com.sza.fastmediasorter.core.di
 
 object DatabaseModule {
@@ -306,8 +314,8 @@ $registration            )
 
     if ($ChainTestVersion -gt 0) {
         $chainDir = Join-Path $sandbox 'app_v2/src/androidTest/java/com/sza/fastmediasorter/data/local/db'
-        New-Item -ItemType Directory -Force -Path $chainDir | Out-Null
-        Set-Content -Path (Join-Path $chainDir 'AppDatabaseMigrationChainTest.kt') -Encoding utf8NoBOM -Value @"
+        New-FmsFileDoItem -ItemType Directory -Force -Path $chainDir | Out-Null
+        Set-FmsFileDoContent -Path (Join-Path $chainDir 'AppDatabaseMigrationChainTest.kt') -Encoding utf8NoBOM -Value @"
 package com.sza.fastmediasorter.data.local.db
 
 class AppDatabaseMigrationChainTest {
@@ -327,7 +335,7 @@ class AppDatabaseMigrationChainTest {
     $fields = @(
         [pscustomobject]@{ fieldPath = 'id'; columnName = 'id'; affinity = 'INTEGER'; notNull = $true }
     )
-    Set-Content -Path (Join-Path $schemaDir '53.json') -Encoding utf8NoBOM -Value (
+    Set-FmsFileDoContent -Path (Join-Path $schemaDir '53.json') -Encoding utf8NoBOM -Value (
         [pscustomobject]@{ formatVersion = 1; database = [pscustomobject]@{
                 version = 53; identityHash = 'aaa'
                 entities = @([pscustomobject]@{ tableName = 'launcher_cells'; fields = $fields })
@@ -337,7 +345,7 @@ class AppDatabaseMigrationChainTest {
     if ($WriteTargetSchema) {
         $added = [ordered]@{ fieldPath = $SchemaColumnName; columnName = $SchemaColumnName; affinity = 'INTEGER'; notNull = $SchemaNotNull }
         if ($PSBoundParameters.ContainsKey('SchemaDefault')) { $added['defaultValue'] = $SchemaDefault }
-        Set-Content -Path (Join-Path $schemaDir '54.json') -Encoding utf8NoBOM -Value (
+        Set-FmsFileDoContent -Path (Join-Path $schemaDir '54.json') -Encoding utf8NoBOM -Value (
             [pscustomobject]@{ formatVersion = 1; database = [pscustomobject]@{
                     version = 54; identityHash = 'bbb'
                     entities = @([pscustomobject]@{ tableName = 'launcher_cells'; fields = @($fields + [pscustomobject]$added) })
@@ -576,7 +584,7 @@ foreach ($case in $cases) {
         Assert-That $case.Name $ok ("exit $($result.ExitCode) (expected $($case.Expect)); output: " + ($result.Text -replace '\s+', ' ').Trim())
     }
     finally {
-        if ($sandbox -and (Test-Path $sandbox)) { Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue }
+        if ($sandbox -and (Test-FmsFileDoPath $sandbox)) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
     }
 }
 

@@ -5,8 +5,7 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import com.sza.fastmediasorter.core.util.LocalFileProbe
 import com.sza.fastmediasorter.domain.model.MediaResource
-import com.sza.fastmediasorter.domain.model.ResourceType
-import com.sza.fastmediasorter.domain.model.allowsWriteOperations
+import com.sza.fastmediasorter.domain.model.allowsChangingListedFiles
 import com.sza.fastmediasorter.utils.SafDocumentProbe
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
@@ -89,14 +88,12 @@ private fun resolvePlayerFilePermissions(
     readSafDocument: () -> Boolean,
     readLocalFile: () -> PlayerFilePermissions,
 ): PlayerFilePermissions {
-    val isNetworkResource = resource != null &&
-        (resource.type == ResourceType.SMB || resource.type == ResourceType.SFTP || resource.type == ResourceType.FTP)
-
     // S1019: resource-level write permission from the shared resolver so the player and browse never
     // diverge. Policy (isReadOnly) and the per-type rule (network -> policy, local/cloud -> probe) live there.
-    var canWrite: Boolean = resource?.allowsWriteOperations() ?: false
+    var canWrite: Boolean = resource?.allowsChangingListedFiles() ?: false
     val canRead: Boolean
-    if (isNetworkResource) {
+    // A remote path, cloud:// included, has no local file to stat: the probe would always answer "unreadable".
+    if (resource?.type?.isNetworkResource == true) {
         canRead = true
     } else if (currentFilePath.startsWith("content://")) {
         canRead = readSafDocument()

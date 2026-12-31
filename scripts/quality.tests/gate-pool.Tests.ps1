@@ -17,8 +17,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:pass = 0
 $script:fail = 0
@@ -48,7 +53,7 @@ $echoScript = Join-Path ([System.IO.Path]::GetTempPath()) ("gate-pool-probe-{0}.
 param([string]$Tag, [int]$Code = 0)
 Write-Host "probe:$Tag"
 exit $Code
-'@ | Set-Content -LiteralPath $echoScript -Encoding UTF8
+'@ | Set-FmsFileDoContent -LiteralPath $echoScript -Encoding UTF8
 
 try {
     Test-Case 'a pooled gate returns the child output and exit code' {
@@ -94,6 +99,74 @@ try {
         if ($out -notmatch 'probe:twice') { throw "second consume produced no output - got: $out" }
     }
 
+    $ledger = Join-Path ([System.IO.Path]::GetTempPath()) ("gate-replay-probe-{0}.jsonl" -f $PID)
+    $marker = Join-Path ([System.IO.Path]::GetTempPath()) ("gate-replay-marker-{0}.txt" -f $PID)
+    $countingScript = Join-Path ([System.IO.Path]::GetTempPath()) ("gate-replay-count-{0}.ps1" -f $PID)
+    @'
+param([string]$Marker, [int]$Code = 0)
+Add-Content -LiteralPath $Marker -Value 'ran'
+Write-Host "count:$Code"
+exit $Code
+'@ | Set-FmsFileDoContent -LiteralPath $countingScript -Encoding UTF8
+    function Get-RunCount { if (Test-FmsFileDoPath -LiteralPath $marker) { @(Get-FmsFileDoContent -LiteralPath $marker).Count } else { 0 } }
+    function Reset-ReplayProbe {
+        Remove-FmsFileDoItem -Path $ledger, $marker -Permanent -IgnoreErrors
+        $env:FMS_GATE_REPLAY_LEDGER = $ledger
+        $env:FMS_GATE_REPLAY_CHUNK = '1/2'
+    }
+
+    Test-Case 'a recorded pass replays without running the child again' {
+        Reset-ReplayProbe
+        $argv = @('-NoProfile', '-File', $countingScript, '-Marker', $marker, '-Code', '0')
+        Invoke-GateChild @argv 6>&1 | Out-Null
+        $env:FMS_GATE_REPLAY_CHUNK = '2/2'
+        Start-PooledGate @argv
+        $out = Invoke-GateChild @argv 6>&1 | Out-String
+        Assert-Equal 0 $LASTEXITCODE 'exit code of the replay'
+        Assert-Equal 1 (Get-RunCount) 'child runs across two chunks'
+        if ($out -notmatch 'count:0') { throw "replay did not print the recorded output - got: $out" }
+        if ($out -notmatch 'replayed: chunk 1/2') { throw "replay did not name its chunk - got: $out" }
+        if ($null -eq $script:GateReplayHit) { throw 'the replay did not mark the call site' }
+    }
+
+    Test-Case 'a recorded failure replays with its exit code' {
+        Reset-ReplayProbe
+        $argv = @('-NoProfile', '-File', $countingScript, '-Marker', $marker, '-Code', '1')
+        Invoke-GateChild @argv 6>&1 | Out-Null
+        Invoke-GateChild @argv 6>&1 | Out-Null
+        Assert-Equal 1 $LASTEXITCODE 'exit code of the replayed failure'
+        Assert-Equal 1 (Get-RunCount) 'child runs'
+    }
+
+    Test-Case 'an unverified exit is never replayed' {
+        Reset-ReplayProbe
+        $argv = @('-NoProfile', '-File', $countingScript, '-Marker', $marker, '-Code', '2')
+        Invoke-GateChild @argv 6>&1 | Out-Null
+        Invoke-GateChild @argv 6>&1 | Out-Null
+        Assert-Equal 2 (Get-RunCount) 'child runs after exit 2'
+    }
+
+    Test-Case 'a reset ledger runs the child again' {
+        Reset-ReplayProbe
+        $argv = @('-NoProfile', '-File', $countingScript, '-Marker', $marker, '-Code', '0')
+        Invoke-GateChild @argv 6>&1 | Out-Null
+        Reset-GateReplayLedger
+        Invoke-GateChild @argv 6>&1 | Out-Null
+        Assert-Equal 2 (Get-RunCount) 'child runs across a reset'
+    }
+
+    Test-Case 'without a ledger nothing is recorded or replayed' {
+        Reset-ReplayProbe
+        Remove-Item Env:FMS_GATE_REPLAY_LEDGER -ErrorAction SilentlyContinue
+        $argv = @('-NoProfile', '-File', $countingScript, '-Marker', $marker, '-Code', '0')
+        Invoke-GateChild @argv 6>&1 | Out-Null
+        Invoke-GateChild @argv 6>&1 | Out-Null
+        Assert-Equal 2 (Get-RunCount) 'child runs with no ledger'
+        if (Test-FmsFileDoPath -LiteralPath $ledger) { throw 'a ledger file was written with no ledger configured' }
+    }
+    Remove-Item Env:FMS_GATE_REPLAY_LEDGER, Env:FMS_GATE_REPLAY_CHUNK -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $ledger, $marker, $countingScript -Permanent -IgnoreErrors
+
     Test-Case 'Stop-GatePool leaves no job behind' {
         $argv = @('-NoProfile', '-File', $echoScript, '-Tag', 'abandoned', '-Code', '0')
         Start-PooledGate @argv
@@ -106,7 +179,7 @@ try {
 }
 finally {
     Stop-GatePool
-    Remove-Item -LiteralPath $echoScript -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $echoScript -Permanent -IgnoreErrors
 }
 
 Write-Host "gate-pool.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

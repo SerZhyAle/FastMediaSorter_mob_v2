@@ -111,12 +111,8 @@
                     android:id="@+id/networkMonitorSpeedRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
                     android:baselineAligned="false"
-                    android:clickable="true"
-                    android:focusable="true"
                     android:gravity="center_vertical"
-                    android:minHeight="@dimen/touch_target_min_height"
                     android:orientation="horizontal">
 
                     <TextView

@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.ui.tourist
 
 import androidx.lifecycle.SavedStateHandle
+import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.UnitSystem
 import com.sza.fastmediasorter.domain.model.tourist.SaveSpotResult
 import com.sza.fastmediasorter.domain.model.tourist.SavedSpot
 import com.sza.fastmediasorter.domain.model.tourist.SavedSpotsSnapshot
@@ -11,9 +13,11 @@ import com.sza.fastmediasorter.domain.model.tourist.TouristTileLayoutResolver
 import com.sza.fastmediasorter.domain.model.tourist.TouristTilePreset
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileType
 import com.sza.fastmediasorter.domain.model.tourist.WatchHealthStats
+import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.TouristSavedSpotsRepository
 import com.sza.fastmediasorter.domain.repository.TouristSpotSyncPublisher
 import com.sza.fastmediasorter.domain.repository.TouristTileConfigRepository
+import com.sza.fastmediasorter.domain.usecase.ToggleUnitSystemUseCase
 import com.sza.fastmediasorter.domain.usecase.sensors.ObserveDeviceAttitudeUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.EditTouristSpotsUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristCounterUseCase
@@ -25,6 +29,7 @@ import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristHikeUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristSpotUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import io.mockk.clearMocks
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -64,6 +69,13 @@ class TouristInfoViewModelTest {
 
     private val spotsRepository = FakeSavedSpotsRepository()
     private val tileConfigRepository = FakeTileConfigRepository()
+    private var storedSettings = AppSettings(unitSystem = UnitSystem.METRIC)
+    private val settingsRepository = mockk<SettingsRepository>(relaxed = true).also { repo ->
+        coEvery { repo.updateSettings(any<suspend (AppSettings) -> AppSettings>()) } coAnswers {
+            val transform = firstArg<suspend (AppSettings) -> AppSettings>()
+            storedSettings = transform(storedSettings)
+        }
+    }
     private val spotPublisher = object : TouristSpotSyncPublisher {
         override suspend fun publish(snapshot: SavedSpotsSnapshot) = Unit
     }
@@ -82,7 +94,20 @@ class TouristInfoViewModelTest {
             EditTouristSpotsUseCase(spotsRepository, spotPublisher),
             ObserveTouristWaypointUseCase(spotsRepository),
             mockk<SaveTouristHikeUseCase>(relaxed = true),
+            ToggleUnitSystemUseCase(settingsRepository),
         )
+
+    @Test
+    fun `toggleUnitSystem flips between METRIC and IMPERIAL`() = runTest {
+        storedSettings = AppSettings(unitSystem = UnitSystem.METRIC)
+        val viewModel = newViewModel()
+
+        viewModel.toggleUnitSystem()
+        assertEquals(UnitSystem.IMPERIAL, storedSettings.unitSystem)
+
+        viewModel.toggleUnitSystem()
+        assertEquals(UnitSystem.METRIC, storedSettings.unitSystem)
+    }
 
     @Test
     fun `selectTile WATCH_HEART_RATE ignored when the build does not offer watch health`() = runTest {
@@ -161,6 +186,7 @@ class TouristInfoViewModelTest {
         flow.value = TouristDashboardState(hasLocationPermission = true, hasActivityRecognitionPermission = false)
         var fineGranted = false
         every { observeTouristDashboardUseCase.hasLocationPermission() } returns true
+        every { observeTouristDashboardUseCase.isLocationEnabled() } returns true
         every { observeTouristDashboardUseCase.hasFineLocationPermission() } answers { fineGranted }
         val viewModel = newViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
@@ -171,6 +197,42 @@ class TouristInfoViewModelTest {
         viewModel.refreshPermissions()
 
         verify(exactly = 1) { observeTouristDashboardUseCase(any()) }
+    }
+
+    @Test
+    fun `toggling system location restarts dashboard on resume refresh`() = runTest {
+        flow.value = TouristDashboardState(
+            hasLocationPermission = true,
+            isLocationEnabled = false,
+            hasActivityRecognitionPermission = true,
+        )
+        var locationEnabled = false
+        every { observeTouristDashboardUseCase.hasLocationPermission() } returns true
+        every { observeTouristDashboardUseCase.hasFineLocationPermission() } returns true
+        every { observeTouristDashboardUseCase.hasActivityRecognitionPermission() } returns true
+        every { observeTouristDashboardUseCase.isLocationEnabled() } answers { locationEnabled }
+        val viewModel = newViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        viewModel.refreshPermissions()
+        clearMocks(observeTouristDashboardUseCase, answers = false, recordedCalls = true)
+
+        locationEnabled = true
+        viewModel.refreshPermissions()
+
+        verify(exactly = 1) { observeTouristDashboardUseCase(any()) }
+    }
+
+    @Test
+    fun `hiding the screen releases the dashboard flow without waiting for the stop timeout`() = runTest {
+        val viewModel = newViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        assertEquals(1, flow.subscriptionCount.value)
+
+        viewModel.onScreenHidden()
+        assertEquals(0, flow.subscriptionCount.value)
+
+        viewModel.onScreenShown()
+        assertEquals(1, flow.subscriptionCount.value)
     }
 
     @Test

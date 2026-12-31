@@ -19,8 +19,13 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -28,7 +33,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScript
 $gate = Join-Path $repoRoot 'scripts/quality/assert-deobfuscation-retained.ps1'
 $retain = Join-Path $repoRoot 'scripts/release/retain-deobfuscation.ps1'
 foreach ($required in @($gate, $retain)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "FAIL | not found: $required" -ForegroundColor Red
         exit 1
     }
@@ -54,11 +59,11 @@ function Assert-Gate {
 
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ('s4956-retention-' + [guid]::NewGuid().ToString('N'))
 $archive = Join-Path $scratch 'archive'
-New-Item -ItemType Directory -Path $archive -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $archive -Force | Out-Null
 
 try {
     $mapping = Join-Path $scratch 'mapping.txt'
-    Set-Content -LiteralPath $mapping -Value "com.example.Watch -> a:`n    void run() -> a"
+    Set-FmsFileDoContent -LiteralPath $mapping -Value "com.example.Watch -> a:`n    void run() -> a"
     $null = & pwsh -NoProfile -File $retain -Variant wear -VersionCode 261030807 -VersionName '2.61.0308.071' `
         -Mapping $mapping -ArchiveRoot $archive 2>&1
     if ($LASTEXITCODE -ne 0) {
@@ -67,13 +72,13 @@ try {
     }
 
     $tracks = Join-Path $scratch 'tracks.json'
-    Set-Content -LiteralPath $tracks -Value '{"wear_production":{"version_code":261030807,"version_name":"2.61.0308.071"}}'
+    Set-FmsFileDoContent -LiteralPath $tracks -Value '{"wear_production":{"version_code":261030807,"version_name":"2.61.0308.071"}}'
     $unretained = Join-Path $scratch 'tracks-unretained.json'
-    Set-Content -LiteralPath $unretained -Value '{"wear_production":{"version_code":261030909,"version_name":"2.61.0309.095"}}'
+    Set-FmsFileDoContent -LiteralPath $unretained -Value '{"wear_production":{"version_code":261030909,"version_name":"2.61.0309.095"}}'
     $none = Join-Path $scratch 'tracks-none.json'
-    Set-Content -LiteralPath $none -Value '{"wear_production":null}'
+    Set-FmsFileDoContent -LiteralPath $none -Value '{"wear_production":null}'
     $garbled = Join-Path $scratch 'tracks-garbled.json'
-    Set-Content -LiteralPath $garbled -Value 'not json'
+    Set-FmsFileDoContent -LiteralPath $garbled -Value 'not json'
 
     Assert-Gate -Label 'the published release is retained: exit 0' -Expected 0 -Match 'PASS - watch release 2\.61\.0308\.071' `
         -Arguments @('-Watch', '-TracksFile', $tracks, '-ArchiveRoot', $archive)
@@ -91,13 +96,33 @@ try {
     Assert-Gate -Label 'a code older than the baseline passes' -Expected 0 -Match 'predates the retention baseline' `
         -Arguments @('-Watch', '-WearVersionCode', '26082501', '-ArchiveRoot', $archive)
 
+    # 2027-01-02 03:15 - a release of the paired era: standard 270102031, legacy 27010203.
+    $paired = '2.70.1020.315'
+    $retainPhone = {
+        param([string]$Variant, [string]$Code)
+        $null = & pwsh -NoProfile -File $retain -Variant $Variant -VersionCode $Code -VersionName $paired `
+            -Mapping $mapping -ArchiveRoot $archive 2>&1
+        if ($LASTEXITCODE -ne 0) { Write-Host "FAIL | fixture: retaining $Variant exited $LASTEXITCODE" -ForegroundColor Red; exit 1 }
+    }
+    & $retainPhone 'standard' '270102031'
+    Assert-Gate -Label 'a paired release without its legacy payload: exit 1 with the bundle repair command' -Expected 1 `
+        -Match 'retain-deobfuscation\.ps1 -Variant legacy -VersionCode 27010203 .*-Bundle' `
+        -Arguments @('-VersionName', $paired, '-ArchiveRoot', $archive)
+    & $retainPhone 'legacy' '27010203'
+    Assert-Gate -Label 'a paired release with both payloads: exit 0' -Expected 0 -Match 'verified for: standard, legacy' `
+        -Arguments @('-VersionName', $paired, '-ArchiveRoot', $archive)
+    $null = & pwsh -NoProfile -File $retain -Variant wear -VersionCode 270103047 -VersionName '2.70.1030.415' `
+        -Mapping $mapping -ArchiveRoot $archive 2>&1
+    Assert-Gate -Label 'a watch-only release of the paired era needs no phone payload: exit 0' -Expected 0 -Match 'verified for: wear' `
+        -Arguments @('-VersionName', '2.70.1030.415', '-ArchiveRoot', $archive)
+
     # Last: it damages the stored payload the cases above read.
-    Set-Content -LiteralPath (Join-Path $archive '261030807/wear-deobfuscation.zip') -Value 'damaged'
+    Set-FmsFileDoContent -LiteralPath (Join-Path $archive '261030807/wear-deobfuscation.zip') -Value 'damaged'
     Assert-Gate -Label 'a damaged payload: exit 1' -Expected 1 -Match 'payload-unreadable' `
         -Arguments @('-Watch', '-WearVersionCode', '261030807', '-ArchiveRoot', $archive)
 }
 finally {
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
 }
 
 Write-Host ""

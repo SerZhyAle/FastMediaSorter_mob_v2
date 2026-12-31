@@ -19,6 +19,20 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+private const val TREE_PATH_ROOT = "tree"
+
+/**
+ * A grant is stored for the picked tree alone, while a sub-folder of it is addressed as that tree plus
+ * `document/<id>`, so the two addresses are never equal below the root.
+ */
+internal fun isCoveredByGrant(grant: Uri, folder: Uri): Boolean {
+    val granted = grant.pathSegments
+    val insideTree = grant.authority == folder.authority &&
+        granted.firstOrNull() == TREE_PATH_ROOT &&
+        folder.pathSegments.take(granted.size) == granted
+    return grant == folder || insideTree
+}
+
 /**
  * Storage Access Framework half of [LocalMediaScanner] - everything reachable only through a
  * `content://` tree uri. It shares no state with the MediaStore path, so it takes [context] and
@@ -80,12 +94,7 @@ internal class SafMediaScanner(private val context: Context) {
      */
     fun isFolderReachable(uriString: String): Boolean = runCatching {
         val uri = SafHelper.parseUri(uriString)
-        val documentId = if (DocumentsContract.isDocumentUri(context, uri)) {
-            DocumentsContract.getDocumentId(uri)
-        } else {
-            DocumentsContract.getTreeDocumentId(uri)
-        }
-        val folderUri = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
+        val folderUri = DocumentsContract.buildDocumentUriUsingTree(uri, folderDocumentId(uri))
         context.contentResolver.query(folderUri, MODIFIED_PROJECTION, null, null, null)
             ?.use { cursor -> cursor.moveToFirst() } == true
     }.getOrElse { error ->
@@ -93,13 +102,10 @@ internal class SafMediaScanner(private val context: Context) {
         false
     }
 
-    /** One-row query of the tree root, so a cached listing can be checked without walking the tree. */
+    /** One-row query of the folder itself, so a cached listing can be checked without walking the tree. */
     fun folderLastModified(uriString: String): Long? = runCatching {
         val treeUri = SafHelper.parseUri(uriString)
-        val rootUri = DocumentsContract.buildDocumentUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri)
-        )
+        val rootUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, folderDocumentId(treeUri))
         context.contentResolver.query(rootUri, MODIFIED_PROJECTION, null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getLong(0) else null
         }
@@ -127,8 +133,7 @@ internal class SafMediaScanner(private val context: Context) {
         val treeUri = SafHelper.parseUri(request.uriString)
         val sink = ScanSink(onProgress)
         if (hasReadPermission(treeUri)) {
-            val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-            sink.pending.add(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, rootId))
+            sink.pending.add(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, folderDocumentId(treeUri)))
             while (sink.pending.isNotEmpty() && !sink.stopped) {
                 currentCoroutineContext().ensureActive()
                 readFolder(sink.pending.removeFirst(), treeUri, request, sink)
@@ -153,7 +158,7 @@ internal class SafMediaScanner(private val context: Context) {
     private suspend fun readRow(row: DocumentRow, treeUri: Uri, request: ScanRequest, sink: ScanSink) {
         val name = row.name
         when {
-            name == null -> Unit
+            name == null || TrashFolderContract.isSystemTrashed(name) -> Unit
             !request.showHiddenFiles && name.startsWith(HIDDEN_PREFIX) -> Unit
             row.isDirectory -> queueSubFolder(name, row.docId, treeUri, request, sink)
             else -> cursorMediaFile(row, name, treeUri, request)?.let { sink.addFile(it) }
@@ -223,10 +228,11 @@ internal class SafMediaScanner(private val context: Context) {
     ): List<MediaFile> {
         val folder = readableTree(uriString) ?: return emptyList()
         val children = folder.listFiles()
+        val listed = children.filterNot { TrashFolderContract.isSystemTrashed(it.name.orEmpty()) }
         val visible = if (showHiddenFiles) {
-            children.toList()
+            listed
         } else {
-            children.filter { !it.name.orEmpty().startsWith(HIDDEN_PREFIX) }
+            listed.filter { !it.name.orEmpty().startsWith(HIDDEN_PREFIX) }
         }
         return visible
             .mapNotNull { child -> directoryEntry(child, supportedTypes, sizeFilter) }
@@ -305,9 +311,17 @@ internal class SafMediaScanner(private val context: Context) {
         return folder?.takeIf { it.exists() && it.isDirectory }
     }
 
+    /** A sub-folder's own id; the tree's id answers only for the picked folder itself. */
+    private fun folderDocumentId(uri: Uri): String =
+        if (DocumentsContract.isDocumentUri(context, uri)) {
+            DocumentsContract.getDocumentId(uri)
+        } else {
+            DocumentsContract.getTreeDocumentId(uri)
+        }
+
     private fun hasReadPermission(uri: Uri): Boolean =
         context.contentResolver.persistedUriPermissions
-            .any { it.uri == uri && it.isReadPermission }
+            .any { it.isReadPermission && isCoveredByGrant(it.uri, uri) }
 
     private fun matchesSize(size: Long, type: MediaType, sizeFilter: SizeFilter?): Boolean =
         sizeFilter == null || MediaTypeUtils.isFileSizeInRange(size, type, sizeFilter)
@@ -319,9 +333,10 @@ internal class SafMediaScanner(private val context: Context) {
         while (queue.isNotEmpty()) {
             queue.removeFirst().listFiles().forEach { child ->
                 val trash = child.name?.let(TrashFolderContract::matchesTrashSegment) == true
-                if (child.isDirectory && !trash) {
+                val systemTrash = TrashFolderContract.isSystemTrashed(child.name.orEmpty())
+                if (child.isDirectory && !trash && !systemTrash) {
                     queue.add(child)
-                } else if (child.isFile) {
+                } else if (child.isFile && !systemTrash) {
                     result.add(child)
                 }
             }

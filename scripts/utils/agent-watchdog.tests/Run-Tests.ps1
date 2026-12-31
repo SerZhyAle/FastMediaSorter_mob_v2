@@ -12,6 +12,9 @@
 Exit codes: 0 every test passed, 1 at least one failed.
 #>
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -35,8 +38,8 @@ function Assert-That {
 Write-Output 'agent-watchdog contract'
 
 # 1 - the file exists and documents its exit codes, per the reachable-exit-code contract.
-$body = Get-Content -LiteralPath $script:watchdog -Raw
-Assert-That 'script exists' (Test-Path -LiteralPath $script:watchdog)
+$body = Get-FmsFileDoContent -LiteralPath $script:watchdog -Raw
+Assert-That 'script exists' (Test-FmsFileDoPath -LiteralPath $script:watchdog)
 # (?s) so the match spans the wrapped header line - without it the assertion fails on formatting
 # rather than on the contract it means to check.
 Assert-That 'header declares its exit codes' ($body -match '(?s)Exit codes:\s*0 .*\b2\b.*\b3\b')
@@ -56,14 +59,14 @@ foreach ($case in @(
 # 3 - a dry run completes, reports itself as a dry run, and kills nothing. The log is the evidence:
 #     a real kill writes KILLED, a dry run writes WOULD KILL, and the two are never both correct.
 $logFile = Join-Path $repoRoot 'temp/scratch/watchdog/watchdog.log'
-$before = if (Test-Path -LiteralPath $logFile) { (Get-Item -LiteralPath $logFile).Length } else { 0 }
+$before = if (Test-FmsFileDoPath -LiteralPath $logFile) { (Get-FmsFileDoItemFact -LiteralPath $logFile).Length } else { 0 }
 
 $output = & pwsh -NoProfile -File $script:watchdog -MaxPasses 1 -WhatIf 2>&1
 Assert-That 'dry run exits 0' ($LASTEXITCODE -eq 0) "exit was $LASTEXITCODE"
 Assert-That 'dry run announces itself' (($output -join "`n") -match 'whatIf=True')
 
-$newText = if (Test-Path -LiteralPath $logFile) {
-    $all = Get-Content -LiteralPath $logFile -Raw
+$newText = if (Test-FmsFileDoPath -LiteralPath $logFile) {
+    $all = Get-FmsFileDoContent -LiteralPath $logFile -Raw
     if ($before -gt 0 -and $all.Length -gt $before) { $all.Substring($before) } else { $all }
 } else { '' }
 Assert-That 'dry run killed nothing' ($newText -notmatch '^\S+ \S+\s+KILLED ')

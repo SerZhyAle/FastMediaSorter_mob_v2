@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
@@ -122,5 +123,34 @@ class RemoteControlDecisionStoreTest {
         val filtered = RemoteControllerGrantCodec.decodeV3(unknownTransport)
         assertEquals(1, filtered.size)
         assertEquals(RemoteTransport.VIA_GD, filtered.single().transport)
+    }
+
+    @Test
+    fun `new-devices template seen and blocked codecs round-trip per carrier and fail closed`() {
+        val templates = mapOf(
+            RemoteTransport.SERVER to mapOf("status" to RemoteAccessLevel.ALWAYS),
+            RemoteTransport.VIA_GD to mapOf("status" to RemoteAccessLevel.ASK),
+        )
+        assertEquals(
+            templates,
+            RemoteNewDeviceTemplateCodec.decodeTemplates(RemoteNewDeviceTemplateCodec.encodeTemplates(templates)),
+        )
+        val broken = """{"v":1,"templates":{"unknown":{"status":"always"},"server":{"status":"bad"}}}"""
+        assertTrue(RemoteNewDeviceTemplateCodec.decodeTemplates(broken).isEmpty())
+
+        val seen = mapOf(
+            RemoteControllerKey("pc-1", RemoteTransport.SERVER) to "kem-1",
+            RemoteControllerKey("pc-2", RemoteTransport.VIA_GD) to "kem-2",
+        )
+        assertEquals(seen, RemoteNewDeviceTemplateCodec.decodeSeen(RemoteNewDeviceTemplateCodec.encodeSeen(seen)))
+
+        val blocked = setOf(
+            RemoteControllerKey("pc-1", RemoteTransport.SERVER),
+            RemoteControllerKey("pc-2", RemoteTransport.VIA_GD),
+        )
+        assertEquals(
+            blocked,
+            RemoteNewDeviceTemplateCodec.decodeKeySet(RemoteNewDeviceTemplateCodec.encodeKeySet(blocked)),
+        )
     }
 }

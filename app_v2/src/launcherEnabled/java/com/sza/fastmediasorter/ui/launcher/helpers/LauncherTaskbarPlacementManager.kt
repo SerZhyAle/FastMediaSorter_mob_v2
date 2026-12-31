@@ -44,6 +44,7 @@ class LauncherTaskbarPlacementManager(
     private val lifecycleOwner: LifecycleOwner,
     private val root: ConstraintLayout,
     private val onEdge: (LauncherTaskbarEdge) -> Unit = {},
+    private val onEdgeApplied: (LauncherTaskbarEdge) -> Unit = {},
 ) {
 
     /** Follow the stored placement for as long as [lifecycleOwner] is started. Call once from the host. */
@@ -52,6 +53,7 @@ class LauncherTaskbarPlacementManager(
             onEdge(edge)
             applyConstraints(edge)
             applyFocusOrder(edge)
+            onEdgeApplied(edge)
         }
     }
 

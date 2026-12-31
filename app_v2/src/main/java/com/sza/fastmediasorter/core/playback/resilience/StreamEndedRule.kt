@@ -1,5 +1,8 @@
 package com.sza.fastmediasorter.core.playback.resilience
 
+import com.sza.streams.catalog.StreamAudioFailure
+import com.sza.streams.catalog.StreamFailureClass
+
 /** What a playback site does when its player reaches the end of the media. */
 internal enum class StreamEndedOutcome {
 

@@ -128,7 +128,9 @@ class LauncherAppActionMenuManager(
         // Modal so D-pad, keyboard and mouse focus enter the list instead of staying on the desktop.
         popup.isModal = true
         popup.width = maxOf(anchor.width, minWidth)
-        popup.setAdapter(LauncherAppShortcutAdapter(anchor.context, rows))
+        val adapter = LauncherAppShortcutAdapter(anchor.context, rows)
+        popup.setAdapter(adapter)
+        popup.liftWhenCramped(anchor, adapter)
         popup.setOnItemClickListener { _, _, position, _ ->
             popup.dismiss()
             select(anchor, rows[position])

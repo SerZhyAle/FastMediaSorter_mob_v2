@@ -89,6 +89,9 @@ param(
     [string] $VersionStamp
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\project-paths.ps1"
 . "$PSScriptRoot\filedo-cli.ps1"
 
@@ -100,7 +103,7 @@ function Copy-VersionedArtifact([string]$Directory) {
     $versionedName = "${stem}_$version$extension"
     $destination = Join-Path $Directory $versionedName
     try {
-        Copy-FileDoItem -Source $Path[0] -Destination $destination -Replace -Permanent
+        Copy-FmsFileDoItem -Source $Path[0] -Destination $destination -Replace -Permanent
     }
     catch {
         Write-Error "publish-artifact: version-named copy failed: $_" -ErrorAction Continue
@@ -110,10 +113,10 @@ function Copy-VersionedArtifact([string]$Directory) {
 
     # Only names this function writes are removed: the stem, a dotted numeric version, the extension.
     $superseded = "^$([regex]::Escape($stem))_\d+(\.\d+){1,3}$([regex]::Escape($extension))$"
-    Get-ChildItem -LiteralPath $Directory -File |
+    Get-FmsFileDoChildItem -LiteralPath $Directory -File |
         Where-Object { $_.Name -match $superseded -and $_.Name -ne $versionedName } |
         ForEach-Object {
-            try { Remove-FileDoItem -Path $_.FullName -Permanent }
+            try { Remove-FmsFileDoItem -Path $_.FullName -Permanent }
             catch { Write-Warning "publish-artifact: superseded copy left in place: $($_.Exception.Message)" }
         }
 }
@@ -124,7 +127,7 @@ if (-not [string]::IsNullOrWhiteSpace($VersionStamp) -and $Path.Count -eq 1) {
     else { Write-Warning "publish-artifact: '$VersionStamp' is not a version - no version-named copy" }
 }
 
-$missing = $Path | Where-Object { -not (Test-Path -LiteralPath $_) }
+$missing = $Path | Where-Object { -not (Test-FmsFileDoPath -LiteralPath $_) }
 if ($missing) {
     Write-Error "publish-artifact: artifact not found: $($missing -join ', ')" -ErrorAction Continue
     exit 1
@@ -155,9 +158,9 @@ if (-not $PSBoundParameters.ContainsKey('CommanderDir')) {
     $CommanderDir = Get-ArtifactSink -Kind Commander
     if (-not $CommanderDir) { exit 0 }
 }
-elseif (-not (Test-Path -LiteralPath $CommanderDir)) {
+elseif (-not (Test-FmsFileDoPath -LiteralPath $CommanderDir)) {
     try {
-        New-Item -ItemType Directory -Path $CommanderDir -ErrorAction Stop | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $CommanderDir -ErrorAction Stop | Out-Null
     }
     catch {
         Write-Error "publish-artifact: Commander folder unavailable ($CommanderDir): $_" -ErrorAction Continue
@@ -166,7 +169,7 @@ elseif (-not (Test-Path -LiteralPath $CommanderDir)) {
 }
 
 $commanderSource = if ([string]::IsNullOrWhiteSpace($CommanderPath)) { $Path[0] } else { $CommanderPath }
-if (-not (Test-Path -LiteralPath $commanderSource)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $commanderSource)) {
     Write-Error "publish-artifact: -CommanderPath does not exist: $commanderSource" -ErrorAction Continue
     exit 1
 }
@@ -178,7 +181,7 @@ $commanderName = if ($Path.Count -eq 1 -and -not [string]::IsNullOrWhiteSpace($N
 $destPath = Join-Path $CommanderDir $commanderName
 
 try {
-    Copy-FileDoItem -Source $source.FullName -Destination $destPath -Replace -Permanent
+    Copy-FmsFileDoItem -Source $source.FullName -Destination $destPath -Replace -Permanent
 }
 catch {
     Write-Error "publish-artifact: Commander copy failed: $_" -ErrorAction Continue

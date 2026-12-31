@@ -76,8 +76,6 @@
     <string name="delete_failed">Не получилось удалить файлы.</string>
     <string name="delete_folder_confirm">Удалить папку «%1$s» и всё её содержимое? Это нельзя отменить.</string>
     <string name="delete_folder_trash_confirm">Удалить папку «%1$s» и всё её содержимое? Она будет перемещена в корзину, а не удалена окончательно.</string>
-    <string name="delete_n_files_from_network_title">Удалить %d файлов из сети?</string>
-    <string name="delete_n_folders_confirm">Удалить %1$d папок и весь их контент? Это нельзя отменить.</string>
     <string name="delete_old_files">Удалить старые файлы</string>
     <string name="delete_permanently">Удалить безвозвратно</string>
     <string name="delete_permission_denied">Нет разрешения на удаление этого файла</string>
@@ -86,7 +84,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Корзина недоступна для части файлов - удалены без возможности восстановления.</string>
     <string name="deleted_n_file_s">Удалено %1$d файл(ов)</string>
     <string name="deleted_n_files">Удалили %1$d файлов.</string>
-    <string name="deleted_n_of_m_files">Удалили %1$d из %2$d файлов.</string>
     <string name="file_already_exists">Файл уже существует: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (пропущен - уже есть в %2$s)</string>
     <string name="file_already_exists_skip">%1$s (пропущен - файл уже существует)</string>
@@ -160,4 +157,22 @@
     <string name="addresource_connection_auth_failed">Сервер не принял вход. Проверьте имя пользователя и пароль или ключ.</string>
     <string name="addresource_connection_unreachable">Сервер недоступен. Проверьте адрес и порт и убедитесь, что сервер включён.</string>
     <string name="addresource_connection_host_not_found">Сервер с таким именем не найден. Проверьте, правильно ли написан адрес.</string>
+    <string name="file_info_type_image">Изображение</string>
+    <string name="file_info_type_video">Видео</string>
+    <string name="file_info_type_audio">Аудио</string>
+    <string name="file_info_type_text">Текст</string>
+    <string name="file_info_type_archive">Архив</string>
+    <string name="file_info_type_disk_image">Образ диска</string>
+    <string name="file_info_type_binary">Другой файл</string>
+    <string name="file_info_type_office">Офисный документ</string>
+    <string name="file_info_type_program">Программа</string>
+    <string name="addresource_connection_refused">Сервер отклонил подключение. Проверьте номер порта и убедитесь, что на сервере запущена служба доступа к файлам.</string>
+    <string name="sftp_test_success_password">Подключение SFTP к %1$s:%2$d установлено. Вход по паролю.</string>
+    <string name="sftp_test_success_key">Подключение SFTP к %1$s:%2$d установлено. Вход по закрытому ключу.</string>
+    <string name="ftp_test_success">Подключение FTP к %1$s:%2$d установлено (пассивный режим).</string>
+    <string name="import_fav_preview_new">Будет добавлено новых: %1$d</string>
+    <string name="import_fav_preview_existing">Уже в избранном: %1$d</string>
+    <string name="import_fav_preview_more">И ещё: %1$d</string>
+    <string name="delete_moved_to_system_trash">Перемещено в корзину Android - восстановить можно в приложении Файлы или Галерея в течение 30 дней.</string>
+    <string name="move_source_not_deleted">Не удалось удалить оригинал, поэтому файл не перемещён.</string>
 </resources>

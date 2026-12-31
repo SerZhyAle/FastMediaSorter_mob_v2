@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Invisible gap between the player error actions, whether they sit side by side or stacked. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <size
+        android:width="@dimen/margin_medium"
+        android:height="@dimen/margin_small" />
+    <solid android:color="@android:color/transparent" />
+</shape>

@@ -7,6 +7,7 @@ import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.LongTextComplicationData
 import androidx.wear.watchface.complications.data.MonochromaticImage
+import androidx.wear.watchface.complications.data.MonochromaticImageComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
@@ -59,6 +60,7 @@ abstract class BaseWearComplicationService : SuspendingComplicationDataSourceSer
         val data: ComplicationData? = when (type) {
             ComplicationType.SHORT_TEXT -> buildShortText(value, tapIntent)
             ComplicationType.LONG_TEXT -> buildLongText(value, tapIntent)
+            ComplicationType.MONOCHROMATIC_IMAGE -> buildImage(value, tapIntent)
             else -> null
         }
         return data
@@ -87,6 +89,21 @@ abstract class BaseWearComplicationService : SuspendingComplicationDataSourceSer
             text = PlainComplicationText.Builder(value.longText).build(),
             contentDescription = PlainComplicationText.Builder(value.contentDescription).build()
         ).setMonochromaticImage(createMonochromaticImage())
+
+        if (tapIntent != null) {
+            builder.setTapAction(tapIntent)
+        }
+        return builder.build()
+    }
+
+    private fun buildImage(
+        value: WearComplicationText,
+        tapIntent: PendingIntent?
+    ): MonochromaticImageComplicationData {
+        val builder = MonochromaticImageComplicationData.Builder(
+            monochromaticImage = createMonochromaticImage(),
+            contentDescription = PlainComplicationText.Builder(value.contentDescription).build()
+        )
 
         if (tapIntent != null) {
             builder.setTapAction(tapIntent)

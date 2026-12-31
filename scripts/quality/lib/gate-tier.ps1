@@ -16,6 +16,9 @@
 # Failing safe is the contract: an unreadable registry, an unknown tier word or a check with no row all
 # resolve to "run it", never to "skip it", so this library can slow a run down but never weaken a release.
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 function Resolve-ActiveTier {
     param([string]$Requested)
     foreach ($candidate in @($Requested, $env:FMS_TIER)) {
@@ -35,8 +38,8 @@ function Get-GateTierRegistry {
     $script:GateTierRegistryLoaded = $true
     $path = Join-Path $PSScriptRoot '..\gate-tiers.json'
     try {
-        if (Test-Path -LiteralPath $path) {
-            $script:GateTierRegistry = Get-Content -LiteralPath $path -Raw -Encoding utf8 | ConvertFrom-Json
+        if (Test-FmsFileDoPath -LiteralPath $path) {
+            $script:GateTierRegistry = Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding utf8 | ConvertFrom-Json
         }
     }
     catch {

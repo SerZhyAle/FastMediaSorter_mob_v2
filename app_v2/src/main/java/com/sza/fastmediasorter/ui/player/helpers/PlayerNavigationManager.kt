@@ -55,11 +55,12 @@ class PlayerNavigationManager(
                         return true
                     }
                     
-                    val isMediaPlaying = currentFile?.type == MediaType.VIDEO ||
-                                       currentFile?.type == MediaType.AUDIO
+                    val state = viewModel.state.value
+                    val isVideoEligible = currentFile?.type == MediaType.VIDEO && !state.skipVideosInSlideshow
+                    val isMediaPlaying = isVideoEligible || currentFile?.type == MediaType.AUDIO
 
                     // If playToEndInSlideshow is enabled and media is playing, don't auto-advance
-                    if (viewModel.state.value.playToEndInSlideshow && isMediaPlaying) {
+                    if (state.playToEndInSlideshow && isMediaPlaying) {
                         // Will be handled by exoPlayerListener.STATE_ENDED
                         // Don't restart timer - wait for playback to end
                         return false
@@ -108,8 +109,8 @@ class PlayerNavigationManager(
                 override fun shouldSuppressTimer(): Boolean {
                     val state = viewModel.state.value
                     val currentFile = state.currentFile
-                    val isMedia = currentFile?.type == MediaType.VIDEO ||
-                                  currentFile?.type == MediaType.AUDIO
+                    val isVideoEligible = currentFile?.type == MediaType.VIDEO && !state.skipVideosInSlideshow
+                    val isMedia = isVideoEligible || currentFile?.type == MediaType.AUDIO
                     return state.playToEndInSlideshow && isMedia
                 }
             }
@@ -389,22 +390,41 @@ class PlayerNavigationManager(
      */
     fun updateSlideshowState() {
         syncMediaLibraryMode()
-        if (viewModel.state.value.isSlideShowActive && !viewModel.state.value.isPaused) {
-            val intervalSeconds = (viewModel.state.value.slideShowInterval / 1000).toInt()
-            
-            // Enable slideshow bias for efficient prefetching during slideshow
-            activity.imageLoadingManager.setSlideshowBias(true)
-            
-            if (!slideshowController.isActive()) {
-                slideshowController.startSlideshow(intervalSeconds)
-            } else {
-                slideshowController.updateInterval(intervalSeconds)
-                slideshowController.restartTimer()
+        val state = viewModel.state.value
+        when (slideshowTimerSyncFor(state.isSlideShowActive, state.isPaused)) {
+            SlideshowTimerSync.RUN -> runSlideshowTimer((state.slideShowInterval / 1000).toInt())
+            // Stopping here would report the show as ended back to the view model, so a paused show
+            // (settings dialog open while the screen rotates) could never resume.
+            SlideshowTimerSync.HOLD -> {
+                if (!slideshowController.isPaused()) {
+                    slideshowController.pauseSlideshow()
+                }
             }
-        } else {
-            // Disable slideshow bias when slideshow ends
-            activity.imageLoadingManager.setSlideshowBias(false)
-            slideshowController.stopSlideshow()
+            SlideshowTimerSync.STOP -> {
+                // Disable slideshow bias when slideshow ends
+                activity.imageLoadingManager.setSlideshowBias(false)
+                slideshowController.stopSlideshow()
+            }
         }
     }
+
+    private fun runSlideshowTimer(intervalSeconds: Int) {
+        // Enable slideshow bias for efficient prefetching during slideshow
+        activity.imageLoadingManager.setSlideshowBias(true)
+        if (!slideshowController.isActive()) {
+            slideshowController.startSlideshow(intervalSeconds)
+        } else {
+            slideshowController.updateInterval(intervalSeconds)
+            slideshowController.restartTimer()
+        }
+    }
+}
+
+/** What the slide timer does for the view model's slideshow flags. */
+internal enum class SlideshowTimerSync { RUN, HOLD, STOP }
+
+internal fun slideshowTimerSyncFor(isShowActive: Boolean, isPaused: Boolean): SlideshowTimerSync = when {
+    !isShowActive -> SlideshowTimerSync.STOP
+    isPaused -> SlideshowTimerSync.HOLD
+    else -> SlideshowTimerSync.RUN
 }

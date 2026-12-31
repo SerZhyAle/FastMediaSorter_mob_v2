@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.data.wear.NoOpTouristTileSyncPublisher
 import com.sza.fastmediasorter.data.wear.NoOpWatchBatteryReportRepository
 import com.sza.fastmediasorter.data.wear.NoOpWatchFaceInstallRepository
 import com.sza.fastmediasorter.data.wear.NoOpWatchHikeInbox
+import com.sza.fastmediasorter.data.wear.NoOpWearCircleHandoverGateway
 import com.sza.fastmediasorter.data.wear.NoOpWearFileTransferRepository
 import com.sza.fastmediasorter.data.wear.NoOpWearWatchMediaScanner
 import com.sza.fastmediasorter.data.wear.NoOpWearableDataLayerRepository
@@ -16,6 +17,7 @@ import com.sza.fastmediasorter.domain.repository.TouristSpotSyncPublisher
 import com.sza.fastmediasorter.domain.repository.TouristTileSyncPublisher
 import com.sza.fastmediasorter.domain.repository.WatchBatteryReportRepository
 import com.sza.fastmediasorter.domain.repository.WatchFaceInstallRepository
+import com.sza.fastmediasorter.domain.repository.WearCircleHandoverGateway
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
 import com.sza.fastmediasorter.domain.scanner.WearWatchMediaScanner
@@ -31,8 +33,8 @@ import javax.inject.Singleton
  * companion, FOSS included (see `sourceSets` in `app_v2/build.gradle.kts`). Binds the inert Wear
  * repositories, scanner, camera-session announcer and battery-report sender.
  *
- * S1951 added legacy: its applicationIdSuffix ".legacy" cannot match the watch app's
- * applicationId, and Play Services routes the Data Layer by that identity.
+ * legacy is here by product decision, not by identity: its release id matches the watch app, but
+ * the companion stays out of the build for old and weak phones.
  *
  * Paired with the same-named module in `src/wearGms/java/` (the GMS impl binding). AGP mounts
  * exactly one of the two per flavor (see `app_v2/build.gradle.kts` `sourceSets`), mirroring
@@ -101,4 +103,10 @@ abstract class WearModule {
     abstract fun bindTouristTileSyncPublisher(
         impl: NoOpTouristTileSyncPublisher
     ): TouristTileSyncPublisher
+
+    @Binds
+    @Singleton
+    abstract fun bindWearCircleHandoverGateway(
+        impl: NoOpWearCircleHandoverGateway
+    ): WearCircleHandoverGateway
 }

@@ -28,12 +28,13 @@ class AccountSelectionManager(
         onNoneAvailable: () -> Unit,
         onCancelled: () -> Unit,
         onAddAccount: (() -> Unit)? = null,
+        forcePicker: Boolean = false,
     ) {
         val accounts = repository.listAccountsForHost(host).filter { !it.isDismissed && it.hasSessionCookie }
         Timber.i("AccountSelectionManager: host=%s accounts=%d", host, accounts.size)
         when {
             accounts.isEmpty() -> onNoneAvailable()
-            accounts.size == 1 -> {
+            accounts.size == 1 && !forcePicker -> {
                 val selected = accounts.first()
                 markSelected(selected)
                 onSelected(selected)

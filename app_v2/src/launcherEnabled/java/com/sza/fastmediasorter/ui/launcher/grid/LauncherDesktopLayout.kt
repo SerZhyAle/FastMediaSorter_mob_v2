@@ -1,10 +1,15 @@
 package com.sza.fastmediasorter.ui.launcher.grid
 
 import android.content.Context
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebView
+import android.widget.AbsSeekBar
+import android.widget.EditText
+import android.widget.TextView
 import com.sza.fastmediasorter.R
 import kotlin.math.floor
 
@@ -68,12 +73,29 @@ class LauncherDesktopLayout @JvmOverloads constructor(
             requestLayout()
         }
 
+    /**
+     * FMSAND-6144: resting rows occupied solely by folded section drawers. Each such row is drawn at
+     * [compactDrawerRowHeightPx] (capped by the square edge) while edit mode keeps it empty so every
+     * drag, drop, resize and empty-slot square remains uniform.
+     */
+    var compactRowIndices: Set<Int> = emptySet()
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
+
+    private val compactDrawerRowHeightPx =
+        resources.getDimensionPixelSize(R.dimen.launcher_folded_drawer_row_height)
+
     /** A child's place on the canvas. The binder supplies these; nothing else needs to know a cell. */
     class CellLayoutParams(
         val row: Int,
         val col: Int,
         val spanW: Int,
         val spanH: Int,
+        val packedSlotIndex: Int = 0,
+        val packedSlotCount: Int = 0,
     ) : ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
 
     override fun generateDefaultLayoutParams(): LayoutParams = CellLayoutParams(0, 0, 1, 1)
@@ -84,15 +106,16 @@ class LauncherDesktopLayout @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
+        val contentWidth = (width - paddingLeft - paddingRight).coerceAtLeast(0)
         val cellSize = cellSize(width)
         forEachCell { child, params ->
-            val bounds = boundsOf(params, cellSize)
+            val bounds = boundsOf(params, cellSize, contentWidth)
             child.measure(
                 MeasureSpec.makeMeasureSpec(bounds.width, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(bounds.height, MeasureSpec.EXACTLY),
             )
         }
-        val contentHeight = paddingTop + contentRows * cellSize + paddingBottom
+        val contentHeight = paddingTop + rowTopPx(contentRows, cellSize) + paddingBottom
         val minHeight = MeasureSpec.getSize(heightMeasureSpec)
         val height = when (MeasureSpec.getMode(heightMeasureSpec)) {
             MeasureSpec.EXACTLY -> minHeight
@@ -103,9 +126,11 @@ class LauncherDesktopLayout @JvmOverloads constructor(
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val cellSize = cellSize(r - l)
+        val totalWidth = r - l
+        val contentWidth = (totalWidth - paddingLeft - paddingRight).coerceAtLeast(0)
+        val cellSize = cellSize(totalWidth)
         forEachCell { child, params ->
-            val bounds = boundsOf(params, cellSize)
+            val bounds = boundsOf(params, cellSize, contentWidth)
             val left = paddingLeft + bounds.left
             val top = paddingTop + bounds.top
             child.layout(left, top, left + bounds.width, top + bounds.height)
@@ -122,7 +147,7 @@ class LauncherDesktopLayout @JvmOverloads constructor(
     fun cellAt(x: Float, y: Float): LauncherGridGeometry.CellFootprint {
         val cellSize = cellSize(width).coerceAtLeast(1)
         val col = ((x - paddingLeft) / cellSize).toInt()
-        val row = ((y - paddingTop) / cellSize).toInt()
+        val row = rowAtLocalY(y - paddingTop, cellSize)
         return LauncherGridGeometry.footprint(row, col, spanW = 1, spanH = 1, columns = columns)
     }
 
@@ -155,15 +180,34 @@ class LauncherDesktopLayout @JvmOverloads constructor(
      * right to be pulled back onto the grid, while a press decides where a *new* cell is created, and
      * clamping there would place the item somewhere the user did not point at.
      */
-    fun slotAt(x: Float, y: Float): LauncherGridGeometry.Slot? = LauncherGridGeometry.slotAt(
-        // floor, not truncation: a press a fraction of a pixel left of the grid must stay negative, or
-        // toInt() would round it back to 0 and report a slot for a point that is outside.
-        xPx = floor(x - paddingLeft).toInt(),
-        yPx = floor(y - paddingTop).toInt(),
-        cellSize = cellSize(width).coerceAtLeast(1),
-        columns = columns,
-        rows = rows,
-    )
+    fun slotAt(x: Float, y: Float): LauncherGridGeometry.Slot? {
+        val cellSize = cellSize(width).coerceAtLeast(1)
+        val colX = floor(x - paddingLeft).toInt()
+        val row = rowAtLocalY(y - paddingTop, cellSize)
+        return if (row < 0 || row >= rows || colX < 0) {
+            null
+        } else {
+            val col = colX / cellSize
+            LauncherGridGeometry.Slot(row = row, col = col).takeIf { col < columns }
+        }
+    }
+
+    /**
+     * FMSAND-6144: bottom padding in px that keeps only whole rows visible inside [viewportHeightPx],
+     * accounting for compact folded-drawer rows in [compactRowIndices].
+     */
+    fun wholeVisibleBottomPaddingPx(viewportHeightPx: Int, cellSizePx: Int): Int {
+        if (viewportHeightPx <= 0 || cellSizePx <= 0) return 0
+        var sum = 0
+        var fittedRows = 0
+        while (true) {
+            val nextHeight = rowHeightPx(fittedRows, cellSizePx)
+            if (nextHeight <= 0 || sum + nextHeight > viewportHeightPx) break
+            sum += nextHeight
+            fittedRows += 1
+        }
+        return if (fittedRows > 0) viewportHeightPx - sum else 0
+    }
 
     /** The current cell edge in px - the one authoritative size the resize gesture reads (S1093). */
     fun currentCellSize(): Int = cellSize(width)
@@ -184,29 +228,162 @@ class LauncherDesktopLayout @JvmOverloads constructor(
     }
 
     /** True when a screen coordinate lands on a rendered gadget, whose child controls own gestures. */
-    fun hasGadgetAtScreenPosition(screenX: Float, screenY: Float): Boolean {
+    fun hasGadgetAtScreenPosition(screenX: Float, screenY: Float): Boolean =
+        gadgetAtScreenPosition(screenX, screenY) != null
+
+    /**
+     * True when a gadget touch lands on a control that consumes horizontal drags itself:
+     * WebView, seek bars, active or populated text editors, selected text, or horizontally scrollable views.
+     */
+    fun hasHorizontalGestureConsumerAtScreenPosition(screenX: Float, screenY: Float): Boolean {
+        val gadgetCard = gadgetAtScreenPosition(screenX, screenY) ?: return false
+        return hasHorizontalConsumerInSubtree(gadgetCard, screenX, screenY, IntArray(2))
+    }
+
+    /**
+     * True when a horizontal desktop swipe may start at the given screen coordinate: either inside
+     * [gridScroll] outside horizontal gesture consumers, or on the horizontal strip spanned by the
+     * visible [pageIndicator] beneath the grid.
+     */
+    fun allowsHorizontalSwipeAtScreenPosition(
+        gridScroll: View,
+        pageIndicator: View,
+        screenX: Float,
+        screenY: Float,
+    ): Boolean {
+        val gridBounds = Rect()
+        val x = screenX.toInt()
+        val y = screenY.toInt()
+        val indicatorBounds = Rect()
+        return when {
+            !gridScroll.getGlobalVisibleRect(gridBounds) -> false
+            gridBounds.contains(x, y) -> !hasHorizontalGestureConsumerAtScreenPosition(screenX, screenY)
+            else ->
+                pageIndicator.visibility == VISIBLE &&
+                    pageIndicator.getGlobalVisibleRect(indicatorBounds) &&
+                    x in gridBounds.left until gridBounds.right &&
+                    y in indicatorBounds.top until indicatorBounds.bottom
+        }
+    }
+
+    private fun gadgetAtScreenPosition(screenX: Float, screenY: Float): View? {
         val location = IntArray(2)
         getLocationOnScreen(location)
         val localX = screenX - location[0]
         val localY = screenY - location[1]
-        return (0 until childCount).any { index ->
-            getChildAt(index).let { child ->
-                child.id == R.id.cardLauncherGadget &&
-                    child.visibility == VISIBLE &&
-                    localX >= child.left && localX < child.right &&
-                    localY >= child.top && localY < child.bottom
+        for (index in 0 until childCount) {
+            val child = getChildAt(index)
+            val isGadget = child.id == R.id.cardLauncherGadget && child.visibility == VISIBLE
+            val inBounds = localX >= child.left && localX < child.right &&
+                localY >= child.top && localY < child.bottom
+            if (isGadget && inBounds) {
+                return child
             }
         }
+        return null
+    }
+
+    private fun hasHorizontalConsumerInSubtree(
+        view: View,
+        screenX: Float,
+        screenY: Float,
+        location: IntArray,
+    ): Boolean {
+        if (view.visibility != VISIBLE || !containsScreenPoint(view, screenX, screenY, location)) {
+            return false
+        }
+        val childHit = view is ViewGroup && (view.childCount - 1 downTo 0).any { index ->
+            hasHorizontalConsumerInSubtree(view.getChildAt(index), screenX, screenY, location)
+        }
+        return childHit || ownsHorizontalTouch(view)
+    }
+
+    private fun containsScreenPoint(
+        view: View,
+        screenX: Float,
+        screenY: Float,
+        location: IntArray,
+    ): Boolean {
+        view.getLocationOnScreen(location)
+        val left = location[0].toFloat()
+        val top = location[1].toFloat()
+        return screenX >= left && screenX < left + view.width &&
+            screenY >= top && screenY < top + view.height
+    }
+
+    private fun ownsHorizontalTouch(view: View): Boolean = when {
+        view is WebView -> true
+        view is AbsSeekBar -> true
+        view is EditText -> view.isFocused || !view.text.isNullOrEmpty()
+        view is TextView && view.hasSelection() -> true
+        else -> view.canScrollHorizontally(-1) || view.canScrollHorizontally(1)
+    }
+
+    private fun rowHeightPx(row: Int, cellSize: Int): Int =
+        if (row in compactRowIndices) minOf(cellSize, compactDrawerRowHeightPx) else cellSize
+
+    private fun rowTopPx(row: Int, cellSize: Int): Int {
+        var total = 0
+        val safeRow = row.coerceAtLeast(0)
+        for (index in 0 until safeRow) {
+            total += rowHeightPx(index, cellSize)
+        }
+        return total
+    }
+
+    private fun spanHeightPx(row: Int, spanH: Int, cellSize: Int): Int {
+        var total = 0
+        val start = row.coerceAtLeast(0)
+        val count = spanH.coerceAtLeast(1)
+        for (offset in 0 until count) {
+            total += rowHeightPx(start + offset, cellSize)
+        }
+        return total
+    }
+
+    private fun rowAtLocalY(localY: Float, cellSize: Int): Int {
+        if (localY < 0f || cellSize <= 0) return -1
+        var yTop = 0f
+        var row = 0
+        var resolvedRow = rows
+        while (row < rows) {
+            val height = rowHeightPx(row, cellSize).toFloat()
+            if (localY < yTop + height) {
+                resolvedRow = row
+                break
+            }
+            yTop += height
+            row += 1
+        }
+        return resolvedRow
     }
 
     private fun cellSize(totalWidth: Int): Int =
         LauncherGridGeometry.cellSizePx(totalWidth - paddingLeft - paddingRight, columns)
 
-    private fun boundsOf(params: CellLayoutParams, cellSize: Int): LauncherGridGeometry.CellBounds =
-        LauncherGridGeometry.boundsOf(
-            LauncherGridGeometry.footprint(params.row, params.col, params.spanW, params.spanH, columns),
-            cellSize,
+    private fun boundsOf(
+        params: CellLayoutParams,
+        cellSize: Int,
+        contentWidthPx: Int,
+    ): LauncherGridGeometry.CellBounds {
+        if (params.packedSlotCount > 0) {
+            val left = (contentWidthPx * params.packedSlotIndex) / params.packedSlotCount
+            val right = (contentWidthPx * (params.packedSlotIndex + 1)) / params.packedSlotCount
+            return LauncherGridGeometry.CellBounds(
+                left = left,
+                top = rowTopPx(params.row, cellSize),
+                width = (right - left).coerceAtLeast(1),
+                height = spanHeightPx(params.row, params.spanH, cellSize),
+            )
+        }
+        val footprint = LauncherGridGeometry.footprint(params.row, params.col, params.spanW, params.spanH, columns)
+        return LauncherGridGeometry.CellBounds(
+            left = footprint.col * cellSize,
+            top = rowTopPx(footprint.row, cellSize),
+            width = footprint.spanW * cellSize,
+            height = spanHeightPx(footprint.row, footprint.spanH, cellSize),
         )
+    }
 
     private inline fun forEachCell(action: (View, CellLayoutParams) -> Unit) {
         for (index in 0 until childCount) {

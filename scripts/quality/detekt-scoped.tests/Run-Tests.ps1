@@ -24,8 +24,13 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script:Passed = 0
 $script:Failed = 0
@@ -59,25 +64,25 @@ function Assert-Match([string] $Label, [string] $Pattern, [string] $Text) {
 
 function New-FakeRepo([string] $Name, [string] $FixtureBody) {
     $root = Join-Path $sandbox $Name
-    if (Test-Path $root) { Remove-Item $root -Recurse -Force }
+    if (Test-FmsFileDoPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
     $pkgDir = Join-Path $root 'app_v2/src/main/java/com/sza/fastmediasorter'
-    New-Item -ItemType Directory -Path $pkgDir -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $root 'config/detekt') -Force | Out-Null
-    Copy-Item (Join-Path $RepoRoot 'config/detekt/detekt.yml') (Join-Path $root 'config/detekt/detekt.yml')
-    Copy-Item (Join-Path $RepoRoot 'config/detekt/format-autocorrect.yml') (Join-Path $root 'config/detekt/format-autocorrect.yml')
+    New-FmsFileDoItem -ItemType Directory -Path $pkgDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'config/detekt') -Force | Out-Null
+    Copy-FmsFileDoItem -Source (Join-Path $RepoRoot 'config/detekt/detekt.yml') -Destination (Join-Path $root 'config/detekt/detekt.yml') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $RepoRoot 'config/detekt/format-autocorrect.yml') -Destination (Join-Path $root 'config/detekt/format-autocorrect.yml') -Replace -Permanent
     '<?xml version="1.0" ?><SmellBaseline><ManuallySuppressedIssues/><CurrentIssues/></SmellBaseline>' |
-        Set-Content (Join-Path $root 'config/detekt/baseline-app_v2.xml') -Encoding UTF8
+        Set-FmsFileDoContent (Join-Path $root 'config/detekt/baseline-app_v2.xml') -Encoding UTF8
     # The runner reads the pin from here, so the fake repo must carry the same declaration shape.
     $pin = Select-String -LiteralPath (Join-Path $RepoRoot 'build.gradle.kts') `
         -Pattern 'id\("io\.gitlab\.arturbosch\.detekt"\)\s+version\s+"[^"]+"' | Select-Object -First 1
     if (-not $pin) { throw 'could not read the detekt pin from the real build.gradle.kts' }
-    "plugins { $($pin.Matches[0].Value) apply false }" | Set-Content (Join-Path $root 'build.gradle.kts') -Encoding UTF8
+    "plugins { $($pin.Matches[0].Value) apply false }" | Set-FmsFileDoContent (Join-Path $root 'build.gradle.kts') -Encoding UTF8
     Set-Fixture $root $FixtureBody
     return $root
 }
 
 function Set-Fixture([string] $Root, [string] $Body) {
-    $Body | Set-Content (Join-Path $Root $fixtureRel) -Encoding UTF8
+    $Body | Set-FmsFileDoContent (Join-Path $Root $fixtureRel) -Encoding UTF8
 }
 
 function Get-FixtureBytes([string] $Root) {
@@ -105,8 +110,8 @@ function Invoke-Fixer([string] $Root, [string[]] $Files, [string] $VerdictPath) 
 }
 
 function Read-Verdict([string] $Path) {
-    if (-not (Test-Path -LiteralPath $Path)) { return $null }
-    return Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $null }
+    return Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json
 }
 
 # Writes a real baseline over the fixture as it stands. Hand-writing one is not an option: a
@@ -114,13 +119,13 @@ function Read-Verdict([string] $Path) {
 # the case pass for the wrong reason. Exit 2 rather than a failed assertion if it cannot be built -
 # a fixture that was never created has judged nothing.
 function New-FixtureBaseline([string] $Root) {
-    $cli = Initialize-DetektCli -RepoRoot $Root -CacheRoot (Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1')
+    $cli = Initialize-DetektCli -RepoRoot $Root
     if (-not $cli.Ok) {
         Write-Error "detekt-scoped tests: COULD NOT VERIFY - $($cli.Reason)" -ErrorAction Continue
         exit 2
     }
     $baseline = Join-Path $Root 'config/detekt/baseline-app_v2.xml'
-    Remove-Item -LiteralPath $baseline -Force
+    Remove-FmsFileDoItem -Path $baseline -Permanent
     Push-Location $Root
     try {
         foreach ($kotlinVersion in @($cli.KotlinCandidates)) {
@@ -132,7 +137,7 @@ function New-FixtureBaseline([string] $Root) {
                 '--plugins' $cli.PluginJar `
                 '--baseline' $baseline `
                 '--create-baseline' 2>&1 | Out-Null
-            if (Test-Path -LiteralPath $baseline) { return }
+            if (Test-FmsFileDoPath -LiteralPath $baseline) { return }
         }
     }
     finally { Pop-Location }
@@ -257,12 +262,12 @@ Assert-Match 'A3 names file, line and column' 'fixture\.kt:\d+:\d+' $a.Output
 Write-Host 'A-R: -ReportDir keeps the report out of the shared directory (S4190)'
 $privateReports = Join-Path $rootA 'temp/private-reports'
 $sharedReport = Join-Path $rootA 'temp/detekt-scoped/app_v2.xml'
-if (Test-Path -LiteralPath $sharedReport) { Remove-Item -LiteralPath $sharedReport -Force }
+if (Test-FmsFileDoPath -LiteralPath $sharedReport) { Remove-FmsFileDoItem -Path $sharedReport -Permanent }
 $ar = & pwsh -NoProfile -File $runner -RepoRoot $rootA -ChangedFiles $fixtureRel -ReportDir 'temp/private-reports' 2>&1 | Out-String
 Assert-Equal 'AR1 exit 1 on the same finding' 1 $LASTEXITCODE
 Assert-Match 'AR2 still names the rule' 'ReturnCount' $ar
-Assert-Equal 'AR3 report written to the private directory' $true (Test-Path -LiteralPath (Join-Path $privateReports 'app_v2.xml'))
-Assert-Equal 'AR4 shared report not written' $false (Test-Path -LiteralPath $sharedReport)
+Assert-Equal 'AR3 report written to the private directory' $true (Test-FmsFileDoPath -LiteralPath (Join-Path $privateReports 'app_v2.xml'))
+Assert-Equal 'AR4 shared report not written' $false (Test-FmsFileDoPath -LiteralPath $sharedReport)
 
 Write-Host 'B: a clean file passes'
 $rootB = New-FakeRepo 'b-clean' $clean
@@ -273,7 +278,7 @@ Assert-Match 'B2 says the whole rule set was applied' 'full configured rule set'
 Write-Host 'C: an unusable dependency cache cannot verify - and never reports clean'
 $rootC = New-FakeRepo 'c-nocache' $dirty
 $emptyCache = Join-Path $sandbox 'empty-cache'
-New-Item -ItemType Directory -Path $emptyCache -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $emptyCache -Force | Out-Null
 $c = Invoke-Runner $rootC @($fixtureRel) $emptyCache
 Assert-Equal 'C1 exit 2, not 0' 2 $c.Exit
 Assert-Match 'C2 says cannot verify' 'COULD NOT VERIFY' $c.Output
@@ -362,7 +367,7 @@ $verdictL = Join-Path $rootL 'verdict.json'
 $null = Invoke-Fixer $rootL @($fixtureRel) $verdictL
 Assert-Equal 'L1 verdict says clean' 'clean' (Read-Verdict $verdictL).status
 
-if (Test-Path $sandbox) { Remove-Item $sandbox -Recurse -Force }
+if (Test-FmsFileDoPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 Write-Host 'sandbox removed'
 
 Write-Host ''

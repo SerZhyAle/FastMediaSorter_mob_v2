@@ -274,6 +274,21 @@
       "notes": "S3359 phase 03. The phone answers COPIED_ONLY whenever deleting would need the MediaStore consent dialog, which a listener service cannot show - so a phone without MANAGE_MEDIA or all-files access is the expected COPIED_ONLY case, not a defect."
     },
     {
+      "id": "D7",
+      "slug": "phone-lists-and-fetches-watch-files",
+      "group": "D",
+      "channels": [
+        "/fms/phone/watch_files/browse",
+        "/fms/phone/watch_files/open",
+        "/fms/watch/watch_files/page",
+        "/fms/watch/watch_files/transfer"
+      ],
+      "logMarker": "Watch files: answered",
+      "requiresPair": true,
+      "expectation": "The watch resource on the phone lists a file sent from the phone and a file of the watch library, newest first; a tap opens one of them on the phone, and a copy lands in a phone folder with the same length.",
+      "notes": "FMSAND-5983. With the watch app force-stopped by hand, or an older one installed, the phone names the silent app after its response timeout instead of showing an empty folder."
+    },
+    {
       "id": "E1",
       "slug": "phone-photo-on-watch",
       "group": "E",
@@ -534,6 +549,18 @@
       "logMarker": "/fms/watch/stream_pins_delta",
       "requiresPair": true,
       "expectation": "Pinning on the watch reaches the phone.",
+      "notes": ""
+    },
+    {
+      "id": "I7",
+      "slug": "watch-marks-way-reaches-phone",
+      "group": "I",
+      "channels": [
+        "/fms/watch/stream_marks_way"
+      ],
+      "logMarker": "/fms/watch/stream_marks_way",
+      "requiresPair": true,
+      "expectation": "While a server entry of the watch syncs marks, the phone sends no pin set; after the last entry is switched off the sets arrive again.",
       "notes": ""
     },
     {
@@ -816,6 +843,20 @@
       "requiresPair": true,
       "expectation": "Changing Tourist tile visibility, order, or presets on the noLegal phone with Sync layout to watch enabled updates the paired noLegal watch Tourist dashboard (preserving watch-only Declination), including after temporary disconnection; with sync disabled, phone edits do not overwrite the watch layout.",
       "notes": "FMSAND-5668. noLegal on both sides for watch Tourist; Data Item under /fms/phone/ survives disconnection."
+    },
+    {
+      "id": "J21",
+      "slug": "phone-auto-joins-watch-to-circle",
+      "group": "J",
+      "channels": [
+        "/fms/phone/exchange_circle_join",
+        "/fms/watch/exchange_circle_join_ack",
+        "/fms/watch/exchange_circle_auto_join_request"
+      ],
+      "logMarker": "/fms/watch/exchange_circle_join_ack",
+      "requiresPair": true,
+      "expectation": "When the phone is linked in personal mode and connects a paired watch (or the watch opens after the phone links), the phone sends a one-shot HPKE Auth circle-join box over Data Layer without passwords or persistent DataItems; the watch verifies it, persists circle credentials in watch Keystore, publishes circle-record-put, and shows Access mode: Personal on Exchange servers.",
+      "notes": "FMSAND-6069. One-shot Data Layer messages only (never DataItem). Needs a live exchange server listing circle and sealed, and a linked phone entry in standard or noLegal."
     },
     {
       "id": "K1",

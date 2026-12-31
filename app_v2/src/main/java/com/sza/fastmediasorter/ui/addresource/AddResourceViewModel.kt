@@ -109,9 +109,14 @@ sealed class AddResourceEvent {
 
     /**
      * S1423: the one event neither cancel nor failure emits. [createdResourceIds] names the rows this
-     * path actually inserted, so a caller that opted into pinning knows what to pin.
+     * path actually inserted, so a caller that opted into pinning knows what to pin. [requestSystemPin]
+     * stays false for batch companion imports so S1423 does not spam system pin prompts while
+     * FMSAND-5746 still places tiles on our own launcher desktop.
      */
-    data class ResourcesAdded(val createdResourceIds: List<Long>) : AddResourceEvent()
+    data class ResourcesAdded(
+        val createdResourceIds: List<Long>,
+        val requestSystemPin: Boolean = true,
+    ) : AddResourceEvent()
 
     /** The companion config carries no password and none is stored - the UI asks, then re-imports. */
     data class CompanionPasswordRequired(
@@ -333,7 +338,7 @@ class AddResourceViewModel @Inject constructor(
                         ResourceType.SFTP -> {
                             smbOperationsUseCaseLazy.getSftpCredentials(credentialsId).onSuccess { creds ->
                                 username = creds.username
-                                sshKey = creds.sshPrivateKey
+                                sshKey = creds.decryptedSshPrivateKey
                                 // password column doubles as key passphrase when a private key is stored
                                 if (creds.sshPrivateKey != null) {
                                     sshPassphrase = creds.password
@@ -387,7 +392,6 @@ class AddResourceViewModel @Inject constructor(
                 }
                 val accounts = mergeCloudAccounts(providerName, dbAccounts, cachedEmails)
 
-                Timber.d("FMSAND-5673: account picker lists %d accounts", accounts.size)
                 sendEvent(AddResourceEvent.ShowAccountPicker(providerName, accounts))
             } catch (e: Exception) {
                 e.rethrowIfCancellation()

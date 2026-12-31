@@ -8,19 +8,15 @@
     android:minWidth="@dimen/dialog_file_info_min_width">
 
     <!-- Action buttons at top -->
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:baselineAligned="false"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="@dimen/margin_large"
-        android:gravity="end">
+        android:layout_marginBottom="@dimen/margin_large">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnOpenExternal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/dialog_field_spacing"
             android:text="@string/open_in_default_player"
             style="@style/Widget.Material3.Button.TonalButton" />
 
@@ -28,7 +24,6 @@
             android:id="@+id/btnDownloadAndOpen"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/dialog_field_spacing"
             android:text="@string/download_and_open"
             android:visibility="gone"
             style="@style/Widget.Material3.Button.TonalButton" />
@@ -37,14 +32,27 @@
             android:id="@+id/btnEditMetadata"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/dialog_field_spacing"
             android:text="@string/metadata_edit_action"
             android:visibility="gone"
             android:focusable="true"
             style="@style/Widget.Material3.Button.TonalButton" />
 
         <include layout="@layout/view_dialog_help_button" />
-    </LinearLayout>
+
+        <androidx.constraintlayout.helper.widget.Flow
+            android:id="@+id/flowFileInfoActions"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:constraint_referenced_ids="btnOpenExternal,btnDownloadAndOpen,btnEditMetadata,btnDialogHelp"
+            app:flow_horizontalBias="1"
+            app:flow_horizontalGap="@dimen/token_spacing_8"
+            app:flow_horizontalStyle="packed"
+            app:flow_verticalGap="@dimen/token_spacing_8"
+            app:flow_wrapMode="chain"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <ScrollView
         android:layout_width="match_parent"

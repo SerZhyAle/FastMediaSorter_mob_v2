@@ -47,6 +47,9 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -98,18 +101,18 @@ function Split-List([string]$value) {
 }
 
 function Read-SourceFile([string]$path) {
-    $bytes = [System.IO.File]::ReadAllBytes($path)
+    $bytes = (Get-FmsFileDoBytes $path)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $offset = if ($hasBom) { 3 } else { 0 }
     return @{ Text = [System.Text.Encoding]::UTF8.GetString($bytes, $offset, $bytes.Length - $offset); Bom = $hasBom }
 }
 
 function Write-SourceFile([string]$path, [string]$text, [bool]$bom) {
-    [System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($bom)))
+    (Write-FmsFileDoText ($path) ($text) ((New-Object System.Text.UTF8Encoding($bom))))
 }
 
 function Get-Sha([string]$path) {
-    return Get-FileDoSha256 -Path $path -Upper
+    return Get-FmsFileDoSha256 -Path $path -Upper
 }
 
 function Get-LineStart([string]$text, [int]$offset) {
@@ -203,9 +206,9 @@ function Invoke-Mask {
     $candidates = [System.Collections.Generic.List[string]]::new()
     foreach ($root in $rootList) {
         $rootPath = Join-Path $RepoRoot $root
-        if (-not (Test-Path -LiteralPath $rootPath)) { Exit-CouldNotVerify "root not found: $root" }
-        foreach ($file in Get-ChildItem -LiteralPath $rootPath -Recurse -File -Filter '*.kt') {
-            $raw = [System.IO.File]::ReadAllText($file.FullName)
+        if (-not (Test-FmsFileDoPath -LiteralPath $rootPath)) { Exit-CouldNotVerify "root not found: $root" }
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $rootPath -Recurse -File -Filter '*.kt') {
+            $raw = (Read-FmsFileDoText ($file.FullName))
             if ($raw.Contains($script:Marker)) {
                 Exit-CouldNotVerify "marker already present in $($file.FullName) - run -Verb Restore first"
             }
@@ -249,26 +252,26 @@ function Invoke-Mask {
         }
 
         $backupPath = Join-Path (Join-Path $OutDir 'backup') $relative
-        New-Item -ItemType Directory -Force -Path (Split-Path $backupPath) | Out-Null
-        Copy-FileDoItem -Source $path -Destination $backupPath -Replace -Permanent
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $backupPath) | Out-Null
+        Copy-FmsFileDoItem -Source $path -Destination $backupPath -Replace -Permanent
         Write-SourceFile $path $masked $source.Bom
         $fileRecords.Add([ordered]@{ file = $relative; hash = (Get-Sha $path) })
     }
 
-    New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir | Out-Null
     $manifest = [ordered]@{
         created = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
         roots   = $rootList
         files   = $fileRecords.ToArray()
         entries = $entries.ToArray()
     }
-    $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+    $manifest | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $manifestPath -Encoding utf8
     Write-Host "audit-stale-suppressions: masked $nameCount name(s) in $($entries.Count) annotation(s) across $($fileRecords.Count) file(s); manifest $manifestPath"
 }
 
 function Read-Manifest {
-    if (-not (Test-Path -LiteralPath $manifestPath)) { Exit-CouldNotVerify "manifest not found: $manifestPath - run -Verb Mask first" }
-    return Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+    if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) { Exit-CouldNotVerify "manifest not found: $manifestPath - run -Verb Mask first" }
+    return Get-FmsFileDoContent -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
 }
 
 function Invoke-Analyze {
@@ -280,7 +283,7 @@ function Invoke-Analyze {
     $warnings = @{}
     foreach ($log in $logList) {
         $logPath = if ([System.IO.Path]::IsPathRooted($log)) { $log } else { Join-Path $RepoRoot $log }
-        if (-not (Test-Path -LiteralPath $logPath)) { Exit-CouldNotVerify "log not found: $log" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $logPath)) { Exit-CouldNotVerify "log not found: $log" }
         $seen = 0
         foreach ($line in [System.IO.File]::ReadLines($logPath)) {
             $match = $script:WarningRegex.Match($line)
@@ -310,7 +313,7 @@ function Invoke-Analyze {
     $changed = @{}
     foreach ($record in $manifest.files) {
         $path = Join-Path $RepoRoot $record.file
-        if (-not (Test-Path -LiteralPath $path) -or (Get-Sha $path) -ne $record.hash) { $changed[$record.file] = $true }
+        if (-not (Test-FmsFileDoPath -LiteralPath $path) -or (Get-Sha $path) -ne $record.hash) { $changed[$record.file] = $true }
     }
 
     $kept = @{}
@@ -366,7 +369,7 @@ function Invoke-Analyze {
         summary = $summary
         entries = $reportEntries.ToArray()
     }
-    $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportPath -Encoding utf8
+    $report | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $reportPath -Encoding utf8
     foreach ($name in $summary.Keys) {
         Write-Host ("  {0,-22} total {1,4}  stale {2,4}" -f $name, $summary[$name].total, $summary[$name].stale)
     }
@@ -377,8 +380,8 @@ function Invoke-Unmask([bool]$dropStale) {
     $manifest = Read-Manifest
     $staleById = @{}
     if ($dropStale) {
-        if (-not (Test-Path -LiteralPath $reportPath)) { Exit-CouldNotVerify "report not found: $reportPath - run -Verb Analyze first" }
-        $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json -AsHashtable
+        if (-not (Test-FmsFileDoPath -LiteralPath $reportPath)) { Exit-CouldNotVerify "report not found: $reportPath - run -Verb Analyze first" }
+        $report = Get-FmsFileDoContent -LiteralPath $reportPath -Raw | ConvertFrom-Json -AsHashtable
         foreach ($entry in $report.entries) { $staleById["$($entry.file)|$($entry.ordinal)"] = @($entry.stale) }
     }
 
@@ -389,7 +392,7 @@ function Invoke-Unmask([bool]$dropStale) {
     $leftovers = [System.Collections.Generic.List[string]]::new()
     foreach ($record in $manifest.files) {
         $path = Join-Path $RepoRoot $record.file
-        if (-not (Test-Path -LiteralPath $path)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
             Write-Warning "masked file no longer exists: $($record.file)"
             continue
         }
@@ -457,7 +460,7 @@ function Invoke-Unmask([bool]$dropStale) {
     }
 
     if ($dropStale) {
-        $touched | Set-Content -LiteralPath (Join-Path $OutDir 'applied-files.txt') -Encoding utf8
+        $touched | Set-FmsFileDoContent -LiteralPath (Join-Path $OutDir 'applied-files.txt') -Encoding utf8
     }
     if ($leftovers.Count -gt 0) {
         Exit-CouldNotVerify "marker left behind in: $($leftovers -join ', ')"

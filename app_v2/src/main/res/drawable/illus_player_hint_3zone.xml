@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="132dp"
+    android:viewportWidth="220"
+    android:viewportHeight="132">
+    <!-- Phone/screen frame split into left (previous), middle (actions), and right (next) tap zones. -->
+    <path
+        android:fillColor="@color/player_hint_diagram_accent"
+        android:pathData="M10,12 H60 V120 H10 Q6,120 6,116 V16 Q6,12 10,12 Z" />
+    <path
+        android:fillColor="@color/player_hint_diagram_accent"
+        android:pathData="M160,12 H210 Q214,12 214,16 V116 Q214,120 210,120 H160 Z" />
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M12,6 H208 A6,6 0 0,1 214,12 V120 A6,6 0 0,1 208,126 H12 A6,6 0 0,1 6,120 V12 A6,6 0 0,1 12,6 Z"
+        android:strokeWidth="2"
+        android:strokeColor="@color/white" />
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M60,6 V126 M160,6 V126"
+        android:strokeWidth="1.5"
+        android:strokeColor="@color/player_hint_diagram_surface" />
+    <!-- Left chevron -->
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M38,54 L26,66 L38,78"
+        android:strokeWidth="3"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Right chevron -->
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M182,54 L194,66 L182,78"
+        android:strokeWidth="3"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Center tap/actions ring and menu bars -->
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M110,48 A18,18 0 1,0 110,84 A18,18 0 1,0 110,48 Z"
+        android:strokeWidth="2"
+        android:strokeColor="@color/white" />
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M101,60 H119 M101,66 H119 M101,72 H119"
+        android:strokeWidth="2"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round" />
+</vector>

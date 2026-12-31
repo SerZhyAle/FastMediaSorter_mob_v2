@@ -16,6 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.zxing.WriterException
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.share.SharePayload
 import com.sza.fastmediasorter.core.share.SystemShareInvoker
@@ -76,14 +77,21 @@ class BroadcastPreparedShareDialogManager @Inject constructor(
         DialogHelpEntryManager.attach(dialog, "dialog_broadcast_prepared_share")
         renderQr(activity, dialog, view, payload)
         val password = resolveShare.linkPassword(link)
-        view.tvPreparedSharePassword.isVisible = password != null
-        password?.let {
-            view.tvPreparedSharePassword.text = activity.getString(R.string.broadcast_link_password_row, it)
+        view.groupPreparedSharePassword.isVisible = password != null
+        password?.let { secret ->
+            view.tvPreparedSharePassword.text = activity.getString(R.string.broadcast_link_password_row, secret)
+            view.btnPreparedShareCopyPassword.setOnClickListener {
+                activity.copyTextToClipboard(
+                    label = activity.getString(R.string.broadcast_link_password_title),
+                    text = secret,
+                    sensitive = true,
+                )
+            }
         }
         view.btnPreparedShareCopy.setOnClickListener {
             val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Broadcast URL", shareLink))
-            Toast.makeText(activity, R.string.broadcast_share_saved, Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, R.string.broadcast_prepared_share_link_copied, Toast.LENGTH_SHORT).show()
         }
         view.btnPreparedShareSend.setOnClickListener {
             SystemShareInvoker.invoke(

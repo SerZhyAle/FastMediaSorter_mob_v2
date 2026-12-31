@@ -86,6 +86,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -118,8 +121,8 @@ function Read-JsonFile {
     #>
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$What)
 
-    if (-not (Test-Path -LiteralPath $Path)) { Exit-CannotVerify "$What not found at '$Path'." }
-    try { return (Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json) }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { Exit-CannotVerify "$What not found at '$Path'." }
+    try { return (Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json) }
     catch { Exit-CannotVerify "$What at '$Path' is not parsable JSON - $($_.Exception.Message)" }
 }
 

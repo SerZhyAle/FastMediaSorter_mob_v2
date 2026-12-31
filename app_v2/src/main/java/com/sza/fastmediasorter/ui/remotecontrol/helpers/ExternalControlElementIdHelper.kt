@@ -72,6 +72,11 @@ internal fun ActivityExternalControlBinding.setFixedElementIds() {
         headerExternalControlSent.setHeadingElementId(ExternalControlElementIds.C3)
         rowExternalControlListening.setContractElementId(ExternalControlElementIds.SWITCH)
         rowExternalControlListening.subtitleView.setContractElementId(ExternalControlElementIds.SWITCH_NOTE)
+        rowExternalControlAskLockScreen.setContractElementId(ExternalControlElementIds.ASK_LOCK_SCREEN)
+        rowExternalControlAskLockScreen.subtitleView.setContractElementId(
+            ExternalControlElementIds.ASK_LOCK_SCREEN_NOTE
+        )
+        textExternalControlAsksTitle.setContractElementId(ExternalControlElementIds.T5_ASKS)
         textExternalControlWriteError.setContractElementId(ExternalControlElementIds.SAVE_FAILED)
         textExternalControlPrompt.setContractElementId(ExternalControlElementIds.PROMPT_TITLE)
         textExternalControlKind.setContractElementId(ExternalControlElementIds.PROMPT_KIND)

@@ -112,7 +112,12 @@ param(
     [string]$Route = 'ocr'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -201,7 +206,7 @@ function Open-CameraScreen {
     # because re-sending the action while the OCR host is still on top is a no-op - it only starts a
     # capture on fresh entry, and the sweep would then measure a screen that is not the viewfinder.
     Invoke-Adb @('stop') | Out-Null
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
     if ($Route -eq 'ocr') {
         Invoke-Adb @('shell', '-Cmd', "am start -a $ReopenAction -n $ReopenComponent") | Out-Null
     } else {
@@ -209,7 +214,7 @@ function Open-CameraScreen {
         # debug-only opener starts it instead - after the launcher activity, because Android refuses an
         # activity launch from a background broadcast and the app would otherwise stay where it was.
         Invoke-Adb @('launch') | Out-Null
-        Start-Sleep -Seconds 4
+        Wait-FmsFileDoDuration -Seconds 4
         $mode = if ($Route -eq 'video') { 'VIDEO' } else { 'PHOTO' }
         $cmd = "am broadcast -a $OpenAction --es mode $mode -p $AppPackage"
         $out = Invoke-Adb @('shell', '-Cmd', $cmd) | Out-String
@@ -219,7 +224,7 @@ function Open-CameraScreen {
         }
     }
     for ($i = 0; $i -lt 20; $i++) {
-        Start-Sleep -Seconds 1
+        Wait-FmsFileDoDuration -Seconds 1
         if (Test-CameraOpen) { return $true }
     }
     return $false
@@ -238,7 +243,7 @@ function Set-RotationBucket {
     param([int]$Rotation)
     $cmd = "am broadcast -a $RotationAction --ei rotation $Rotation -p $AppPackage"
     $out = Invoke-Adb @('shell', '-Cmd', $cmd) | Out-String
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
     return ($out -match "result=$RotationAckCode")
 }
 
@@ -259,7 +264,7 @@ function Set-LensPinning {
     $flag = if ($Disabled) { 'true' } else { 'false' }
     $cmd = "am broadcast -a $LensPinAction --ez disabled $flag -p $AppPackage"
     $out = Invoke-Adb @('shell', '-Cmd', $cmd) | Out-String
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
     return ($out -match "result=$RotationAckCode")
 }
 
@@ -282,9 +287,9 @@ function Resolve-Python {
     # via its own shim, so a name that works in one shell must not be assumed in the other.
     $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
     $venv = Join-Path $repoRoot '.venv/Scripts/python.exe'
-    if (Test-Path $venv) { return $venv }
+    if (Test-FmsFileDoPath $venv) { return $venv }
     foreach ($name in 'python', 'py') {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $cmd = Find-FmsFileDoProgram $name -ErrorAction SilentlyContinue
         if ($cmd -and $cmd.Source -notmatch 'WindowsApps') { return $cmd.Source }
     }
     return $null
@@ -353,7 +358,7 @@ function Close-SettingsDialog {
     # A failed shape change must not leave the dialog on screen: the next cell would screenshot the
     # dialog instead of the viewfinder and measure it against a photo.
     Invoke-Adb @('key', '-Key', 'BACK') | Out-Null
-    Start-Sleep -Seconds 1
+    Wait-FmsFileDoDuration -Seconds 1
 }
 
 function Get-LensLabel {
@@ -379,7 +384,7 @@ function Switch-Lens {
     param([string]$From)
     Invoke-Adb @('tap-id', '-ResourceId', 'btnCameraLensSwitch') | Out-Null
     for ($i = 0; $i -lt 8; $i++) {
-        Start-Sleep -Seconds 2
+        Wait-FmsFileDoDuration -Seconds 2
         $now = Get-LensLabel
         if ($now -and $now -ne $From) { return $now }
     }
@@ -443,7 +448,7 @@ function Set-FrameShape {
     # dialog that was simply still arriving.
     $nodes = $null
     for ($i = 0; $i -lt 10; $i++) {
-        Start-Sleep -Seconds 1
+        Wait-FmsFileDoDuration -Seconds 1
         $nodes = Get-UiNodesJson -WithIds
         if ($nodes | Where-Object { $_.resIdShort -eq 'rowCameraAspect' }) { break }
         $nodes = $null
@@ -460,7 +465,7 @@ function Set-FrameShape {
             Sort-Object { [Math]::Abs($_.tapY - $row.tapY) })
     if ($field.Count -lt 1) { Close-SettingsDialog; return $false }
     Invoke-Adb @('tap', '-X', "$($field[0].tapX)", '-Y', "$($field[0].tapY)") | Out-Null
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
 
     $options = Get-UiNodesJson
     if (-not $options) { Close-SettingsDialog; return $false }
@@ -483,13 +488,13 @@ function Set-FrameShape {
 
     $tap = Invoke-Adb @('tap-label', '-Label', $label, '-Exact') | Out-String
     if ($tap -notmatch 'TAP-LABEL') { Close-SettingsDialog; return $false }
-    Start-Sleep -Seconds 1
+    Wait-FmsFileDoDuration -Seconds 1
     Invoke-Adb @('tap-id', '-ResourceId', 'btnCameraSettingsApply') | Out-Null
-    Start-Sleep -Seconds 3
+    Wait-FmsFileDoDuration -Seconds 3
     return $true
 }
 
-if (-not (Test-Path $comparator)) {
+if (-not (Test-FmsFileDoPath $comparator)) {
     Write-Host "camera-wysiwyg-sweep: comparator missing at $comparator"
     exit 2
 }
@@ -498,7 +503,7 @@ if (-not $python) {
     Write-Host 'camera-wysiwyg-sweep: no usable Python found (need the repo .venv, or python/py with PIL + numpy).'
     exit 2
 }
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir | Out-Null
 
 if (-not (Test-CameraOpen)) {
     if (-not (Open-CameraScreen)) {
@@ -613,7 +618,7 @@ foreach ($shape in $Shapes) {
                 Write-Host "  $label - SKIP: zoom preset '$zoom' not on screen"
                 continue
             }
-            Start-Sleep -Seconds 2
+            Wait-FmsFileDoDuration -Seconds 2
 
             # S1986: the bucket is pinned per cell, not once per run - Open-CameraScreen restarts the app
             # between shots and the receiver, being registered by the resumed activity, forgets it.
@@ -652,9 +657,9 @@ foreach ($shape in $Shapes) {
                 # The pause is not politeness: an encoder writes its first keyframe some way in, and a
                 # clip cut before it holds no decodable frame - which reads downstream as "no video was
                 # produced" rather than as "the recording was too short to measure".
-                Start-Sleep -Seconds $VideoSeconds
+                Wait-FmsFileDoDuration -Seconds $VideoSeconds
                 Invoke-Adb @('tap-id', '-ResourceId', 'btnCapturePhoto') | Out-Null
-                Start-Sleep -Seconds 2
+                Wait-FmsFileDoDuration -Seconds 2
             }
 
             # Polled tightly on purpose: when the shot goes to the camera-OCR temp sink it is deleted
@@ -662,7 +667,7 @@ foreach ($shape in $Shapes) {
             # entirely and report "no photo" for a capture that did happen.
             $remote = $null
             for ($wait = 0; $wait -lt 60; $wait++) {
-                Start-Sleep -Milliseconds 400
+                Wait-FmsFileDoDuration -Milliseconds 400
                 $candidate = Get-PhotoNewerThan -Dirs $remoteDirs -Epoch $shutterEpoch `
                     -Extension $captureExtension -MinBytes $captureMinBytes
                 if ($candidate) {
@@ -683,7 +688,7 @@ foreach ($shape in $Shapes) {
             Invoke-Adb @('pull', '-Remote', $remote, '-Local', $localPhoto) | Out-Null
             # The device copy goes regardless of the verdict: this runs on the owner's working phone.
             Invoke-Adb @('shell', '-Cmd', "rm -f '$remote'") | Out-Null
-            if (-not (Test-Path $localPhoto)) {
+            if (-not (Test-FmsFileDoPath $localPhoto)) {
                 Write-Host "  $label - SKIP: pull failed for $remote"
                 continue
             }
@@ -696,7 +701,7 @@ foreach ($shape in $Shapes) {
             if ($Route -eq 'video') {
                 $framePng = [System.IO.Path]::ChangeExtension($localPhoto, '.png')
                 $frameOut = & $python $frameExtractor '--video' $localPhoto '--out' $framePng '--json' 2>&1 | Out-String
-                if ($LASTEXITCODE -ne 0 -or -not (Test-Path $framePng)) {
+                if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $framePng)) {
                     Write-Host "  $label - SKIP: could not read a frame from the clip - $($frameOut.Trim())"
                     continue
                 }
@@ -740,7 +745,7 @@ foreach ($shape in $Shapes) {
             Write-Host ("  {0} - {1} rot={2} keep=({3},{4}) expected=({5},{6}) corr={7}" -f `
                     $label, $row.verdict, $row.rotation_deg, $row.keep_fx, $row.keep_fy, $expectFx, $expectFy, $row.correlation)
 
-            if (-not $KeepArtifacts) { Remove-Item $localPhoto -Force -ErrorAction SilentlyContinue }
+            if (-not $KeepArtifacts) { Remove-FmsFileDoItem -Path $localPhoto -Permanent -IgnoreErrors }
         }
         }
     }
@@ -757,7 +762,7 @@ if ($rows.Count -eq 0) {
 }
 
 $reportPath = Join-Path $OutDir 'sweep-report.json'
-$rows | ConvertTo-Json -Depth 4 | Set-Content -Path $reportPath -Encoding UTF8
+$rows | ConvertTo-Json -Depth 4 | Set-FmsFileDoContent -Path $reportPath -Encoding UTF8
 $failed = @($rows | Where-Object { $_.verdict -eq 'FAIL' })
 Write-Host ''
 $pinState = if ($NoPhysicalLensPin) { 'physical lens pin OFF (S1988 experiment)' } else { 'physical lens pin on (shipped behaviour)' }

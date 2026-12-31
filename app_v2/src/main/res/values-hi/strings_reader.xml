@@ -48,7 +48,7 @@
     <string name="epub_reader_font_size">फ़ॉन्ट आकार</string>
     <string name="epub_reader_line_height">ऊंची लाईन</string>
     <string name="epub_reader_margin">क्षैतिज मार्जिन</string>
-    <string name="epub_reader_settings">पुस्तक सेटिंग्स</string>
+    <string name="epub_reader_settings">पुस्तक का रूप</string>
     <string name="epub_reader_theme">थीम</string>
     <string name="epub_search_all_chapters">सभी अध्यायों में खोजें</string>
     <string name="epub_search_hint">खोज पाठ..</string>
@@ -106,4 +106,10 @@
     <string name="text_editor_checklist_state_plain">आइटम %1$s, सामान्य। तैयार चिह्नित करने के लिए टैप करें।</string>
     <string name="text_editor_checklist_state_ready">आइटम %1$s, तैयार। पूर्ण चिह्नित करने के लिए टैप करें।</string>
     <string name="text_editor_checklist_state_done">आइटम %1$s, पूर्ण। सामान्य पर लौटाने के लिए टैप करें।</string>
+    <string name="epub_chapter_title_fallback">अध्याय %1$d</string>
+    <string name="epub_read_aloud_status">ज़ोर से पढ़ा जा रहा है</string>
+    <string name="epub_read_aloud_paused">पढ़ना रुका हुआ है</string>
+    <string name="epub_read_aloud_pause">पढ़ना रोकें</string>
+    <string name="epub_read_aloud_resume">पढ़ना फिर शुरू करें</string>
+    <string name="epub_read_aloud_stop">पढ़ना बंद करें</string>
 </resources>

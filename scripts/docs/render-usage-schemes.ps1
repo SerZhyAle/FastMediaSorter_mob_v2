@@ -46,15 +46,20 @@ param(
     [string] $Preview
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $labelsDir = Join-Path $repoRoot 'docs/media-exchange-portal/labels'
 . (Join-Path $PSScriptRoot 'usage-schemes/SvgKit.ps1')
 . (Join-Path $PSScriptRoot 'usage-schemes/Diagrams.ps1')
 
-$labelFiles = Get-ChildItem -Path $labelsDir -Filter 'labels.*.json' | Sort-Object Name
+$labelFiles = Get-FmsFileDoChildItem -Path $labelsDir -Filter 'labels.*.json' -File | Sort-Object Name
 if (-not $labelFiles) {
     Write-Host "render-usage-schemes: no label files under $labelsDir"
     exit 2
@@ -63,7 +68,7 @@ $sets = [ordered]@{}
 foreach ($f in $labelFiles) {
     $code = $f.Name -replace '^labels\.(.+)\.json$', '$1'
     try {
-        $sets[$code] = Get-Content -Raw -Encoding utf8 $f.FullName | ConvertFrom-Json -AsHashtable
+        $sets[$code] = Get-FmsFileDoContent -Raw -Encoding utf8 $f.FullName | ConvertFrom-Json -AsHashtable
     }
     catch {
         Write-Host "render-usage-schemes: $($f.Name) is not valid JSON - $($_.Exception.Message)"
@@ -88,7 +93,7 @@ foreach ($code in $sets.Keys) {
 $allLanguages = -not $Lang
 $languages = if ($Lang) { $Lang } else { @($sets.Keys) }
 $outRoot = Join-Path $repoRoot $OutDir
-if (-not $Check -and -not (Test-Path $outRoot)) { New-Item -ItemType Directory -Force -Path $outRoot | Out-Null }
+if (-not $Check -and -not (Test-FmsFileDoPath $outRoot)) { New-FmsFileDoItem -ItemType Directory -Force -Path $outRoot | Out-Null }
 
 $stale = [System.Collections.Generic.List[string]]::new()
 $written = 0
@@ -113,11 +118,11 @@ foreach ($code in $languages) {
         $path = Join-Path $outRoot $file
         $rendered.Add([pscustomobject]@{ file = $file; lang = $code; name = $d.name; style = $d.style })
         if ($Check) {
-            $current = if (Test-Path $path) { [System.IO.File]::ReadAllText($path) } else { $null }
+            $current = if (Test-FmsFileDoPath $path) { (Read-FmsFileDoText ($path)) } else { $null }
             if ($current -ne $svg) { $stale.Add("$OutDir/$file") }
         }
         else {
-            [System.IO.File]::WriteAllText($path, $svg, [System.Text.UTF8Encoding]::new($false))
+            (Write-FmsFileDoText ($path) ($svg) ([System.Text.UTF8Encoding]::new($false)))
             $written++
         }
     }
@@ -145,7 +150,7 @@ if ($Preview) {
         "<figure><img src=`"$rel/$($r.file)`" loading=`"lazy`"><figcaption>$($r.file) - $($r.style)</figcaption></figure>"
     }
     $html = "<!doctype html><meta charset=`"utf-8`"><title>Usage schemes</title><style>body{background:#777;font:14px sans-serif;margin:16px}figure{margin:0 0 24px}img{width:100%;max-width:1600px;display:block}</style>$($cards -join "`n")"
-    [System.IO.File]::WriteAllText([System.IO.Path]::GetFullPath($Preview), $html, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ([System.IO.Path]::GetFullPath($Preview)) ($html) ([System.Text.UTF8Encoding]::new($false)))
 }
 Write-Host "render-usage-schemes: wrote $written picture(s) to $OutDir"
 exit 0

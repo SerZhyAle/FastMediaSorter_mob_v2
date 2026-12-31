@@ -15,6 +15,7 @@
         android:layout_marginBottom="@dimen/margin_tiny"
         android:focusable="true"
         android:clickable="true"
+        app:str_switchEnd="true"
         app:str_title="@string/settings_broadcast_enable_title"
         app:str_subtitle="@string/settings_broadcast_enable_subtitle" />
 
@@ -41,7 +42,8 @@
             android:clickable="true"
             app:ssr_title="@string/broadcast_link_password_title"
             app:ssr_subtitle="@string/broadcast_link_password_settings_lan"
-            app:ssr_showChevron="true" />
+            app:ssr_showChevron="true"
+            app:ssr_pinChevronEnd="true" />
 
         <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
             android:id="@+id/rowBitRate"
@@ -52,6 +54,7 @@
             android:focusable="true"
             android:clickable="true"
             app:sdr_valueAsText="true"
+            app:sdr_pinChevronEnd="true"
             app:sdr_title="@string/settings_broadcast_bit_rate" />
 
         <com.sza.fastmediasorter.ui.common.widget.SettingsInputRow
@@ -75,6 +78,7 @@
             android:focusable="true"
             android:clickable="true"
             app:sdr_valueAsText="true"
+            app:sdr_pinChevronEnd="true"
             app:sdr_title="@string/settings_broadcast_audio_format" />
 
         <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
@@ -86,6 +90,7 @@
             android:focusable="true"
             android:clickable="true"
             app:sdr_valueAsText="true"
+            app:sdr_pinChevronEnd="true"
             app:sdr_title="@string/settings_broadcast_mic_gain" />
 
     </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>
@@ -96,6 +101,7 @@
         android:layout_height="wrap_content"
         android:focusable="true"
         android:clickable="true"
+        app:str_switchEnd="true"
         app:str_title="@string/settings_broadcast_feedback_guard"
         app:str_subtitle="@string/settings_broadcast_feedback_guard_summary" />
 
@@ -105,6 +111,7 @@
         android:layout_height="wrap_content"
         android:focusable="true"
         android:clickable="true"
+        app:str_switchEnd="true"
         app:str_title="@string/settings_broadcast_auto_share"
         app:str_subtitle="@string/settings_broadcast_auto_share_summary" />
 

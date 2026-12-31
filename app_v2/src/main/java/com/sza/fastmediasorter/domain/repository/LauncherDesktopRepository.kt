@@ -257,6 +257,22 @@ interface LauncherDesktopRepository {
     suspend fun state(): LauncherDesktopState
 
     suspend fun updateColumns(orientation: LauncherOrientation, columns: Int)
+
+    /**
+     * FMSAND-6142: stores [columns] for [orientation] only when no positive count is stored yet,
+     * returning the resulting persisted count. Prevents a slow seed from overwriting a newer
+     * measured width written concurrently.
+     */
+    suspend fun updateColumnsIfUnset(orientation: LauncherOrientation, columns: Int): Int {
+        val current = state()
+        val existing = when (orientation) {
+            LauncherOrientation.PORTRAIT -> current.columnsPortrait
+            LauncherOrientation.LANDSCAPE -> current.columnsLandscape
+        }
+        if (existing > 0) return existing
+        updateColumns(orientation, columns)
+        return columns
+    }
 }
 
 /**

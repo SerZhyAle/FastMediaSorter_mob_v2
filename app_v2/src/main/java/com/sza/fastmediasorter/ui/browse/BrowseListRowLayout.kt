@@ -33,6 +33,16 @@ class BrowseListRowLayout @JvmOverloads constructor(
     /** The constraints as inflated, which differ between the flavor variants of this row. */
     private var inlineEdges: List<Pair<View, Edges>> = emptyList()
     private var isWrapped = false
+    private var isCentered = false
+
+    /** A folder row has no second-line content of its own: name, count and buttons center on the row. */
+    var centerActions = false
+        set(value) {
+            if (field != value) {
+                field = value
+                requestLayout()
+            }
+        }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -87,12 +97,22 @@ class BrowseListRowLayout @JvmOverloads constructor(
 
     private fun updatePlacement(wrap: Boolean) {
         var changed = alignRowCheckbox(wrap)
-        if (wrap != isWrapped) {
+        val center = centerActions && !wrap
+        if (wrap != isWrapped || center != isCentered) {
             isWrapped = wrap
+            isCentered = center
             inlineEdges.forEach { (view, inline) ->
                 val params = view.layoutParams as LayoutParams
-                val target = if (wrap) wrappedEdges(view, inline) else inline
+                val target = when {
+                    wrap -> wrappedEdges(view, inline)
+                    center -> centeredEdges(view, inline)
+                    else -> inline
+                }
                 target.writeTo(params)
+                if (view === fileName) {
+                    params.verticalChainStyle =
+                        if (center) LayoutParams.CHAIN_PACKED else LayoutParams.CHAIN_SPREAD
+                }
                 view.layoutParams = params
             }
             changed = true
@@ -100,6 +120,13 @@ class BrowseListRowLayout @JvmOverloads constructor(
         // A child's own layout request stops at a parent that is already awaiting layout, and ConstraintLayout
         // rebuilds its solver only once it is marked dirty itself.
         if (changed) forceLayout()
+    }
+
+    private fun centeredEdges(view: View, inline: Edges): Edges = when {
+        view in actions -> inline.copy(topToTop = LayoutParams.PARENT_ID, topToBottom = LayoutParams.UNSET)
+        // The buttons now reach the name's line, so the name ends where they begin.
+        view === fileName -> inline.copy(endToStart = R.id.barrierActions, endToEnd = LayoutParams.UNSET)
+        else -> inline
     }
 
     private fun wrappedEdges(view: View, inline: Edges): Edges = when {

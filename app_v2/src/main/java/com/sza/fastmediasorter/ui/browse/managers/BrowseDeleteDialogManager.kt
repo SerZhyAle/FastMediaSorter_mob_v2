@@ -81,7 +81,8 @@ internal class BrowseDeleteDialogManager(
                     val foldersPlural = R.plurals.delete_n_folders_trash_confirm_plural
                     activity.resources.getQuantityString(foldersPlural, dirCount, dirCount)
                 } else {
-                    activity.getString(R.string.delete_n_folders_confirm, dirCount)
+                    activity.resources
+                        .getQuantityString(R.plurals.delete_n_folders_confirm_plural, dirCount, dirCount)
                 }
             }
 
@@ -115,7 +116,8 @@ internal class BrowseDeleteDialogManager(
         val tvResourceInfo = view.findViewById<android.widget.TextView>(R.id.tvResourceInfo)
         val cbDontShowAgain = view.findViewById<android.widget.CheckBox>(R.id.cbDontShowAgain)
 
-        tvDeleteMessage.text = activity.getString(R.string.delete_n_files_from_network_title, fileCount)
+        tvDeleteMessage.text = activity.resources
+            .getQuantityString(R.plurals.delete_n_files_from_network_title_plural, fileCount, fileCount)
         val displayLimit = 5
         val filesToDisplay = files.take(displayLimit)
         tvFilesList.text = buildString {

@@ -50,6 +50,8 @@ import com.sza.fastmediasorter.ui.launcher.helpers.LauncherAllAppsSwipeActionHan
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherAppActionMenuManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -232,6 +234,8 @@ class LauncherAllAppsFragment : DialogFragment() {
             if (viewModel.query.value.isBlank() && query.isNotBlank()) saveCategoryAnchor()
             if (query.isBlank() && viewModel.query.value.isNotBlank()) restorePending = true
             viewModel.setQuery(query)
+            // A longer query that still matches nothing emits no new list, yet the message quotes the query.
+            applyEmptyState(latestApps.isEmpty())
         }
         // The list filters as you type, so Search has nothing left to submit; without a listener the
         // framework ignores this action and the keyboard's own Search key stays dead.
@@ -255,6 +259,8 @@ class LauncherAllAppsFragment : DialogFragment() {
             }
         }
         collectOnLifecycle(viewModel.order) { renderGroups() }
+        // A query that matches every app emits no new list, yet still switches between grouped and flat.
+        collectOnLifecycle(viewModel.query.map { it.isBlank() }.distinctUntilChanged()) { renderGroups() }
         collectOnLifecycle(viewModel.categorySaveFailed) {
             Toast.makeText(requireContext(), R.string.launcher_app_category_save_failed, Toast.LENGTH_SHORT).show()
         }
@@ -487,7 +493,9 @@ class LauncherAllAppsFragment : DialogFragment() {
         layoutManager.spanCount = spanCount
         layoutManager.spanSizeLookup = appsAdapter.getSpanSizeLookup(spanCount)
         categoryEditMenu.dismiss()
-        val groups = if (isCategoryMode()) {
+        val groups = if (isSearching()) {
+            groupManager.searchResults(latestApps)
+        } else if (isCategoryMode()) {
             categoryManager.groupApps(
                 apps = latestApps,
                 catalog = latestCatalog,
@@ -499,7 +507,7 @@ class LauncherAllAppsFragment : DialogFragment() {
         } else {
             groupManager.groupApps(latestApps, spanCount, expandedGroupKeys, previewRows)
         }
-        letterGroupCount = groups.count { !it.isPreview && !it.isCategory }
+        letterGroupCount = groups.count { !it.isPreview && !it.isCategory && !it.isHeaderless }
         singleAppGroupCount = groups.count { it.isSingleApp }
         currentSections = groups
         appsAdapter.submitGroups(groups)
@@ -528,6 +536,8 @@ class LauncherAllAppsFragment : DialogFragment() {
         }
     }
 
+    private fun isSearching(): Boolean = viewModel.query.value.isNotBlank()
+
     private fun isCategoryMode(): Boolean = viewModel.order.value == InstalledAppSortOrder.CATEGORY
 
     /**
@@ -543,8 +553,8 @@ class LauncherAllAppsFragment : DialogFragment() {
     }
 
     private fun recalculatePreviewRows() {
-        // Category mode draws no preview block, so there is no row count to resolve.
-        val grid = _binding?.allAppsGrid?.takeUnless { isCategoryMode() } ?: return
+        // Category mode and search results draw no preview block, so there is no row count to resolve.
+        val grid = _binding?.allAppsGrid?.takeUnless { isCategoryMode() || isSearching() } ?: return
         val heights = appsAdapter.measureRowHeights(grid)
         val resolved = LauncherAllAppsPreviewGeometry.previewRows(
             viewportPx = grid.height - grid.paddingTop - grid.paddingBottom,

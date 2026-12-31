@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.domain.model.DisplayMode
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
 
@@ -53,7 +54,9 @@ private const val TEXT_ZOOM_OUT_PRIORITY = 534
 // gate failed on it. Its neighbours 392/394 stay literal: their findings sit in BOTH control files
 // as long-settled debt, which is the accepted state for entries that predate the naming convention.
 private const val OFFICE_TEXT_SETTINGS_PRIORITY = 393
+private const val RECOGNIZE_TRANSLATE_IMAGE_PRIORITY = 401
 private const val TRIM_CLIP_PRIORITY = 236
+private const val SLIDESHOW_SETTINGS_PRIORITY = 65
 
 /**
  * Priority-driven portrait layout planner for the player command panel center group.
@@ -66,7 +69,10 @@ private const val TRIM_CLIP_PRIORITY = 236
  *   - Back (left anchor)
  *   - Previous, Next (right anchor - always visible)
  */
-class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities) {
+class CommandPanelLayoutPlanner(
+    private val mediaCapabilities: MediaCapabilities,
+    private val allowImageTranslate: () -> Boolean = { false },
+) {
 
     /**
      * Every command that participates in adaptive portrait layout planning.
@@ -110,6 +116,13 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
         SHARE(30, R.id.menu_share, true, R.string.share, R.drawable.ic_share),
         FULLSCREEN(50, R.id.menu_fullscreen, true, R.string.fullscreen_mode, R.drawable.ic_fullscreen),
         SLIDESHOW(60, R.id.menu_slideshow, true, R.string.slideshow, R.drawable.ic_slideshow),
+        SLIDESHOW_SETTINGS(
+            SLIDESHOW_SETTINGS_PRIORITY,
+            R.id.menu_slideshow_settings,
+            false,
+            R.string.slideshow_settings,
+            R.drawable.ic_settings,
+        ),
         RANDOM(70, R.id.menu_random, true, R.string.random_file_description, R.drawable.ic_random_nav),
         FILE_GRID(FILE_GRID_PRIORITY, R.id.menu_file_grid, false, R.string.player_file_grid, R.drawable.ic_view_grid),
         FILE_LIST(FILE_LIST_PRIORITY, R.id.menu_file_list, false, R.string.player_file_list, R.drawable.ic_view_list),
@@ -125,14 +138,14 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
             R.id.menu_frame_forward,
             false,
             R.string.player_frame_forward,
-            R.drawable.ic_skip_next
+            R.drawable.ic_frame_forward
         ),
         FRAME_BACK(
             FRAME_BACK_PRIORITY,
             R.id.menu_frame_back,
             false,
             R.string.player_frame_back_unavailable,
-            R.drawable.ic_skip_previous
+            R.drawable.ic_frame_back
         ),
         AB_LOOP(
             AB_LOOP_PRIORITY,
@@ -280,7 +293,17 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
 
         // IMAGE / GIF
         // icon replaced asynchronously
-        TRANSLATE_IMAGE(400, R.id.menu_translate, true, R.string.translate, R.drawable.ic_translate),
+        TRANSLATE_IMAGE(400, R.id.menu_translate, true, R.string.recognize_translate_text, R.drawable.ic_translate),
+
+        // Overflow-only photo entry when translation is not yet turned on globally, so users do not
+        // have to guess to open settings and tap OK just to recognize or translate text on a photo.
+        RECOGNIZE_TRANSLATE_IMAGE(
+            RECOGNIZE_TRANSLATE_IMAGE_PRIORITY,
+            R.id.menu_translate,
+            false,
+            R.string.recognize_translate_text,
+            R.drawable.ic_translate
+        ),
         IMAGE_TEXT_SETTINGS(
             410,
             R.id.menu_text_settings,
@@ -388,7 +411,7 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
             R.id.menu_rotate_content_ccw,
             false,
             R.string.rotate_content_ccw_title,
-            R.drawable.ic_rotate_90
+            R.drawable.ic_rotate_90_ccw
         ),
 
         // S4325: in-app player help page (CONTEXT-HELP rule 3). Overflow-only at the bottom of the
@@ -425,6 +448,9 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
         val showOverflowButton: Boolean
     )
 
+    /** Supplied by [CommandPanelAvailabilityUpdater] so watched exchange broadcasts show CAST without Wi-Fi. */
+    var isExchangeBroadcastCastAvailableProvider: (String) -> Boolean = { false }
+
     /**
      * S0631's owner-approved subset for a playing channel, extracted from [buildActiveCommands] so that
      * function stays inside its length budget. S4325 adds [PlayerCommand.HELP] at the bottom.
@@ -433,6 +459,8 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
         state: PlayerViewModel.PlayerState,
         isWifiConnected: Boolean,
     ): List<PlayerCommand> = buildList {
+        val allowExchangeBroadcastCast =
+            state.currentFile?.path?.let(isExchangeBroadcastCastAvailableProvider) == true
         add(PlayerCommand.SEND_TO)
         add(PlayerCommand.FULLSCREEN)
         add(PlayerCommand.EDIT)
@@ -441,7 +469,9 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
         add(PlayerCommand.INFO)
         add(PlayerCommand.STREAM_INFO)
         if (state.showRotationToggle) add(PlayerCommand.ROTATION_TOGGLE)
-        if (mediaCapabilities.supportsCast && isWifiConnected) add(PlayerCommand.CAST)
+        if (allowExchangeBroadcastCast || (mediaCapabilities.supportsCast && isWifiConnected)) {
+            add(PlayerCommand.CAST)
+        }
         add(PlayerCommand.HELP)
     }.sortedBy { it.priority }
 
@@ -502,9 +532,14 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
             // SHARE / Telegram / image-Lens / Keep-text are reached through its receiver registry.
             add(PlayerCommand.SEND_TO)
             if (!isAudio && (isImage || isVideo || isPdf || isText || isEpub || isOffice)) add(PlayerCommand.FULLSCREEN)
+            if (isImage || isVideo) add(PlayerCommand.SLIDESHOW_SETTINGS)
             if (showRandom) add(PlayerCommand.RANDOM)
-            add(PlayerCommand.FILE_GRID)
-            add(PlayerCommand.FILE_LIST)
+            // Expose only the switch to the opposite browse view mode instead of listing both.
+            if (state.resource?.displayMode == DisplayMode.GRID) {
+                add(PlayerCommand.FILE_LIST)
+            } else {
+                add(PlayerCommand.FILE_GRID)
+            }
             add(PlayerCommand.FILE_NUMBER)
             addAll(videoKeyboardCommands(file.type))
 
@@ -542,9 +577,7 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
             if (isOffice) add(PlayerCommand.OFFICE_TEXT_SETTINGS)
             if (isOffice && state.enableOcr) add(PlayerCommand.OCR_OFFICE)
 
-            if (isImage && state.enableTranslation) add(PlayerCommand.TRANSLATE_IMAGE)
-            if (isImage) add(PlayerCommand.IMAGE_TEXT_SETTINGS)
-            if (isImage && state.enableOcr) add(PlayerCommand.OCR_IMAGE)
+            addImageTranslateAndOcrCommands(isImage, state)
             // S0459: image Google Lens is now a unified-menu receiver (GOOGLE_LENS_PDF stays - distinct
             // page-bitmap capability not covered by the image-Uri Lens receiver).
 
@@ -568,6 +601,20 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
             addImageEditAndRotateCommands(isImage, isVideo, isAudio, file.name, canWrite, isReadOnly)
             add(PlayerCommand.HELP)
         }.sortedBy { it.priority }
+    }
+
+    private fun MutableList<PlayerCommand>.addImageTranslateAndOcrCommands(
+        isImage: Boolean,
+        state: PlayerViewModel.PlayerState,
+    ) {
+        if (!isImage) return
+        if (state.enableTranslation) {
+            add(PlayerCommand.TRANSLATE_IMAGE)
+        } else if (allowImageTranslate()) {
+            add(PlayerCommand.RECOGNIZE_TRANSLATE_IMAGE)
+        }
+        if (state.enableTranslation || state.enableOcr) add(PlayerCommand.IMAGE_TEXT_SETTINGS)
+        if (state.enableOcr) add(PlayerCommand.OCR_IMAGE)
     }
 
     private fun MutableList<PlayerCommand>.addImageEditAndRotateCommands(

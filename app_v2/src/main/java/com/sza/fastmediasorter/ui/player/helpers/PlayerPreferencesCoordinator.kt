@@ -61,6 +61,11 @@ class PlayerPreferencesCoordinator(
         saveSlideshowSettings(storedSlideShowIntervalMs ?: stateFlow.value.slideShowInterval, playToEnd)
     }
 
+    fun setSkipVideosInSlideshow(skipVideos: Boolean) {
+        updateState { it.copy(skipVideosInSlideshow = skipVideos) }
+        persist("Failed to save slideshow skip-videos setting") { it.copy(skipVideosInSlideshow = skipVideos) }
+    }
+
     fun setSlideshowMusicEnabled(enabled: Boolean) {
         updateState { it.copy(enableSlideshowBackgroundMusic = enabled) }
         persist("Failed to save slideshow music settings") { it.copy(enableSlideshowBackgroundMusic = enabled) }

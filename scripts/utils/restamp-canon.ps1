@@ -53,6 +53,11 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -63,20 +68,20 @@ function Stop-Unverified([string]$Text) {
 
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $stampPath = Join-Path $RepoRoot '.sza-canon.json'
-if (-not (Test-Path -LiteralPath $stampPath)) { Stop-Unverified "no stamp at $stampPath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $stampPath)) { Stop-Unverified "no stamp at $stampPath" }
 
 if (-not $PluginRoot) {
     $homeDir = if ($env:USERPROFILE) { $env:USERPROFILE } else { $env:HOME }
     $installed = Join-Path $homeDir '.claude/plugins/installed_plugins.json'
-    if (-not (Test-Path -LiteralPath $installed)) { Stop-Unverified "no plugin install record at $installed" }
-    $entries = @((Get-Content -LiteralPath $installed -Raw | ConvertFrom-Json).plugins.'sza@sza-unified-rules')
+    if (-not (Test-FmsFileDoPath -LiteralPath $installed)) { Stop-Unverified "no plugin install record at $installed" }
+    $entries = @((Get-FmsFileDoContent -LiteralPath $installed -Raw | ConvertFrom-Json).plugins.'sza@sza-unified-rules')
     $newest = $entries | Where-Object { $_ } | Sort-Object lastUpdated -Descending | Select-Object -First 1
     if (-not $newest) { Stop-Unverified 'sza@sza-unified-rules is not installed; run: claude plugin install sza@sza-unified-rules' }
     $PluginRoot = $newest.installPath
 }
 $reader = Join-Path $PluginRoot 'tools/check-compliance.ps1'
-if (-not (Test-Path -LiteralPath $reader)) { Stop-Unverified "no compliance reader at $reader" }
-$readerHonoursReconciled = (Get-Content -LiteralPath $reader -Raw) -match 'reconciledOn'
+if (-not (Test-FmsFileDoPath -LiteralPath $reader)) { Stop-Unverified "no compliance reader at $reader" }
+$readerHonoursReconciled = (Get-FmsFileDoContent -LiteralPath $reader -Raw) -match 'reconciledOn'
 
 $pwshExe = (Get-Process -Id $PID).Path
 $readerOut = (& $pwshExe -NoProfile -File $reader -PrintDigest -RepoRoot $RepoRoot 2>&1 | Out-String)
@@ -89,9 +94,9 @@ $newVersion = $versionMatch.Groups[1].Value
 $newDigest = $digestMatch.Groups[1].Value
 if (-not $Date) { $Date = (Get-Date).ToString('yyyy-MM-dd') }
 
-$raw = [System.IO.File]::ReadAllBytes($stampPath)
+$raw = (Get-FmsFileDoBytes $stampPath)
 $hadBom = $raw.Length -ge 3 -and $raw[0] -eq 0xEF -and $raw[1] -eq 0xBB -and $raw[2] -eq 0xBF
-$text = [System.IO.File]::ReadAllText($stampPath)
+$text = (Read-FmsFileDoText ($stampPath))
 $fields = [ordered]@{ version = $null; coreDigest = $null; adoptedOn = $null }
 foreach ($key in @($fields.Keys)) {
     $m = [regex]::Match($text, '"' + $key + '"\s*:\s*"([^"]*)"')
@@ -141,7 +146,7 @@ if (-not $reconciledMatch.Success) {
 }
 
 try {
-    [System.IO.File]::WriteAllText($stampPath, $text, [System.Text.UTF8Encoding]::new($hadBom))
+    (Write-FmsFileDoText ($stampPath) ($text) ([System.Text.UTF8Encoding]::new($hadBom)))
 }
 catch {
     Write-Host "restamp-canon: FAIL - could not write ${stampPath}: $($_.Exception.Message)" -ForegroundColor Red

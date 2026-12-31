@@ -30,15 +30,20 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $portraitDir = Join-Path $repoRoot 'app_v2/src/main/res/layout'
 $landDir = Join-Path $repoRoot 'app_v2/src/main/res/layout-land'
 $nextFocusPattern = 'android:nextFocus(?:Down|Up|Left|Right|Forward)='
 
-if (-not (Test-Path $portraitDir)) {
+if (-not (Test-FmsFileDoPath $portraitDir)) {
     Write-Host 'assert-focus-parity: COULD NOT VERIFY - app_v2/src/main/res/layout does not exist.'
     exit 2
 }
@@ -46,16 +51,16 @@ if (-not (Test-Path $portraitDir)) {
 $fails = [System.Collections.Generic.List[string]]::new()
 $infos = [System.Collections.Generic.List[string]]::new()
 
-foreach ($file in (Get-ChildItem $portraitDir -Filter *.xml | Sort-Object Name)) {
-    $portraitText = Get-Content $file.FullName -Raw
+foreach ($file in (Get-FmsFileDoChildItem $portraitDir -Filter *.xml -File | Sort-Object Name)) {
+    $portraitText = Get-FmsFileDoContent $file.FullName -Raw
     if ($portraitText -notmatch $nextFocusPattern) { continue }
 
     $counterpart = Join-Path $landDir $file.Name
-    if (-not (Test-Path $counterpart)) {
+    if (-not (Test-FmsFileDoPath $counterpart)) {
         $infos.Add("$($file.Name) declares nextFocus* with no layout-land counterpart (allowed: prefer no counterpart to a stale one)")
         continue
     }
-    if ((Get-Content $counterpart -Raw) -notmatch $nextFocusPattern) {
+    if ((Get-FmsFileDoContent $counterpart -Raw) -notmatch $nextFocusPattern) {
         $fails.Add("$($file.Name) declares nextFocus* in layout/ but its layout-land/ counterpart carries no nextFocus* declaration")
     }
 }

@@ -83,8 +83,10 @@ class CameraQuickCaptureLaunchManager(
         stage = Stage.STARTING
         coroutineScope.launch {
             val settings = settingsRepository.getSettings().first()
-            isVideoMode = CameraQuickCaptureWidgetProvider.captureMode(activity, appWidgetId) ==
-                CameraQuickCaptureWidgetProvider.CAPTURE_MODE_VIDEO
+            isVideoMode = withContext(Dispatchers.IO) {
+                CameraQuickCaptureWidgetProvider.captureMode(activity, appWidgetId) ==
+                    CameraQuickCaptureWidgetProvider.CAPTURE_MODE_VIDEO
+            }
             // Defensive runtime gate: an instance pinned before capture was disabled survives. The
             // video master toggle is independent of the photo one, so honor whichever mode is bound.
             val disabled = if (isVideoMode) settings.disableVideoCapture else settings.disableCameraCapture
@@ -93,7 +95,7 @@ class CameraQuickCaptureLaunchManager(
                 toastAndFinish(R.string.widget_camera_quick_capture_target_missing)
                 return@launch
             }
-            val loaded = loadTarget()
+            val loaded = withContext(Dispatchers.IO) { loadTarget() }
             if (loaded == null) {
                 Timber.w("CameraQuickCapture: no/invalid target for appWidgetId=%d", appWidgetId)
                 toastAndFinish(R.string.widget_camera_quick_capture_target_missing)
@@ -127,11 +129,17 @@ class CameraQuickCaptureLaunchManager(
         stage = Stage.entries.firstOrNull { it.name == savedState.getString(KEY_STAGE) } ?: Stage.STARTING
         isVideoMode = savedState.getBoolean(KEY_VIDEO_MODE, false)
         pendingTempFile = savedState.getString(KEY_PENDING_TEMP_FILE)?.let(::File)
-        target = loadTarget()
         when (stage) {
             Stage.STARTING -> start()
-            Stage.PERMISSION, Stage.CAPTURE -> Unit
-            Stage.NAMING -> onCaptureResult(Activity.RESULT_OK)
+            Stage.PERMISSION, Stage.CAPTURE -> {
+                coroutineScope.launch { target = withContext(Dispatchers.IO) { loadTarget() } }
+            }
+            Stage.NAMING -> {
+                coroutineScope.launch {
+                    target = withContext(Dispatchers.IO) { loadTarget() }
+                    onCaptureResult(Activity.RESULT_OK)
+                }
+            }
             // The interrupted save may already have written the file; re-running it would duplicate it.
             Stage.SAVING -> {
                 Timber.w("CameraQuickCapture: recreated mid-save - not repeating the save")
@@ -143,8 +151,7 @@ class CameraQuickCaptureLaunchManager(
     /** Result from [CameraCaptureActivity]: RESULT_OK means the temp file holds the new photo. */
     fun onCaptureResult(resultCode: Int) {
         val tempFile = pendingTempFile
-        val boundTarget = target
-        if (resultCode != Activity.RESULT_OK || tempFile == null || boundTarget == null) {
+        if (resultCode != Activity.RESULT_OK || tempFile == null) {
             pendingTempFile = null
             coroutineScope.launch {
                 withContext(Dispatchers.IO) { tempFile?.delete() }
@@ -153,6 +160,13 @@ class CameraQuickCaptureLaunchManager(
             return
         }
         coroutineScope.launch {
+            val boundTarget = target ?: withContext(Dispatchers.IO) { loadTarget() }.also { target = it }
+            if (boundTarget == null) {
+                pendingTempFile = null
+                withContext(Dispatchers.IO) { tempFile.delete() }
+                finish()
+                return@launch
+            }
             val settings = settingsRepository.getSettings().first()
             val defaultName = tempFile.name
             if (settings.skipCameraFilenameDialog) {

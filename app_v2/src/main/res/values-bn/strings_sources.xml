@@ -80,4 +80,8 @@
     <string name="media_exchange_portal_link">ডিভাইসগুলোর মধ্যে মিডিয়া এক্সচেঞ্জ</string>
     <string name="media_exchange_portal_open">মিডিয়া এক্সচেঞ্জ পোর্টাল খুলুন</string>
     <string name="broadcast_portal_help">ডিভাইসগুলোর মধ্যে ব্রডকাস্টিং কীভাবে কাজ করে</string>
+    <string name="drive_app_folder_info">Google Drive-এ অ্যাপটি শুধু সেই ফোল্ডার ও ফাইল দেখতে পায় যা সে নিজে তৈরি করেছে। এখানে একটি ফোল্ডার তৈরি করুন, তারপর অ্যাপ থেকে আপনার ফাইল তাতে কপি করুন।</string>
+    <string name="drive_app_folder_create">অ্যাপ ফোল্ডার তৈরি করুন</string>
+    <string name="drive_app_folder_default_name">FastMediaSorter মিডিয়া</string>
+    <string name="drive_app_folder_notice">অ্যাপটি এখন শুধু নিজের তৈরি করা Google Drive ফোল্ডারই খুলতে পারে, তাই এই ফোল্ডারটি খালি দেখাচ্ছে। অ্যাপটি আপনার ফাইল মুছে ফেলেনি। এখানে Google Drive ব্যবহার চালিয়ে যেতে একটি অ্যাপ ফোল্ডার তৈরি করুন এবং তাতে ফাইল কপি করুন।</string>
 </resources>

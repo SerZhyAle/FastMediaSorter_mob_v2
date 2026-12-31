@@ -13,7 +13,7 @@
     <string name="playback_control_no_subtitles">কোনো সাবটাইটেল উপলব্ধ নেই</string>
     <string name="playback_control_speed_value">গতি: %1$.2fx</string>
     <string name="playback_control_tab_audio">অডিও ট্র্যাক</string>
-    <string name="playback_control_tab_brightness">আলো</string>
+    <string name="playback_control_tab_brightness">উজ্জ্বলতা</string>
     <string name="playback_control_tab_hue">হিউ</string>
     <string name="playback_control_tab_speed">গতি</string>
     <string name="playback_control_tab_subtitles">সাবটাইটেল</string>
@@ -52,7 +52,7 @@
     <string name="player_media_files_load_failed">ফাইল তালিকাটি লোড করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="player_open_link_failed">ওই লিঙ্কটি খোলা যায়নি।</string>
     <string name="player_page_not_ready">পৃষ্ঠাটি এখনো প্রস্তুত নয়। আবার চেষ্টা করুন।</string>
-    <string name="player_webview_unavailable">পঠন দৃশ্যে প্রবেশ করা সম্ভব হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="player_webview_unavailable">এই পৃষ্ঠাটি দেখানো যাচ্ছে না: Android System WebView বন্ধ আছে বা নেই। ডিভাইসের সেটিংসে অ্যাপ অংশ থেকে এটি চালু করুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="video">ভিডিও</string>
     <string name="video_aspect_ratio_label">আকৃতির অনুপাত: %1$s</string>
     <string name="video_audio_bitrate_label">অডিও বিটরেট: %1$s</string>
@@ -75,7 +75,7 @@
     <string name="playback_control_no_balance">মোনো অডিও - ব্যালেন্স করার জন্য কোনো চ্যানেল নেই</string>
     <string name="playback_control_balance_value">ব্যালেন্স: %1$s</string>
     <string name="playback_control_balance_description">ব্যালেন্স %1$d শতাংশ বাম, %2$d শতাংশ ডান</string>
-    <string name="player_file_grid">থাম্বনেইল গ্রিড ভিউ</string>
+    <string name="player_file_grid">ফাইল গ্রিড ভিউ</string>
     <string name="player_file_list">ফাইল তালিকা ভিউ</string>
     <string name="player_file_jump">ফাইলে যান</string>
     <string name="player_file_number_hint">ফাইল নম্বর (1..%1$d)</string>
@@ -97,8 +97,13 @@
     <string name="playback_control_low_speed_mute_cancel">অডিও রাখুন</string>
     <string name="player_video_error_title">এই ফাইলটি চালানো যাচ্ছে না</string>
     <string name="player_video_error_decoder">এই ডিভাইসের ভিডিও ডিকোডার ফাইলটি চালাতে পারেনি। এটি অন্য প্লেয়ারে খুলুন বা পরের ফাইলে যান।</string>
-    <string name="player_video_error_unsupported">এই ফাইল ফরম্যাট এই ডিভাইসে সমর্থিত নয়। এটি অন্য প্লেয়ারে খুলুন বা পরের ফাইলে যান।</string>
-    <string name="player_video_error_corrupt">ফাইলটি নষ্ট বলে মনে হচ্ছে, অথবা এর ফরম্যাট চেনা যাচ্ছে না। এটি অন্য প্লেয়ারে খুলুন বা পরের ফাইলে যান।</string>
-    <string name="player_video_error_network_unsupported">এই ফাইল ফরম্যাট এখানে সমর্থিত নয়। অন্য প্লেয়ারে খুলতে এটি লোকাল ফোল্ডারে কপি করুন, অথবা পরের ফাইলে যান।</string>
+    <string name="player_video_error_unsupported">এই ধরনের ভিডিও এখানে সমর্থিত নয়।</string>
+    <string name="player_video_error_corrupt">এই ফাইলটি ক্ষতিগ্রস্ত বলে মনে হচ্ছে। অন্য অ্যাপ দিয়ে খুলুন অথবা পরের ফাইলে যান।</string>
+    <string name="player_video_error_network_unsupported">এই ধরনের ভিডিও এখানে সমর্থিত নয়।</string>
     <string name="player_video_error_generic">এই ডিভাইসে ফাইলটি চালানো যায়নি। এটি অন্য প্লেয়ারে খুলুন বা পরের ফাইলে যান।</string>
+    <string name="player_video_error_network_io">উৎস থেকে এই ফাইলটি পড়া যায়নি। সংযোগ পরীক্ষা করুন অথবা পরে আবার চেষ্টা করুন।</string>
+    <string name="player_video_error_corrupt_remote">এই ফাইলটি ক্ষতিগ্রস্ত বলে মনে হচ্ছে। পরের ফাইলে যান অথবা বিবরণ খুলুন।</string>
+    <string name="player_image_error_corrupt">এই ছবিটি দেখানো যাচ্ছে না, ফাইলটি ক্ষতিগ্রস্ত হতে পারে।</string>
+    <string name="player_image_error_title">এই ছবিটি দেখানো যাচ্ছে না</string>
+    <string name="player_video_error_open_external">অন্য অ্যাপ দিয়ে খুলুন</string>
 </resources>

@@ -48,7 +48,7 @@
     <string name="epub_reader_font_size">Розмір шрифту</string>
     <string name="epub_reader_line_height">Міжрядковий інтервал</string>
     <string name="epub_reader_margin">Горизонтальний відступ</string>
-    <string name="epub_reader_settings">Налаштування книги</string>
+    <string name="epub_reader_settings">Оформлення книги</string>
     <string name="epub_reader_theme">Тема</string>
     <string name="epub_search_all_chapters">Пошук по всіх главах</string>
     <string name="epub_search_hint">Пошук тексту..</string>
@@ -110,4 +110,10 @@
     <string name="text_editor_checklist_state_done">Пункт %1$s, завершено. Натисніть, щоб повернути у звичайний вигляд.</string>
     <string name="text_editor_checklist_counter">%1$d/%2$d</string>
     <string name="note_keep_list_export_hint">Надіслано як список - натисніть + -&gt; Прапорці в Keep, якщо потрібно</string>
+    <string name="epub_chapter_title_fallback">Розділ %1$d</string>
+    <string name="epub_read_aloud_status">Читаю вголос</string>
+    <string name="epub_read_aloud_paused">Читання на паузі</string>
+    <string name="epub_read_aloud_pause">Призупинити читання</string>
+    <string name="epub_read_aloud_resume">Продовжити читання</string>
+    <string name="epub_read_aloud_stop">Зупинити читання</string>
 </resources>

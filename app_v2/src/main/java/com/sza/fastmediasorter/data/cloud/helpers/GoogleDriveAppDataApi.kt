@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.GoogleDriveAuthCoordinator
 import com.sza.fastmediasorter.data.cloud.GoogleDriveBrowserAuthManager
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClientUtils
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -56,10 +57,17 @@ class GoogleDriveAppDataApi @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val httpClient: GoogleDriveHttpClient,
     identityRepository: GoogleIdentityRepository,
-    browserAuthManager: GoogleDriveBrowserAuthManager
+    browserAuthManager: GoogleDriveBrowserAuthManager,
+    scopePolicy: GoogleDriveScopePolicy
 ) {
 
-    private val auth = GoogleDriveAuthCoordinator(context, httpClient, identityRepository, browserAuthManager)
+    private val auth = GoogleDriveAuthCoordinator(
+        context,
+        httpClient,
+        identityRepository,
+        browserAuthManager,
+        scopePolicy
+    )
 
     /** Children of [parentFolderId] inside the appdata space. */
     suspend fun listChildren(parentFolderId: String): CloudResult<List<CloudFile>> =

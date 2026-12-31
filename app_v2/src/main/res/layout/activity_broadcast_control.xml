@@ -1,29 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:orientation="vertical">
 
-    <LinearLayout
+    <com.sza.fastmediasorter.ui.common.widget.StandardToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.FastMediaSorter.Toolbar.Flat"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/padding_normal">
+        android:layout_height="?actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:stbTitleIcon="@drawable/ic_live_broadcast"
+        app:title="@string/broadcast_control_title" />
 
-        <TextView
-            android:id="@+id/tvControlTitle"
-            android:layout_width="wrap_content"
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="@dimen/margin_small"
-            android:text="@string/broadcast_control_title"
-            android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="?attr/colorOnSurface" />
+            android:orientation="vertical"
+            android:padding="@dimen/padding_normal">
 
-        <TextView
-            android:id="@+id/tvListenerCount"
+            <TextView
+                android:id="@+id/tvListenerCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
@@ -99,7 +104,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_small"
                 app:sdr_title="@string/broadcast_entry_mode_label"
-                app:sdr_valueAsText="true" />
+                app:sdr_valueAsText="true"
+                app:sdr_pinChevronEnd="true" />
 
             <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
                 android:id="@+id/rowLensSelection"
@@ -108,7 +114,8 @@
                 android:layout_marginBottom="@dimen/margin_small"
                 android:visibility="gone"
                 app:sdr_title="@string/broadcast_entry_lens_label"
-                app:sdr_valueAsText="true" />
+                app:sdr_valueAsText="true"
+                app:sdr_pinChevronEnd="true" />
 
             <!-- BROADCAST SETTINGS CARD -->
             <com.google.android.material.card.MaterialCardView
@@ -118,9 +125,33 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_normal">
 
-                <include
-                    android:id="@+id/layoutBroadcastSettings"
-                    layout="@layout/fragment_settings_broadcast" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <include
+                        android:id="@+id/layoutBroadcastSettings"
+                        layout="@layout/fragment_settings_broadcast" />
+
+                    <!-- Keep the technical port input behind a collapsed group so first-time users only see
+                         plain broadcast controls; BroadcastControlManager reparents rowPort here on setup. -->
+                    <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                        android:id="@+id/headerBroadcastAdvanced"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/margin_small"
+                        app:csh_title="@string/label_additional_options" />
+
+                    <LinearLayout
+                        android:id="@+id/containerBroadcastAdvanced"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/margin_small"
+                        android:paddingBottom="@dimen/margin_small"
+                        android:visibility="gone" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
         </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>
@@ -129,9 +160,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnStartBroadcast"
             style="@style/Widget.FastMediaSorter.Button.Filled"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
             android:layout_marginBottom="@dimen/margin_small"
             android:minHeight="@dimen/touch_target_min_height"
             android:focusable="true"
@@ -143,9 +173,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPrepareBroadcastLink"
             style="@style/Widget.FastMediaSorter.Button.Tonal"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
             android:layout_marginBottom="@dimen/margin_small"
             android:minHeight="@dimen/touch_target_min_height"
             android:focusable="true"
@@ -180,9 +209,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBroadcastFile"
             style="@style/Widget.FastMediaSorter.Button.Tonal"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
             android:layout_marginBottom="@dimen/margin_small"
             android:minHeight="@dimen/touch_target_min_height"
             android:focusable="true"
@@ -194,9 +222,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBroadcastScreen"
             style="@style/Widget.FastMediaSorter.Button.Tonal"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
             android:layout_marginBottom="@dimen/margin_normal"
             android:minHeight="@dimen/touch_target_min_height"
             android:focusable="true"
@@ -649,5 +676,6 @@
         </LinearLayout>
 
     </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</LinearLayout>
 

@@ -41,6 +41,7 @@ class TextEditorAutoSaveManager(
     private var debounceSaveJob: Job? = null
     private val flushScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val deleteGeneration = AtomicLong(0L)
+    private val saveGeneration = AtomicLong(0L)
 
     // Two locks so a main-thread start/stop never waits for a draft write in flight: stateLock
     // guards only the fields below and is never held across disk IO, ioLock serialises every draft
@@ -110,6 +111,7 @@ class TextEditorAutoSaveManager(
         debounceSaveJob = null
         val targetFile = synchronized(stateLock) { currentDraftFile } ?: return
         val gen = deleteGeneration.get()
+        saveGeneration.incrementAndGet()
         lastSavedHash = text.hashCode()
         flushScope.launch {
             synchronized(ioLock) {
@@ -220,9 +222,46 @@ class TextEditorAutoSaveManager(
         }
     }
 
+    /**
+     * Delete draft for a given source file on an independent IO scope so Activity teardown on
+     * Save & Close or Cancel cannot cancel the deletion. Guarded by [saveGeneration] so a later
+     * save is never deleted by an earlier queued delete.
+     */
+    fun deleteDraftAsync(sourceFilePath: String) {
+        deleteGeneration.incrementAndGet()
+        val expectedSaveGen = saveGeneration.get()
+        val draftFile = getDraftFile(sourceFilePath)
+        synchronized(stateLock) {
+            if (currentDraftFile?.absolutePath == draftFile.absolutePath) {
+                currentDraftFile = null
+                lastSavedHash = 0
+            }
+        }
+        flushScope.launch {
+            synchronized(ioLock) {
+                if (saveGeneration.get() != expectedSaveGen) return@launch
+                if (draftFile.exists()) {
+                    draftFile.delete()
+                    Timber.d("TextEditorAutoSave: Draft deleted for $sourceFilePath")
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns true when both the draft file and [sourceFilePath] exist on disk and the draft is
+     * strictly older than the source file (for example, after a remote sync updated the note).
+     */
+    fun isDraftOlderThanSource(sourceFilePath: String): Boolean = synchronized(ioLock) {
+        val draftFile = getDraftFile(sourceFilePath)
+        val sourceFile = File(sourceFilePath)
+        draftFile.isFile && sourceFile.isFile && draftFile.lastModified() < sourceFile.lastModified()
+    }
+
     private fun saveDraft(text: String) {
         synchronized(ioLock) {
             val draftFile = synchronized(stateLock) { currentDraftFile } ?: return
+            saveGeneration.incrementAndGet()
             writeDraftAtomically(draftFile, text)
         }
     }
@@ -245,6 +284,7 @@ class TextEditorAutoSaveManager(
         }
     }
 
+    // Keep the draft_<hex>.txt naming aligned with ActiveNoteDraftStoreImpl's dual-store cleanup.
     private fun getDraftFile(sourceFilePath: String): File {
         val hash = sourceFilePath.hashCode().toUInt().toString(16)
         return File(tempDir, "$DRAFT_PREFIX${hash}$DRAFT_SUFFIX")

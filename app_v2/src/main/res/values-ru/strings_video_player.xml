@@ -11,7 +11,7 @@
     <string name="playback_control_no_subtitles">Субтитры недоступны</string>
     <string name="playback_control_speed_value">Скорость: %1$.2fx</string>
     <string name="playback_control_tab_audio">Аудиодорожка</string>
-    <string name="playback_control_tab_brightness">Свет</string>
+    <string name="playback_control_tab_brightness">Яркость</string>
     <string name="playback_control_tab_hue">Оттенок</string>
     <string name="playback_control_tab_speed">Скорость</string>
     <string name="playback_control_tab_subtitles">Субтит.</string>
@@ -23,7 +23,7 @@
     <string name="playback_order_mode_set">Порядок воспроизведения: %1$s</string>
     <string name="playback_order_play_through">До конца</string>
     <string name="playback_order_repeat_one">Повторяти один</string>
-    <string name="playback_order_shuffle">Вперемішку</string>
+    <string name="playback_order_shuffle">Вперемешку</string>
     <string name="playback_order_stopped">Воспроизведение остановлено (конец списка)</string>
     <string name="playback_resumed_from">Возобновлено с %1$s</string>
     <string name="playback_settings_3d_360_mono">360° моно</string>
@@ -58,7 +58,7 @@
     <string name="player_previous_symbol">◀</string>
     <string name="player_volume_down_symbol">−</string>
     <string name="player_volume_up_symbol">+</string>
-    <string name="player_webview_unavailable">Не удалось получить доступ к области чтения. Попробуйте ещё раз.</string>
+    <string name="player_webview_unavailable">Не удаётся показать страницу: программа Android System WebView выключена или отсутствует. Включите её в настройках устройства, в разделе «Приложения», и попробуйте ещё раз.</string>
     <string name="video">Видео</string>
     <string name="video_aspect_ratio_label">Соотношение сторон: %1$s</string>
     <string name="video_audio_bitrate_label">Аудио битрейт: %1$s</string>
@@ -88,7 +88,7 @@
     <string name="playback_control_no_balance">Моно-звук - каналов для баланса нет</string>
     <string name="playback_control_balance_value">Баланс: %1$s</string>
     <string name="playback_control_balance_description">Баланс %1$d процентов левый, %2$d процентов правый</string>
-    <string name="player_file_grid">Сетка миниатюр</string>
+    <string name="player_file_grid">Сетка файлов</string>
     <string name="player_file_list">Список файлов</string>
     <string name="player_file_jump">Перейти к файлу</string>
     <string name="player_file_number_hint">Номер файла (1..%1$d)</string>
@@ -111,8 +111,13 @@
     <string name="playback_control_low_speed_mute_cancel">Оставить звук</string>
     <string name="player_video_error_title">Не удаётся воспроизвести файл</string>
     <string name="player_video_error_decoder">Декодер устройства не смог воспроизвести этот файл. Откройте его в другом плеере или перейдите к следующему файлу.</string>
-    <string name="player_video_error_unsupported">Формат этого файла не поддерживается на устройстве. Откройте его в другом плеере или перейдите к следующему файлу.</string>
-    <string name="player_video_error_corrupt">Файл повреждён или имеет нераспознанный формат. Откройте его в другом плеере или перейдите к следующему файлу.</string>
-    <string name="player_video_error_network_unsupported">Формат этого файла здесь не поддерживается. Скопируйте его в локальную папку, чтобы открыть в другом плеере, или перейдите к следующему файлу.</string>
+    <string name="player_video_error_unsupported">Этот тип видео здесь не поддерживается.</string>
+    <string name="player_video_error_corrupt">Похоже, этот файл повреждён. Откройте его в другом приложении или перейдите к следующему файлу.</string>
+    <string name="player_video_error_network_unsupported">Этот тип видео здесь не поддерживается.</string>
     <string name="player_video_error_generic">Не удалось воспроизвести этот файл на устройстве. Откройте его в другом плеере или перейдите к следующему файлу.</string>
+    <string name="player_video_error_network_io">Не удалось прочитать этот файл из источника. Проверьте соединение или попробуйте позже.</string>
+    <string name="player_video_error_corrupt_remote">Похоже, этот файл повреждён. Перейдите к следующему файлу или откройте детали.</string>
+    <string name="player_image_error_corrupt">Эту картинку не удалось показать, возможно, файл повреждён.</string>
+    <string name="player_image_error_title">Не удаётся показать картинку</string>
+    <string name="player_video_error_open_external">Открыть в другом приложении</string>
 </resources>

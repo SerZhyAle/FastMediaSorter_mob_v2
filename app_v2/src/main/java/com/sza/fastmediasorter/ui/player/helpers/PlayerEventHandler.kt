@@ -37,6 +37,9 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
         activity.finish()
     }
 
+    /** True when an error or recovery dialog managed by this handler is currently on screen. */
+    internal fun isErrorDialogShowing(): Boolean = activeDialog?.isShowing == true
+
     /** Must be called from PlayerActivity.onDestroy() to clean up open dialogs. */
     fun onDestroy() {
         activeDialog?.dismiss()
@@ -84,7 +87,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
             // S0162: rotation sensor toggled from player button
             is PlayerViewModel.PlayerEvent.ShowStreamUnavailable -> showStreamUnavailable(event)
             is PlayerViewModel.PlayerEvent.ShowMediaUnavailable ->
-                showMediaUnavailable(event.fileName, event.gone)
+                showMediaUnavailable(event.fileName, event.gone, event.folderUnreachable)
             is PlayerViewModel.PlayerEvent.RotationSensorToggled -> {
                 activity.onRotationSensorToggled(event.sensorEnabled)
             }
@@ -116,6 +119,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
     }
 
     fun showError(message: String, throwable: Throwable? = null) {
+        activity.dismissHintOverlayForError()
         val presentationDone = finishSequencer.beginPresentation()
         val isInPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
             activity.isInPictureInPictureMode
@@ -158,8 +162,52 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
         }
     }
 
+    fun showErrorWithAction(message: String, actionLabel: String, onAction: () -> Unit) {
+        activity.dismissHintOverlayForError()
+        val presentationDone = finishSequencer.beginPresentation()
+        val isInPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
+            activity.isInPictureInPictureMode
+        if (activity.isFinishing || activity.isDestroyed || isInPip) {
+            Timber.w("showErrorWithAction: Activity is finishing/destroyed/in PiP, skipping error")
+            presentationDone()
+            return
+        }
+
+        activity.lifecycleScope.launch {
+            val settings = activity.viewModel.getSettings()
+            val isSlideshowActive = activity.viewModel.state.value.isSlideShowActive &&
+                !activity.viewModel.state.value.isPaused
+
+            if (settings.showDetailedErrors && !isSlideshowActive) {
+                if (activity.isFinishing || activity.isDestroyed) {
+                    presentationDone()
+                    return@launch
+                }
+                val dialog = com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog.show(
+                    context = activity,
+                    title = activity.getString(R.string.error),
+                    message = message,
+                    actionButtonText = actionLabel,
+                    onActionClick = onAction,
+                )
+                activeDialog = dialog
+                if (dialog == null) presentationDone() else dialog.setOnDismissListener { presentationDone() }
+            } else {
+                AppErrorNotifier.showWithAction(
+                    activity = activity,
+                    message = message,
+                    severity = ErrorSeverity.CRITICAL,
+                    actionLabel = actionLabel,
+                    onAction = onAction,
+                    onDismissed = presentationDone,
+                )
+            }
+        }
+    }
+
     fun showFileNotFound(fileName: String) {
         if (activity.isFinishing || activity.isDestroyed) return
+        activity.dismissHintOverlayForError()
         try {
             val dialog = MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.file_not_found_title)
@@ -180,6 +228,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
      * redacted Copy report, Keep, and ownership-gated Hide or confirmed Delete.
      */
     private fun showStreamUnavailable(event: PlayerViewModel.PlayerEvent.ShowStreamUnavailable) {
+        activity.dismissHintOverlayForError()
         val isInPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
             activity.isInPictureInPictureMode
         if (isInPip) {
@@ -221,11 +270,20 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
      * usually alive, and ejecting the viewer over one unreachable file is a harsh answer to a
      * temporary outage (owner ruling, /ui-clarify 2026-08-27).
      */
-    private fun showMediaUnavailable(fileName: String, gone: Boolean) {
+    private fun showMediaUnavailable(
+        fileName: String,
+        gone: Boolean,
+        folderUnreachable: Boolean = false,
+    ) {
+        activity.dismissHintOverlayForError()
         val isInPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
             activity.isInPictureInPictureMode
         if (isInPip) {
             Timber.w("showMediaUnavailable: in PiP mode - suppressing dialog")
+            return
+        }
+        if (folderUnreachable) {
+            showFolderKnownUnreachable(fileName)
             return
         }
         // Removal is offered only for a file that is final AND actually saved: the host toggle would
@@ -250,6 +308,27 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
         )
     }
 
+    private fun showFolderKnownUnreachable(fileName: String) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        activeDialog?.dismiss()
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.player_folder_unreachable_title)
+            .setMessage(activity.getString(R.string.player_folder_unreachable_message, fileName))
+            .setPositiveButton(R.string.retry) { _, _ ->
+                activity.viewModel.state.value.currentFile?.let { file ->
+                    activity.imageLoadingManager.retryFromNetwork(file.path)
+                }
+            }
+            .setNegativeButton(R.string.back) { _, _ -> activity.finish() }
+            .setOnCancelListener { activity.finish() }
+            .create()
+        DialogKeyboardDelegate.applyTo(dialog) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.performClick()
+        }
+        dialog.showBoundTo(activity)
+        activeDialog = dialog
+    }
+
     fun showCloudAuthenticationError(providerName: String? = null) {
         activity.dialogHelper.showCloudAuthError(providerName) {
             when (providerName?.lowercase()) {
@@ -266,6 +345,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
             Timber.w("showUnsupportedFormatError: Activity is finishing/destroyed, skipping dialog")
             return
         }
+        activity.dismissHintOverlayForError()
 
         activity.lifecycleScope.launch {
             val settings = activity.viewModel.getSettings()

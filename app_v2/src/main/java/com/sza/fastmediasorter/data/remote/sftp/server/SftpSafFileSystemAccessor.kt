@@ -21,6 +21,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.AclEntry
 import java.nio.file.attribute.FileAttribute
+import java.nio.file.attribute.FileTime
 import java.nio.file.attribute.GroupPrincipal
 import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.attribute.UserPrincipal
@@ -30,10 +31,10 @@ import java.security.Principal
  * Adapts MINA's SFTP subsystem to [SftpSafFileSystem].
  *
  * The default accessor opens files with `FileChannel.open`, which a custom NIO provider cannot serve,
- * and it passes attribute changes straight through. Here files open through the provider's byte
- * channel, and attribute changes - timestamps, permissions, ownership, which SAF does not have - are
- * accepted and ignored: WinSCP and FileZilla set the modification time after every upload and would
- * otherwise report each upload as failed.
+ * and it passes all attribute changes straight through. Here files open through the provider's byte
+ * channel; `lastModifiedTime` updates are forwarded to the provider (which applies them on writable
+ * local roots and refuses read-only or unsupported SAF roots), while permissions, ownership, and
+ * `lastAccessTime` stay ignored so clients like WinSCP and FileZilla do not fail uploads on them.
  */
 @RequiresApi(Build.VERSION_CODES.O)
 object SftpSafFileSystemAccessor : SftpFileSystemAccessor {
@@ -84,8 +85,15 @@ object SftpSafFileSystemAccessor : SftpFileSystemAccessor {
         value: Any?,
         vararg options: LinkOption,
     ) {
+        if (file != null && attribute == ATTR_LAST_MODIFIED_TIME && value is FileTime) {
+            val qualified = if (view.isNullOrBlank()) attribute else "$view:$attribute"
+            file.fileSystem.provider().setAttribute(file, qualified, value, *options)
+            return
+        }
         Timber.v("SftpSafFileSystemAccessor: ignoring attribute %s:%s on %s", view, attribute, file)
     }
+
+    private const val ATTR_LAST_MODIFIED_TIME = "lastModifiedTime"
 
     override fun setFilePermissions(
         subsystem: SftpSubsystemProxy?,

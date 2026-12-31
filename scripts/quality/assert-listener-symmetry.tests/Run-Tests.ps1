@@ -24,11 +24,14 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -132,7 +135,7 @@ class Screen {
 # --- F: the scope rule both modes read. A flavor source set is in; a test source set is out. ---
 Write-Host 'F: the scope rule admits flavor source sets and refuses test ones' -ForegroundColor Yellow
 $gate = Join-Path $repoRoot 'scripts/quality/assert-listener-symmetry.ps1'
-$gateText = Get-Content -LiteralPath $gate -Raw
+$gateText = Get-FmsFileDoContent -LiteralPath $gate -Raw
 Assert-That 'F1 the gate derives its roots instead of listing src/main' `
     ($gateText -notmatch "Join-Path \`$repoRoot 'app_v2/src/main'") 'src/main is still a literal scan root'
 Assert-That 'F2 both modes call the one scope predicate' `

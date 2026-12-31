@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -53,7 +54,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * S4554: files a ticket into the SZA ticket inbox on the owner's Google Drive (INBOX-PACKET v1).
+ * S4554: files a ticket into the SZA ticket inbox of the owner's computer (INBOX-PACKET v1).
  *
  * S4914: a full-screen form instead of the dialog it was - the floating window cut the rows short on
  * a phone. The composer and this phone's outbox with each packet's state share the screen, and Close
@@ -72,6 +73,7 @@ class TicketComposerActivity : AppCompatActivity() {
     private var voiceJob: Job? = null
     private var attachmentsAdapter: TicketRowAdapter? = null
     private var outboxAdapter: TicketRowAdapter? = null
+    private var finishedPacketIds: List<String> = emptyList()
     private var destinationPicker: TicketDestinationPickerManager? = null
     private var shownProjects: List<TicketProject>? = null
     private var projectsBound = false
@@ -122,6 +124,7 @@ class TicketComposerActivity : AppCompatActivity() {
         handledSends = viewModel.state.value.sentCount
         binding.btnTicketSend.setOnClickListener { sendDraft() }
         binding.outbox.btnTicketRefresh.setOnClickListener { viewModel.refresh() }
+        binding.outbox.btnTicketClearHistory.setOnClickListener { confirmClearHistory() }
         binding.outbox.btnTicketGrantDrive.setOnClickListener { viewModel.grantDriveAccess(this) }
         bindHelpEntry()
 
@@ -143,6 +146,7 @@ class TicketComposerActivity : AppCompatActivity() {
             binding.target.spinnerTicketDestination,
             binding.target.tvTicketDestinationAddHint,
             binding.target.tvTicketDirectStatus,
+            viewModel.driveOffered,
             viewModel::chooseDestination,
         )
 
@@ -382,7 +386,22 @@ class TicketComposerActivity : AppCompatActivity() {
             selectProjectKey(pendingRestoredProject)
             pendingRestoredProject = null
             hasPendingRestoredProject = false
+        } else {
+            selectProjectKey(viewModel.state.value.lastProjectKey)
         }
+        binding.target.spinnerTicketProject.onItemSelectedListener =
+            object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?,
+                    view: android.view.View?,
+                    position: Int,
+                    id: Long,
+                ) {
+                    viewModel.onProjectSelected(position)
+                }
+
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            }
         renderOutbox(viewModel.outbox.value)
     }
 
@@ -414,11 +433,25 @@ class TicketComposerActivity : AppCompatActivity() {
             .showBoundTo(this)
     }
 
+    private fun confirmClearHistory() {
+        val ids = finishedPacketIds
+        if (ids.isEmpty()) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ticket_inbox_clear_history_title)
+            .setMessage(getString(R.string.ticket_inbox_clear_history_message, ids.size))
+            .setPositiveButton(R.string.ticket_inbox_clear_history_action) { _, _ -> viewModel.discardAll(ids) }
+            .setNegativeButton(R.string.cancel, null)
+            .showBoundTo(this)
+    }
+
     private fun renderOutbox(all: List<TicketOutboxEntry>) {
         // S4663: a feedback form's folder-bound packet stays that form's to show; whatever this
         // composer filed - Drive or a folder - is listed here with its state.
         val entries = all.filter { it.destination == TicketDestination.Drive || it.origin == TicketOrigin.TICKET }
         binding.outbox.tvTicketOutboxEmpty.isVisible = entries.isEmpty()
+        // Only finished packets are history; queued, waiting and in-flight ones still carry undelivered work.
+        finishedPacketIds = entries.filter { it.isFinished }.map { it.packetId }
+        binding.outbox.btnTicketClearHistory.isVisible = finishedPacketIds.isNotEmpty()
         outboxAdapter?.submitList(
             entries.map { entry ->
                 val destination = when (val dest = entry.destination) {
@@ -436,7 +469,10 @@ class TicketComposerActivity : AppCompatActivity() {
                 }
                 val title = listOfNotNull(destination, projectLabel, entry.title.ifBlank { null })
                     .joinToString(" - ")
-                val showRetry = entry.state == TicketOutboxState.FAILED &&
+                // A resent copy keeps its destination, so without the Drive route it could only wait again.
+                val routeOffered = viewModel.driveOffered || entry.destination != TicketDestination.Drive
+                val showRetry = routeOffered &&
+                    entry.state == TicketOutboxState.FAILED &&
                     !TicketRefusalTextManager.isAlreadyFiled(entry.failure)
                 TicketRow(
                     id = entry.packetId,
@@ -522,7 +558,7 @@ class TicketComposerActivity : AppCompatActivity() {
             setIconResource(if (recording) R.drawable.ic_stop else R.drawable.ic_microphone)
             setText(if (recording) R.string.stop else R.string.ticket_inbox_voice_caption)
             contentDescription = label
-            tooltipText = label
+            TooltipCompat.setTooltipText(this, label)
         }
     }
 

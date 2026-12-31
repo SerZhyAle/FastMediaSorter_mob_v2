@@ -26,16 +26,20 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+. (Join-Path $root 'scripts\utils\filedo-cli.ps1')
 $tick = Join-Path $root 'scripts\spec_catalog\plan-tick.ps1'
-if (-not (Test-Path -LiteralPath $tick)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $tick)) {
     Write-Error "plan-tick.tests: script under test not found at $tick" -ErrorAction Continue
     exit 2
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else {
     'pwsh'
@@ -71,8 +75,8 @@ function Assert-That {
 
 function Reset-Fixture {
     param([string]$IndexSteps = '1/3')
-    if ([IO.Directory]::Exists($fixture)) { [IO.Directory]::Delete($fixture, $true) }
-    [IO.Directory]::CreateDirectory($fixture) | Out-Null
+    Remove-FmsFileDoItem -Path $fixture -Permanent
+    (New-FmsFileDoItem -ItemType Directory -Force -Path ($fixture)) | Out-Null
     $phaseBody = @(
         '# Phase 01 - Probe', '',
         # S1723: the fixture carries the same header a real phase file does. Without these three lines the
@@ -91,7 +95,7 @@ function Reset-Fixture {
         '## Phase Done Criteria', '',
         '- [ ] Working tree still clean', ''
     ) -join "`n"
-    [IO.File]::WriteAllText($phaseFile, $phaseBody)
+    (Write-FmsFileDoText ($phaseFile) ($phaseBody))
     $indexBody = @(
         '# Tactical Plan: S9991 - probe', '',
         '**Phases:** 0 / 2 done',
@@ -101,7 +105,7 @@ function Reset-Fixture {
         "| 01 | probe | - | 🚧 In Progress | $IndexSteps | [PHASE_01__probe.md](PHASE_01__probe.md) |",
         '| 02 | other | 01 | ⬜ Not started | 0/2 | [PHASE_02__other.md](PHASE_02__other.md) |', ''
     ) -join "`n"
-    [IO.File]::WriteAllText($indexFile, $indexBody)
+    (Write-FmsFileDoText ($indexFile) ($indexBody))
 }
 
 function Reset-CompactFixture {
@@ -133,12 +137,12 @@ function Reset-CompactFixture {
         '## Steps', '',
         '### Step 02.1 - c', '', '**Status:** `[ ]` not done', ''
     ) -join "`n"
-    [IO.File]::WriteAllText($compactFile, $body, (New-Object System.Text.UTF8Encoding($false)))
+    (Write-FmsFileDoText ($compactFile) ($body) ((New-Object System.Text.UTF8Encoding($false))))
 }
 
 function Get-CompactPhaseBlock {
     param([Parameter(Mandatory)][string]$Heading)
-    $text = [IO.File]::ReadAllText($compactFile)
+    $text = (Read-FmsFileDoText ($compactFile))
     $start = $text.IndexOf($Heading)
     if ($start -lt 0) { return '' }
     $next = $text.IndexOf("`n# ", $start + $Heading.Length)
@@ -178,50 +182,50 @@ try {
     if ($canonRoot) { $tickCandidates += (Join-Path $canonRoot 'tools\harness\spec_catalog\plan-tick.ps1') }
 } catch { }
 foreach ($candidatePath in $tickCandidates) {
-    if ($candidatePath -and (Test-Path -LiteralPath $candidatePath)) { $tickSourcePath = $candidatePath; break }
+    if ($candidatePath -and (Test-FmsFileDoPath -LiteralPath $candidatePath)) { $tickSourcePath = $candidatePath; break }
 }
 # A CLI's functions never enter the caller's scope, so Get-Command would answer "absent" whatever is
 # deployed. Read the very file the CLI below will run instead.
 $compactCapable = $tickSourcePath -and
-    (([IO.File]::ReadAllText($tickSourcePath)).IndexOf('Resolve-PhaseSurface', [StringComparison]::Ordinal) -ge 0)
+    (((Read-FmsFileDoText ($tickSourcePath))).IndexOf('Resolve-PhaseSurface', [StringComparison]::Ordinal) -ge 0)
 
 try {
     # ---- case A: one call rewrites exactly the listed markers -----------------
     Write-Host 'case A - a batch rewrites exactly the listed steps' -ForegroundColor Cyan
     Reset-Fixture
-    $before = [IO.File]::ReadAllText($phaseFile)
+    $before = (Read-FmsFileDoText ($phaseFile))
     $a = Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2,3', '-State', 'Done')
-    $body = [IO.File]::ReadAllLines($phaseFile)
+    $body = @(Read-FmsFileDoLines ($phaseFile))
     $doneCount = @($body | Where-Object { $_ -match '^\*\*Status:\*\*\s*`\[x\]`' }).Count
     Assert-That -Case 'A' -What 'exit 0' -Condition ($a.exitCode -eq 0) -Detail $a.text
     Assert-That -Case 'A' -What 'three markers done' -Condition ($doneCount -eq 3) -Detail "$doneCount"
-    Assert-That -Case 'A' -What 'file actually changed' -Condition (([IO.File]::ReadAllText($phaseFile)) -ne $before)
+    Assert-That -Case 'A' -What 'file actually changed' -Condition (((Read-FmsFileDoText ($phaseFile))) -ne $before)
     $cases++
 
     # ---- case B: index and phase header recomputed ----------------------------
     Write-Host 'case B - both counters follow the phase file' -ForegroundColor Cyan
-    $indexText = [IO.File]::ReadAllText($indexFile)
+    $indexText = (Read-FmsFileDoText ($indexFile))
     Assert-That -Case 'B' -What 'steps cell recomputed' -Condition ($indexText -match '\|\s*3/3\s*\|')
     Assert-That -Case 'B' -What 'row flipped to done' -Condition ($indexText -match '✅ Done')
     Assert-That -Case 'B' -What 'phases header recomputed' -Condition ($indexText -match '\*\*Phases:\*\* 1 / 2 done')
     Assert-That -Case 'B' -What 'last updated is not the stale date' -Condition ($indexText -notmatch '2020-01-01')
-    Assert-That -Case 'B' -What 'phase header recomputed' -Condition (([IO.File]::ReadAllText($phaseFile)) -match '\*\*Steps done:\*\* 3 / 3')
+    Assert-That -Case 'B' -What 'phase header recomputed' -Condition (((Read-FmsFileDoText ($phaseFile))) -match '\*\*Steps done:\*\* 3 / 3')
     $cases++
 
     # ---- case C: reversal is byte-exact --------------------------------------
     Write-Host 'case C - a wrong batch is undone the way it was made' -ForegroundColor Cyan
     Reset-Fixture
-    $pristine = [IO.File]::ReadAllText($phaseFile)
+    $pristine = (Read-FmsFileDoText ($phaseFile))
     Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2,3', '-State', 'Done') | Out-Null
     Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2,3', '-State', 'NotDone') | Out-Null
-    $restored = [IO.File]::ReadAllText($phaseFile)
+    $restored = (Read-FmsFileDoText ($phaseFile))
     # The Step Log the Done pass appended is a deliberate survivor: the record of what happened
     # is not erased by changing the state back. Compare the markers, not the whole file.
     # S1723: step markers only, not the phase header. The header is recomputed from the markers rather than
     # restored, and that is deliberate - this fixture starts with "Not started" beside "1 / 3", and a
     # round trip through the tool leaves it saying "In Progress", which is the truth. Comparing the header
     # here would assert that the tool preserves a lie it was written to remove.
-    $markerLines = @([IO.File]::ReadAllLines($phaseFile) | Where-Object { $_ -match '^\*\*Status:\*\*\s*`' })
+    $markerLines = @(@(Read-FmsFileDoLines ($phaseFile)) | Where-Object { $_ -match '^\*\*Status:\*\*\s*`' })
     $pristineMarkers = @($pristine -split "`n" | Where-Object { $_ -match '^\*\*Status:\*\*\s*`' })
     Assert-That -Case 'C' -What 'markers restored exactly' -Condition (($markerLines -join '|') -eq ($pristineMarkers -join '|')) -Detail ($markerLines -join ' / ')
     Assert-That -Case 'C' -What 'step log survives the reversal' -Condition ($restored -match '\*\*Step Log:\*\*')
@@ -230,26 +234,26 @@ try {
     # ---- case D: unknown step writes nothing ---------------------------------
     Write-Host 'case D - an unknown step number writes nothing' -ForegroundColor Cyan
     Reset-Fixture
-    $before = [IO.File]::ReadAllText($phaseFile)
+    $before = (Read-FmsFileDoText ($phaseFile))
     $d = Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2,9', '-State', 'Done')
     Assert-That -Case 'D' -What 'non-zero exit' -Condition ($d.exitCode -ne 0) -Detail "exit=$($d.exitCode)"
-    Assert-That -Case 'D' -What 'file byte-identical' -Condition (([IO.File]::ReadAllText($phaseFile)) -eq $before)
+    Assert-That -Case 'D' -What 'file byte-identical' -Condition (((Read-FmsFileDoText ($phaseFile))) -eq $before)
     $cases++
 
     # ---- case E: pre-existing divergence is reported, not overwritten --------
     Write-Host 'case E - a divergence is reported, not silently fixed' -ForegroundColor Cyan
     Reset-Fixture -IndexSteps '2/3'
-    $beforePhase = [IO.File]::ReadAllText($phaseFile)
-    $beforeIndex = [IO.File]::ReadAllText($indexFile)
+    $beforePhase = (Read-FmsFileDoText ($phaseFile))
+    $beforeIndex = (Read-FmsFileDoText ($indexFile))
     $e = Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2', '-State', 'Done')
     Assert-That -Case 'E' -What 'exit 3' -Condition ($e.exitCode -eq 3) -Detail "exit=$($e.exitCode)"
     Assert-That -Case 'E' -What 'names both counts' -Condition ($e.text -match '2/3' -and $e.text -match '1/3') -Detail $e.text
-    Assert-That -Case 'E' -What 'phase file untouched' -Condition (([IO.File]::ReadAllText($phaseFile)) -eq $beforePhase)
-    Assert-That -Case 'E' -What 'index untouched' -Condition (([IO.File]::ReadAllText($indexFile)) -eq $beforeIndex)
+    Assert-That -Case 'E' -What 'phase file untouched' -Condition (((Read-FmsFileDoText ($phaseFile))) -eq $beforePhase)
+    Assert-That -Case 'E' -What 'index untouched' -Condition (((Read-FmsFileDoText ($indexFile))) -eq $beforeIndex)
 
     $reconciled = Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2', '-State', 'Done', '-Reconcile')
-    $reconciledIndex = [IO.File]::ReadAllText($indexFile)
-    $reconciledPhase = [IO.File]::ReadAllText($phaseFile)
+    $reconciledIndex = (Read-FmsFileDoText ($indexFile))
+    $reconciledPhase = (Read-FmsFileDoText ($phaseFile))
     Assert-That -Case 'E' -What 'explicit reconcile succeeds' -Condition ($reconciled.exitCode -eq 0) -Detail $reconciled.text
     Assert-That -Case 'E' -What 'reconcile writes the true counters' -Condition (
         $reconciledIndex -match '\|\s*2/3\s*\|' -and $reconciledPhase -match '\*\*Steps done:\*\* 2 / 3'
@@ -259,13 +263,13 @@ try {
     # ---- case F: an ambiguous checkbox fragment refuses ----------------------
     Write-Host 'case F - an ambiguous checkbox fragment refuses and names candidates' -ForegroundColor Cyan
     Reset-Fixture
-    $before = [IO.File]::ReadAllText($phaseFile)
+    $before = (Read-FmsFileDoText ($phaseFile))
     $f = Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Checkbox', 'Working tree', '-State', 'Done')
     Assert-That -Case 'F' -What 'non-zero exit' -Condition ($f.exitCode -ne 0) -Detail "exit=$($f.exitCode)"
     Assert-That -Case 'F' -What 'names more than one candidate line' -Condition ($f.text -match 'matched 2') -Detail $f.text
-    Assert-That -Case 'F' -What 'file byte-identical' -Condition (([IO.File]::ReadAllText($phaseFile)) -eq $before)
+    Assert-That -Case 'F' -What 'file byte-identical' -Condition (((Read-FmsFileDoText ($phaseFile))) -eq $before)
     $unique = Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Checkbox', 'Research read', '-State', 'Done')
-    $boxes = @([IO.File]::ReadAllLines($phaseFile) | Where-Object { $_ -match '^\s*-\s*\[x\]' })
+    $boxes = @(@(Read-FmsFileDoLines ($phaseFile)) | Where-Object { $_ -match '^\s*-\s*\[x\]' })
     Assert-That -Case 'F' -What 'a unique fragment flips exactly one box' -Condition ($unique.exitCode -eq 0 -and $boxes.Count -eq 1) -Detail "$($boxes.Count) ticked"
     $cases++
 
@@ -273,7 +277,7 @@ try {
     Write-Host 'case G - the durable trace is one line per step' -ForegroundColor Cyan
     Reset-Fixture
     Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2,3', '-State', 'Done') | Out-Null
-    $logLines = @([IO.File]::ReadAllLines($phaseFile) | Where-Object { $_ -match 'state set to done for S9991 step' })
+    $logLines = @(@(Read-FmsFileDoLines ($phaseFile)) | Where-Object { $_ -match 'state set to done for S9991 step' })
     Assert-That -Case 'G' -What 'exactly two log lines' -Condition ($logLines.Count -eq 2) -Detail "$($logLines.Count)"
     Assert-That -Case 'G' -What 'each names its own step' -Condition (($logLines -join ' ') -match 'step 01\.2' -and ($logLines -join ' ') -match 'step 01\.3') -Detail ($logLines -join ' | ')
     $cases++
@@ -282,14 +286,14 @@ try {
     Write-Host 'case H - the phase header stops lying about a finished phase' -ForegroundColor Cyan
     Reset-Fixture
     Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '1,2,3', '-State', 'Done') | Out-Null
-    $headerDone = [IO.File]::ReadAllText($phaseFile)
+    $headerDone = (Read-FmsFileDoText ($phaseFile))
     Assert-That -Case 'H' -What 'header says done' -Condition ($headerDone -match '\*\*Status:\*\* ✅ Done')
     Assert-That -Case 'H' -What 'completed date filled' -Condition ($headerDone -notmatch '\*\*Completed:\*\* -')
     Assert-That -Case 'H' -What 'started date filled' -Condition ($headerDone -notmatch '\*\*Started:\*\* -')
-    Assert-That -Case 'H' -What 'step markers untouched by the header rule' -Condition ((@([IO.File]::ReadAllLines($phaseFile) | Where-Object { $_ -match '^\*\*Status:\*\* `\[x\]` done' })).Count -eq 3)
+    Assert-That -Case 'H' -What 'step markers untouched by the header rule' -Condition ((@(@(Read-FmsFileDoLines ($phaseFile)) | Where-Object { $_ -match '^\*\*Status:\*\* `\[x\]` done' })).Count -eq 3)
 
     Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '3', '-State', 'NotDone') | Out-Null
-    $headerReopened = [IO.File]::ReadAllText($phaseFile)
+    $headerReopened = (Read-FmsFileDoText ($phaseFile))
     Assert-That -Case 'H' -What 'reopening drops the header back' -Condition ($headerReopened -match '\*\*Status:\*\* 🚧 In Progress')
     Assert-That -Case 'H' -What 'completion date withdrawn with it' -Condition ($headerReopened -match '\*\*Completed:\*\* -')
     $cases++
@@ -302,10 +306,10 @@ try {
     )) {
         Write-Host "case $($scenario.Case) - Done plus $($scenario.Status)" -ForegroundColor Cyan
         Reset-Fixture
-        $indexText = [IO.File]::ReadAllText($indexFile).Replace('⬜ Not started', $scenario.Status)
-        [IO.File]::WriteAllText($indexFile, $indexText)
+        $indexText = (Read-FmsFileDoText ($indexFile)).Replace('⬜ Not started', $scenario.Status)
+        (Write-FmsFileDoText ($indexFile) ($indexText))
         $result = Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2,3', '-State', 'Done')
-        $counter = @([IO.File]::ReadAllLines($indexFile) | Where-Object { $_ -match '^\*\*Phases:' })
+        $counter = @(@(Read-FmsFileDoLines ($indexFile)) | Where-Object { $_ -match '^\*\*Phases:' })
         Assert-That -Case $scenario.Case -What 'exit 0' -Condition ($result.exitCode -eq 0) -Detail $result.text
         Assert-That -Case $scenario.Case -What 'finished counter' -Condition ($counter[0] -eq "**Phases:** $($scenario.Finished) / 2 done") -Detail $counter[0]
         $cases++
@@ -314,10 +318,10 @@ try {
     Write-Host 'case P - counter suffix survives recomputation' -ForegroundColor Cyan
     Reset-Fixture
     $suffix = ' (1 skipped, 1 added) - operator note'
-    $indexText = [IO.File]::ReadAllText($indexFile).Replace('0 / 2 done', "0 / 2 done$suffix").Replace('⬜ Not started', '⏭ Skipped')
-    [IO.File]::WriteAllText($indexFile, $indexText)
+    $indexText = (Read-FmsFileDoText ($indexFile)).Replace('0 / 2 done', "0 / 2 done$suffix").Replace('⬜ Not started', '⏭ Skipped')
+    (Write-FmsFileDoText ($indexFile) ($indexText))
     $result = Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2,3', '-State', 'Done')
-    $counter = @([IO.File]::ReadAllLines($indexFile) | Where-Object { $_ -match '^\*\*Phases:' })
+    $counter = @(@(Read-FmsFileDoLines ($indexFile)) | Where-Object { $_ -match '^\*\*Phases:' })
     Assert-That -Case 'P' -What 'exit 0' -Condition ($result.exitCode -eq 0) -Detail $result.text
     Assert-That -Case 'P' -What 'counter changes and suffix stays exact' -Condition ($counter[0] -ceq "**Phases:** 2 / 2 done$suffix") -Detail $counter[0]
     $cases++
@@ -325,14 +329,14 @@ try {
     Write-Host 'case Q - ticking a skipped phase keeps the operator label' -ForegroundColor Cyan
     Reset-Fixture
     $label = '⏭ Skipped - module removed'
-    [IO.File]::WriteAllText($phaseFile, [IO.File]::ReadAllText($phaseFile).Replace('⬜ Not started', $label))
-    $indexText = [IO.File]::ReadAllText($indexFile).Replace('🚧 In Progress', $label).Replace('⬜ Not started', '✅ Done')
-    [IO.File]::WriteAllText($indexFile, $indexText)
+    (Write-FmsFileDoText ($phaseFile) ((Read-FmsFileDoText ($phaseFile)).Replace('⬜ Not started', $label)))
+    $indexText = (Read-FmsFileDoText ($indexFile)).Replace('🚧 In Progress', $label).Replace('⬜ Not started', '✅ Done')
+    (Write-FmsFileDoText ($indexFile) ($indexText))
     $result = Invoke-Tick -Arguments @('-Id', 'S9991', '-Phase', '01', '-Steps', '2,3', '-State', 'Done')
-    $indexText = [IO.File]::ReadAllText($indexFile)
+    $indexText = (Read-FmsFileDoText ($indexFile))
     Assert-That -Case 'Q' -What 'exit 0' -Condition ($result.exitCode -eq 0) -Detail $result.text
-    Assert-That -Case 'Q' -What 'phase header keeps label and reason' -Condition ([IO.File]::ReadAllText($phaseFile).Contains("**Status:** $label"))
-    $row = @([IO.File]::ReadAllLines($indexFile) | Where-Object { $_ -match '^\| 01 ' })
+    Assert-That -Case 'Q' -What 'phase header keeps label and reason' -Condition ((Read-FmsFileDoText ($phaseFile)).Contains("**Status:** $label"))
+    $row = @(@(Read-FmsFileDoLines ($indexFile)) | Where-Object { $_ -match '^\| 01 ' })
     Assert-That -Case 'Q' -What 'index keeps label and updates steps' -Condition ($row[0].Contains("| $label | 3/3 |")) -Detail $row[0]
     Assert-That -Case 'Q' -What 'updated skipped row counts as finished' -Condition ($indexText.Contains('**Phases:** 2 / 2 done'))
     $cases++
@@ -359,7 +363,7 @@ try {
         # ---- case J: the sibling phase is not touched -------------------------
         Write-Host 'case J - a tick in one phase leaves the other byte-identical' -ForegroundColor Cyan
         Assert-That -Case 'J' -What 'phase 02 unchanged' -Condition ((Get-CompactPhaseBlock -Heading '# Phase 02 - Second') -eq $phase02Before)
-        Assert-That -Case 'J' -What 'the ticket status line is not a phase header' -Condition (([IO.File]::ReadAllText($compactFile)) -match '\*\*Status:\*\* In Progress')
+        Assert-That -Case 'J' -What 'the ticket status line is not a phase header' -Condition (((Read-FmsFileDoText ($compactFile))) -match '\*\*Status:\*\* In Progress')
         $j = Invoke-Tick -Arguments @('-Id', 'S9992', '-Phase', '02', '-Steps', '1', '-State', 'Done')
         $phase01After = Get-CompactPhaseBlock -Heading '# Phase 01 - First'
         $phase02After = Get-CompactPhaseBlock -Heading '# Phase 02 - Second'
@@ -372,24 +376,24 @@ try {
         Write-Host 'case K - a compact phase gate is reachable by fragment' -ForegroundColor Cyan
         Reset-CompactFixture
         $k = Invoke-Tick -Arguments @('-Id', 'S9992', '-Phase', '01', '-Checkbox', 'Compact gate', '-State', 'Done')
-        $ticked = @([IO.File]::ReadAllLines($compactFile) | Where-Object { $_ -match '^\s*-\s*\[x\]' })
+        $ticked = @(@(Read-FmsFileDoLines ($compactFile)) | Where-Object { $_ -match '^\s*-\s*\[x\]' })
         Assert-That -Case 'K' -What 'exit 0' -Condition ($k.exitCode -eq 0) -Detail $k.text
         Assert-That -Case 'K' -What 'exactly one bullet ticked' -Condition ($ticked.Count -eq 1) -Detail "$($ticked.Count)"
         $cases++
 
         # ---- case L: -Target Index says the layout has no index ---------------
         Write-Host 'case L - the index form refuses by name, not by matching nothing' -ForegroundColor Cyan
-        $before = [IO.File]::ReadAllText($compactFile)
+        $before = (Read-FmsFileDoText ($compactFile))
         $l = Invoke-Tick -Arguments @('-Id', 'S9992', '-Checkbox', 'Compact gate', '-Target', 'Index', '-State', 'Done')
         Assert-That -Case 'L' -What 'exit 2' -Condition ($l.exitCode -eq 2) -Detail "exit=$($l.exitCode)"
         Assert-That -Case 'L' -What 'names INDEX.md and the phase form' -Condition ($l.text -match 'INDEX\.md' -and $l.text -match '-Target Phase') -Detail $l.text
-        Assert-That -Case 'L' -What 'file byte-identical' -Condition (([IO.File]::ReadAllText($compactFile)) -eq $before)
+        Assert-That -Case 'L' -What 'file byte-identical' -Condition (((Read-FmsFileDoText ($compactFile))) -eq $before)
         $cases++
     }
 } finally {
-    if ([IO.File]::Exists($compactFile)) { [IO.File]::Delete($compactFile) }
-    if ([IO.Directory]::Exists($fixture)) { [IO.Directory]::Delete($fixture, $true) }
-    if ([IO.Directory]::Exists($fixture)) {
+    Remove-FmsFileDoItem -Path $compactFile -Permanent
+    Remove-FmsFileDoItem -Path $fixture -Permanent
+    if ((Test-FmsFileDoPath -LiteralPath ($fixture) -PathType Container)) {
         $failures.Add('teardown - the probe plan folder survived deletion')
     }
 }

@@ -44,6 +44,10 @@ class PlayerKeyboardHandler(
         const val SHORT_SEEK_SECONDS = 3
         const val STEP_TEN = 10
         const val STEP_HUNDRED = 100
+        const val SCAN_CODE_PAGE_UP = 104
+        const val SCAN_CODE_PAGE_DOWN = 109
+        const val SCAN_CODE_MOVE_HOME = 102
+        const val SCAN_CODE_MOVE_END = 107
 
         val KEYBOARD_ARROW_COMMANDS = setOf(
             CommandId.NEXT_OR_SEEK_FORWARD,
@@ -187,21 +191,14 @@ class PlayerKeyboardHandler(
         val currentType = callback.getCurrentMediaType()
 
         // Scan-code fixup for external keyboards that send KEYCODE_UNKNOWN.
-        val effectiveKeyCode = if (keyCode == KeyEvent.KEYCODE_UNKNOWN && event != null) {
-            when (event.scanCode) {
-                104 -> KeyEvent.KEYCODE_PAGE_UP
-                109 -> KeyEvent.KEYCODE_PAGE_DOWN
-                102 -> KeyEvent.KEYCODE_MOVE_HOME
-                107 -> KeyEvent.KEYCODE_MOVE_END
-                else -> keyCode
-            }
-        } else {
-            keyCode
-        }
+        val effectiveKeyCode = resolveEffectiveKeyCode(keyCode, event)
 
         UserActionLogger.logKey(
-            effectiveKeyCode, event?.action ?: KeyEvent.ACTION_DOWN,
-            KeyEvent.keyCodeToString(effectiveKeyCode), "PlayerKeyboardHandler (type=$currentType)"
+            effectiveKeyCode,
+            event?.action ?: KeyEvent.ACTION_DOWN,
+            // Null only under the JVM test stubs of android.jar; a log line must not decide the key.
+            KeyEvent.keyCodeToString(effectiveKeyCode).orEmpty(),
+            "PlayerKeyboardHandler (type=$currentType)",
         )
 
         // Hardware media buttons can arrive twice (Activity + MediaSession). Debounce them
@@ -211,6 +208,9 @@ class PlayerKeyboardHandler(
         }
 
         if (event == null) return false
+        // Android emits fallback keys (e.g. KEYCODE_BUTTON_X -> KEYCODE_DEL) when a gamepad button
+        // goes unconsumed; reject them so they never trigger keyboard bindings such as Delete.
+        if (event.flags and KeyEvent.FLAG_FALLBACK != 0 && isFromGamepad(event)) return false
         if (textInputFocused() || callback.hasModalInput()) return false
 
         // Primary path: resolve trigger → commandId → handleCommand.
@@ -278,6 +278,10 @@ class PlayerKeyboardHandler(
     // An event with no device (injected by a test harness) counts as a keyboard.
     private fun isFromAlphabeticKeyboard(event: KeyEvent): Boolean =
         event.device?.keyboardType?.let { it == InputDevice.KEYBOARD_TYPE_ALPHABETIC } ?: true
+
+    private fun isFromGamepad(event: KeyEvent): Boolean =
+        (event.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+            (event.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
     private fun isPlayable(type: MediaType?) = type == MediaType.VIDEO || type == MediaType.AUDIO
 
@@ -479,6 +483,19 @@ class PlayerKeyboardHandler(
     }
 
     // ── scan-code table (KEYCODE_UNKNOWN fixup) ──────────────────────────────
+
+    private fun resolveEffectiveKeyCode(keyCode: Int, event: KeyEvent?): Int =
+        if (keyCode == KeyEvent.KEYCODE_UNKNOWN && event != null) {
+            when (event.scanCode) {
+                SCAN_CODE_PAGE_UP -> KeyEvent.KEYCODE_PAGE_UP
+                SCAN_CODE_PAGE_DOWN -> KeyEvent.KEYCODE_PAGE_DOWN
+                SCAN_CODE_MOVE_HOME -> KeyEvent.KEYCODE_MOVE_HOME
+                SCAN_CODE_MOVE_END -> KeyEvent.KEYCODE_MOVE_END
+                else -> keyCode
+            }
+        } else {
+            keyCode
+        }
 
     private fun scanCodeToCommandId(effectiveKeyCode: Int): String? = when (effectiveKeyCode) {
         KeyEvent.KEYCODE_PAGE_UP -> CommandId.PREVIOUS_FILE

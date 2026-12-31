@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- S4247: prepares a broadcast link before the start; a scrolling dialog, so no landscape variant. -->
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Buttons sit in a fixed footer outside the NestedScrollView so a short window shrinks the form, not the actions. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -107,24 +114,24 @@
                 android:layout_height="wrap_content"
                 android:checked="true"
                 android:minHeight="@dimen/touch_target_min_height"
-                android:nextFocusDown="@+id/radioPreparedPasswordCustom"
-                android:text="@string/broadcast_link_password_mode_auto" />
-
-            <com.google.android.material.radiobutton.MaterialRadioButton
-                android:id="@+id/radioPreparedPasswordCustom"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/touch_target_min_height"
                 android:nextFocusDown="@+id/radioPreparedPasswordNone"
-                android:text="@string/broadcast_link_password_mode_custom" />
+                android:text="@string/broadcast_link_password_mode_auto" />
 
             <com.google.android.material.radiobutton.MaterialRadioButton
                 android:id="@+id/radioPreparedPasswordNone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/touch_target_min_height"
-                android:nextFocusDown="@+id/etPreparedGuests"
+                android:nextFocusDown="@+id/radioPreparedPasswordCustom"
                 android:text="@string/broadcast_link_password_mode_none" />
+
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/radioPreparedPasswordCustom"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min_height"
+                android:nextFocusDown="@+id/etPreparedGuests"
+                android:text="@string/broadcast_link_password_mode_custom" />
         </RadioGroup>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -173,33 +180,35 @@
                 android:minLines="2"
                 android:nextFocusDown="@+id/btnPreparedCreate" />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_small"
-            android:layout_marginBottom="@dimen/margin_small"
-            android:gravity="end"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPreparedCancel"
-                style="@style/Widget.FastMediaSorter.Button.DialogCancel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/margin_small"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:nextFocusRight="@+id/btnPreparedCreate"
-                android:text="@string/cancel" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPreparedCreate"
-                style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:nextFocusLeft="@id/btnPreparedCancel"
-                android:text="@string/broadcast_prepared_create" />
-        </LinearLayout>
     </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_small"
+        android:layout_marginBottom="@dimen/margin_small"
+        android:gravity="end"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/dialog_padding_large">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPreparedCancel"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/margin_small"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:nextFocusRight="@+id/btnPreparedCreate"
+            android:text="@string/cancel" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPreparedCreate"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:nextFocusLeft="@id/btnPreparedCancel"
+            android:text="@string/broadcast_prepared_create" />
+    </LinearLayout>
+</LinearLayout>

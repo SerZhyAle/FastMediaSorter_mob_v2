@@ -3,8 +3,10 @@ package com.sza.fastmediasorter.wear.ui.favourites
 import android.net.Uri
 import com.sza.fastmediasorter.wear.data.repository.WearSendToReceiverCatalogRepository
 import com.sza.fastmediasorter.wear.domain.files.WearFileCapabilityPolicy
+import com.sza.fastmediasorter.wear.domain.model.SOURCE_ID_STREAM
 import com.sza.fastmediasorter.wear.domain.model.WearFavoriteRecord
 import com.sza.fastmediasorter.wear.domain.model.WearViewMode
+import com.sza.fastmediasorter.wear.domain.repository.SelectedMedia
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMediaManager
 import com.sza.fastmediasorter.wear.domain.repository.WearFavoritesRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
@@ -169,6 +171,34 @@ class FavouritesViewModelTest {
         job.cancel()
 
         assertEquals(WearViewMode.GRID_2, collected.last())
+    }
+
+    @Test
+    fun `opening a stream favorite selects direct stream with normalized channel url`() = runTest {
+        val streamFav = WearFavoriteRecord(
+            sourceId = SOURCE_ID_STREAM,
+            filePath = "HTTPS://Radio.Example:443/kiss/",
+            displayName = "Kiss FM",
+            mimeType = "audio/*"
+        )
+        coEvery { repository.getFavorites() } returns listOf(streamFav)
+
+        val viewModel = build()
+        advanceUntilIdle()
+        viewModel.open(streamFav)
+
+        val request = viewModel.openRequest.value as FavouriteOpenRequest.Ready
+        assertEquals("audio/*", request.mimeType)
+        io.mockk.verify {
+            selectedMedia.select(
+                match<SelectedMedia> { media ->
+                    media.isDirectStream &&
+                        media.isNetworkSource &&
+                        media.sourceId == SOURCE_ID_STREAM &&
+                        media.streamChannelUrl == "https://radio.example/kiss"
+                }
+            )
+        }
     }
 
     private val thumbnailRepository: com.sza.fastmediasorter.wear.domain.repository.WearThumbnailRepository =

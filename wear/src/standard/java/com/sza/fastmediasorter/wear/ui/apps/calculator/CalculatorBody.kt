@@ -67,7 +67,12 @@ internal fun CalculatorBody(
                 .padding(PaddingValues(vertical = KEY_GAP)),
             verticalArrangement = Arrangement.spacedBy(KEY_GAP)
         ) {
-            CalculatorKeypadContent(onKey = onKey, onLongKey = onLongKey, onLeave = onLeave)
+            CalculatorKeypadContent(
+                onKey = onKey,
+                onLongKey = onLongKey,
+                onLeave = onLeave,
+                rows = fiveColumnKeypadRows()
+            )
         }
     }
 }

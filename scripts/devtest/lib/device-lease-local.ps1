@@ -80,7 +80,12 @@ param(
     [switch]$ReadOnly
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -92,8 +97,8 @@ if ($StaleMinutes -le 0) { $StaleMinutes = $timings.SessionStaleMinutes }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $leaseDir = Get-DeviceStoreDir -RepoRoot $root -Store LeaseFallback
-if (-not $ReadOnly -and -not (Test-Path -LiteralPath $leaseDir)) {
-    New-Item -ItemType Directory -Path $leaseDir -Force | Out-Null
+if (-not $ReadOnly -and -not (Test-FmsFileDoPath -LiteralPath $leaseDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $leaseDir -Force | Out-Null
 }
 
 # An adb serial becomes a file name, so anything that could climb out of the lease directory is
@@ -120,7 +125,7 @@ function Get-LeasePath {
 
 function Read-Lease {
     param([Parameter(Mandatory)][string]$Path)
-    try { return (Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json) }
+    try { return (Get-FmsFileDoContent -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json) }
     catch { return $null }
 }
 
@@ -156,14 +161,14 @@ function Invoke-LeaseSweep {
         "theirs" are indistinguishable and eviction would be a guess.
     #>
     $removed = @()
-    foreach ($file in (Get-ChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File)) {
         $lease = Read-Lease -Path $file.FullName
         if ($null -eq $lease) {
             # Grace window against catching a file mid-write: a reader arriving between create and
             # write would otherwise delete a valid lease.
             $ageSeconds = ((Get-Date) - $file.LastWriteTime).TotalSeconds
             if ($ageSeconds -gt 60) {
-                Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+                Remove-FmsFileDoItem -Path $file.FullName -Permanent -IgnoreErrors
                 $removed += $file.BaseName
             }
             continue
@@ -172,7 +177,7 @@ function Invoke-LeaseSweep {
         if ($liveness -eq 'undetermined') { continue }
         $ageMinutes = Get-LeaseAgeMinutes -Lease $lease
         if ($liveness -eq 'foreign-stale' -or $ageMinutes -gt $timings.TicketCeilingMinutes) {
-            Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $file.FullName -Permanent -IgnoreErrors
             $removed += [string]$lease.id
         }
     }
@@ -181,14 +186,14 @@ function Invoke-LeaseSweep {
 
 function Get-LiveLeases {
     $out = @()
-    foreach ($file in (Get-ChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File)) {
         $lease = Read-Lease -Path $file.FullName
         if ($null -eq $lease) { continue }
         $liveness = Get-LeaseLiveness -Lease $lease
         $lastSeen = $null
         if (-not [string]::IsNullOrWhiteSpace([string]$lease.transcriptPath) -and
-            (Test-Path -LiteralPath ([string]$lease.transcriptPath))) {
-            try { $lastSeen = (Get-Item -LiteralPath ([string]$lease.transcriptPath)).LastWriteTime } catch { $lastSeen = $null }
+            (Test-FmsFileDoPath -LiteralPath ([string]$lease.transcriptPath))) {
+            try { $lastSeen = (Get-FmsFileDoItemFact -LiteralPath ([string]$lease.transcriptPath)).LastWriteTime } catch { $lastSeen = $null }
         }
         $lastSeenMinutes = if ($lastSeen) { [math]::Round(((Get-Date) - $lastSeen).TotalMinutes, 1) } else { $null }
         $out += [pscustomobject]@{
@@ -246,14 +251,14 @@ function Update-LeaseHeartbeat {
     #>
     param([Parameter(Mandatory)][string]$SessionId)
 
-    foreach ($file in (Get-ChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File)) {
         $lease = Read-Lease -Path $file.FullName
         if ($null -eq $lease -or [string]$lease.sessionId -ne $SessionId) { continue }
         try {
             $lease | Add-Member -NotePropertyName 'lastSeenAt' -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force
             $staging = "$($file.FullName).tmp-$PID"
-            Set-Content -LiteralPath $staging -Value ($lease | ConvertTo-Json -Depth 4 -Compress) -Encoding utf8NoBOM -ErrorAction Stop
-            Move-Item -LiteralPath $staging -Destination $file.FullName -Force -ErrorAction Stop
+            Set-FmsFileDoContent -LiteralPath $staging -Value ($lease | ConvertTo-Json -Depth 4 -Compress) -Encoding utf8NoBOM -ErrorAction Stop
+            Move-FmsFileDoItem -Source $staging -Destination $file.FullName -Replace -Permanent -NoUndo
         }
         catch {
             # A missed refresh costs a delay, never a stuck device - the next verb retries.
@@ -283,7 +288,7 @@ switch ($Verb) {
         [void](Invoke-LeaseSweep)
         $path = Get-LeasePath -Serial $Id
 
-        if (Test-Path -LiteralPath $path) {
+        if (Test-FmsFileDoPath -LiteralPath $path) {
             $existing = Read-Lease -Path $path
             if ($null -ne $existing -and [string]$existing.sessionId -eq $sessionId) {
                 # Re-claiming our own lease is a no-op, so a resumed run does not fight itself.
@@ -324,7 +329,7 @@ switch ($Verb) {
             exit 1
         }
         $path = Get-LeasePath -Serial $Id
-        if (-not (Test-Path -LiteralPath $path)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
             if ($Json) { [pscustomobject]@{ outcome = 'absent'; id = $Id } | ConvertTo-Json -Compress }
             else { Write-Host "device-lease: $Id holds no lease." -ForegroundColor DarkGray }
             exit 0
@@ -339,7 +344,7 @@ switch ($Verb) {
             exit 4
         }
 
-        Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $path -Permanent -IgnoreErrors
         if ($Json) { [pscustomobject]@{ outcome = 'released'; id = $Id } | ConvertTo-Json -Compress }
         else { Write-Host "device-lease: released $Id." -ForegroundColor Green }
         exit 0

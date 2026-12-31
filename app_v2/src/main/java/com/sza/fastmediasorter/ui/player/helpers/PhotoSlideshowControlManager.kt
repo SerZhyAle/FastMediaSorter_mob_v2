@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
 
@@ -28,6 +29,10 @@ class PhotoSlideshowControlManager(
     fun start() {
         if (isActive) return
         viewModel.setSlideShowActive(true)
+        val state = viewModel.state.value
+        if (state.skipVideosInSlideshow && state.currentFile?.type == MediaType.VIDEO) {
+            viewModel.nextFile(skipDocuments = true)
+        }
         activity.showSlideshowEnabledMessage()
         syncTimerAndButtons()
     }

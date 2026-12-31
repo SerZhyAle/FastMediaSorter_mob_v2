@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler
 import com.sza.fastmediasorter.data.cloud.CloudPathParser
 import com.sza.fastmediasorter.data.network.SmbFileOperationHandler
 import com.sza.fastmediasorter.data.transfer.TempFileNamingStrategy
+import com.sza.fastmediasorter.domain.strategy.WearWatchResourceStrategy
 import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.utils.SafHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -46,8 +47,11 @@ class CleanupOrphanedTempFilesUseCase @Inject constructor(
         }
 
         // Virtual aggregate paths (virtual://all_audio, virtual://all_video, etc.) are MediaStore
-        // virtual views - no real directory, no strategy registered for them
-        if (VirtualPathUtils.isVirtualPath(directoryPath)) {
+        // virtual views - no real directory, no strategy registered for them. The paired watch path is a
+        // scheme token too: files reach the watch over the Data Layer, which writes no temp copy here.
+        if (VirtualPathUtils.isVirtualPath(directoryPath) ||
+            directoryPath.startsWith(WearWatchResourceStrategy.WATCH_RESOURCE_PATH)
+        ) {
             Timber.d("CleanupOrphanedTempFilesUseCase: Skipping virtual path: $directoryPath")
             return@withContext Result.success(0)
         }

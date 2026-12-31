@@ -155,7 +155,7 @@
     "surface": "player-command",
     "key": "FRAME_BACK",
     "feature": "player_frame_back_unavailable",
-    "drawable": "ic_skip_previous",
+    "drawable": "ic_frame_back",
     "assetFormat": "vector",
     "public": true
   },
@@ -163,7 +163,7 @@
     "surface": "player-command",
     "key": "FRAME_FORWARD",
     "feature": "player_frame_forward",
-    "drawable": "ic_skip_next",
+    "drawable": "ic_frame_forward",
     "assetFormat": "vector",
     "public": true
   },
@@ -345,6 +345,14 @@
   },
   {
     "surface": "player-command",
+    "key": "RECOGNIZE_TRANSLATE_IMAGE",
+    "feature": "recognize_translate_text",
+    "drawable": "ic_translate",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "player-command",
     "key": "RENAME",
     "feature": "rename",
     "drawable": "ic_rename",
@@ -371,7 +379,7 @@
     "surface": "player-command",
     "key": "ROTATE_CONTENT_CCW",
     "feature": "rotate_content_ccw_title",
-    "drawable": "ic_rotate_90",
+    "drawable": "ic_rotate_90_ccw",
     "assetFormat": "vector",
     "public": true
   },
@@ -457,6 +465,14 @@
   },
   {
     "surface": "player-command",
+    "key": "SLIDESHOW_SETTINGS",
+    "feature": "slideshow_settings",
+    "drawable": "ic_settings",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "player-command",
     "key": "STREAM_INFO",
     "feature": "stream_info_menu_title",
     "drawable": "ic_info",
@@ -506,7 +522,7 @@
   {
     "surface": "player-command",
     "key": "TRANSLATE_IMAGE",
-    "feature": "translate",
+    "feature": "recognize_translate_text",
     "drawable": "ic_translate",
     "assetFormat": "vector",
     "public": true
@@ -1003,7 +1019,7 @@
     "surface": "program-nav",
     "key": "take_photo_ocr_translate",
     "feature": "screenshot_gesture_action_take_photo_ocr_translate",
-    "drawable": "ic_camera_ocr_translate",
+    "drawable": "ic_translate",
     "assetFormat": "vector",
     "public": true
   },

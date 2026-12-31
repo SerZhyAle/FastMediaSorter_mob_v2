@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.ui.settings.ticket.helpers
 
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolder
+import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
@@ -59,6 +61,34 @@ class TicketDestinationPickerManagerTest {
             TicketDestinationPickerManager.directStatusMessageRes(
                 TicketDirectChannelStatus.NoReceiver,
                 TicketDestination.Drive,
+            ),
+        )
+    }
+
+    @Test
+    fun `offeredDestinations names Google Drive only where the edition offers it`() {
+        val nas = TicketDestination.Folder(1L)
+        val gone = TicketDestination.Folder(2L)
+        val choice = FeedbackFolderChoice(available = true, folders = listOf(FeedbackFolder(1L, "NAS", false)))
+
+        assertEquals(
+            listOf(TicketDestination.Drive, nas),
+            TicketDestinationPickerManager.offeredDestinations(choice, TicketDestination.Drive, driveOffered = true),
+        )
+        assertEquals(
+            listOf(TicketDestination.Drive, nas, gone),
+            TicketDestinationPickerManager.offeredDestinations(choice, gone, driveOffered = true),
+        )
+        assertEquals(
+            listOf(nas, TicketDestination.ExchangeDirect),
+            TicketDestinationPickerManager.offeredDestinations(choice, nas, driveOffered = false),
+        )
+        assertEquals(
+            listOf(TicketDestination.ExchangeDirect),
+            TicketDestinationPickerManager.offeredDestinations(
+                FeedbackFolderChoice(),
+                TicketDestination.ExchangeDirect,
+                driveOffered = false,
             ),
         )
     }

@@ -42,25 +42,25 @@ class IdleDisconnectPolicyImpl private constructor(
     override fun arm(transport: String, idleMs: Long, onTimeout: suspend () -> Unit) {
         val generation = nextGeneration(transport)
         states[transport] = TimerState(generation = generation, idleMs = idleMs, callback = onTimeout)
-        Timber.i("IdleDisconnect: arm(transport=%s, idleMs=%d)", transport, idleMs)
+        Timber.v("IdleDisconnect: arm(transport=%s, idleMs=%d)", transport, idleMs)
         restartTimer(transport)
     }
 
     override fun touch(transport: String) {
         val entry = states[transport] ?: run {
-            Timber.i("IdleDisconnect: touch ignored (transport=%s)", transport)
+            Timber.v("IdleDisconnect: touch ignored (transport=%s)", transport)
             return
         }
         val generation = nextGeneration(transport)
         states[transport] = entry.copy(generation = generation)
-        Timber.i("IdleDisconnect: touch(transport=%s, idleMs=%d)", transport, entry.idleMs)
+        Timber.v("IdleDisconnect: touch(transport=%s, idleMs=%d)", transport, entry.idleMs)
         restartTimer(transport)
     }
 
     override fun disarm(transport: String) {
         timers.remove(transport)?.cancel()
         val removed = states.remove(transport) != null
-        Timber.i("IdleDisconnect: disarm(transport=%s, hadTimer=%s)", transport, removed)
+        Timber.v("IdleDisconnect: disarm(transport=%s, hadTimer=%s)", transport, removed)
     }
 
     private fun nextGeneration(transport: String): Long {
@@ -90,7 +90,7 @@ class IdleDisconnectPolicyImpl private constructor(
                 return@launch
             }
             timers.remove(transport, coroutineContext[Job])
-            Timber.i("IdleDisconnect: timeout fired (transport=%s)", transport)
+            Timber.d("IdleDisconnect: timeout fired (transport=%s)", transport)
             runCatching { latestState.callback() }
                 .onFailure {
                     it.rethrowIfCancellation()

@@ -81,6 +81,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -100,7 +103,7 @@ function Stop-CannotVerify([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 # A session started before the user variable was set still finds it.
@@ -108,25 +111,27 @@ if ([string]::IsNullOrWhiteSpace($CatalogRoot)) { $CatalogRoot = [Environment]::
 if ([string]::IsNullOrWhiteSpace($CatalogRoot)) { Stop-CannotVerify 'no catalog root: pass -CatalogRoot or set FMS_CONTRACTS_ROOT' }
 $registryPath = Join-Path $CatalogRoot '_meta/REGISTRY.md'
 $referencePath = Join-Path $CatalogRoot 'product-web-pages/reference/sza-kit.css'
-foreach ($required in $registryPath, $referencePath) {
-    if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { Stop-CannotVerify "catalog file not found: $required" }
+$requiredFiles = @($registryPath, $referencePath)
+$requiredExists = @(Test-FmsFileDoPath -LiteralPath $requiredFiles -PathType Leaf)
+for ($i = 0; $i -lt $requiredFiles.Count; $i++) {
+    if (-not $requiredExists[$i]) { Stop-CannotVerify "catalog file not found: $($requiredFiles[$i])" }
 }
 
 $todayDate = if ($Today) { [datetime]::ParseExact($Today, 'yyyy-MM-dd', $null) } else { (Get-Date).Date }
 
-$generatedPages = @(Get-ChildItem -LiteralPath $Root -File -Filter 'index-*.html' |
+$generatedPages = @(Get-FmsFileDoChildItem -LiteralPath $Root -File -Filter 'index-*.html' |
         Where-Object { $handPages -notcontains $_.Name } | Sort-Object Name | ForEach-Object Name)
 $pages = @($handPages) + $generatedPages
 # Every docs/ reference page renders through this one template (S4117), so its text is judged in
 # their place. A tree without it - a fixture, or a site with no docs/ group - is not refused for that.
 $docLayout = '_layouts/doc.html'
-if (Test-Path -LiteralPath (Join-Path $Root $docLayout) -PathType Leaf) { $pages += $docLayout }
+if (Test-FmsFileDoPath -LiteralPath (Join-Path $Root $docLayout) -PathType Leaf) { $pages += $docLayout }
 
 $portalRoot = Join-Path $Root 'documentation'
 $portalPages = @{}
-if (Test-Path -LiteralPath $portalRoot -PathType Container) {
-    foreach ($file in (Get-ChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse)) {
-        $html = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+if (Test-FmsFileDoPath -LiteralPath $portalRoot -PathType Container) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse)) {
+        $html = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8
         if ($html -match 'id="langMenu"|<link\b[^>]*href="[^"]*\bassets/docs\.css"') {
             $relative = [IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
             $portalPages[$relative] = $html
@@ -143,15 +148,39 @@ function Add-Finding([string]$kind, [string]$message) {
     if (-not $Quiet) { Write-Host "  FAIL [$kind] $message" -ForegroundColor Red }
 }
 
-$referenceHash = Get-FileDoSha256 -Path $referencePath -Upper
+$referenceHash = Get-FmsFileDoSha256 -Path $referencePath -Upper
 $kitHashCache = @{}
 $kitLinked = $false
 
+$pagePaths = @($pages | ForEach-Object { Join-Path $Root $_ })
+$pageExists = if ($pagePaths.Count -gt 0) { @(Test-FmsFileDoPath -LiteralPath $pagePaths -PathType Leaf) } else { @() }
+$pageHtmlCache = @{}
+$kitCheckSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+for ($pi = 0; $pi -lt $pages.Count; $pi++) {
+    $page = $pages[$pi]
+    $full = $pagePaths[$pi]
+    if (-not $pageExists[$pi]) { Stop-CannotVerify "page not found: $page" }
+    $isPortal = $portalPages.ContainsKey($page)
+    $html = if ($isPortal) { $portalPages[$page] } else { Get-FmsFileDoContent -LiteralPath $full -Raw -Encoding utf8 }
+    $pageHtmlCache[$page] = $html
+    foreach ($m in [regex]::Matches($html, '<link\b[^>]*href="(?:\{\{\s*'')?([^"'']*sza-kit\.css)(?:''\s*\|\s*relative_url\s*\}\})?"')) {
+        $href = $m.Groups[1].Value
+        $isRootRelative = $href.StartsWith('/')
+        $kitRoot = if ($isPortal -and -not $isRootRelative) { Split-Path -Parent $full } else { $Root }
+        [void]$kitCheckSet.Add((Join-Path $kitRoot ($href.TrimStart('/'))))
+    }
+}
+$kitExistsMap = @{}
+if ($kitCheckSet.Count -gt 0) {
+    $kitArr = @($kitCheckSet)
+    $kitVerdicts = @(Test-FmsFileDoPath -LiteralPath $kitArr -PathType Leaf)
+    for ($i = 0; $i -lt $kitArr.Count; $i++) { $kitExistsMap[$kitArr[$i]] = $kitVerdicts[$i] }
+}
+
 foreach ($page in $pages) {
     $full = Join-Path $Root $page
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "page not found: $page" }
     $isPortal = $portalPages.ContainsKey($page)
-    $html = if ($isPortal) { $portalPages[$page] } else { Get-Content -LiteralPath $full -Raw -Encoding utf8 }
+    $html = $pageHtmlCache[$page]
 
     # PAGE-STYLE 4.2 (1.6) and SITE-EXPERIENCE rule 10: a page that is not the landing may carry a picker,
     # whose entry is the endonym plus the code, so there the family label is the entry's code.
@@ -240,13 +269,13 @@ foreach ($page in $pages) {
         $isRootRelative = $href.StartsWith('/')
         $kitRoot = if ($isPortal -and -not $isRootRelative) { Split-Path -Parent $full } else { $Root }
         $kitPath = Join-Path $kitRoot ($href.TrimStart('/'))
-        if (-not (Test-Path -LiteralPath $kitPath -PathType Leaf)) {
+        if (-not $kitExistsMap[$kitPath]) {
             Add-Finding 'KIT' "${page}: links $href, which does not exist"
         }
         else {
             $kitKey = [IO.Path]::GetFullPath($kitPath)
             if (-not $kitHashCache.ContainsKey($kitKey)) {
-                $kitHashCache[$kitKey] = Get-FileDoSha256 -Path $kitPath -Upper
+                $kitHashCache[$kitKey] = Get-FmsFileDoSha256 -Path $kitPath -Upper
             }
             if ($kitHashCache[$kitKey] -ne $referenceHash) {
                 Add-Finding 'KIT' "${page}: $href differs from the catalog reference kit; replace it with the reference file"
@@ -256,7 +285,7 @@ foreach ($page in $pages) {
 }
 
 if (-not $kitLinked) {
-    $registry = Get-Content -LiteralPath $registryPath -Raw -Encoding utf8
+    $registry = Get-FmsFileDoContent -LiteralPath $registryPath -Raw -Encoding utf8
     $section = [regex]::Match($registry, '(?ms)^##[ \t]+3\.[^\r\n]*\r?$(.*?)(?=^##[ \t]|\z)')
     $open = $null
     if ($section.Success) {
@@ -298,10 +327,14 @@ function Resolve-CssValue([string]$value, [string]$css) {
     return $value
 }
 $widthSheets = @('styles.css', 'documentation/assets/docs.css', 'assets/css/style.scss')
-foreach ($sheet in $widthSheets) {
-    $sheetPath = Join-Path $Root $sheet
-    if (-not (Test-Path -LiteralPath $sheetPath -PathType Leaf)) { continue }
-    $css = [regex]::Replace((Get-Content -LiteralPath $sheetPath -Raw -Encoding utf8), '(?s)/\*.*?\*/', '')
+$widthSheetPaths = @($widthSheets | ForEach-Object { Join-Path $Root $_ })
+$notFoundPath = Join-Path $Root '404.html'
+$auxExists = @(Test-FmsFileDoPath -LiteralPath ($widthSheetPaths + @($notFoundPath)) -PathType Leaf)
+for ($si = 0; $si -lt $widthSheets.Count; $si++) {
+    $sheet = $widthSheets[$si]
+    $sheetPath = $widthSheetPaths[$si]
+    if (-not $auxExists[$si]) { continue }
+    $css = [regex]::Replace((Get-FmsFileDoContent -LiteralPath $sheetPath -Raw -Encoding utf8), '(?s)/\*.*?\*/', '')
     foreach ($rule in [regex]::Matches($css, '([^{};]+)\{([^{}]*)\}')) {
         $selectors = @($rule.Groups[1].Value -split ',' | ForEach-Object { $_.Trim() })
         $hit = @($selectors | Where-Object { $wrapperSelectors -contains $_ })
@@ -314,9 +347,9 @@ foreach ($sheet in $widthSheets) {
         }
     }
 }
-$inlinePages = @($pages) + @('404.html' | Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) -PathType Leaf })
+$inlinePages = @($pages) + @(if ($auxExists[$widthSheets.Count]) { '404.html' })
 foreach ($page in $inlinePages) {
-    $html = Get-Content -LiteralPath (Join-Path $Root $page) -Raw -Encoding utf8
+    $html = Get-FmsFileDoContent -LiteralPath (Join-Path $Root $page) -Raw -Encoding utf8
     foreach ($m in [regex]::Matches($html, '<(html|body|main|section)\b[^>]*\bstyle="[^"]*max-width\s*:\s*([^;"]+)')) {
         if ($uncappedValues -notcontains $m.Groups[2].Value.Trim()) {
             Add-Finding 'WIDTH' "${page}: an inline max-width $($m.Groups[2].Value.Trim()) on <$($m.Groups[1].Value)>; a page wrapper is never capped"

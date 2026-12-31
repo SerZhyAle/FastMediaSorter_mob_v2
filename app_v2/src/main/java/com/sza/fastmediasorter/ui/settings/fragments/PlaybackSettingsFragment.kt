@@ -123,6 +123,7 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
                 currentSelection = viewModel.settings.value.slideshowMusicResourceId,
                 title = getString(R.string.select_music_source),
                 allowClear = true,
+                filter = { it.supportsAudio() },
                 onResourceSelected = { resource ->
                     viewModel.updateSettings { current -> current.copy(slideshowMusicResourceId = resource?.id) }
                 }
@@ -184,6 +185,11 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
         binding.rowPlayToEnd.setOnCheckedChangeListener { isChecked ->
             if (isUpdatingFromSettings) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.copy(playToEndInSlideshow = isChecked) }
+        }
+        binding.rowSkipVideosInSlideshow.isVisible = mediaCapabilities.supportsVideo
+        binding.rowSkipVideosInSlideshow.setOnCheckedChangeListener { isChecked ->
+            if (isUpdatingFromSettings) return@setOnCheckedChangeListener
+            viewModel.updateSettings { it.copy(skipVideosInSlideshow = isChecked) }
         }
         setupSlideshowMusicRows()
 
@@ -346,6 +352,9 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
             // Switches (only update if value changed; setCheckedSilently avoids listener re-entry)
             if (binding.rowPlayToEnd.isChecked != settings.playToEndInSlideshow) {
                 binding.rowPlayToEnd.setCheckedSilently(settings.playToEndInSlideshow)
+            }
+            if (binding.rowSkipVideosInSlideshow.isChecked != settings.skipVideosInSlideshow) {
+                binding.rowSkipVideosInSlideshow.setCheckedSilently(settings.skipVideosInSlideshow)
             }
             applySlideshowMusicRows(settings.enableSlideshowBackgroundMusic, settings.slideshowMusicResourceId)
             if (binding.rowAllowRename.isChecked != settings.allowRename) {

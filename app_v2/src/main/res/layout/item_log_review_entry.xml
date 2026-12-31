@@ -7,11 +7,13 @@
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
-    <!-- Title left empty: the text beside it is a separate target that opens the preview. -->
+    <!-- Title left empty: the text beside it is a separate target that opens the preview.
+         Fixed width keeps the title-less row a full-size tap target beside the weighted text. -->
     <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
         android:id="@+id/cbLogEntryInclude"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
+        android:layout_width="@dimen/button_height"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical" />
 
     <LinearLayout
         android:id="@+id/layoutLogEntryOpen"

@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.domain.usecase.copyIntoSafTree
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import com.sza.fastmediasorter.utils.SafHelper
+import com.sza.fastmediasorter.utils.SmbPathUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.io.File
@@ -339,9 +340,13 @@ class CloudDownloadUseCase @Inject constructor(
         resolvedFileName: String,
         progressCallback: ByteProgressCallback?
     ): Boolean {
-        val credentials = resolveUploadCredentials(tempFile, normalizedDestPath, "SMB") ?: return false
-        val prefix = "smb://${credentials.server}/${credentials.shareName}"
-        val remotePath = normalizedDestPath.removePrefix(prefix).removePrefix("/")
+        val credentials = resolveUploadCredentials(tempFile, normalizedDestPath, "SMB")
+        // Parsed, not cut by prefix: the path may spell a port, which the credentials row does not.
+        val parsedPath = SmbPathUtils.parseSmbPath(normalizedDestPath)
+        if (credentials == null || parsedPath == null) {
+            return false
+        }
+        val remotePath = parsedPath.remotePath.trim('/')
         val remoteFilePath = if (remotePath.isEmpty()) resolvedFileName else "$remotePath/$resolvedFileName"
 
         val uploadResult = try {

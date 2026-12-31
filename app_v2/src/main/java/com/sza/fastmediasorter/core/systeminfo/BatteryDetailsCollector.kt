@@ -7,6 +7,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.devicestatus.MetricValue
 import com.sza.fastmediasorter.domain.repository.BatteryRuntimeEstimator
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -64,9 +65,11 @@ class BatteryDetailsCollector @Inject constructor(
     }
 
     private fun chargingPolicyText(status: Int?): String? = when (status) {
-        CHARGING_POLICY_DEFAULT -> "Normal"
-        CHARGING_POLICY_ADAPTIVE_AC, CHARGING_POLICY_ADAPTIVE_AON -> "Adaptive"
-        CHARGING_POLICY_ADAPTIVE_LONGLIFE -> "Long life (80% limit)"
+        CHARGING_POLICY_DEFAULT -> context.getString(R.string.sysinfo_value_charging_normal)
+        CHARGING_POLICY_ADAPTIVE_AC, CHARGING_POLICY_ADAPTIVE_AON ->
+            context.getString(R.string.sysinfo_value_charging_adaptive)
+        CHARGING_POLICY_ADAPTIVE_LONGLIFE ->
+            context.getString(R.string.sysinfo_value_charging_long_life, LONG_LIFE_LIMIT_PERCENT)
         else -> null
     }
 
@@ -110,6 +113,7 @@ class BatteryDetailsCollector @Inject constructor(
 
     private companion object {
         const val INVALID = -1
+        const val LONG_LIFE_LIMIT_PERCENT = 80
         const val FULL_PERCENT = 100
         const val POWER_DIVISOR = 1_000_000_000.0
         const val MICROAMPS_PER_MILLIAMP = 1_000.0

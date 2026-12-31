@@ -18,15 +18,20 @@ data class SystemInfoSection(
 }
 
 /** What a collector writes when it read nothing; masking one would claim a value that is not there. */
-private val UNREAD_VALUES = setOf("unknown", "none", "offline", SYSTEM_INFO_UNAVAILABLE)
+private val UNREAD_VALUES = setOf("unknown", "none", "offline", "unavailable")
 
 /**
  * Replace the values of the fields labelled in [sensitiveLabels] with [REDACTED]. A placeholder such
- * as "unknown" stays readable, so the masked report never claims a value that was not read.
+ * as "unknown" stays readable, so the masked report never claims a value that was not read. Collectors
+ * write localized placeholders, which the caller passes in [localizedPlaceholders].
  */
-fun SystemInfoSection.redacted(sensitiveLabels: Collection<String>): SystemInfoSection = copy(
+fun SystemInfoSection.redacted(
+    sensitiveLabels: Collection<String>,
+    localizedPlaceholders: Collection<String> = emptyList(),
+): SystemInfoSection = copy(
     fields = fields.map { (label, value) ->
-        label to if (label in sensitiveLabels && value !in UNREAD_VALUES) REDACTED else value
+        val unread = value in UNREAD_VALUES || value in localizedPlaceholders
+        label to if (label in sensitiveLabels && !unread) REDACTED else value
     },
 )
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveHttpClient
 import com.sza.fastmediasorter.domain.identity.GoogleAccessToken
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccount
@@ -26,6 +27,17 @@ class GoogleDriveAuthCoordinatorTest {
     private val context = mockk<Context>(relaxed = true)
     private val httpClient = mockk<GoogleDriveHttpClient>(relaxed = true)
 
+    private fun fakeScopePolicy(
+        apiScopes: Set<GoogleScope> = setOf(GoogleScope.DRIVE_FILE),
+    ): GoogleDriveScopePolicy = object : GoogleDriveScopePolicy {
+        override val signInScopes: Set<GoogleScope> = apiScopes + GoogleScope.EMAIL
+        override val driveApiScopes: Set<GoogleScope> = apiScopes
+        override val thumbnailScopes: Set<GoogleScope> = apiScopes
+        override val driveConsentGrantScopes: Set<GoogleScope> = apiScopes
+        override val requiredDriveConsentScopes: Set<GoogleScope> = apiScopes
+        override val supportsArbitraryFolderBrowse: Boolean = GoogleScope.DRIVE in apiScopes
+    }
+
     private fun buildCoordinator(
         stateFlow: MutableStateFlow<PrimaryGoogleAccountState>,
         browserAuth: GoogleDriveBrowserAuthManager = unsignedBrowserAuth(),
@@ -33,6 +45,7 @@ class GoogleDriveAuthCoordinatorTest {
         identity: GoogleIdentityRepository = mockk<GoogleIdentityRepository>(relaxed = true) {
             every { state } returns stateFlow
         },
+        scopePolicy: GoogleDriveScopePolicy = fakeScopePolicy(),
         boundAccount: String? = null,
     ): Pair<GoogleDriveAuthCoordinator, GoogleIdentityRepository> =
         GoogleDriveAuthCoordinator(
@@ -40,6 +53,7 @@ class GoogleDriveAuthCoordinatorTest {
             httpClient = httpClient,
             identityRepository = identity,
             browserAuthManager = browserAuth,
+            scopePolicy = scopePolicy,
             boundAccount = boundAccount,
             nowMs = nowMs,
         ) to identity
@@ -197,6 +211,32 @@ class GoogleDriveAuthCoordinatorTest {
 
         assertTrue(coordinator.isAuthenticated())
         assertEquals("wanted-token", coordinator.fetchAccessToken())
+    }
+
+    @Test
+    fun `fetchAccessToken forwards scopePolicy driveApiScopes verbatim`() = runTest {
+        val state = MutableStateFlow<PrimaryGoogleAccountState>(boundState("user@example.com"))
+        val fileOnlyScopes = setOf(GoogleScope.DRIVE_FILE)
+        val (fileCoordinator, fileIdentity) = buildCoordinator(state, scopePolicy = fakeScopePolicy(fileOnlyScopes))
+        coEvery { fileIdentity.getAccessToken(fileOnlyScopes) } returns GoogleAccessToken(
+            token = "tok-file",
+            scopes = fileOnlyScopes,
+            expiresAt = Instant.ofEpochMilli(TOKEN_EXPIRY_MS),
+        )
+
+        assertEquals("tok-file", fileCoordinator.fetchAccessToken())
+        coVerify(exactly = 1) { fileIdentity.getAccessToken(fileOnlyScopes) }
+
+        val fullScopes = setOf(GoogleScope.DRIVE, GoogleScope.DRIVE_READONLY)
+        val (fullCoordinator, fullIdentity) = buildCoordinator(state, scopePolicy = fakeScopePolicy(fullScopes))
+        coEvery { fullIdentity.getAccessToken(fullScopes) } returns GoogleAccessToken(
+            token = "tok-full",
+            scopes = fullScopes,
+            expiresAt = Instant.ofEpochMilli(TOKEN_EXPIRY_MS),
+        )
+
+        assertEquals("tok-full", fullCoordinator.fetchAccessToken())
+        coVerify(exactly = 1) { fullIdentity.getAccessToken(fullScopes) }
     }
 
     private fun boundState(email: String) = PrimaryGoogleAccountState.Bound(

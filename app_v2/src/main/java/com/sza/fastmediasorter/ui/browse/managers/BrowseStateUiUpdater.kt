@@ -16,6 +16,8 @@ import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
+import com.sza.fastmediasorter.domain.model.allowsChangingListedFiles
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.BrowseViewModel
@@ -102,14 +104,7 @@ class BrowseStateUiUpdater(
         val filter = state.filter
         val resource = state.resource
 
-        val isUserFilter = filter != null && !filter.isEmpty() && (
-            !filter.nameContains.isNullOrBlank() ||
-                filter.minDate != null ||
-                filter.maxDate != null ||
-                filter.minSizeMb != null ||
-                filter.maxSizeMb != null ||
-                (filter.mediaTypes != null && filter.mediaTypes != resource?.supportedMediaTypes)
-            )
+        val isUserFilter = isActiveUserFilter(filter, resource)
 
         // S1685: `isUserFilter` already requires a non-null filter, so a second null check was dead code
         // the compiler reported on every build; carrying the value instead keeps the non-null type.
@@ -197,6 +192,9 @@ class BrowseStateUiUpdater(
             val names = types.mapNotNull { type -> mediaTypeLabel(type)?.let { activity.getString(it) } }
             if (names.isNotEmpty()) parts.add(names.sorted().joinToString(", "))
         }
+        if (filter.showSystemFolders) {
+            parts.add(activity.getString(R.string.filter_show_system_folders))
+        }
         return parts.joinToString(" | ")
     }
 
@@ -237,9 +235,9 @@ class BrowseStateUiUpdater(
         val resource = state.resource
         // S1019: write affordance from the shared policy resolver so it matches the player and the
         // operation-layer guards; clearing "read-only" now enables move/rename/delete for network resources.
-        val canWrite = resource?.allowsWriteOperations() ?: false
+        val canWrite = resource?.allowsChangingListedFiles() ?: false
 
-        binding.layoutOperations.isVisible = hasSelection || state.lastOperation != null
+        binding.layoutOperations.isVisible = isOperationsBarVisible(hasSelection)
         binding.btnDeselectAll.isVisible = hasSelection
         setCommandEligibility(R.id.btnDeselectAll, hasSelection)
         // Re-settle the nav-bar insets now that the bottom bar visibility is decided: which strip
@@ -249,11 +247,33 @@ class BrowseStateUiUpdater(
         // S3249: the operations bar is an ActionBarView, so a control is addressed by its action id.
         val operations = binding.layoutOperations
         val settings = viewModel.settings.value
+        val selectedItems = state.mediaFiles.filter { it.path in state.selectedFiles }
+        val allowMove = selectedItems.all {
+            com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperationPolicy.supports(
+                com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperation.MOVE,
+                it
+            )
+        }
+        val allowRename = selectedItems.all {
+            com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperationPolicy.supports(
+                com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperation.RENAME,
+                it
+            )
+        }
+        val allowDelete = selectedItems.all {
+            com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperationPolicy.supports(
+                com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperation.DELETE,
+                it
+            )
+        }
         operations.setActionVisible(R.id.actionBrowseCopy, isCopyActionVisible(hasSelection, settings))
-        operations.setActionVisible(R.id.actionBrowseMove, isMoveActionVisible(hasSelection, canWrite, settings))
-        operations.setActionVisible(R.id.actionBrowseRename, hasSelection && canWrite)
-        operations.setActionVisible(R.id.actionBrowseDelete, hasSelection && canWrite)
-        operations.setActionVisible(R.id.actionBrowseUndo, state.lastOperation != null)
+        operations.setActionVisible(
+            R.id.actionBrowseMove,
+            isMoveActionVisible(hasSelection, canWrite, settings) && allowMove,
+        )
+        operations.setActionVisible(R.id.actionBrowseRename, hasSelection && canWrite && allowRename)
+        operations.setActionVisible(R.id.actionBrowseDelete, hasSelection && canWrite && allowDelete)
+        operations.setActionVisible(R.id.actionBrowseUndo, hasSelection && state.lastOperation != null)
         operations.setActionVisible(R.id.actionBrowseShare, hasSelection)
         val isLocalResource = resource?.type == ResourceType.LOCAL
         operations.setActionVisible(R.id.actionBrowseArchive, hasSelection && isLocalResource)
@@ -268,7 +288,11 @@ class BrowseStateUiUpdater(
      */
     private fun updatePlayRandomButtonVisibility(state: BrowseState) {
         val resource = state.resource
-        val isSingleTypeMediaLibrary = resource != null &&
+        val isPlayableInSequence = resource?.type != ResourceType.WEAR_WATCH
+        setCommandEligibility(R.id.btnPlay, isPlayableInSequence)
+        // The bar only shows and hides the commands it was told are eligible, so this one is hidden here.
+        if (!isPlayableInSequence) binding.btnPlay.isVisible = false
+        val isSingleTypeMediaLibrary = resource != null && isPlayableInSequence &&
             (resource.isAudioOnly() || resource.isOnlyImage() || resource.isVideoOnly())
         binding.btnPlayRandom?.isVisible = isSingleTypeMediaLibrary
         setCommandEligibility(R.id.btnPlayRandom, isSingleTypeMediaLibrary)
@@ -335,12 +359,18 @@ class BrowseStateUiUpdater(
             binding.tvResourceInfo.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
         }
 
+        val isFavorites = stateResource.id == SyntheticResourceIds.FAVORITES
         val isSubfolder = state.isSubfolderMode && state.currentPath != null && state.currentPath != stateResource.path
-        if (isSubfolder) {
-            binding.btnResourceAction.setImageResource(R.drawable.ic_folder)
+        if (isFavorites) {
+            // Virtual Favorites has no backing resource row to edit.
             binding.btnResourceAction.isClickable = false
             binding.btnResourceAction.isFocusable = false
-            binding.btnResourceAction.visibility = View.VISIBLE
+            binding.btnResourceAction.setOnClickListener(null)
+            binding.btnResourceAction.visibility = View.GONE
+        } else if (isSubfolder) {
+            // The toolbar path button already shows a folder; a second, inert one here only repeats it.
+            binding.btnResourceAction.setOnClickListener(null)
+            binding.btnResourceAction.visibility = View.GONE
         } else {
             binding.btnResourceAction.setImageResource(R.drawable.ic_edit)
             binding.btnResourceAction.isClickable = true
@@ -359,6 +389,9 @@ class BrowseStateUiUpdater(
     }
 
     companion object {
+        // Hiding the bottom bar when nothing is selected avoids leaving an empty icon-only undo bar.
+        internal fun isOperationsBarVisible(hasSelection: Boolean): Boolean = hasSelection
+
         // The two switches are screen-wide: the player panel, the per-file menu and the swipes
         // already obey them, so the bar must too or a disabled operation stays one tap away.
         internal fun isCopyActionVisible(hasSelection: Boolean, settings: AppSettings): Boolean =
@@ -370,6 +403,7 @@ class BrowseStateUiUpdater(
         internal fun isCameraCaptureVisible(state: BrowseState, settings: AppSettings): Boolean {
             if (settings.disableCameraCapture) return false
             val resource = state.resource ?: return false
+            if (!resource.allowsWriteOperations()) return false
             // S0371 follow-up: the camera command is in-app photo only, so it requires an
             // image-capable resource. Video-only resources expose the dedicated record-video command
             // instead - routing a photo there would save a .jpg the resource filter never shows.
@@ -394,6 +428,7 @@ class BrowseStateUiUpdater(
         internal fun isVideoCaptureVisible(state: BrowseState, settings: AppSettings): Boolean {
             if (settings.disableVideoCapture) return false
             val resource = state.resource ?: return false
+            if (!resource.allowsWriteOperations()) return false
             val supportsVideo = resource.allFiles ||
                 resource.supportedMediaTypes.any { it == MediaType.VIDEO }
             if (!supportsVideo) return false

@@ -1,11 +1,12 @@
 package com.sza.fastmediasorter.data.repository
 
 import android.content.Context
+import com.sza.fastmediasorter.data.local.db.CryptoHelper
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsDao
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.local.db.ResourceDao
-import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import io.mockk.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -147,5 +148,35 @@ class NetworkCredentialsRepositoryTest {
 
         // Verify
         coVerify(exactly = 1) { mockDao.deleteByCredentialId(credential.credentialId) }
+    }
+
+    @Test
+    fun `insert and update encrypt legacy plaintext sshPrivateKey`() = runTest {
+        mockkObject(CryptoHelper)
+        try {
+            val legacyPem = "-----" + "BEGIN OPENSSH PRIVATE KEY-----\nlegacy\n-----END OPENSSH PRIVATE KEY-----"
+            every { CryptoHelper.encrypt(legacyPem) } returns "enc-legacy"
+            val credential = NetworkCredentialsEntity(
+                credentialId = "sftp-legacy",
+                type = "SFTP",
+                server = "192.168.1.2",
+                port = 22,
+                username = "user",
+                encryptedPassword = "enc-password",
+                sshPrivateKey = legacyPem
+            )
+            val insertedSlot = slot<NetworkCredentialsEntity>()
+            val updatedSlot = slot<NetworkCredentialsEntity>()
+            coEvery { mockDao.insert(capture(insertedSlot)) } returns 2L
+            coEvery { mockDao.update(capture(updatedSlot)) } just Runs
+
+            repository.insert(credential)
+            repository.update(credential)
+
+            assertEquals("enc-legacy", insertedSlot.captured.sshPrivateKey)
+            assertEquals("enc-legacy", updatedSlot.captured.sshPrivateKey)
+        } finally {
+            unmockkObject(CryptoHelper)
+        }
     }
 }

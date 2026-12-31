@@ -64,6 +64,11 @@
     invoked as a script.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 function Resolve-SingleArtifactFile {
     <#
     .SYNOPSIS
@@ -77,7 +82,7 @@ function Resolve-SingleArtifactFile {
         [Parameter(Mandatory)] [string] $Pattern
     )
 
-    $found = @(Get-ChildItem -LiteralPath $Dir -Filter $Pattern -File -ErrorAction SilentlyContinue)
+    $found = @(Get-FmsFileDoChildItem -LiteralPath $Dir -Filter $Pattern -File -ErrorAction SilentlyContinue)
 
     if ($found.Count -eq 0) { return $null }
     if ($found.Count -eq 1) { return $found[0] }
@@ -168,7 +173,7 @@ function Find-BuildArtifact {
         [ValidateSet('apk', 'aab')] [string] $Extension = 'apk'
     )
 
-    if (-not (Test-Path -LiteralPath $Dir)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Dir)) { return $null }
 
     # AGP writes no output-metadata.json beside a bundle, so the glob is the only route for an AAB.
     if ($Extension -eq 'aab') {
@@ -176,10 +181,10 @@ function Find-BuildArtifact {
     }
 
     $metadataPath = Join-Path $Dir 'output-metadata.json'
-    if (Test-Path -LiteralPath $metadataPath) {
+    if (Test-FmsFileDoPath -LiteralPath $metadataPath) {
         $meta = $null
         try {
-            $meta = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+            $meta = Get-FmsFileDoContent -LiteralPath $metadataPath -Raw | ConvertFrom-Json
         }
         catch {
             # Unparsable metadata is a corrupt-or-partial write, not an answer. Fall through to the
@@ -192,7 +197,7 @@ function Find-BuildArtifact {
             $element = Select-ArtifactElement -Elements @($meta.elements) -Dir $Dir -Abi $Abi
             if ($null -ne $element -and $element.outputFile) {
                 $candidate = Join-Path $Dir $element.outputFile
-                if (Test-Path -LiteralPath $candidate) { return Get-Item -LiteralPath $candidate }
+                if (Test-FmsFileDoPath -LiteralPath $candidate) { return Get-Item -LiteralPath $candidate }
                 # Metadata naming a file that is gone means the directory was cleaned under us.
                 Write-Verbose "find-build-artifact: $metadataPath names a missing $($element.outputFile)."
                 return $null

@@ -52,7 +52,7 @@
     <string name="player_media_files_load_failed">Impossible de charger la liste des fichiers. Veuillez réessayer.</string>
     <string name="player_open_link_failed">Impossible d\'ouvrir ce lien.</string>
     <string name="player_page_not_ready">Cette page n\'est pas encore disponible. Veuillez réessayer.</string>
-    <string name="player_webview_unavailable">Impossible d\'accéder au mode lecture. Veuillez réessayer.</string>
+    <string name="player_webview_unavailable">Impossible d\'afficher cette page : Android System WebView est désactivé ou absent. Activez-le dans les paramètres de l\'appareil, section Applications, puis réessayez.</string>
     <string name="video">Vidéo</string>
     <string name="video_aspect_ratio_label">Format d\'image : %1$s</string>
     <string name="video_audio_bitrate_label">Débit audio : %1$s</string>
@@ -75,7 +75,7 @@
     <string name="playback_control_no_balance">Audio mono - aucun canal à équilibrer</string>
     <string name="playback_control_balance_value">Balance : %1$s</string>
     <string name="playback_control_balance_description">Balance %1$d pour cent gauche, %2$d pour cent droite</string>
-    <string name="player_file_grid">Vue en grille de miniatures</string>
+    <string name="player_file_grid">Vue en grille des fichiers</string>
     <string name="player_file_list">Vue en liste de fichiers</string>
     <string name="player_file_jump">Aller au fichier</string>
     <string name="player_file_number_hint">Numéro du fichier (1..%1$d)</string>
@@ -97,8 +97,13 @@
     <string name="playback_control_low_speed_mute_cancel">Garder le son</string>
     <string name="player_video_error_title">Impossible de lire ce fichier</string>
     <string name="player_video_error_decoder">Le décodeur vidéo de cet appareil n\'a pas pu lire ce fichier. Ouvrez-le dans un autre lecteur ou passez au fichier suivant.</string>
-    <string name="player_video_error_unsupported">Ce format de fichier n\'est pas pris en charge sur cet appareil. Ouvrez le fichier dans un autre lecteur ou passez au fichier suivant.</string>
-    <string name="player_video_error_corrupt">Ce fichier semble endommagé ou son format n\'est pas reconnu. Ouvrez-le dans un autre lecteur ou passez au fichier suivant.</string>
-    <string name="player_video_error_network_unsupported">Ce format de fichier n\'est pas pris en charge ici. Copiez le fichier dans un dossier local pour l\'ouvrir dans un autre lecteur, ou passez au fichier suivant.</string>
+    <string name="player_video_error_unsupported">Ce type de vidéo n\'est pas pris en charge ici.</string>
+    <string name="player_video_error_corrupt">Ce fichier semble endommagé. Ouvrez-le avec une autre application ou passez au fichier suivant.</string>
+    <string name="player_video_error_network_unsupported">Ce type de vidéo n\'est pas pris en charge ici.</string>
     <string name="player_video_error_generic">Ce fichier n\'a pas pu être lu sur cet appareil. Ouvrez-le dans un autre lecteur ou passez au fichier suivant.</string>
+    <string name="player_video_error_network_io">Impossible de lire ce fichier depuis sa source. Vérifiez la connexion ou réessayez plus tard.</string>
+    <string name="player_video_error_corrupt_remote">Ce fichier semble endommagé. Passez au fichier suivant ou ouvrez les détails.</string>
+    <string name="player_image_error_corrupt">Impossible d\'afficher cette image, le fichier est peut-être endommagé.</string>
+    <string name="player_image_error_title">Impossible d\'afficher cette image</string>
+    <string name="player_video_error_open_external">Ouvrir avec une autre application</string>
 </resources>

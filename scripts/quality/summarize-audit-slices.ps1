@@ -75,6 +75,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -82,6 +85,8 @@ trap {
     Write-Host "summarize-audit-slices: unexpected error - $($_.Exception.Message)" -ForegroundColor Red
     exit 2
 }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Write-Refusal([string] $Text) { Write-Host "summarize-audit-slices: $Text" -ForegroundColor Red }
 
@@ -94,13 +99,13 @@ $modules = @('app_v2', 'wear')
 # --- inputs ------------------------------------------------------------------------------------
 
 if (-not (Test-TicketId -Id $Parent -RepoRoot $RepoRoot)) { Write-Refusal ("-Parent '$Parent' is not a ticket id ({0})." -f (Get-TicketIdDisplay -RepoRoot $RepoRoot)); exit 2 }
-if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
 # A comma-joined value arrives as one string when the script is run through -File.
 $manifestPaths = @($Manifest | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $manifestObjs = [System.Collections.Generic.List[object]]::new()
 foreach ($mp in $manifestPaths) {
-    if (-not (Test-Path -LiteralPath $mp -PathType Leaf)) { Write-Refusal "manifest '$mp' does not exist."; exit 2 }
-    try { $mo = Get-Content -LiteralPath $mp -Raw | ConvertFrom-Json }
+    if (-not (Test-FmsFileDoPath -LiteralPath $mp -PathType Leaf)) { Write-Refusal "manifest '$mp' does not exist."; exit 2 }
+    try { $mo = Get-FmsFileDoContent -LiteralPath $mp -Raw | ConvertFrom-Json }
     catch { Write-Refusal "manifest '$mp' cannot be parsed: $($_.Exception.Message)"; exit 2 }
     if (-not ($mo.PSObject.Properties.Name -contains 'schema') -or $mo.schema -cne 'audit-slices/1') { Write-Refusal "manifest '$mp' schema is not audit-slices/1."; exit 2 }
     if ([string]$mo.parent -cne $Parent) { Write-Refusal "manifest '$mp' parent '$($mo.parent)' does not match -Parent '$Parent'."; exit 2 }
@@ -116,8 +121,8 @@ $includeTests = [bool]$manifestObj.params.includeTests
 $includeDebug = [bool]$manifestObj.params.includeDebug
 
 $selectScript = Join-Path $RepoRoot 'scripts/spec_catalog/select.ps1'
-if (-not (Test-Path -LiteralPath $selectScript -PathType Leaf)) { Write-Refusal "catalog script '$selectScript' is missing."; exit 2 }
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+if (-not (Test-FmsFileDoPath -LiteralPath $selectScript -PathType Leaf)) { Write-Refusal "catalog script '$selectScript' is missing."; exit 2 }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 # --- catalog, read once ------------------------------------------------------------------------
 
@@ -154,11 +159,11 @@ function Get-TicketText([string] $TicketId) {
     if ($ticketTextCache.ContainsKey($TicketId)) { return $ticketTextCache[$TicketId] }
     $text = $null
     $specFile = Join-Path $RepoRoot (([string]$byId[$TicketId].file) -replace '/', [IO.Path]::DirectorySeparatorChar)
-    if (Test-Path -LiteralPath $specFile -PathType Leaf) {
-        $sb = [System.Text.StringBuilder]::new([IO.File]::ReadAllText($specFile))
+    if (Test-FmsFileDoPath -LiteralPath $specFile -PathType Leaf) {
+        $sb = [System.Text.StringBuilder]::new((Read-FmsFileDoText ($specFile)))
         $folder = [IO.Path]::ChangeExtension($specFile, $null).TrimEnd('.')
-        if (Test-Path -LiteralPath $folder -PathType Container) {
-            foreach ($md in @(Get-ChildItem -LiteralPath $folder -Recurse -File -Filter '*.md')) { [void]$sb.Append([IO.File]::ReadAllText($md.FullName)) }
+        if (Test-FmsFileDoPath -LiteralPath $folder -PathType Container) {
+            foreach ($md in @(Get-FmsFileDoChildItem -LiteralPath $folder -Recurse -File -Filter '*.md')) { [void]$sb.Append((Read-FmsFileDoText ($md.FullName))) }
         }
         $text = $sb.ToString()
     }
@@ -177,8 +182,8 @@ foreach ($slice in $slices) {
         $rec = $byName[$name]
         $id = [string]$rec.id; $status = [string]$rec.status
         $specPath = Join-Path $RepoRoot (([string]$rec.file) -replace '/', [IO.Path]::DirectorySeparatorChar)
-        if (-not (Test-Path -LiteralPath $specPath -PathType Leaf)) { Write-Refusal "spec file of $id ($name) is missing: $($rec.file)"; exit 2 }
-        $lines = [IO.File]::ReadAllLines($specPath)
+        if (-not (Test-FmsFileDoPath -LiteralPath $specPath -PathType Leaf)) { Write-Refusal "spec file of $id ($name) is missing: $($rec.file)"; exit 2 }
+        $lines = @(Read-FmsFileDoLines ($specPath))
         $auditStart = -1
         for ($i = 0; $i -lt $lines.Length; $i++) { if ($lines[$i] -match '^##\s+Last Audit\s*$') { $auditStart = $i; break } }
         if ($auditStart -ge 0) {
@@ -216,7 +221,7 @@ foreach ($slice in $slices) {
                         # Matched as a whole identifier: a substring test lands `Player` on any ticket
                         # that names `PlayerActivity`, and a short stem on the ticket id prefix itself.
                         $stem = [IO.Path]::GetFileNameWithoutExtension($f.Groups[2].Value)
-                        $stillThere = Test-Path -LiteralPath (Join-Path $RepoRoot $f.Groups[2].Value) -PathType Leaf
+                        $stillThere = Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $f.Groups[2].Value) -PathType Leaf
                         $stemRx = '(?<![A-Za-z0-9_])' + [regex]::Escape($stem) + '(?![A-Za-z0-9_])'
                         if ($null -ne $ticketText -and $stillThere -and -not [regex]::IsMatch($ticketText, $stemRx)) {
                             $unlanded.Add("$id $($f.Groups[2].Value):$($f.Groups[3].Value) -> $action ($([string]$byId[$action].status))")
@@ -260,13 +265,13 @@ function Test-SetExcluded([string] $SetName) {
 $treePaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 foreach ($module in $modules) {
     $srcRoot = Join-Path $RepoRoot "$module/src"
-    if (-not (Test-Path -LiteralPath $srcRoot -PathType Container)) { continue }
-    foreach ($set in @(Get-ChildItem -LiteralPath $srcRoot -Directory)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot -PathType Container)) { continue }
+    foreach ($set in @(Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory)) {
         if (Test-SetExcluded $set.Name) { continue }
         foreach ($langRoot in @('java', 'kotlin')) {
             $root = Join-Path $set.FullName $langRoot
-            if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
-            foreach ($f in @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt')) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $root -PathType Container)) { continue }
+            foreach ($f in @(Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt')) {
                 $relToRoot = $f.FullName.Substring($root.Length).TrimStart('\', '/') -replace '\\', '/'
                 [void]$treePaths.Add("$module/src/$($set.Name)/$langRoot/$relToRoot")
             }
@@ -334,8 +339,8 @@ if ($OutMarkdown) {
     $md.Add('')
     foreach ($l in $report) { $md.Add($l) }
     $mdDir = Split-Path -Parent $OutMarkdown
-    if ($mdDir -and -not (Test-Path -LiteralPath $mdDir)) { New-Item -ItemType Directory -Force -Path $mdDir | Out-Null }
-    [IO.File]::WriteAllText($OutMarkdown, (($md -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    if ($mdDir -and -not (Test-FmsFileDoPath -LiteralPath $mdDir)) { New-FmsFileDoItem -ItemType Directory -Force -Path $mdDir | Out-Null }
+    (Write-FmsFileDoText ($OutMarkdown) ((($md -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 if ($Json) {

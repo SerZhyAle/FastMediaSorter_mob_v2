@@ -24,6 +24,22 @@ internal object RemoteTargetAnswerText {
         RemoteSendOutcome.SealedFailed -> row(context, ExchangeMessage.SEALED_FAILED, targetProduct)
     }
 
+    /** The refusal of the command list itself: nothing was chosen yet, so it must not speak of "this command". */
+    fun listText(context: Context, outcome: RemoteSendOutcome, targetProduct: String? = null): String {
+        val reason = when (outcome) {
+            is RemoteSendOutcome.Answered -> outcome.reason
+            // The server's clear refusal is the guest-account row, worded by [serverRow].
+            is RemoteSendOutcome.ServerRefused ->
+                outcome.reason.takeIf { it != RemoteCommandAnswer.REASON_NOT_PERMITTED }
+            else -> null
+        }
+        return if (ExchangeMessage.ofCommand(reason) == ExchangeMessage.COMMAND_NOT_PERMITTED) {
+            context.getString(R.string.external_control_list_not_permitted)
+        } else {
+            text(context, outcome, targetProduct)
+        }
+    }
+
     private fun row(context: Context, message: ExchangeMessage, targetProduct: String?): String {
         val base = ExchangeMessageText.twoParts(context, message)
         return if (message == ExchangeMessage.COMMAND_UNAVAILABLE &&

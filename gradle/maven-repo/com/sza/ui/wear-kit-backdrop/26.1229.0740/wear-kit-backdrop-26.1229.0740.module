@@ -1,0 +1,156 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.sza.ui",
+    "module": "wear-kit-backdrop",
+    "version": "26.1229.0740",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.sza.ui",
+          "module": "wear-kit-core",
+          "version": {
+            "requires": "26.1229.0620"
+          }
+        },
+        {
+          "group": "androidx.wear.compose",
+          "module": "compose-foundation",
+          "version": {
+            "requires": "1.4.1"
+          }
+        },
+        {
+          "group": "androidx.wear.compose",
+          "module": "compose-material",
+          "version": {
+            "requires": "1.4.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "wear-kit-backdrop-26.1229.0740.aar",
+          "url": "wear-kit-backdrop-26.1229.0740.aar",
+          "size": 68617,
+          "sha512": "7744055c815434ec3aa5db9a04539c2f74a38559fc78e89772e3c4949cce01ff7a1f15b3af07dd70e2cfecf19b54684c9e031aef1e2e240b0af995748ad0c9b0",
+          "sha256": "2eb50e656d04ef65d476600b619346c62d295f4e9dcf6c9d28fcb8f7eb4fb5e1",
+          "sha1": "f67b17bd94ad1cf70f40fd2d3c8002f88872ffeb",
+          "md5": "2e057b79e57ff9f8c01855e2e13ca47a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose",
+          "module": "compose-bom",
+          "version": {
+            "requires": "2024.12.01"
+          },
+          "attributes": {
+            "org.gradle.category": "platform"
+          }
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui"
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation"
+        },
+        {
+          "group": "com.sza.ui",
+          "module": "wear-kit-core",
+          "version": {
+            "requires": "26.1229.0620"
+          }
+        },
+        {
+          "group": "androidx.wear.compose",
+          "module": "compose-foundation",
+          "version": {
+            "requires": "1.4.1"
+          }
+        },
+        {
+          "group": "androidx.wear.compose",
+          "module": "compose-material",
+          "version": {
+            "requires": "1.4.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "wear-kit-backdrop-26.1229.0740.aar",
+          "url": "wear-kit-backdrop-26.1229.0740.aar",
+          "size": 68617,
+          "sha512": "7744055c815434ec3aa5db9a04539c2f74a38559fc78e89772e3c4949cce01ff7a1f15b3af07dd70e2cfecf19b54684c9e031aef1e2e240b0af995748ad0c9b0",
+          "sha256": "2eb50e656d04ef65d476600b619346c62d295f4e9dcf6c9d28fcb8f7eb4fb5e1",
+          "sha1": "f67b17bd94ad1cf70f40fd2d3c8002f88872ffeb",
+          "md5": "2e057b79e57ff9f8c01855e2e13ca47a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "wear-kit-backdrop-26.1229.0740-sources.jar",
+          "url": "wear-kit-backdrop-26.1229.0740-sources.jar",
+          "size": 12450,
+          "sha512": "d429831f4624504cbb16e3b59be345949d63a502d40ec9f650ca1412a3d47b8ceccf1ac5eae81af57b2b74c4bc945afe67da67df08501404a7d85738335b5d3e",
+          "sha256": "0687c0e8f611da1cce7d6062b262f1c130c8926650f1efeccb0f41fb761903af",
+          "sha1": "4e053a39bf439c73e20d642faa5435c505627205",
+          "md5": "b97e9012c0405c76f4dfda08ba0ac060"
+        }
+      ]
+    }
+  ]
+}

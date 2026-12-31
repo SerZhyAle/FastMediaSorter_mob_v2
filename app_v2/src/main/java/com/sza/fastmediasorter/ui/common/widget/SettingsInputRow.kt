@@ -1,12 +1,15 @@
 package com.sza.fastmediasorter.ui.common.widget
 
 import android.content.Context
+import android.os.Bundle
+import android.os.Parcelable
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.AttributeSet
+import android.util.SparseArray
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -106,6 +109,19 @@ class SettingsInputRow @JvmOverloads constructor(
         bindCommit()
         applyAttributes(attrs, defStyleAttr)
         help.syncVisibility()
+    }
+
+    override fun dispatchSaveInstanceState(container: SparseArray<Parcelable>) = dispatchFreezeSelfOnly(container)
+
+    override fun dispatchRestoreInstanceState(container: SparseArray<Parcelable>) = dispatchThawSelfOnly(container)
+
+    override fun onSaveInstanceState(): Parcelable =
+        RowSavedState.wrap(super.onSaveInstanceState()) { putString(STATE_TEXT, text.toString()) }
+
+    // Past the [text] setter on purpose: a half-typed value is not committed yet and must stay pending.
+    override fun onRestoreInstanceState(state: Parcelable?) {
+        super.onRestoreInstanceState(RowSavedState.superStateOf(state))
+        if (state is Bundle) editText.setText(state.getString(STATE_TEXT))
     }
 
     /**
@@ -416,7 +432,10 @@ class SettingsInputRow @JvmOverloads constructor(
     private fun compactField() {
         if (inputLayout.hint.isNullOrEmpty()) inputLayout.isHintEnabled = false
         val vertical = resources.getDimensionPixelSize(R.dimen.settings_inline_input_vertical_padding)
-        editText.setPaddingRelative(editText.paddingStart, vertical, editText.paddingEnd, vertical)
+        // The start inset matches the value offset of the sibling dropdown and selection rows, so the
+        // typed value starts on the same x as theirs (FMSAND-6166).
+        val start = resources.getDimensionPixelSize(R.dimen.settings_value_gap)
+        editText.setPaddingRelative(start, vertical, editText.paddingEnd, vertical)
     }
 
     /**
@@ -520,6 +539,8 @@ class SettingsInputRow @JvmOverloads constructor(
     }
 
     private companion object {
+        const val STATE_TEXT = "rowText"
+
         val COMMIT_ACTION_IDS = setOf(
             EditorInfo.IME_ACTION_DONE,
             EditorInfo.IME_ACTION_NEXT,

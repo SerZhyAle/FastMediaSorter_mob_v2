@@ -30,6 +30,7 @@ import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpEndpointResolver
+import com.sza.fastmediasorter.domain.model.MediaExtensions
 import com.sza.fastmediasorter.domain.model.PrefetchCacheMultiplier
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.StereoMode
@@ -48,7 +49,7 @@ import com.sza.fastmediasorter.domain.usecase.PrepareCloudPlaybackStreamUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.StreamTrackPreferenceUseCase
 import com.sza.fastmediasorter.ui.player.helpers.PanelStereoSingleEyeNotifier
 import com.sza.fastmediasorter.ui.player.helpers.VideoSurfaceRotationApplier
-import com.sza.fastmediasorter.ui.player.helpers.applyConfiguredVideoEffects
+import com.sza.fastmediasorter.ui.player.helpers.applyVideoColorAdjustments
 import com.sza.fastmediasorter.ui.player.helpers.brightnessProgressToAdjustment
 import com.sza.fastmediasorter.ui.player.helpers.cancelPlaybackHealthCheck
 import com.sza.fastmediasorter.ui.player.helpers.formatTime
@@ -136,6 +137,9 @@ class VideoPlayerManager(
         fun onPlaybackStateChanged(isPlaying: Boolean)
         fun onPlaybackEnded()
 
+        /** Playback is paused over a picture that is already there: drop any pending or shown loading indicator. */
+        fun onPausedOverPicture() = Unit
+
         /** S4444: a broadcast row's stream stopped with [signal]; the host decides between ended and reconnect. */
         fun onBroadcastStreamStopped(path: String, signal: BroadcastStopSignal) = Unit
 
@@ -150,6 +154,7 @@ class VideoPlayerManager(
             reason: com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason,
             filePath: String,
             isLocalFile: Boolean,
+            technicalDetails: String? = null,
         ) {}
         fun onBdTsFormatError()
 
@@ -276,7 +281,7 @@ class VideoPlayerManager(
     // S0274 Wave 01: widened to internal so VideoPlaybackPreflightHelper can call reset().
     internal val posterExtractor = VideoPosterExtractor()
 
-    // Stereo GL effect builder - Phase 2: builds Crop effects for ExoPlayer.setVideoEffects()
+    // Holds the resolved stereo mode; PanelStereoCropApplier turns it into the on-screen crop.
     internal val stereoVideoProcessor = StereoVideoProcessor()
 
     // S3268: constructed neutral. Seeding it here read the preferences file while the manager was being
@@ -486,9 +491,7 @@ class VideoPlayerManager(
     fun setVrImmersiveActive(active: Boolean) {
         if (vrImmersiveActive == active) return
         vrImmersiveActive = active
-        Timber.d("VideoPlayerManager: vrImmersiveActive=$active - re-applying video effects")
-        // Re-apply on the main thread to honour the toggle for the currently-loaded media.
-        applyConfiguredVideoEffects()
+        Timber.d("VideoPlayerManager: vrImmersiveActive=$active - re-applying panel crop")
         // S0264: immersive transition flips panel single-eye crop on/off; sync TextureView matrix.
         com.sza.fastmediasorter.ui.player.helpers.PanelStereoCropApplier.apply(
             playerView = currentPlayerView,
@@ -518,8 +521,7 @@ class VideoPlayerManager(
             .distinctUntilChanged()
             .onEach { enabled ->
                 panelStereoSingleEyeEnabled = enabled
-                Timber.d("VideoPlayerManager: panelStereoSingleEye=$enabled - re-applying video effects")
-                applyConfiguredVideoEffects()
+                Timber.d("VideoPlayerManager: panelStereoSingleEye=$enabled - re-applying panel crop")
                 // S0264: user toggled single-eye crop on/off mid-playback - push the matrix.
                 com.sza.fastmediasorter.ui.player.helpers.PanelStereoCropApplier.apply(
                     playerView = currentPlayerView,
@@ -546,8 +548,8 @@ class VideoPlayerManager(
 
         // S3268: seat the session's stored hue/brightness on the neutral [videoColorProcessor] from a
         // background thread - reading them in the property initializer forced the S1648 lazy preferences
-        // delegate and cost a StrictMode disk read on every player construction. The effect pipeline is
-        // rebuilt only when a stored value is non-neutral, so the untouched-sliders case stays free.
+        // delegate and cost a StrictMode disk read on every player construction. The picture is repainted
+        // only when a stored value is non-neutral, so the untouched-sliders case stays free.
         managerScope.launch {
             val stored = withContext(Dispatchers.IO) {
                 val prefs = playbackControlPrefs
@@ -569,7 +571,7 @@ class VideoPlayerManager(
             }
             videoColorProcessor.setHueAdjustmentDegrees(hueDegrees)
             videoColorProcessor.setBrightnessAdjustment(brightnessAdjustment)
-            applyConfiguredVideoEffects()
+            applyVideoColorAdjustments()
         }
     }
 
@@ -591,28 +593,15 @@ class VideoPlayerManager(
      */
     var onPlayerCreated: ((ExoPlayer) -> Unit)? = null
 
-    // Tracks whether a previous setVideoEffects() call installed a non-empty pipeline.
-    // Skipping redundant setVideoEffects(emptyList()) calls avoids a black screen at pause
-    // on some devices/emulators.
-    internal var effectsPipelineActive = false
-
-    // Media3 1.2.1: setVideoEffects() crashes (errorCode=7001, Presentation.createForWidthAndHeight
-    // with -1,-1) when called before the decoder emits the first frame size. These two flags
-    // defer the pipeline installation until onVideoSizeChanged delivers valid dimensions.
+    // False until the current media reports its first frame size, so the panel crop is re-applied once per
+    // media rather than on every size callback.
     @Volatile internal var videoSizeKnown: Boolean = false
-
-    @Volatile internal var pendingEffectsApply: Boolean = false
 
     // S0995: cumulative visual frame rotation (0/90/180/270), applied to the PlayerView's frame container
     // by VideoSurfaceRotationApplier (S4682). Lives on the manager (not the per-file ExoPlayer) so the
     // angle carries to the next video in the session.
     @Volatile internal var contentRotationDegrees: Int = 0
 
-    // Debounce handler for applyConfiguredVideoEffects() - see PlayerSetupHelper.kt.
-    // 80 ms window coalesces rapid slider drags into a single pipeline rebuild,
-    // preventing TexturePool race crash in Media3 1.2.x.
-    internal val effectsHandler = Handler(Looper.getMainLooper())
-    internal var pendingEffectsRunnable: Runnable? = null
     // ═══════════════════════════════════════════════════════════════════════
     // Player.Listener - stays in orchestrator (tightly coupled to all state)
     // ═══════════════════════════════════════════════════════════════════════
@@ -643,7 +632,11 @@ class VideoPlayerManager(
                 }
                 Player.STATE_BUFFERING -> {
                     Timber.d("VideoPlayerManager: Buffering..")
-                    playerCallback.onBuffering(true)
+                    if (isPausedOverPicture()) {
+                        playerCallback.onPausedOverPicture()
+                    } else {
+                        playerCallback.onBuffering(true)
+                    }
                     cancelPlaybackHealthCheck()
                 }
                 Player.STATE_ENDED -> {
@@ -673,6 +666,17 @@ class VideoPlayerManager(
                     Timber.d("VideoPlayerManager: Player idle")
                     cancelPlaybackHealthCheck()
                 }
+            }
+        }
+
+        // The indicator follows the player's state on every pause/resume, not only on state transitions:
+        // a pause changes no playback state, so nothing else would correct a spinner left on screen.
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (playerCallback.isActivityDestroyed()) return
+            if (isPausedOverPicture()) {
+                playerCallback.onPausedOverPicture()
+            } else if (playWhenReady && exoPlayer?.playbackState == Player.STATE_BUFFERING) {
+                playerCallback.onBuffering(true)
             }
         }
 
@@ -726,10 +730,6 @@ class VideoPlayerManager(
             if (!videoSizeKnown) {
                 videoSizeKnown = true
                 Timber.d("VideoPlayerManager: onVideoSizeChanged ${videoSize.width}x${videoSize.height} - size known")
-                if (pendingEffectsApply) {
-                    pendingEffectsApply = false
-                    applyConfiguredVideoEffects()
-                }
                 // S0264: reapply single-eye TextureView matrix now that the surface is
                 // sized to the new media. Without this, the crop set in applyStereoEffect
                 // before the first decoded frame would be reset by PlayerView's own
@@ -765,6 +765,7 @@ class VideoPlayerManager(
         currentPlayerView = playerView
         // S4682: a re-inflated PlayerView starts upright, so the session rotation is handed to it here.
         VideoSurfaceRotationApplier.apply(playerView, contentRotationDegrees)
+        applyVideoColorAdjustments()
         Timber.d("VideoPlayerManager: PlayerView set")
     }
 
@@ -830,17 +831,7 @@ class VideoPlayerManager(
         playWhenReady: Boolean = true,
         onComplete: () -> Unit = {}
     ) {
-        Timber.d("VideoPlayerManager: playVideo - path=$path, type=$resourceType")
-        // S1158: every new file and every new channel passes through here, so this is the one point
-        // where the previously announced programme name is guaranteed to be stale.
-        playerCallback.onStreamProgramName(null)
-        // S1144: same reasoning for the remembered channel track languages - the stream-start path
-        // re-seats them, so anything left here belongs to the previous item.
-        trackSelectionManager.channelPreference = null
-        trackSelectionManager.streamDefaults = null
-        // S0893: remembered so onStart() can recreate playback after an API24+ onStop release.
-        lastResourceType = resourceType
-        lastCredentialsId = credentialsId
+        if (preparePlayVideoAndCheckUnsupported(path, resourceType, credentialsId)) return
 
         // S0120: establish BASELINE before first media load; endScenario() fires in releasePlayer()
         if (exoPlayer == null) MemoryEnduranceTracker.startScenario("VID-playback")
@@ -901,6 +892,9 @@ class VideoPlayerManager(
 
                 activeSourceIsStream = resourceType == ResourceType.HTTP_STREAM ||
                     resourceType == ResourceType.RTSP_STREAM
+                // The PlayerView outlives the file, so the paint left by the previous source is settled here
+                // for every route, including the network players that are not built by createPlayer().
+                applyVideoColorAdjustments()
 
                 // S0565: a live/dynamic stream has no meaningful saved position (C.TIME_UNSET), so
                 // both restore and the auto-save loop are suppressed for stream resource types or any
@@ -929,9 +923,13 @@ class VideoPlayerManager(
                 playerCallback.onBuffering(false)
                 throw e
             } catch (e: Exception) {
-                Timber.e(e, "VideoPlayerManager: Failed to play video")
+                Timber.w(e, "VideoPlayerManager: Failed to play video")
                 playerCallback.onBuffering(false)
-                playerCallback.showError(context.getString(R.string.error_playback_failed))
+                val errorReasonHelper = com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason
+                val reason = errorReasonHelper.fromThrowable(e)
+                val isLocal = errorReasonHelper.isLocalPlayablePath(path)
+                val details = errorReasonHelper.formatThrowableDetails(path, e)
+                playerCallback.onUnplayableMediaError(reason, path, isLocal, details)
             }
         }
     }
@@ -1086,6 +1084,46 @@ class VideoPlayerManager(
         val ext = path.substringAfterLast('.', "").lowercase()
         return if (ext in MediaTypeUtils.AUDIO_EXTENSIONS) "audio" else "video"
     }
+}
+
+/**
+ * True when a paused player has nothing left to wait for on screen: it is ready, or it is a local video
+ * that already rendered and only re-buffers (the paused load control holds loading back there).
+ */
+private fun VideoPlayerManager.isPausedOverPicture(): Boolean {
+    val player = exoPlayer?.takeUnless { it.playWhenReady } ?: return false
+    val isRenderedLocalRebuffer = player.playbackState == Player.STATE_BUFFERING &&
+        lastResourceType == ResourceType.LOCAL &&
+        videoSizeKnown
+    return player.playbackState == Player.STATE_READY || isRenderedLocalRebuffer
+}
+
+private fun VideoPlayerManager.preparePlayVideoAndCheckUnsupported(
+    path: String,
+    resourceType: ResourceType,
+    credentialsId: String?,
+): Boolean {
+    Timber.d("VideoPlayerManager: playVideo - path=$path, type=$resourceType")
+    if (MediaExtensions.isUnsupportedAudioPath(path)) {
+        Timber.w("VideoPlayerManager: playback refused - unsupported WAV audio, path=%s", path)
+        playerCallback.onBuffering(false)
+        playerCallback.onPlaybackError(
+            IllegalArgumentException("unsupported audio format"),
+            context.getString(R.string.unsupported_format_use_external_player),
+        )
+        return true
+    }
+    // S1158: every new file and every new channel passes through here, so this is the one point
+    // where the previously announced programme name is guaranteed to be stale.
+    playerCallback.onStreamProgramName(null)
+    // S1144: same reasoning for the remembered channel track languages - the stream-start path
+    // re-seats them, so anything left here belongs to the previous item.
+    trackSelectionManager.channelPreference = null
+    trackSelectionManager.streamDefaults = null
+    // S0893: remembered so onStart() can recreate playback after an API24+ onStop release.
+    lastResourceType = resourceType
+    lastCredentialsId = credentialsId
+    return false
 }
 
 internal fun VideoPlayerManager.isActiveSourceLive(): Boolean = exoPlayer?.isCurrentMediaItemLive == true

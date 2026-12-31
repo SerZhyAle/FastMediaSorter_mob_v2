@@ -32,7 +32,8 @@ Fast Media Sorter & Organizer मीडिया प्लेबैक और �
 वर्तमान स्रोत के न्यूनतम इंस्टॉल संस्करण नीचे हैं। इमर्सिव VR/XR के लिए संगत हेडसेट/runtime भी चाहिए; **noLegal केवल हेडसेट तक सीमित नहीं है**। स्रोत में वैरिएंट होना प्रकाशित APK की गारंटी नहीं है।
 
 - standard / noLegal / lite / photos: Android 8.0 / API 26
-- legacy / foss: Android 6.0 / API 23
+- legacy: Android 7.0 / API 24
+- foss: Android 6.0 / API 23
 - vr: Android 10 / API 29
 - xr: Android 8.0 / API 26
 - Wear OS app: API 28

@@ -19,6 +19,9 @@
 # the fix has been in the field, so the next red run files it again. The crash-cluster id is the only exact
 # key the two reads share, and docs/play-vitals-cluster-registry.jsonl is where it is written down.
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 
 . (Join-Path $PSScriptRoot 'play-vitals-cluster-registry.ps1')
@@ -209,7 +212,7 @@ function ConvertTo-PlayVitalsSpec {
 
 function Add-PlayVitalsEvidence {
     param([string] $Path, [string] $Line, [string] $Date)
-    $raw = [System.IO.File]::ReadAllText($Path)
+    $raw = (Read-FmsFileDoText ($Path))
     $eol = if ($raw -match "`r`n") { "`r`n" } else { "`n" }
     $text = $raw -replace "`r`n", "`n"
     if ($text.Contains("`n- $Date - ")) { return 'already recorded today' }
@@ -219,7 +222,7 @@ function Add-PlayVitalsEvidence {
     if ($sectionEnd -lt 0) { $sectionEnd = $text.Length }
     $head = $text.Substring(0, $sectionEnd).TrimEnd("`n")
     $next = $head + "`n" + $Line + "`n" + $text.Substring($sectionEnd)
-    [System.IO.File]::WriteAllText($Path, ($next -replace "`n", $eol), [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($Path) (($next -replace "`n", $eol)) ([System.Text.UTF8Encoding]::new($false)))
     return $null
 }
 
@@ -227,7 +230,7 @@ function Invoke-PlayVitalsCatalogCli {
     param([string] $ProjectRoot, [string] $Script, [string[]] $Arguments)
     $pwshExe = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
     $path = Join-Path $ProjectRoot "scripts/spec_catalog/$Script"
-    if (-not (Test-Path -LiteralPath $path)) { throw "play-vitals-filing: catalog CLI not found - $path" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { throw "play-vitals-filing: catalog CLI not found - $path" }
     $output = & $pwshExe -NoProfile -File $path @Arguments 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw "play-vitals-filing: $Script exited $LASTEXITCODE - $(@($output | ForEach-Object { "$_" }) -join ' | ')"
@@ -284,7 +287,7 @@ function Invoke-PlayVitalsFiling {
         switch ($item.Action) {
             'file' {
                 $templatePath = Join-Path $ProjectRoot '.claude/templates/strategic-spec.md'
-                if (-not (Test-Path -LiteralPath $templatePath)) { throw "play-vitals-filing: template not found - $templatePath" }
+                if (-not (Test-FmsFileDoPath -LiteralPath $templatePath)) { throw "play-vitals-filing: template not found - $templatePath" }
                 # -Slug lets insert.ps1 allocate the id and build the path under one catalog lock, so
                 # two filers racing cannot both take the id next-id.ps1 would have printed.
                 $out = Invoke-PlayVitalsCatalogCli -ProjectRoot $ProjectRoot -Script 'insert.ps1' -Arguments @(
@@ -292,16 +295,16 @@ function Invoke-PlayVitalsFiling {
                 $id = ([string] ($out | Select-Object -Last 1)).Trim()
                 if (-not (Test-TicketId -Id $id -RepoRoot $ProjectRoot)) { throw "play-vitals-filing: insert.ps1 returned '$id', not a ticket id" }
                 $evidence = Get-PlayVitalsEvidenceText -Finding $item.Finding -Snapshot $Snapshot -TopIssues $TopIssues -MeasuredDate $MeasuredDate
-                $template = [System.IO.File]::ReadAllText($templatePath)
+                $template = (Read-FmsFileDoText ($templatePath))
                 $spec = ConvertTo-PlayVitalsSpec -Template $template -Id $id -Name $item.Name -Finding $item.Finding -Evidence $evidence -Today $Today
                 $specPath = Join-Path $ProjectRoot "PLAN/${id}_$($item.Name).md"
-                [System.IO.File]::WriteAllText($specPath, $spec, [System.Text.UTF8Encoding]::new($false))
+                (Write-FmsFileDoText ($specPath) ($spec) ([System.Text.UTF8Encoding]::new($false)))
                 $null = Register-PlayVitalsClusters -ProjectRoot $ProjectRoot -ErrorIssues $ErrorIssues -TicketId $id -TicketStatus 'Draft'
                 $results.Add([pscustomobject] @{ Action = 'filed'; Id = $id; Name = $item.Name; Note = $item.Reason })
             }
             'append' {
                 $specPath = Join-Path $ProjectRoot $item.RecordFile
-                if (-not (Test-Path -LiteralPath $specPath)) {
+                if (-not (Test-FmsFileDoPath -LiteralPath $specPath)) {
                     $results.Add([pscustomobject] @{ Action = 'skipped'; Id = $item.RecordId; Name = $item.Name; Note = "spec file missing - $($item.RecordFile)" })
                     continue
                 }

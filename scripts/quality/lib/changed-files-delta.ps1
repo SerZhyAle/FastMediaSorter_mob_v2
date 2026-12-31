@@ -26,17 +26,54 @@
 #>
 
 # S1184: shared -ChangedFiles CSV-splitting normalizer (Expand-ChangedFiles).
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 . (Join-Path $PSScriptRoot 'changed-files.ps1')
+
+# A gate that judges N rules over the same changed files reads each file's HEAD copy and working copy
+# once per process instead of once per rule. Measured on 3 .kt files and 84 rules: ~120 `git show` /
+# `git diff` subprocesses cost 12.6 s of a 16.7 s run; one read per path costs 0.4 s. The working copy
+# is keyed by length and write time, so an edit made between two calls in one process is re-read. HEAD
+# and the rename table cannot move under a running gate; Clear-ChangedFileDeltaCache is the reset for
+# a caller that commits mid-process.
+$script:headTextCache = @{}
+$script:workTextCache = @{}
+$script:renameRecordCache = @{}
+
+function Clear-ChangedFileDeltaCache {
+    $script:headTextCache = @{}
+    $script:workTextCache = @{}
+    $script:renameRecordCache = @{}
+}
 
 # Returns the HEAD version text of a repo-relative path, or '' if untracked / git unavailable.
 function Get-GitHeadText {
     param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$RelPath)
+    $cacheKey = "$RepoRoot|$RelPath"
+    if ($script:headTextCache.ContainsKey($cacheKey)) { return $script:headTextCache[$cacheKey] }
+    $result = ''
     try {
         $text = & git -C $RepoRoot show "HEAD:$RelPath" 2>$null | Out-String
-        if ($LASTEXITCODE -ne 0) { return '' }
-        return $text
+        if ($LASTEXITCODE -eq 0) { $result = $text }
     }
-    catch { return '' }
+    catch { $result = '' }
+    $script:headTextCache[$cacheKey] = $result
+    return $result
+}
+
+# The working copy text of an absolute path, or '' when absent; re-read when the file changed.
+function Get-WorkingFileText {
+    param([Parameter(Mandatory)][string]$AbsPath)
+    if (-not (Test-FmsFileDoPath -LiteralPath $AbsPath)) { return '' }
+    $info = [System.IO.FileInfo]::new($AbsPath)
+    $stamp = '{0}|{1}' -f $info.Length, $info.LastWriteTimeUtc.Ticks
+    $hit = $script:workTextCache[$AbsPath]
+    if ($hit -and $hit.Stamp -eq $stamp) { return $hit.Text }
+    $text = Get-FmsFileDoContent -LiteralPath $AbsPath -Raw
+    if ($null -eq $text) { $text = '' }
+    $script:workTextCache[$AbsPath] = @{ Stamp = $stamp; Text = $text }
+    return $text
 }
 
 # S3244: the path a renamed file had in HEAD, or '' when it is not a rename. Without this, a rename
@@ -47,9 +84,13 @@ function Get-GitRenameSource {
     param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$RelPath)
     try {
         # No pathspec: git only reports a rename when BOTH halves are in the diff, so narrowing to the
-        # new path returns a bare 'A' and the rename is invisible.
-        $records = & git -C $RepoRoot diff -M --name-status --diff-filter=R HEAD 2>$null
-        if ($LASTEXITCODE -ne 0) { return '' }
+        # new path returns a bare 'A' and the rename is invisible. One diff per repository per process.
+        if (-not $script:renameRecordCache.ContainsKey($RepoRoot)) {
+            $fetched = & git -C $RepoRoot diff -M --name-status --diff-filter=R HEAD 2>$null
+            $script:renameRecordCache[$RepoRoot] = if ($LASTEXITCODE -eq 0) { @($fetched) } else { $null }
+        }
+        $records = $script:renameRecordCache[$RepoRoot]
+        if ($null -eq $records) { return '' }
         foreach ($record in $records) {
             $fields = $record -split "`t"
             if ($fields.Count -ge 3 -and $fields[0] -match '^R' -and $fields[2] -eq $RelPath) { return $fields[1] }
@@ -109,11 +150,7 @@ function Measure-ChangedFileGrowth {
             $rel = $rel.Substring($rootNorm.Length + 1)
         }
 
-        $workText = ''
-        if (Test-Path -LiteralPath $abs) {
-            $workText = Get-Content -LiteralPath $abs -Raw
-            if ($null -eq $workText) { $workText = '' }
-        }
+        $workText = Get-WorkingFileText -AbsPath $abs
         $headText = Get-GitHeadText -RepoRoot $RepoRoot -RelPath $rel
         if ([string]::IsNullOrEmpty($headText)) {
             $renamedFrom = Get-GitRenameSource -RepoRoot $RepoRoot -RelPath $rel

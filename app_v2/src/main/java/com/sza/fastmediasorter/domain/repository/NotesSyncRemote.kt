@@ -15,11 +15,21 @@ sealed interface RemoteNoteContent {
     data object Unsupported : RemoteNoteContent
 }
 
-data class RemoteNote(val noteId: String, val revision: Long, val content: RemoteNoteContent)
+data class RemoteNote(
+    val noteId: String,
+    val revision: Long,
+    val content: RemoteNoteContent,
+    val recipientIds: Set<String> = emptySet(),
+)
 
 sealed interface NotesListOutcome {
     /** [full] means a synced note found in no record was deleted on the server (item FI). */
-    data class Listed(val notesRevision: Long, val full: Boolean, val notes: List<RemoteNote>) : NotesListOutcome
+    data class Listed(
+        val notesRevision: Long,
+        val full: Boolean,
+        val notes: List<RemoteNote>,
+        val recipientIds: Set<String> = emptySet(),
+    ) : NotesListOutcome
     data class Refused(val reason: String) : NotesListOutcome
     data object NotOffered : NotesListOutcome
     data object NotSealed : NotesListOutcome

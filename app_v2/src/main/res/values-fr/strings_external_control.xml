@@ -107,7 +107,6 @@
     <string name="remote_command_verb_schedule_remove_task">Supprimer la tâche planifiée : %1$s</string>
     <string name="external_control_program_fms_wear">Fast Media Sorter &amp; Organizer pour montre</string>
     <string name="external_control_summary_controllers">%1$d/%2$d autorisés - %3$d en ligne</string>
-    <string name="external_control_summary_targets">%1$d en ligne - %2$d</string>
     <string name="external_control_class_other">Autres commandes</string>
     <string name="remote_command_verb_device_lock">Verrouiller l\'appareil</string>
     <string name="remote_command_verb_device_screen_off">Éteindre l\'écran</string>
@@ -248,4 +247,14 @@
     <string name="external_control_t3_empty_channel">Aucun autre appareil ne peut encore envoyer de commandes. Connectez-vous dessus avec le même compte d\'échange ou le même compte Google.</string>
     <string name="external_control_power_title">%1$s demande : %2$s</string>
     <string name="external_control_power_countdown">Exécution dans %1$d s. Annulez pour l\'arrêter.</string>
+    <string name="external_control_new_devices">Nouveaux appareils (par défaut)</string>
+    <string name="external_control_bulk_all_to_all">Tout autoriser à tous les appareils</string>
+    <string name="external_control_bulk_all_to_all_body">Tous les appareils listés et les nouveaux appareils rejoignant ce compte exécuteront ces commandes sur cet appareil sans vous demander : %1$s.</string>
+    <string name="external_control_summary_targets_of">%1$d en ligne sur %2$d</string>
+    <string name="external_control_list_not_permitted">Ce programme n\'accepte pas les commandes de cet appareil. Activez l\'écoute et autorisez cet appareil dans les paramètres du programme.</string>
+    <plurals name="external_control_summary_commands">
+        <item quantity="one">%1$d commande</item>
+        <item quantity="other">%1$d commandes</item>
+    </plurals>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer pour montre</string>
 </resources>

@@ -85,8 +85,13 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'lib/wear-vocabulary-parsers.ps1')
 # S2828: the chargeability test, shared with the other fixed-input gates.
@@ -156,6 +161,12 @@ $vocabularies = @(
        PhoneFile = 'domain/model/WearPhoneResourcePayload.kt'; WatchFile = 'domain/model/WearPhoneResourcePayload.kt'
        Type = 'WearPhoneResourceDeleteOutcome' },
 
+    # What the watch did with a question about its own files. The phone reads an unknown member as a
+    # failure, so a value added on the watch alone would hide its reason behind a general text.
+    @{ Name = 'WearWatchFilesStatus'; Kind = 'Mirrored'; Compare = 'enum'
+       PhoneFile = 'domain/model/WearWatchFilesPayload.kt'; WatchFile = 'domain/model/WearWatchFilesPayload.kt'
+       Type = 'WearWatchFilesStatus' },
+
     # S2641: the one row whose two sides are not same-named, and the reason the DISCOVERY half below
     # cannot be the only guard. The phone puts ResourceType.name into a source payload after filtering
     # by the WATCH_TRANSFERABLE subset; the watch resolves it by explicit branch in parseType and drops
@@ -220,11 +231,11 @@ function Read-SideOrNull {
 
     $relNormalized = $Relative -replace '[/\\]', [System.IO.Path]::DirectorySeparatorChar
     $path = Join-Path $Base $relNormalized
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         $script:unreadable += "$Family - $Label side missing: $Relative"
         return $null
     }
-    return Get-Content -LiteralPath $path -Raw
+    return Get-FmsFileDoContent -LiteralPath $path -Raw
 }
 
 function Format-VocabularyMap {
@@ -348,9 +359,9 @@ function Get-DeclaredEnumName {
     param([string]$Dir)
 
     $names = @()
-    if (-not (Test-Path $Dir)) { return $names }
-    foreach ($file in Get-ChildItem -Path $Dir -Filter 'Wear*.kt' -File) {
-        $src = Get-Content $file.FullName -Raw
+    if (-not (Test-FmsFileDoPath $Dir)) { return $names }
+    foreach ($file in Get-FmsFileDoChildItem -Path $Dir -Filter 'Wear*.kt' -File) {
+        $src = Get-FmsFileDoContent $file.FullName -Raw
         foreach ($m in [regex]::Matches($src, '(?m)^\s*enum\s+class\s+(?<n>\w+)')) {
             $names += $m.Groups['n'].Value
         }
@@ -390,8 +401,8 @@ if ($problems.Count -gt 0) {
             (Join-Path $PhoneRoot $_.PhoneFile), (Join-Path $WatchRoot $_.WatchFile)
         }) + @(
         (Join-Path $PhoneRoot 'domain/model'), (Join-Path $WatchRoot 'domain/model') |
-            Where-Object { Test-Path $_ } |
-            ForEach-Object { (Get-ChildItem -Path $_ -Filter 'Wear*.kt' -File).FullName }
+            Where-Object { Test-FmsFileDoPath $_ } |
+            ForEach-Object { (Get-FmsFileDoChildItem -Path $_ -Filter 'Wear*.kt' -File).FullName }
     )
     if (-not (Test-FixedInputsChargeable -ChangedFiles $ChangedFiles -InputPaths $declaredInputs)) {
         Write-NotChargedVerdict -GateName 'assert-wear-wire-vocabulary-parity' -Findings @($problems)

@@ -46,6 +46,9 @@ param(
     [switch] $Check
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -157,14 +160,14 @@ function Format-SingleKotlinFile {
         [switch] $CheckOnly
     )
     
-    if (-not (Test-Path -Path $Path -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -Path $Path -PathType Leaf)) {
         return $false
     }
     if ($Path -notlike '*.kt') {
         return $false
     }
     
-    $content = Get-Content -Path $Path -Raw -Encoding utf8
+    $content = Get-FmsFileDoContent -Path $Path -Raw -Encoding utf8
     $lines = $content -split "\r?\n"
     
     $firstImportIdx = -1
@@ -242,7 +245,7 @@ function Format-SingleKotlinFile {
         return $true
     }
     
-    [System.IO.File]::WriteAllText($Path, $newContent, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($Path) ($newContent) ([System.Text.UTF8Encoding]::new($false)))
     Write-Host "FORMATTED: $Path" -ForegroundColor Green
     return $true
 }

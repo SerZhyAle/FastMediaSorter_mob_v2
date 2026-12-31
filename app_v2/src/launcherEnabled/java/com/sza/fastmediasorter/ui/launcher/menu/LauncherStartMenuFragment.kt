@@ -5,16 +5,18 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.Window
 import android.view.WindowManager
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.setFragmentResultListener
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -39,8 +41,8 @@ import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlActivity
 import com.sza.fastmediasorter.ui.settings.LauncherSettingsDialogFragment
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundTo
+import com.sza.fastmediasorter.utils.setStatusBarHidden
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -219,11 +221,6 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
         binding.rowExitMode.setOnClickListener { confirmExit() }
 
         listenForPickedResource()
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.widgetBackdropAlpha.collect(::applyPanelBackdropAlpha)
-            }
-        }
     }
 
     /**
@@ -236,9 +233,22 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
 
     override fun onStart() {
         super.onStart()
+        keepStatusBarHidden()
         wrapPanelToContentWidth()
         capTopPanelToAvailableHeight()
         binding.rowOpenApp.requestFocus()
+    }
+
+    /**
+     * The panel has a window of its own, which brings the system status bar back over the launcher's
+     * strip unless that window asks for it to stay hidden too.
+     */
+    private fun keepStatusBarHidden() {
+        if (!viewModel.replaceSystemStatusArea.value) return
+        val panelWindow = dialog?.window ?: return
+        WindowCompat.getInsetsController(panelWindow, panelWindow.decorView).systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        panelWindow.setStatusBarHidden(true)
     }
 
     /** Keeps the Start panel only as wide as its longest row in either taskbar placement. */
@@ -252,10 +262,31 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
                 }
             return
         }
-        currentDialog.window?.setLayout(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+        currentDialog.window?.let(::sizeTopPanelToContent)
+    }
+
+    /**
+     * A WRAP_CONTENT floating window is first measured at the platform's preferred dialog width (320dp on
+     * a phone), and a horizontal row of columns never reports that it is too small, so the second
+     * landscape column was squeezed to a sliver. Measuring the rows here gives the window an exact width.
+     */
+    private fun sizeTopPanelToContent(panel: Window) {
+        val content = _binding?.root ?: return
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(topPanelWidthLimit(panel.attributes.x), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
+        panel.setLayout(content.measuredWidth, WindowManager.LayoutParams.WRAP_CONTENT)
+    }
+
+    /** The width left beside the panel's horizontal offset, inside the system bars and the cutout. */
+    private fun topPanelWidthLimit(offsetX: Int): Int {
+        val host = activity?.window?.decorView
+        val windowWidth = host?.width?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val insets = host?.let { ViewCompat.getRootWindowInsets(it) }
+            ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val horizontalInsets = (insets?.left ?: 0) + (insets?.right ?: 0)
+        return (windowWidth - offsetX - horizontalInsets).coerceAtLeast(0)
     }
 
     /**
@@ -278,16 +309,6 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
                 root.updateLayoutParams { height = available }
             }
         }
-    }
-
-    /** S2253: the Start panel shares the desktop backdrop without fading its rows or focus state. */
-    private fun applyPanelBackdropAlpha(alpha: Float) {
-        val panel = if (dialog is BottomSheetDialog) {
-            dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-        } else {
-            dialog?.window?.decorView
-        }
-        panel?.background?.mutate()?.alpha = (alpha.coerceIn(0f, 1f) * OPAQUE_ALPHA).toInt()
     }
 
     override fun onDestroyView() {
@@ -382,6 +403,5 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
         private const val START_MENU_REQUEST_KEY = "launcher_start_menu_result"
         private const val RESOURCE_REQUEST_KEY = "launcher_start_menu_resource"
         private const val RESOURCE_PICKER_TAG = "launcher_start_menu_resource_picker"
-        private const val OPAQUE_ALPHA = 255
     }
 }

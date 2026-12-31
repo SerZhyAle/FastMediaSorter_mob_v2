@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.RadioButton
 import android.widget.SeekBar
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
@@ -21,6 +22,8 @@ import com.sza.fastmediasorter.di.StreamTrackPreferenceEntryPoint
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.usecase.streams.StreamTrackPreferenceUseCase
+import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
+import com.sza.fastmediasorter.ui.common.dialog.applyDialogInsets
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.ui.player.contracts.PlayerHostCapabilities
 import com.sza.fastmediasorter.util.showBoundTo
@@ -182,16 +185,29 @@ class PlaybackControlDialogFragment : DialogFragment() {
     override fun onStart() {
         super.onStart()
         val displayMetrics = resources.displayMetrics
-        dialog?.window?.setLayout(
-            (displayMetrics.widthPixels * 0.95f).roundToInt(),
-            ViewGroup.LayoutParams.WRAP_CONTENT
+        val hostInsets = requireActivity().window?.decorView
+            ?.let(ViewCompat::getRootWindowInsets)
+            ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val usableWidth = (displayMetrics.widthPixels - (hostInsets?.left ?: 0) - (hostInsets?.right ?: 0))
+            .coerceAtLeast(0)
+        val wideMaxWidth = DialogWindowSizer.resolveWidthPx(resources, wide = true)
+        val targetWidth = if (usableWidth > 0) {
+            minOf((usableWidth * DIALOG_WIDTH_FRACTION).roundToInt(), wideMaxWidth)
+        } else {
+            wideMaxWidth
+        }
+        dialog?.window?.setLayout(targetWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog?.applyDialogInsets()
+        // Bound the dialog to the usable screen height (excluding system bars and display cutout):
+        // cap the resizable area so the section selector stays fully visible and only the bounded
+        // region scrolls instead of pushing the dialog off-screen. The pre-draw pass subtracts the
+        // static chrome (title + selector strip) so the cap is exact; maxHeightPx no-ops when
+        // unchanged, so it settles in one reflow.
+        val maxDialogHeight = DialogWindowSizer.resolveBoundedHeightPx(
+            requireContext(),
+            DIALOG_HEIGHT_FRACTION
         )
-        // Bound the dialog to the screen: cap the resizable area so the section selector stays
-        // fully visible and only the bounded region scrolls instead of pushing the dialog
-        // off-screen. The pre-draw pass subtracts the static chrome (title + selector strip) so
-        // the cap is exact; maxHeightPx no-ops when unchanged, so it settles in one reflow.
-        val maxDialogHeight = (displayMetrics.heightPixels * 0.95f).roundToInt()
-        val minResizableHeight = (160 * displayMetrics.density).roundToInt()
+        val minResizableHeight = (MIN_RESIZABLE_HEIGHT_DP * displayMetrics.density).roundToInt()
         binding.playbackResizableArea.maxHeightPx = maxDialogHeight
         binding.root.doOnPreDraw {
             val chrome = binding.root.height - binding.playbackResizableArea.height
@@ -454,6 +470,9 @@ class PlaybackControlDialogFragment : DialogFragment() {
         tracks.forEach { track ->
             val button = RadioButton(requireContext()).apply {
                 text = track.label
+                // RadioGroup records the id of a pre-checked child inside addView, before it
+                // would assign one itself; without an id here that mark is never cleared.
+                id = View.generateViewId()
                 isChecked = track.isSelected
                 minHeight = (48 * resources.displayMetrics.density).roundToInt()
                 // Audio/subtitle rows are added at runtime, so they need explicit focus flags to
@@ -479,6 +498,9 @@ class PlaybackControlDialogFragment : DialogFragment() {
 
         val offButton = RadioButton(requireContext()).apply {
             text = getString(R.string.subtitle_off)
+            // RadioGroup records the id of a pre-checked child inside addView, before it
+            // would assign one itself; without an id here that mark is never cleared.
+            id = View.generateViewId()
             isChecked = tracks.none { it.isSelected }
             minHeight = (48 * resources.displayMetrics.density).roundToInt()
             isFocusable = true
@@ -496,6 +518,9 @@ class PlaybackControlDialogFragment : DialogFragment() {
         tracks.forEach { track ->
             val button = RadioButton(requireContext()).apply {
                 text = track.label
+                // RadioGroup records the id of a pre-checked child inside addView, before it
+                // would assign one itself; without an id here that mark is never cleared.
+                id = View.generateViewId()
                 isChecked = track.isSelected
                 minHeight = (48 * resources.displayMetrics.density).roundToInt()
                 isFocusable = true
@@ -690,7 +715,7 @@ class PlaybackControlDialogFragment : DialogFragment() {
         binding.seekBrightness.progress = brightnessProgress
         updateBrightnessLabel(handle.getBrightnessPercentOffset())
 
-        // Keep brightness state in the same Media3 chain as HUE so resets are deterministic.
+        // Align the player with persisted state, as setupHueTab does for HUE.
         handle.setBrightnessProgress(brightnessProgress)
 
         binding.seekBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -824,6 +849,9 @@ class PlaybackControlDialogFragment : DialogFragment() {
     companion object {
         const val TAG = "PlaybackControlDialog"
         private const val STATE_SELECTED_SECTION = "selected_section"
+        private const val DIALOG_WIDTH_FRACTION = 0.95f
+        private const val DIALOG_HEIGHT_FRACTION = 0.90
+        private const val MIN_RESIZABLE_HEIGHT_DP = 96
         private const val SLOWEST_VIDEO_SPEED = 0.1f
         private const val SLOW_VIDEO_SPEED = 0.3f
 

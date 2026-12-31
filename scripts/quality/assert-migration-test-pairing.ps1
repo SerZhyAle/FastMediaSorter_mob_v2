@@ -80,8 +80,13 @@ param(
     [string]$Reason
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'lib/room-databases.ps1')
@@ -133,12 +138,12 @@ foreach ($db in $databases) {
     # walks every hop by constant name (MIGRATION_36_37 .. MIGRATION_57_58 - seven of them frozen in
     # the baseline), so counting its mentions would dissolve that frozen debt in silence.
     $testBodies = @()
-    if (Test-Path $db.AndroidTestDir) {
+    if (Test-FmsFileDoPath $db.AndroidTestDir) {
         $chainBase = if ($db.ChainTestFile) { [System.IO.Path]::GetFileNameWithoutExtension($db.ChainTestFile) } else { $null }
         $testBodies = @(
-            Get-ChildItem -Path $db.AndroidTestDir -Filter '*.kt' -File |
+            Get-FmsFileDoChildItem -Path $db.AndroidTestDir -Filter '*.kt' -File |
                 Where-Object { -not $chainBase -or $_.BaseName -ne $chainBase } |
-                ForEach-Object { [pscustomobject]@{ Name = $_.BaseName; Text = (Get-Content -LiteralPath $_.FullName -Raw) } }
+                ForEach-Object { [pscustomobject]@{ Name = $_.BaseName; Text = (Get-FmsFileDoContent -LiteralPath $_.FullName -Raw) } }
         )
     }
 
@@ -172,8 +177,8 @@ if ($UpdateBaseline) {
     . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
     . (Join-Path $PSScriptRoot 'lib/baseline-set-writer.ps1')
     $previous = @()
-    if (Test-Path $baselineFile) {
-        $previous = @(Get-Content $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+    if (Test-FmsFileDoPath $baselineFile) {
+        $previous = @(Get-FmsFileDoContent $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
     }
     $currentKeys = @($untested | ForEach-Object { $_.Key })
     $writeAllowed = Test-BaselineWrite -Gate 'assert-migration-test-pairing' `
@@ -182,7 +187,7 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-migration-test-pairing.ps1 -UpdateBaseline'
-        (@(Get-BaselineReasonLine -Reason $Reason) + $currentKeys) | Set-Content -Path $baselineFile -Encoding utf8NoBOM
+        (@(Get-BaselineReasonLine -Reason $Reason) + $currentKeys) | Set-FmsFileDoContent -Path $baselineFile -Encoding utf8NoBOM
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Host ("assert-migration-test-pairing: baseline rewritten - {0} untested migration(s)." -f $untested.Count)
@@ -192,8 +197,8 @@ if ($UpdateBaseline) {
 # Assigned in two statements, not as an if-expression: an empty array returned from an `if`
 # collapses to $null, and $null.Count is a terminating error under StrictMode.
 $baseline = @()
-if (Test-Path $baselineFile) {
-    $baseline = @(Get-Content $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+if (Test-FmsFileDoPath $baselineFile) {
+    $baseline = @(Get-FmsFileDoContent $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
 }
 
 if ($List) {

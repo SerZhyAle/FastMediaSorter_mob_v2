@@ -14,9 +14,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -170,6 +172,9 @@ class SftpMediaScannerTest {
     fun `scanFolder propagates list failure as IOException`() = runTest {
         coEvery { sftpClient.listFiles(any(), any(), any(), any()) } returns
             Result.failure(RuntimeException("connection refused"))
+        // A refused connection is retryable, so the scan first asks the resolver for another endpoint.
+        coEvery { endpointResolver.resolveAfterFailure(any(), any(), any()) } returns null
+        every { endpointResolver.annotateFailure(any(), any(), any()) } answers { thirdArg() }
         var thrown: Throwable? = null
         try {
             scanner.scanFolder("sftp://host:22/dir", imageTypes, null, "cred", true, false, null)
@@ -177,6 +182,20 @@ class SftpMediaScannerTest {
             thrown = e
         }
         assertTrue(thrown is IOException)
+    }
+
+    @Test
+    fun `getFileCount throws on a list failure instead of counting zero`() = runTest {
+        coEvery { sftpClient.listFiles(any(), any(), any(), any()) } returns
+            Result.failure(RuntimeException("connection refused"))
+        coEvery { endpointResolver.resolveAfterFailure(any(), any(), any()) } returns null
+        every { endpointResolver.annotateFailure(any(), any(), any()) } answers { thirdArg() }
+
+        val count = runCatching {
+            scanner.getFileCount("sftp://host:22/dir", imageTypes, null, "cred", true, false)
+        }
+
+        assertTrue(count.exceptionOrNull() is IOException)
     }
 
     @Test
@@ -228,11 +247,15 @@ class SftpMediaScannerTest {
     }
 
     @Test
-    fun `listDirectoryContents counts subfolder-only children and records zero size-hidden count`() = runTest {
+    fun `listDirectoryContents defers child counting and records zero size-hidden count`() = runTest {
+        val childGate = CompletableDeferred<Result<List<SftpFileListing>>>()
         coEvery { sftpClient.listFiles(any(), "/dir", recursive = false, includeDirectories = true) } returns
             Result.success(listOf(listing("/dir/tree-deep", isDir = true)))
-        coEvery { sftpClient.listFiles(any(), "/dir/tree-deep", recursive = false, includeDirectories = true) } returns
-            Result.success(listOf(listing("/dir/tree-deep/nested", isDir = true)))
+        coEvery {
+            sftpClient.listFiles(any(), "/dir/tree-deep", recursive = false, includeDirectories = true)
+        } coAnswers {
+            childGate.await()
+        }
         val unbounded = SizeFilter(
             imageSizeMin = 0L,
             imageSizeMax = Long.MAX_VALUE,
@@ -254,7 +277,39 @@ class SftpMediaScannerTest {
 
         assertEquals(1, items.size)
         assertTrue(items.single().isDirectory)
-        assertEquals(1, items.single().childCount)
+        assertNull(items.single().childCount)
         assertEquals(0, hidden)
+        coVerify(exactly = 1) { sftpClient.listFiles(any(), any(), recursive = false, includeDirectories = true) }
+    }
+
+    @Test
+    fun `countDirectoryChildren filters hidden and trash entries and returns null on failure`() = runTest {
+        coEvery { sftpClient.listFiles(any(), "/dir/sub", recursive = false, includeDirectories = true) } returns
+            Result.success(
+                listOf(
+                    listing("/dir/sub/a.jpg"),
+                    listing("/dir/sub/nested", isDir = true),
+                    listing("/dir/sub/.hidden.jpg"),
+                    listing("/dir/sub/.trash_1", isDir = true)
+                )
+            )
+        coEvery { sftpClient.listFiles(any(), "/dir/denied", recursive = false, includeDirectories = true) } returns
+            Result.failure(IOException("permission denied"))
+        coEvery { endpointResolver.resolveAfterFailure(any(), any(), any()) } returns null
+        every { endpointResolver.annotateFailure(any(), any(), any()) } answers { thirdArg() }
+
+        val visibleCount = scanner.countDirectoryChildren(
+            path = "sftp://host:22/dir/sub",
+            credentialsId = "cred",
+            showHiddenFiles = false
+        )
+        val failedCount = scanner.countDirectoryChildren(
+            path = "sftp://host:22/dir/denied",
+            credentialsId = "cred",
+            showHiddenFiles = false
+        )
+
+        assertEquals(2, visibleCount)
+        assertNull(failedCount)
     }
 }

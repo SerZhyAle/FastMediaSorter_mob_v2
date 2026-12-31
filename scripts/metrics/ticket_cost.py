@@ -32,6 +32,9 @@ if _UTILS_DIR not in sys.path:
     sys.path.insert(0, _UTILS_DIR)
 from ticket_id_grammar import get_ticket_id_exact_regex  # noqa: E402
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "utils"))
+from filedo_cli import list_files, list_folders  # noqa: E402
+
 EDIT_TOOLS_CLAUDE = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS_CLAUDE = {"Bash", "PowerShell"}
 READ_TOOLS_GEMINI = {"view_file"}
@@ -192,8 +195,7 @@ class Tally:
 def claude_files(main_path):
     files = [main_path]
     sub_dir = os.path.join(os.path.splitext(main_path)[0], "subagents")
-    for root, _, names in sorted(os.walk(sub_dir)):
-        files.extend(os.path.join(root, n) for n in sorted(names) if n.endswith(".jsonl"))
+    files.extend(sorted(list_files(sub_dir, "*.jsonl"), key=os.path.split))
     return files
 
 
@@ -456,17 +458,15 @@ EXTRACTORS = {"claude": extract_claude, "codex": extract_codex, "gemini": extrac
 def recent_files(root, accept):
     cutoff = datetime.datetime.now().timestamp() - RECENT_DAYS * 86400
     found = []
-    for base, _, names in os.walk(root):
-        for name in names:
-            if not accept(name):
-                continue
-            path = os.path.join(base, name)
-            try:
-                mtime = os.path.getmtime(path)
-            except OSError:
-                continue
-            if mtime >= cutoff:
-                found.append((mtime, path))
+    for path in list_files(root):
+        if not accept(os.path.basename(path)):
+            continue
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            continue
+        if mtime >= cutoff:
+            found.append((mtime, path))
     return [p for _, p in sorted(found, reverse=True)]
 
 
@@ -477,8 +477,8 @@ def find_claude(home, repo_root, session):
     # Claude Code names the directory after the project path with ':', separators and
     # underscores replaced by '-', and the drive letter's case follows the launching shell.
     wanted = re.sub(r"[:\\/_]", "-", repo_root.rstrip("\\/")).lower()
-    for name in sorted(os.listdir(projects), key=lambda n: n.lower() != wanted):
-        candidate = os.path.join(projects, name, session + ".jsonl")
+    for folder in sorted(list_folders(projects), key=lambda p: os.path.basename(p).lower() != wanted):
+        candidate = os.path.join(folder, session + ".jsonl")
         if os.path.isfile(candidate):
             return candidate
     return None

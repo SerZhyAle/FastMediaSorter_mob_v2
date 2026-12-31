@@ -37,7 +37,7 @@ class LauncherStarterFitEngineTest {
 
     @Test
     fun `6-col phone folds Gadgets Resources Settings into one drawer row leaving Functions open`() {
-        val grid = LauncherMeasuredGrid(columns = PHONE_6_COLS, visibleRows = PHONE_10_ROWS)
+        val grid = LauncherMeasuredGrid(columns = PHONE_6_COLS, visibleRows = PHONE_7_ROWS)
         val plan = LauncherStarterSets.composeForGrid(
             profile = DeviceProfileType.PERSONAL_SMARTPHONE,
             resources = fullResources(),
@@ -81,6 +81,20 @@ class LauncherStarterFitEngineTest {
         )
         assertEquals(3, packed.size)
         assertEquals(1, packed.values.map { it.row }.distinct().size)
+    }
+
+    @Test
+    fun `reopen pass expands folded sections while whole empty rows remain`() {
+        val plan = LauncherStarterSets.composeForGrid(
+            profile = DeviceProfileType.PERSONAL_SMARTPHONE,
+            resources = StarterResources(recentId = 1L, allAudioId = 2L, allImagesId = 3L),
+            routeLaunchable = mapOf(InternalRouteCatalog.KEY_CALCULATOR to true),
+            installedPackages = emptySet(),
+            grid = LauncherMeasuredGrid(columns = PHONE_6_COLS, visibleRows = PHONE_10_ROWS),
+        )
+
+        val settings = LauncherCellCommand.Section(LauncherCellCommand.SECTION_SETTINGS).encode()
+        assertFalse(settings in plan.foldedSectionTargetsScreen0)
     }
 
     @Test
@@ -268,6 +282,7 @@ class LauncherStarterFitEngineTest {
         const val TV_3_ROWS = 3
         const val TABLET_6_ROWS = 6
         const val TABLET_7_ROWS = 7
+        const val PHONE_7_ROWS = 7
         const val PHONE_8_ROWS = 8
         const val PHONE_10_ROWS = 10
         const val TALL_VIEWPORT_ROWS = 16

@@ -97,7 +97,7 @@
                     android:contentDescription="@string/favorite"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_star_outline"
-                    android:padding="14dp" />
+                    android:padding="15dp" />
 
                 <!-- Operation buttons: bottom-right of thumbnail -->
                 <ViewStub
@@ -114,7 +114,7 @@
                     android:layout_width="@dimen/browse_grid_overflow_button_size"
                     android:layout_height="@dimen/browse_grid_overflow_button_size"
                     android:layout_gravity="bottom|end"
-                    android:padding="12dp"
+                    android:padding="15dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/overflow_menu"
                     android:scaleType="fitCenter"

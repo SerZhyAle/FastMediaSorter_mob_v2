@@ -172,6 +172,7 @@ class StreamsViewModelSearchTest {
         val streamPinsRepository = mockk<WearStreamPinsRepository>(relaxed = true)
         val pinnedIdentities = pinnedUrls.map { foldWearStreamIdentity(it) }.toSet()
         every { streamPinsRepository.observeWatchPins() } returns MutableStateFlow(pinnedIdentities)
+        every { streamPinsRepository.observeWatchPinOrder() } returns MutableStateFlow(emptyList())
         every { streamPinsRepository.getWatchPins() } returns pinnedIdentities
         // S2669: stubbed rather than left relaxed - the view model collects this flow, and a relaxed
         // mock answers a Flow-returning call with null.
@@ -194,7 +195,7 @@ class StreamsViewModelSearchTest {
             streamPinsRepository = streamPinsRepository,
             // S2149: no phone pins in these cases - the watch's own marks are what they exercise.
             phonePinsRepository = mockk<WearPhonePinsRepository>().also {
-                every { it.observe() } returns MutableStateFlow(emptySet())
+                every { it.observeOrder() } returns MutableStateFlow(emptyList())
             },
             usageRepository = mockk<WearStreamUsageRepository>(relaxed = true),
             collectionRepository = collections,

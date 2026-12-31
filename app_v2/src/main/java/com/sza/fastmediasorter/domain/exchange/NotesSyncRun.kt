@@ -35,10 +35,14 @@ internal class NotesSyncRun(
     private val deviceName: String,
     initial: NotesSyncState,
     private val persist: suspend (NotesSyncState) -> Unit,
+    private val onRemoteFileUpdated: suspend (file: File, previousText: String?, newText: String?) -> Unit =
+        { _, _, _ -> },
 ) {
     private val notes = initial.notes.toMutableMap()
     private val capacityRejectedDigests = initial.capacityRejectedDigests.toMutableMap()
+    private val initialNotesRevision = initial.notesRevision
     private var notesRevision = initial.notesRevision
+    private var knownRecipientIds = initial.knownRecipientIds
     private val tooLarge = mutableListOf<String>()
     private var received = 0
     private var sent = 0
@@ -54,6 +58,7 @@ internal class NotesSyncRun(
         pull(listed)
         persist(state())
         push()
+        if (stopped == null) resealIfNeeded(listed)
         persist(state())
         return stopped ?: synced()
     }
@@ -67,7 +72,7 @@ internal class NotesSyncRun(
     }
 
     private fun synced() = NotesSyncOutcome.Synced(
-        host = entry.host,
+        host = entry.friendlyDisplayName().orEmpty(),
         received = received,
         sent = sent,
         conflicts = conflicts,
@@ -82,30 +87,31 @@ internal class NotesSyncRun(
         notesRevision,
         notes.toMap(),
         capacityRejectedDigests.toMap(),
+        knownRecipientIds,
     )
 
-    private fun pull(listed: NotesListOutcome.Listed) {
-        listed.notes.forEach(::applyRecord)
+    private suspend fun pull(listed: NotesListOutcome.Listed) {
+        listed.notes.forEach { applyRecord(it) }
         if (listed.full) {
             // A `full` answer lists every live record, so a synced note missing from it was purged as deleted.
             val live = listed.notes.mapTo(HashSet(), RemoteNote::noteId)
-            notes.filterValues { it.noteId !in live }.keys.toList().forEach(::applyRemoteDelete)
+            notes.filterValues { it.noteId !in live }.keys.toList().forEach { applyRemoteDelete(it) }
         }
         notesRevision = listed.notesRevision
     }
 
-    private fun applyRecord(record: RemoteNote) {
+    private suspend fun applyRecord(record: RemoteNote) {
         val name = notes.entries.firstOrNull { it.value.noteId == record.noteId }?.key
         val synced = name?.let(notes::get)
         if (synced != null && record.revision <= synced.revision) return
         when (val content = record.content) {
-            RemoteNoteContent.Deleted -> name?.let(::applyRemoteDelete)
+            RemoteNoteContent.Deleted -> name?.let { applyRemoteDelete(it) }
             is RemoteNoteContent.Payload -> applyRemotePayload(record, content.json, name)
             RemoteNoteContent.Unopened, RemoteNoteContent.Unsupported -> skipped++
         }
     }
 
-    private fun applyRemoteDelete(name: String) {
+    private suspend fun applyRemoteDelete(name: String) {
         val synced = notes[name] ?: return
         val file = File(folder, name)
         val local = if (file.isFile) readText(file) ?: return else null
@@ -116,18 +122,21 @@ internal class NotesSyncRun(
             file.delete() -> {
                 notes.remove(name)
                 received++
+                onRemoteFileUpdated(file, local, null)
             }
             else -> skipped++
         }
     }
 
-    private fun applyRemotePayload(record: RemoteNote, json: ByteArray, name: String?) {
+    private suspend fun applyRemotePayload(record: RemoteNote, json: ByteArray, name: String?) {
         val payload = decoded(json)
         val text = payload?.let(NoteFileMapper::toFileText)
+        val previousLocal = name?.let { File(folder, it) }?.takeIf(File::isFile)?.let(::readText)
         val target = payload?.let { targetFor(name, it) }?.takeIf { text != null && writeText(it, text) }
         if (payload != null && target != null && text != null) {
             notes[target.name] = syncedOf(record.noteId, record.revision, text, payload)
             received++
+            onRemoteFileUpdated(target, previousLocal, text)
         } else {
             skipped++
         }
@@ -152,6 +161,103 @@ internal class NotesSyncRun(
         noteFiles().forEach { file -> if (stopped == null) pushFile(file) }
         notes.keys.filterNot { File(folder, it).exists() }
             .forEach { name -> if (stopped == null) pushDelete(name) }
+    }
+
+    // DEVICE-EXCHANGE 1.13 item FJ: when a new notes-capable device joins, inspect live boxes and reseal any
+    // unchanged note whose box omits a current recipient. Tombstones are never resealed.
+    private suspend fun resealIfNeeded(listed: NotesListOutcome.Listed) {
+        val currentRecipients = listed.recipientIds
+        if (currentRecipients.isEmpty()) return
+        val hasNewRecipient = currentRecipients.any { it !in knownRecipientIds }
+        if (!hasNewRecipient || currentRecipients.size <= 1 || notes.isEmpty()) {
+            knownRecipientIds = currentRecipients
+        } else {
+            val snapshot = snapshotForReseal(listed)
+            if (snapshot != null) resealSnapshot(snapshot, currentRecipients)
+        }
+    }
+
+    private suspend fun snapshotForReseal(listed: NotesListOutcome.Listed): NotesListOutcome.Listed? =
+        if (initialNotesRevision <= 0L) {
+            listed
+        } else {
+            when (val full = remote.list(entry, 0L)) {
+                is NotesListOutcome.Listed -> full.also { pull(it) }
+                else -> {
+                    stopped = outcomeOf(full)
+                    null
+                }
+            }
+        }
+
+    private suspend fun resealSnapshot(snapshot: NotesListOutcome.Listed, fallbackRecipients: Set<String>) {
+        val targetRecipients = snapshot.recipientIds.ifEmpty { fallbackRecipients }
+        if (targetRecipients.size <= 1) {
+            knownRecipientIds = targetRecipients
+            return
+        }
+        var incomplete = false
+        snapshot.notes.forEach { record ->
+            if (stopped != null) return@forEach
+            val content = record.content as? RemoteNoteContent.Payload ?: return@forEach
+            if (targetRecipients.all { it in record.recipientIds }) return@forEach
+            if (!resealRecord(record, content.json)) incomplete = true
+        }
+        if (stopped == null && !incomplete) knownRecipientIds = targetRecipients
+    }
+
+    private suspend fun resealRecord(record: RemoteNote, json: ByteArray): Boolean {
+        val name = notes.entries.firstOrNull { it.value.noteId == record.noteId }?.key
+        val synced = name?.let(notes::get)?.takeIf { it.revision == record.revision }
+        val text = if (name != null && synced != null) {
+            File(folder, name).takeIf(File::isFile)?.let(::readText)?.takeUnless { changedSince(name, it) }
+        } else {
+            null
+        }
+        return if (name != null && synced != null && text != null) {
+            putResealed(name, synced, text, json)
+        } else {
+            true
+        }
+    }
+
+    private suspend fun putResealed(name: String, synced: SyncedNote, text: String, json: ByteArray): Boolean {
+        val digest = NoteFileMapper.sha256Of(text)
+        if (capacityRejectedDigests[name] == digest || json.size > NotePayloadCodec.MAX_PAYLOAD_BYTES) {
+            tooLarge += name
+            return true
+        }
+        return when (val outcome = remote.put(entry, synced.noteId, synced.revision, json)) {
+            is NotesPutOutcome.Stored -> {
+                notes[name] = synced.copy(revision = outcome.revision)
+                capacityRejectedDigests.remove(name)
+                sent++
+                true
+            }
+            is NotesPutOutcome.Conflict -> {
+                // Item FJ: a note-conflict on a reseal ends it without creating a duplicate local copy.
+                onResealConflict(name, outcome.current)
+                true
+            }
+            NotesPutOutcome.TooLarge -> {
+                capacityRejectedDigests[name] = digest
+                tooLarge += name
+                persist(state())
+                true
+            }
+            else -> {
+                onRefusal(name, outcome)
+                false
+            }
+        }
+    }
+
+    private suspend fun onResealConflict(name: String, current: RemoteNote?) {
+        if (current == null || current.content == RemoteNoteContent.Deleted) {
+            applyRemoteDelete(name)
+        } else {
+            applyRecord(current)
+        }
     }
 
     private suspend fun pushFile(file: File) {
@@ -232,9 +338,11 @@ internal class NotesSyncRun(
             return
         }
         val storedText = NoteFileMapper.toFileText(stored)
-        if (writeText(File(folder, name), storedText)) {
+        val targetFile = File(folder, name)
+        if (writeText(targetFile, storedText)) {
             notes[name] = syncedOf(current.noteId, current.revision, storedText, stored)
             received++
+            onRemoteFileUpdated(targetFile, text, storedText)
         }
         send(copy.name, text, previous?.asNewNote(), attempt + 1)
     }
@@ -251,7 +359,7 @@ internal class NotesSyncRun(
         }
     }
 
-    private fun onDeleteConflict(name: String, current: RemoteNote?) {
+    private suspend fun onDeleteConflict(name: String, current: RemoteNote?) {
         conflicts++
         if (current == null || current.content == RemoteNoteContent.Deleted) {
             notes.remove(name)
@@ -262,12 +370,14 @@ internal class NotesSyncRun(
         }
     }
 
-    private fun restore(name: String, current: RemoteNote, json: ByteArray) {
+    private suspend fun restore(name: String, current: RemoteNote, json: ByteArray) {
         val stored = decoded(json)
         val text = stored?.let(NoteFileMapper::toFileText)
-        if (stored != null && text != null && writeText(File(folder, name), text)) {
+        val targetFile = File(folder, name)
+        if (stored != null && text != null && writeText(targetFile, text)) {
             notes[name] = syncedOf(current.noteId, current.revision, text, stored)
             received++
+            onRemoteFileUpdated(targetFile, null, text)
         } else {
             skipped++
         }

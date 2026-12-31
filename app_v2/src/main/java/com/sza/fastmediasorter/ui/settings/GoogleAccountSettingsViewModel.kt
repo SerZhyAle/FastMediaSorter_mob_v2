@@ -4,8 +4,8 @@ import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.data.browser.CctAvailabilityChecker
-import com.sza.fastmediasorter.data.cloud.GoogleDriveAuthPlugin
 import com.sza.fastmediasorter.data.local.db.ResourceDao
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
@@ -34,7 +34,8 @@ import javax.inject.Inject
 class GoogleAccountSettingsViewModel @Inject constructor(
     private val identityRepository: GoogleIdentityRepository,
     private val cctChecker: CctAvailabilityChecker,
-    private val resourceDao: ResourceDao
+    private val resourceDao: ResourceDao,
+    private val scopePolicy: GoogleDriveScopePolicy
 ) : ViewModel() {
 
     data class UiState(
@@ -122,7 +123,6 @@ class GoogleAccountSettingsViewModel @Inject constructor(
         showDiagnostics.value = !showDiagnostics.value
     }
 
-    // S0639: single source of truth - reuse the canonical Drive sign-in scope set (same path as
-    // BackupRestoreViewModel) so this interactive sign-in surface cannot drift from the GMS path.
-    private fun primaryScopes(): Set<GoogleScope> = GoogleDriveAuthPlugin.DRIVE_SIGN_IN_SCOPES
+    // FMSAND-0639: read scopes from the flavor-isolated policy so Play and sideload cannot drift.
+    private fun primaryScopes(): Set<GoogleScope> = scopePolicy.signInScopes
 }

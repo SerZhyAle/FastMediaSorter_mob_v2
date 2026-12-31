@@ -11,6 +11,8 @@ import androidx.core.view.updatePaddingRelative
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.LauncherTaskbarBinding
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
@@ -78,8 +80,14 @@ class LauncherTaskbarManager(
     /** S3523: the row padding the style and layout give the bar, transposed for a column. */
     private val rowPadding = with(binding.root) { BarPadding(paddingStart, paddingTop, paddingEnd, paddingBottom) }
 
+    // Both listeners post: a padding set from inside the layout pass has its relayout request dropped, so
+    // the cells stay where the old padding put them while the new one clips them - a half column.
     private val recentsLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-        reportRecentsCapacity(view)
+        view.post { reportRecentsCapacity(view) }
+    }
+
+    private val pinnedLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+        view.post { applyPinnedWholeColumnPadding(view) }
     }
 
     init {
@@ -133,12 +141,17 @@ class LauncherTaskbarManager(
         // S3131: the layout managers are created by applyRows, so the row count has exactly one owner.
         // Qualified, because the flow parameter of this function shadows the field it is collected into.
         applyRows(this.composition.rows)
+        binding.taskbarRecents.clipToPadding = true
+        binding.taskbarPinned.clipToPadding = true
         binding.taskbarRecents.adapter = recentsAdapter
         binding.taskbarPinned.adapter = pinnedAdapter
         binding.taskbarRecents.addOnLayoutChangeListener(recentsLayoutListener)
+        binding.taskbarPinned.addOnLayoutChangeListener(pinnedLayoutListener)
 
         lifecycleOwner.collectOnLifecycle(recents) { submitRecents(it) }
-        lifecycleOwner.collectOnLifecycle(pinned) { pinnedAdapter.submitIcons(it) }
+        lifecycleOwner.collectOnLifecycle(pinned) { icons ->
+            pinnedAdapter.submitIcons(icons) { applyPinnedWholeColumnPadding(binding.taskbarPinned) }
+        }
         lifecycleOwner.collectOnLifecycle(composition) { apply(it) }
     }
 
@@ -148,11 +161,17 @@ class LauncherTaskbarManager(
      */
     private fun submitRecents(icons: List<LauncherTaskbarIcon>) {
         recentsAdapter.submitIcons(icons)
+        val nowHasRecents = icons.isNotEmpty()
+        if (hasRecents != nowHasRecents) {
+            hasRecents = nowHasRecents
+            render()
+        }
     }
 
     /** Symmetric with the listener [bind] attaches - the bar outlives no window, but nothing here relies on it. */
     override fun onDestroy(owner: LifecycleOwner) {
         binding.taskbarRecents.removeOnLayoutChangeListener(recentsLayoutListener)
+        binding.taskbarPinned.removeOnLayoutChangeListener(pinnedLayoutListener)
         pinnedAppMenuManager.dismiss()
         recentMenuManager.dismiss()
     }
@@ -167,6 +186,9 @@ class LauncherTaskbarManager(
 
     /** S2022: true while the desktop is being edited - the render step below reads it beside [composition]. */
     private var editing = false
+
+    /** FMSAND-6144: keeps the recents strip and its divider hidden while empty. */
+    private var hasRecents = false
 
     /**
      * S2022: recents and pinned add an unpin "X" / trailing "+" while editing (pinned only - it is the
@@ -218,6 +240,7 @@ class LauncherTaskbarManager(
             if (vertical) applyColumnActions(appliedRows) else applyRowActions(appliedRows)
             applyTrayPadding()
             reportRecentsCapacity(binding.taskbarRecents)
+            applyPinnedWholeColumnPadding(binding.taskbarPinned)
         }
     }
 
@@ -245,14 +268,23 @@ class LauncherTaskbarManager(
 
     private fun render() {
         applyRows(composition.rows)
-        binding.taskbarRecents.isVisible = composition.showRecents && !editing
+        val showRecents = shouldShowRecents(composition.showRecents, editing, hasRecents)
+        binding.taskbarRecents.isVisible = showRecents
         binding.taskbarPinned.isVisible = composition.showPinned
+        if (!vertical) {
+            binding.btnAllApps.nextFocusRightId = if (showRecents) R.id.taskbarRecents else R.id.taskbarPinned
+            binding.taskbarPinned.nextFocusLeftId = if (showRecents) R.id.taskbarRecents else R.id.btnAllApps
+            if (appliedRows > 1) {
+                binding.btnStart.nextFocusRightId = if (showRecents) R.id.taskbarRecents else R.id.taskbarPinned
+            }
+        }
         // S1431 ADR-5: the mode subordinates the tray rather than competing with it. The stored switch is
         // never written here, so turning the mode off restores whatever the user last chose.
         binding.trayContainer.isVisible = composition.showTray && !composition.topStatusStripMode
         // S2022: the clock stays (not named in the owner's report) - only the indicator row is gated on
         // editing, one level below the container so it can hide without taking the clock with it.
         binding.trayIndicators.root.isVisible = composition.showTray && !composition.topStatusStripMode && !editing
+        callbacks.onRowsRendered(composition.rows)
     }
 
     /**
@@ -261,7 +293,8 @@ class LauncherTaskbarManager(
      * runs across or down. S3523: for a side edge the same count is the number of columns, so the bar's
      * width is the multiple instead of its height.
      */
-    private fun applyRows(rows: Int) {
+    private fun applyRows(requestedRows: Int) {
+        val rows = rowsForWindow(requestedRows)
         if (rows == appliedRows && vertical == appliedVertical) {
             return
         }
@@ -286,7 +319,20 @@ class LauncherTaskbarManager(
         binding.trayContainer.orientation =
             if (vertical || rows > 1) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         reportRecentsCapacity(binding.taskbarRecents)
+        applyPinnedWholeColumnPadding(binding.taskbarPinned)
     }
+
+    /**
+     * A phone in landscape is too short for a stacked bar: two rows took over a quarter of it. The
+     * stored setting stays as the user chose it. A side bar spends width, so it keeps its columns.
+     */
+    private fun rowsForWindow(rows: Int): Int {
+        val heightDp = binding.root.resources.configuration.screenHeightDp
+        return if (!vertical && heightDp < COMPACT_WINDOW_HEIGHT_DP) 1 else rows
+    }
+
+    /** The activity absorbs rotation, so the row count has to be re-read by hand. */
+    fun onHostConfigurationChanged() = render()
 
     /** S3412: at 2-3 rows, Start & All Apps buttons stack vertically occupying the width of one button. */
     private fun applyRowActions(rows: Int) {
@@ -384,6 +430,10 @@ class LauncherTaskbarManager(
         alongBar(binding.taskbarPinned, fill = false)
         binding.taskbarRecents.isHorizontalFadingEdgeEnabled = !vertical
         binding.taskbarRecents.isVerticalFadingEdgeEnabled = vertical
+        binding.taskbarPinned.isHorizontalFadingEdgeEnabled = !vertical
+        binding.taskbarPinned.isVerticalFadingEdgeEnabled = vertical
+        applyRecentsWholeColumnPadding(binding.taskbarRecents)
+        applyPinnedWholeColumnPadding(binding.taskbarPinned)
         binding.trayContainer.gravity = crossCenter
         alongBar(binding.trayContainer, fill = false)
         applyTrayPadding()
@@ -448,6 +498,7 @@ class LauncherTaskbarManager(
      * the tray leaves the bar and differs between the orientations - one fixed number could do neither.
      */
     private fun reportRecentsCapacity(strip: View) {
+        applyRecentsWholeColumnPadding(strip)
         // S3523: a column lays the recents out downward, so the strip's length is its height there.
         val length = if (vertical) strip.height else strip.width
         if (length <= 0 || recentsItemWidth <= 0) {
@@ -460,10 +511,97 @@ class LauncherTaskbarManager(
         reportedRecentsCapacity = capacity
         callbacks.onRecentsCapacity(capacity)
     }
+
+    private fun applyRecentsWholeColumnPadding(strip: View) {
+        val length = if (vertical) strip.height else strip.width
+        val (startPad, endPad) = recentsRemainderPadding(length, recentsItemWidth)
+        applyAxisPadding(strip, startPad, endPad)
+    }
+
+    private fun applyPinnedWholeColumnPadding(strip: View) {
+        val length = if (vertical) strip.height else strip.width
+        val (startPad, endPad) = pinnedRemainderPadding(
+            length = length,
+            itemExtent = recentsItemWidth,
+            itemCount = pinnedAdapter.itemCount,
+            tracks = appliedRows,
+        )
+        applyAxisPadding(strip, startPad, endPad)
+    }
+
+    private fun applyAxisPadding(strip: View, startPad: Int, endPad: Int) {
+        val padStart = if (vertical) 0 else startPad
+        val padTop = if (vertical) startPad else 0
+        val padEnd = if (vertical) 0 else endPad
+        val padBottom = if (vertical) endPad else 0
+        val changed = strip.paddingStart != padStart ||
+            strip.paddingTop != padTop ||
+            strip.paddingEnd != padEnd ||
+            strip.paddingBottom != padBottom
+        if (changed) {
+            strip.updatePaddingRelative(start = padStart, top = padTop, end = padEnd, bottom = padBottom)
+            alignToFirstColumn(strip)
+        }
+    }
+
+    /**
+     * A list keeps the pixel position of its anchor cell across a padding change, so a wider leading
+     * padding would leave the first column partly behind it. Re-seats that column on the new edge.
+     */
+    private fun alignToFirstColumn(strip: View) {
+        val manager = (strip as? RecyclerView)?.layoutManager as? LinearLayoutManager ?: return
+        val first = manager.findFirstVisibleItemPosition()
+        if (first != RecyclerView.NO_POSITION) {
+            manager.scrollToPositionWithOffset(first, 0)
+        }
+    }
+
+    companion object {
+        fun shouldShowRecents(
+            settingEnabled: Boolean,
+            editing: Boolean,
+            hasRecents: Boolean,
+        ): Boolean = settingEnabled && !editing && hasRecents
+
+        /**
+         * Clips the scrollable recents strip to whole columns along the bar axis so a leftover
+         * sliver narrower than one icon slot never exposes a clipped column beside the divider.
+         */
+        fun recentsRemainderPadding(length: Int, itemExtent: Int): Pair<Int, Int> {
+            val wholeColumns = if (length > 0 && itemExtent > 0) length / itemExtent else 0
+            return if (wholeColumns > 0) {
+                val remainder = length - wholeColumns * itemExtent
+                val startPad = remainder / 2
+                startPad to (remainder - startPad)
+            } else {
+                0 to 0
+            }
+        }
+
+        /**
+         * Clips an overflowing wrap-content pinned strip to whole slots along the bar axis while
+         * resetting padding to zero whenever all pinned items fit, so stale overflow padding does
+         * not remain baked into RecyclerView's wrap-content measurement.
+         */
+        fun pinnedRemainderPadding(
+            length: Int,
+            itemExtent: Int,
+            itemCount: Int,
+            tracks: Int,
+        ): Pair<Int, Int> {
+            val canMeasure = length > 0 && itemExtent > 0 && itemCount > 0 && tracks > 0
+            val slotsNeeded = if (canMeasure) (itemCount + tracks - 1) / tracks else 0
+            return if (canMeasure && slotsNeeded * itemExtent > length) {
+                recentsRemainderPadding(length, itemExtent)
+            } else {
+                0 to 0
+            }
+        }
+    }
 }
 
 /**
- * S2741: the taskbar's eight callbacks travel as one object, mirroring [LauncherDesktopActions].
+ * S2741: the taskbar's callbacks travel as one object, mirroring [LauncherDesktopActions].
  *
  * The defaults stay on the fields so no construction site is forced to name a callback it does not use.
  */
@@ -476,6 +614,8 @@ class LauncherTaskbarCallbacks(
     val onAddPin: () -> Unit = {},
     val onRemovePin: (position: Int) -> Unit = {},
     val onRecentsCapacity: (Int) -> Unit = {},
+    /** The row setting the bar's views now carry; the desktop is not measured before it is the stored one. */
+    val onRowsRendered: (Int) -> Unit = {},
 )
 
 /** FMSAND-5684: pixel dimensions applied to taskbar icons, buttons and bar thickness at runtime. */
@@ -507,6 +647,7 @@ private data class BarPadding(val start: Int, val top: Int, val end: Int, val bo
 }
 
 private const val OPAQUE_ALPHA = 255
+private const val COMPACT_WINDOW_HEIGHT_DP = 480
 private const val FOCUS_LEFT = 0
 private const val FOCUS_UP = 1
 private const val FOCUS_RIGHT = 2

@@ -66,8 +66,13 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $planRoot = Join-Path $repoRoot 'PLAN'
@@ -75,7 +80,7 @@ $templateRoot = Join-Path $repoRoot '.claude/templates'
 
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
-if (-not (Test-Path -LiteralPath $planRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $planRoot)) {
     # S3075: PLAN/ is gitignored, so its absence is a property of the checkout, not a finding.
     Exit-InputAbsent -Gate 'assert-no-line-budget' -Path 'PLAN/' `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
@@ -122,15 +127,15 @@ function Get-OffendingRows {
     return , $found
 }
 
-$planFiles = @(Get-ChildItem -LiteralPath $planRoot -Recurse -Filter '*.md' -File -ErrorAction SilentlyContinue |
+$planFiles = @(Get-FmsFileDoChildItem -LiteralPath $planRoot -Recurse -Filter '*.md' -File -ErrorAction SilentlyContinue |
     Where-Object { $_.FullName -notmatch '[\\/](archive|DONE)[\\/]' })
-$templateFiles = @(Get-ChildItem -LiteralPath $templateRoot -Filter '*.md' -File -ErrorAction SilentlyContinue)
+$templateFiles = @(Get-FmsFileDoChildItem -LiteralPath $templateRoot -Filter '*.md' -File -ErrorAction SilentlyContinue)
 $files = @($planFiles) + @($templateFiles)
 
 $findings = [System.Collections.Generic.List[string]]::new()
 foreach ($file in $files) {
     $rel = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
-    foreach ($f in (Get-OffendingRows -Lines @(Get-Content -LiteralPath $file.FullName) -RelPath $rel)) {
+    foreach ($f in (Get-OffendingRows -Lines @(Get-FmsFileDoContent -LiteralPath $file.FullName) -RelPath $rel)) {
         $findings.Add($f)
     }
 }

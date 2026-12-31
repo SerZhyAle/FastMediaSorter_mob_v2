@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.databinding.DialogMediaMetadataEditBinding
 import com.sza.fastmediasorter.domain.model.AudioTagEditSpec
 import com.sza.fastmediasorter.domain.model.MetadataBatchInspection
 import com.sza.fastmediasorter.domain.model.MetadataEditTargetType
+import com.sza.fastmediasorter.domain.model.MetadataReadOnlyReason
 import com.sza.fastmediasorter.domain.model.PhotoMetadataEditSpec
 import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
 import com.sza.fastmediasorter.util.showBoundToHost
@@ -84,16 +85,20 @@ internal class MediaMetadataFormHelper(
         val canWriteInPlace = inspection.writableCount > 0 && !inspection.isReadOnlySource
 
         val noticeText = when {
-            inspection.isReadOnlySource && isPhoto ->
+            inspection.readOnlyReason == MetadataReadOnlyReason.PERMISSION_MISSING ->
+                context.getString(R.string.metadata_permission_missing_notice)
+            inspection.readOnlyReason == MetadataReadOnlyReason.SCOPED_STORAGE_RESTRICTED ->
+                context.getString(R.string.metadata_scoped_storage_notice)
+            inspection.isReadOnlySource && (isPhoto || isAudio) ->
                 context.getString(R.string.metadata_readonly_notice)
             isPhoto && allUnsupported ->
                 context.getString(R.string.metadata_unsupported_image_notice)
-            isAudio && inspection.isReadOnlySource ->
-                context.getString(R.string.metadata_readonly_notice)
             else -> null
         }
-        binding.tvMetadataNotice.isVisible = noticeText != null
+        val showGrantButton = inspection.readOnlyReason == MetadataReadOnlyReason.PERMISSION_MISSING
+        binding.layoutMetadataNotice.isVisible = noticeText != null
         binding.tvMetadataNotice.text = noticeText.orEmpty()
+        binding.btnGrantStorageAccess.isVisible = showGrantButton
 
         binding.btnSave.isVisible = canWriteInPlace
         binding.btnSaveAsCopy.isVisible = canWriteInPlace

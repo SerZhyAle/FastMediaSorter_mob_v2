@@ -63,7 +63,7 @@ class StandaloneHostFactory @Inject constructor(
     dagger.Lazy<com.sza.fastmediasorter.domain.usecase.streams.GetStreamSourceByUrlUseCase>,
     private val getStreamPlayOutcomeUseCase:
     dagger.Lazy<com.sza.fastmediasorter.domain.usecase.streams.GetStreamPlayOutcomeUseCase>,
-    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @param:IoDispatcher internal val ioDispatcher: CoroutineDispatcher,
 ) {
 
     /**
@@ -101,18 +101,8 @@ class StandaloneHostFactory @Inject constructor(
         activity = activity,
         root = root,
         lifecycleScope = lifecycleScope,
-        smbClient = networkClients.smbClient,
-        sftpClient = networkClients.sftpClient,
-        ftpClient = networkClients.ftpClient,
-        googleDriveClient = networkClients.googleDriveClient,
-        dropboxClient = networkClients.dropboxClient,
-        oneDriveClient = networkClients.oneDriveClient,
-        credentialsRepository = networkClients.credentialsRepository,
-        smbFileOperationHandler = fileOpHandlers.smbFileOperationHandler,
-        sftpFileOperationHandler = fileOpHandlers.sftpFileOperationHandler,
-        ftpFileOperationHandler = fileOpHandlers.ftpFileOperationHandler,
-        cloudFileOperationHandler = fileOpHandlers.cloudFileOperationHandler,
-        unifiedCache = fileOpHandlers.unifiedCache,
+        networkClients = networkClients,
+        fileOpHandlers = fileOpHandlers,
         settingsRepository = settingsRepository,
         playbackPositionRepository = playbackPositionRepository,
     )
@@ -122,18 +112,8 @@ class StandaloneHostFactory @Inject constructor(
         callback: NetworkFileManager.NetworkFileCallback,
     ): NetworkFileManager = NetworkFileManager(
         context = context,
-        smbClient = networkClients.smbClient,
-        sftpClient = networkClients.sftpClient,
-        ftpClient = networkClients.ftpClient,
-        googleDriveClient = networkClients.googleDriveClient,
-        dropboxClient = networkClients.dropboxClient,
-        oneDriveClient = networkClients.oneDriveClient,
-        credentialsRepository = networkClients.credentialsRepository,
-        smbFileOperationHandler = fileOpHandlers.smbFileOperationHandler,
-        sftpFileOperationHandler = fileOpHandlers.sftpFileOperationHandler,
-        ftpFileOperationHandler = fileOpHandlers.ftpFileOperationHandler,
-        cloudFileOperationHandler = fileOpHandlers.cloudFileOperationHandler,
-        unifiedCache = fileOpHandlers.unifiedCache,
+        clients = networkClients,
+        handlers = fileOpHandlers,
         callback = callback,
     )
 

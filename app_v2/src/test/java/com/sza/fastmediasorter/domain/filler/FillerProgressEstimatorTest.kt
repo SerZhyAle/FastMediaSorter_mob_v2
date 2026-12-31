@@ -62,6 +62,18 @@ class FillerProgressEstimatorTest {
         estimator.reset()
 
         assertNull(estimator.remainingMillis(PLANNED))
+        assertNull(estimator.bytesPerSecond())
+    }
+
+    @Test
+    fun `write speed follows the recent window and stays null on a short span`() {
+        assertNull(estimator.bytesPerSecond())
+        estimator.record(0, 0)
+        estimator.record(100, 1_000)
+        assertNull(estimator.bytesPerSecond())
+
+        estimator.record(300, 3_000)
+        assertEquals(100L, estimator.bytesPerSecond())
     }
 
     private companion object {

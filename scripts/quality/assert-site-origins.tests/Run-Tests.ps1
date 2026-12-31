@@ -19,7 +19,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-site-origins.ps1')).Path
 $passed = 0
@@ -54,7 +59,7 @@ function New-Fixture {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s4098-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
     foreach ($dir in 'docs', 'assets', '_layouts', 'private') {
-        New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
     }
     $files = [ordered]@{
         'origins.psd1'        = $originsText
@@ -69,7 +74,7 @@ function New-Fixture {
         'private/secret.html' = "<script src=`"https://hidden.example.com/x.js`"></script>`n"
     }
     foreach ($name in $files.Keys) {
-        Set-Content -LiteralPath (Join-Path $root $name) -Value $files[$name] -Encoding utf8 -NoNewline
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root $name) -Value $files[$name] -Encoding utf8 -NoNewline
     }
     return $root
 }
@@ -98,7 +103,7 @@ function Invoke-Case {
 }
 
 function Add-Text([string]$Root, [string]$Relative, [string]$Text) {
-    Set-Content -LiteralPath (Join-Path $Root $Relative) -Value $Text -Encoding utf8 -NoNewline
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Root $Relative) -Value $Text -Encoding utf8 -NoNewline
 }
 
 try {
@@ -143,7 +148,7 @@ try {
     } 1 '[PRIVACY] docs/PRIVACY.md: does not name badges.example.com'
 
     Invoke-Case 'missing privacy page fails' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'docs/PRIVACY.md')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'docs/PRIVACY.md') -Permanent
     } 1 '[PRIVACY] docs/PRIVACY.md is missing'
 
     Invoke-Case 'advertisement on a trust page fails' {
@@ -172,7 +177,7 @@ try {
 
     Invoke-Case 'an underscore directory other than layouts and includes does not count' {
         param($r)
-        New-Item -ItemType Directory -Path (Join-Path $r '_drafts') -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $r '_drafts') -Force | Out-Null
         Add-Text $r '_drafts/x.html' '<script src="https://draft.example.com/x.js"></script>'
     } 0 'PASS'
 
@@ -186,7 +191,7 @@ try {
 
     $withRuntime = {
         param([string]$Root, [string]$Loader)
-        $text = [IO.File]::ReadAllText((Join-Path $Root 'origins.psd1'))
+        $text = (Read-FmsFileDoText ((Join-Path $Root 'origins.psd1')))
         $record = "    RuntimeOrigins = @(@{ Host = 'quality.example.com'; LoadedBy = '$Loader'; Purpose = 'ad quality'; Receives = 'ip'; Seen = 'test' })`n    AdvertisingPages"
         Add-Text $Root 'origins.psd1' $text.Replace('    AdvertisingPages', $record)
     }
@@ -216,11 +221,11 @@ try {
     } 2 'COULD NOT VERIFY'
 
     Invoke-Case 'missing _config.yml cannot verify' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r '_config.yml')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r '_config.yml') -Permanent
     } 2 'COULD NOT VERIFY'
 }
 finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-site-origins tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

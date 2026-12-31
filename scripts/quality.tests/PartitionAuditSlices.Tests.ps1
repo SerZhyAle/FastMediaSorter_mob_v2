@@ -23,8 +23,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:pass = 0
 $script:fail = 0
@@ -51,8 +56,8 @@ function Assert-True([bool]$Condition, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $subject = Join-Path $repoRoot 'scripts/quality/partition-audit-slices.ps1'
-if (-not (Test-Path -LiteralPath $subject -PathType Leaf)) { Write-Host "cannot verify: $subject is missing."; exit 2 }
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+if (-not (Test-FmsFileDoPath -LiteralPath $subject -PathType Leaf)) { Write-Host "cannot verify: $subject is missing."; exit 2 }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixture = Join-Path ([System.IO.Path]::GetTempPath()) ("partition-audit-slices-fixture-{0}" -f $PID)
 $appMain = 'app_v2/src/main/java/com/sza/fastmediasorter'
@@ -60,8 +65,8 @@ $wearMain = 'wear/src/main/java/com/sza/fastmediasorter/wear'
 
 function Set-FixtureFile([string]$Rel, [string[]]$Lines) {
     $full = Join-Path $fixture ($Rel -replace '/', [IO.Path]::DirectorySeparatorChar)
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
-    [IO.File]::WriteAllText($full, (($Lines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
+    (Write-FmsFileDoText ($full) ((($Lines -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 function New-KtLines([int]$Count, [string]$Tag) {
@@ -72,8 +77,8 @@ function New-KtLines([int]$Count, [string]$Tag) {
 }
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
-    New-Item -ItemType Directory -Force -Path $fixture | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Force -Path $fixture | Out-Null
     Set-FixtureFile '.sza-profile.json' @('{ "paths": { "tempDir": "temp" } }')
     # alpha: five direct files - above a -MaxFiles 3 cap, so it must be cut into balanced parts.
     foreach ($n in 1..5) { Set-FixtureFile "$appMain/alpha/A$n.kt" (New-KtLines 10 "a$n") }
@@ -120,7 +125,7 @@ function Invoke-Partition {
 }
 
 function Read-Manifest([string]$Path) {
-    return (Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json)
+    return (Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json)
 }
 
 try {
@@ -129,7 +134,7 @@ try {
         $r = Invoke-Partition
         Assert-Equal 0 $r.ExitCode 'exit code'
         Assert-True ($r.Output -match 'Coverage: 13 files in \d+ slices, 0 uncovered, 0 duplicated') 'coverage line'
-        $json = Get-Content -LiteralPath $r.JsonPath -Raw
+        $json = Get-FmsFileDoContent -LiteralPath $r.JsonPath -Raw
         foreach ($rel in @("$appMain/alpha/A1.kt", "$appMain/baselined/Base.kt", "$appMain/beta/one/B_one.kt", "$appMain/hot/Hot.kt", "$wearMain/w1/W1.kt")) {
             $hits = ([regex]::Matches($json, [regex]::Escape("`"$rel`""))).Count
             Assert-Equal 1 $hits "occurrences of $rel in the manifest"
@@ -158,12 +163,12 @@ try {
     }
 
     Test-Case 'test and debug sets are absent by default and present with -IncludeTests -IncludeDebug' {
-        $plain = Get-Content -LiteralPath (Join-Path $fixture 'manifest.json') -Raw
+        $plain = Get-FmsFileDoContent -LiteralPath (Join-Path $fixture 'manifest.json') -Raw
         Assert-Equal 0 ([regex]::Matches($plain, 'src/test/java')).Count 'test files without the flag'
         Assert-Equal 0 ([regex]::Matches($plain, 'src/debug/java')).Count 'debug files without the flag'
         $r = Invoke-Partition -OutName 'with-classb.json' -Extra @('-IncludeTests', '-IncludeDebug')
         Assert-Equal 0 $r.ExitCode 'exit code with flags'
-        $wide = Get-Content -LiteralPath $r.JsonPath -Raw
+        $wide = Get-FmsFileDoContent -LiteralPath $r.JsonPath -Raw
         Assert-Equal 1 ([regex]::Matches($wide, 'src/test/java')).Count 'test file with the flag'
         Assert-Equal 1 ([regex]::Matches($wide, 'src/debug/java')).Count 'debug file with the flag'
         Assert-True ($r.Output -match 'Coverage: 15 files') 'coverage counts the two class B files'
@@ -172,8 +177,8 @@ try {
     Test-Case 'two runs on the same tree produce identical manifests apart from generatedAt' {
         $r2 = Invoke-Partition -OutName 'manifest-2.json'
         Assert-Equal 0 $r2.ExitCode 'second run exit code'
-        $a = @(Get-Content -LiteralPath (Join-Path $fixture 'manifest.json') | Where-Object { $_ -notmatch '"generatedAt"' })
-        $b = @(Get-Content -LiteralPath $r2.JsonPath | Where-Object { $_ -notmatch '"generatedAt"' })
+        $a = @(Get-FmsFileDoContent -LiteralPath (Join-Path $fixture 'manifest.json') | Where-Object { $_ -notmatch '"generatedAt"' })
+        $b = @(Get-FmsFileDoContent -LiteralPath $r2.JsonPath | Where-Object { $_ -notmatch '"generatedAt"' })
         Assert-Equal $a.Count $b.Count 'line count'
         $diff = @(Compare-Object $a $b)
         Assert-Equal 0 $diff.Count 'differing lines'
@@ -207,7 +212,7 @@ try {
 
     Test-Case '-FileList narrows the manifest to exactly the listed files' {
         $list = Join-Path $fixture 'list.txt'
-        Set-Content -LiteralPath $list -Value @("$appMain/alpha/A1.kt", "$wearMain/w2/W2.kt") -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $list -Value @("$appMain/alpha/A1.kt", "$wearMain/w2/W2.kt") -Encoding UTF8
         $r = Invoke-Partition -OutName 'listed.json' -Extra @('-FileList', $list)
         Assert-Equal 0 $r.ExitCode 'exit code'
         $m = Read-Manifest $r.JsonPath
@@ -220,13 +225,13 @@ try {
         Assert-Equal '142,143' ((@($m3.slices | ForEach-Object { [int]$_.index })) -join ',') 'indices continue from -StartIndex'
         Assert-True (@($m3.slices | Where-Object { $_.name -notmatch '^audit-slice-14[23]-' }).Count -eq 0) 'names carry the continued index'
         Assert-Equal 142 ([int]$m3.params.startIndex) 'start index recorded'
-        Set-Content -LiteralPath $list -Value @("$appMain/alpha/Missing.kt") -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $list -Value @("$appMain/alpha/Missing.kt") -Encoding UTF8
         $r2 = Invoke-Partition -OutName 'listed-missing.json' -Extra @('-FileList', $list)
         Assert-Equal 2 $r2.ExitCode 'missing entry exit code'
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 }
 
 Write-Host "PartitionAuditSlices.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

@@ -12,6 +12,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -126,5 +127,8 @@ class MaterializeFavoritesUseCaseTest {
 
         assertEquals("a.jpg", files.single().name)
         assertEquals("/x/a.jpg", files.single().path)
+        assertNull(files.single().width)
+        assertNull(files.single().height)
+        assertNull(files.single().duration)
     }
 }

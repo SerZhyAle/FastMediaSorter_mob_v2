@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     Regression tests for the queue runner: the idle-run series (S2695) and the per-instance child
@@ -37,8 +37,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $failures = 0
@@ -77,10 +82,10 @@ $out | ConvertTo-Json -Depth 5 -Compress
 function New-Sandbox {
     param([int] $Threshold)
     $sandbox = Join-Path $repoRoot ("temp/S2695/sandbox-{0}" -f $Threshold)
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
-    New-Item -ItemType Directory -Path (Join-Path $sandbox 'temp/spec-queue') -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'temp/spec-queue') -Force | Out-Null
 
-    $sandboxProfile = Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
+    $sandboxProfile = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
     $sandboxProfile.runner.idleRunThreshold = $Threshold
     # Pinned, never inherited: the live list is a tunable policy (S2871 narrowed it, S3340 widened it
     # back to the canon library default), and a copied value turned a profile retune into a red
@@ -88,7 +93,7 @@ function New-Sandbox {
     $sandboxProfile.runner | Add-Member -NotePropertyName idleOutcomes -Force -NotePropertyValue @(
         'ok', 'timeout', 'claim-lost', 'claim-lost-before-launch', 'no-progress-or-claim-lost', 'launch-failed'
     )
-    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $sandbox '.sza-profile.json') -Encoding UTF8
+    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox '.sza-profile.json') -Encoding UTF8
 
     # runs-a: S9001 spans instances with runs-b; S9002's series is broken by a moving run;
     # S9003 ends on an outcome the profile does not call idle; S9004 has one idle run only;
@@ -120,15 +125,15 @@ function New-Sandbox {
         '{"id":"S9009","moved":false,"outcome":"limit-hit","finishedAt":"2026-09-01T12:00:00"}'
         '{"id":"S9009","moved":false,"outcome":"limit-hit","finishedAt":"2026-09-01T13:00:00"}'
     )
-    Set-Content -LiteralPath (Join-Path $sandbox 'temp/spec-queue/runs-a.jsonl') -Value $runsA -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $sandbox 'temp/spec-queue/runs-b.jsonl') -Value $runsB -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'temp/spec-queue/runs-a.jsonl') -Value $runsA -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'temp/spec-queue/runs-b.jsonl') -Value $runsB -Encoding UTF8
     return $sandbox
 }
 
 function Invoke-Probe {
     param([string] $HarnessLib, [string] $Sandbox)
     $probePath = Join-Path $Sandbox 'probe.ps1'
-    Set-Content -LiteralPath $probePath -Value $probeBody -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $probePath -Value $probeBody -Encoding UTF8
     $raw = & pwsh -NoProfile -File $probePath -HarnessLib $HarnessLib -Sandbox $Sandbox 2>&1 | Out-String
     try { return ($raw | ConvertFrom-Json) } catch { throw "probe returned no JSON:`n$raw" }
 }
@@ -146,7 +151,7 @@ try {
 } catch {
     $harnessLib = $null
 }
-if (-not $harnessLib -or -not (Test-Path -LiteralPath $harnessLib)) {
+if (-not $harnessLib -or -not (Test-FmsFileDoPath -LiteralPath $harnessLib)) {
     Write-Host '  SKIP S2695 idle-run series and S4265 limit series (11 cases) - the resolved harness predates the fix.' -ForegroundColor DarkGray
     Write-Host "        Run with SZA_HARNESS_ROOT pointed at the canon checkout to execute them." -ForegroundColor DarkGray
     $skipped = 11
@@ -209,7 +214,7 @@ if (-not $harnessLib -or -not (Test-Path -LiteralPath $harnessLib)) {
             -Ok ($r3.threshold -eq 3 -and $r3.S9001.count -eq 2 -and -not $r3.S9001.held) `
             -Detail "expected: threshold 3, S9001 count 2, not held | actual: $($r3.threshold) / $($r3.S9001.count) / held=$($r3.S9001.held)"
     } finally {
-        foreach ($s in $sandboxes) { Remove-Item -LiteralPath $s -Recurse -Force -ErrorAction SilentlyContinue }
+        Remove-FmsFileDoItem -Path $sandboxes -Permanent -IgnoreErrors
     }
 }
 
@@ -229,6 +234,10 @@ $ErrorActionPreference = 'Stop'
 # Set BEFORE the dot-source: Get-SzaProjectRoot caches the value for the life of the process.
 $env:SZA_PROJECT_ROOT = $Sandbox
 . $ProfileLib
+$runnerDir = Split-Path -Parent $Runner
+$instanceSettingsLib = Join-Path $runnerDir '_instance-settings.ps1'
+if (Test-Path -LiteralPath $instanceSettingsLib) { . $instanceSettingsLib }
+$script:AgentRecord = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($Runner, [ref]$null, [ref]$null)
 foreach ($name in @('Get-InstanceSetting', 'Expand-ChildArgs')) {
     $fn = $ast.FindAll({
@@ -236,7 +245,11 @@ foreach ($name in @('Get-InstanceSetting', 'Expand-ChildArgs')) {
             $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name
         }, $true)
     if ($fn.Count -eq 0) { throw "function $name not found in $Runner" }
-    . ([scriptblock]::Create($fn[0].Extent.Text))
+    $fnText = $fn[0].Extent.Text
+    if ($name -eq 'Expand-ChildArgs') {
+        $fnText = $fnText.Replace('$PSScriptRoot', ("'{0}'" -f $runnerDir.Replace("'", "''")))
+    }
+    . ([scriptblock]::Create($fnText))
 }
 $out = [ordered]@{}
 foreach ($i in @('a', 'b', 'zz')) {
@@ -254,10 +267,10 @@ $out | ConvertTo-Json -Depth 6 -Compress
 
 function New-InstanceSandbox {
     $sandbox = Join-Path $repoRoot 'temp/S2698/sandbox'
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
-    New-Item -ItemType Directory -Path (Join-Path $sandbox 'temp') -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'temp') -Force | Out-Null
 
-    $sandboxProfile = Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
+    $sandboxProfile = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
     # Instance a overrides all three fields, b overrides nothing, and zz is absent from the map -
     # the three answers the resolution chain has to give.
     $sandboxProfile.runner.instances = [ordered]@{
@@ -268,7 +281,7 @@ function New-InstanceSandbox {
         }
         b = [ordered]@{}
     }
-    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $sandbox '.sza-profile.json') -Encoding UTF8
+    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox '.sza-profile.json') -Encoding UTF8
     return $sandbox
 }
 
@@ -278,7 +291,7 @@ try {
 } catch {
     $runnerScript = $null
 }
-$hasInstanceMechanism = $runnerScript -and (Test-Path -LiteralPath $runnerScript) -and
+$hasInstanceMechanism = $runnerScript -and (Test-FmsFileDoPath -LiteralPath $runnerScript) -and
     (Select-String -LiteralPath $runnerScript -Pattern 'function Get-InstanceSetting' -Quiet)
 if (-not $hasInstanceMechanism) {
     Write-Host '  SKIP S2698 per-instance invocation (7 cases) - the resolved harness predates the fix.' -ForegroundColor DarkGray
@@ -289,7 +302,7 @@ if (-not $hasInstanceMechanism) {
     try {
         $instanceSandbox = New-InstanceSandbox
         $probePath = Join-Path $instanceSandbox 'instance-probe.ps1'
-        Set-Content -LiteralPath $probePath -Value $instanceProbeBody -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $probePath -Value $instanceProbeBody -Encoding UTF8
         $profileLib = Get-SzaHarnessScript '_profile.ps1'
         $rawI = & pwsh -NoProfile -File $probePath -Runner $runnerScript -Sandbox $instanceSandbox -ProfileLib $profileLib 2>&1 | Out-String
         try { $ri = $rawI | ConvertFrom-Json } catch { throw "instance probe returned no JSON:`n$rawI" }
@@ -329,10 +342,10 @@ if (-not $hasInstanceMechanism) {
         # nothing on screen naming which of the three stopped working.
         $missingCommand = 's2698-no-such-command'
         $badProfilePath = Join-Path $instanceSandbox '.sza-profile.json'
-        $badProfile = Get-Content -LiteralPath $badProfilePath -Raw | ConvertFrom-Json
+        $badProfile = Get-FmsFileDoContent -LiteralPath $badProfilePath -Raw | ConvertFrom-Json
         $badProfile.runner.instances | Add-Member -NotePropertyName 'x' `
             -NotePropertyValue ([pscustomobject]@{ command = $missingCommand }) -Force
-        $badProfile | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $badProfilePath -Encoding UTF8
+        $badProfile | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath $badProfilePath -Encoding UTF8
 
         $refusal = & pwsh -NoProfile -Command `
             "`$env:SZA_PROJECT_ROOT = '$instanceSandbox'; & '$runnerScript' -RepoRoot '$instanceSandbox' -Instance x -DryRun 2>&1 | Out-String; exit `$LASTEXITCODE"
@@ -343,7 +356,7 @@ if (-not $hasInstanceMechanism) {
             -Ok ($refusalCode -eq 2 -and $refusalText -match "instance 'x'" -and $refusalText -match [regex]::Escape($missingCommand)) `
             -Detail "expected: exit 2, text naming instance x and $missingCommand | actual: exit $refusalCode | $($refusalText.Trim())"
     } finally {
-        if ($instanceSandbox) { Remove-Item -LiteralPath $instanceSandbox -Recurse -Force -ErrorAction SilentlyContinue }
+        if ($instanceSandbox) { Remove-FmsFileDoItem -Path $instanceSandbox -Permanent -IgnoreErrors }
     }
 }
 
@@ -361,7 +374,7 @@ try {
 } catch {
     $outcomeRunner = $null
 }
-$hasOutcomeResolver = $outcomeRunner -and (Test-Path -LiteralPath $outcomeRunner) -and
+$hasOutcomeResolver = $outcomeRunner -and (Test-FmsFileDoPath -LiteralPath $outcomeRunner) -and
     (Select-String -LiteralPath $outcomeRunner -Pattern 'function Resolve-RunOutcome' -Quiet)
 if (-not $hasOutcomeResolver) {
     Write-Host '  SKIP S2873 outcome classification (8 cases) - the resolved harness predates the fix.' -ForegroundColor DarkGray
@@ -388,8 +401,8 @@ if (-not $hasOutcomeResolver) {
     # lease checks in the runner cover what they can observe, and this covers what is left.
     $quietOk = Resolve-RunOutcome -Outcome 'ok' -ExitCode 0 -StatusBefore 'Partial' -StatusAfter 'Partial' -ElapsedSeconds 3
     Assert-Case -Name 'a clean quick exit that changed nothing keeps the elapsed-time guess' `
-        -Ok ($quietOk.Outcome -eq 'no-progress-or-claim-lost') `
-        -Detail "expected: no-progress-or-claim-lost | actual: $($quietOk.Outcome)"
+        -Ok ($quietOk.Outcome -eq 'no-progress') `
+        -Detail "expected: no-progress | actual: $($quietOk.Outcome)"
 
     # 'ok' is an idle outcome in this repository's profile, so a long failing run used to extend the
     # series exactly as a successful one did - which is how S1565 came to be held as [idle 2, ok] on
@@ -491,9 +504,9 @@ try {
     $limitLib = $null
     $limitRunner = $null
 }
-$hasLimitSupport = $limitLib -and (Test-Path -LiteralPath $limitLib) -and
+$hasLimitSupport = $limitLib -and (Test-FmsFileDoPath -LiteralPath $limitLib) -and
     (Select-String -LiteralPath $limitLib -Pattern 'function Get-LimitSignal' -Quiet) -and
-    $limitRunner -and (Test-Path -LiteralPath $limitRunner) -and
+    $limitRunner -and (Test-FmsFileDoPath -LiteralPath $limitRunner) -and
     (Select-String -LiteralPath $limitRunner -Pattern '\[switch\] \$LimitHit' -Quiet)
 if (-not $hasLimitSupport) {
     Write-Host '  SKIP S4265 usage-limit classification and hold (10 cases) - the resolved harness predates the fix.' -ForegroundColor DarkGray
@@ -526,11 +539,11 @@ if (-not $hasLimitSupport) {
     $limitSandbox = New-Sandbox -Threshold 2
     try {
         $limitProbePath = Join-Path $limitSandbox 'limit-probe.ps1'
-        Set-Content -LiteralPath $limitProbePath -Value $limitProbeBody -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $limitProbePath -Value $limitProbeBody -Encoding UTF8
         $limitRaw = & pwsh -NoProfile -File $limitProbePath -HarnessLib $limitLib -Sandbox $limitSandbox 2>&1 | Out-String
         try { $limitProbe = $limitRaw | ConvertFrom-Json } catch { throw "limit probe returned no JSON:`n$limitRaw" }
     } finally {
-        Remove-Item -LiteralPath $limitSandbox -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $limitSandbox -Permanent -IgnoreErrors
     }
 
     Assert-Case -Name 'a transcript whose last assistant record is the limit reads as a limit, with its reset time' `
@@ -577,6 +590,11 @@ $ErrorActionPreference = 'Stop'
 # Set BEFORE the dot-source: Get-SzaProjectRoot caches the value for the life of the process.
 $env:SZA_PROJECT_ROOT = $Sandbox
 . $ProfileLib
+$instanceSettingsLib = Join-Path (Split-Path -Parent $Runner) '_instance-settings.ps1'
+if (Test-Path -LiteralPath $instanceSettingsLib) { . $instanceSettingsLib }
+$complexityGradeLib = Join-Path (Split-Path -Parent (Split-Path -Parent $Runner)) 'spec_catalog/lib/complexity-grade.ps1'
+if (Test-Path -LiteralPath $complexityGradeLib) { . $complexityGradeLib }
+$script:AgentRecord = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($Runner, [ref]$null, [ref]$null)
 foreach ($name in @('Get-TicketComplexity', 'Select-ModelFor')) {
     $fn = $ast.FindAll({
@@ -587,8 +605,10 @@ foreach ($name in @('Get-TicketComplexity', 'Select-ModelFor')) {
     . ([scriptblock]::Create($fn[0].Extent.Text))
 }
 $RepoRoot = $Sandbox
+$Instance = ''
 $StrongModel = 'opus'
 $CheapModel = 'sonnet'
+$DefaultModel = 'sonnet'
 $ModelPolicy = 'shape'
 
 function New-Ticket([string]$Status, [string]$File, $Tier) {
@@ -624,24 +644,24 @@ $out | ConvertTo-Json -Depth 4 -Compress
 
 function New-ComplexitySandbox {
     $sandbox = Join-Path $repoRoot 'temp/S4193/sandbox'
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
-    New-Item -ItemType Directory -Path (Join-Path $sandbox 'PLAN') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $sandbox 'temp') -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'PLAN') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'temp') -Force | Out-Null
 
     # Pinned, never inherited: the live profile is a tunable, and these cases assert the mechanism.
-    $sandboxProfile = Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
+    $sandboxProfile = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
     $sandboxProfile.runner | Add-Member -NotePropertyName complexityModels -Force `
         -NotePropertyValue ([pscustomobject]@{ light = 'haiku'; medium = 'sonnet'; hard = 'opus' })
-    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $sandbox '.sza-profile.json') -Encoding UTF8
+    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox '.sza-profile.json') -Encoding UTF8
 
     $header = { param($line) "# spec`n`n**Ticket:** S9100`n**Status:** Draft`n**Tier:** 3 - Moderate`n**Verify:** build - x`n$line`n`n---`n" }
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/S9101_light.md') -Value (& $header '**Complexity:** light - one known line') -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/S9102_medium.md') -Value (& $header '**Complexity:** medium - one feature') -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/S9103_hard.md') -Value (& $header '**Complexity:** hard - a decision is part of it') -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/S9104_noline.md') -Value (& $header '') -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/S9105_garbage.md') -Value (& $header '**Complexity:** hrad - typo') -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/S9106_russian.md') -Value (& $header '**Complexity:** сложный - решение внутри работы') -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/S9107_revised.md') -Value (& $header '**Complexity:** light - first guess') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/S9101_light.md') -Value (& $header '**Complexity:** light - one known line') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/S9102_medium.md') -Value (& $header '**Complexity:** medium - one feature') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/S9103_hard.md') -Value (& $header '**Complexity:** hard - a decision is part of it') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/S9104_noline.md') -Value (& $header '') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/S9105_garbage.md') -Value (& $header '**Complexity:** hrad - typo') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/S9106_russian.md') -Value (& $header '**Complexity:** сложный - решение внутри работы') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/S9107_revised.md') -Value (& $header '**Complexity:** light - first guess') -Encoding UTF8
     return $sandbox
 }
 
@@ -652,7 +672,7 @@ try {
 } catch {
     $complexityRunner = $null
 }
-$hasComplexityRule = $complexityRunner -and (Test-Path -LiteralPath $complexityRunner) -and
+$hasComplexityRule = $complexityRunner -and (Test-FmsFileDoPath -LiteralPath $complexityRunner) -and
     (Select-String -LiteralPath $complexityRunner -Pattern 'function Get-TicketComplexity' -Quiet)
 if (-not $hasComplexityRule) {
     Write-Host '  SKIP S4193 complexity routing (14 cases) - the resolved harness predates the fix.' -ForegroundColor DarkGray
@@ -663,7 +683,7 @@ if (-not $hasComplexityRule) {
     try {
         $complexitySandbox = New-ComplexitySandbox
         $probePathC = Join-Path $complexitySandbox 'complexity-probe.ps1'
-        Set-Content -LiteralPath $probePathC -Value $complexityProbeBody -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $probePathC -Value $complexityProbeBody -Encoding UTF8
         $profileLibC = Get-SzaHarnessScript '_profile.ps1'
         $rawC = & pwsh -NoProfile -File $probePathC -Runner $complexityRunner -Sandbox $complexitySandbox -ProfileLib $profileLibC 2>&1 | Out-String
         try { $rc = $rawC | ConvertFrom-Json } catch { throw "complexity probe returned no JSON:`n$rawC" }
@@ -682,8 +702,9 @@ if (-not $hasComplexityRule) {
             -Ok ($rc.lightQuestions -eq 'opus') -Detail "expected: opus | actual: $($rc.lightQuestions)"
         Assert-Case -Name 'no line at tier 1 keeps the shape rule answer' `
             -Ok ($rc.noLineTier1 -eq 'sonnet') -Detail "expected: sonnet | actual: $($rc.noLineTier1)"
-        Assert-Case -Name 'no line at tier 3 keeps the status-first answer' `
-            -Ok ($rc.noLineTier3 -eq 'opus') -Detail "expected: opus | actual: $($rc.noLineTier3)"
+        # S0041: ungraded tickets under shape take $DefaultModel instead of falling through to tier.
+        Assert-Case -Name 'no line at tier 3 takes the default model under S0041' `
+            -Ok ($rc.noLineTier3 -eq 'sonnet') -Detail "expected: sonnet | actual: $($rc.noLineTier3)"
         Assert-Case -Name 'an unrecognised value is no declaration, so a typo never becomes a model' `
             -Ok ($rc.garbageTier1 -eq 'sonnet') -Detail "expected: sonnet (the tier-1 answer) | actual: $($rc.garbageTier1)"
         Assert-Case -Name 'the Russian word is accepted for a hand-edited line' `
@@ -696,7 +717,7 @@ if (-not $hasComplexityRule) {
         Assert-Case -Name '-ModelPolicy tiered does not read the line' `
             -Ok ($rc.tieredIgnoresLine -eq 'opus') -Detail "expected: opus | actual: $($rc.tieredIgnoresLine)"
     } finally {
-        if ($complexitySandbox) { Remove-Item -LiteralPath $complexitySandbox -Recurse -Force -ErrorAction SilentlyContinue }
+        if ($complexitySandbox) { Remove-FmsFileDoItem -Path $complexitySandbox -Permanent -IgnoreErrors }
     }
 }
 
@@ -713,7 +734,7 @@ try {
 } catch {
     $plannedRunner = $null
 }
-$hasPlannedId = $plannedRunner -and (Test-Path -LiteralPath $plannedRunner) -and
+$hasPlannedId = $plannedRunner -and (Test-FmsFileDoPath -LiteralPath $plannedRunner) -and
     (Select-String -LiteralPath $plannedRunner -Pattern 'function Get-PlannedChildSessionId' -Quiet)
 if (-not $hasPlannedId) {
     Write-Host '  SKIP planned child session id (5 cases) - the resolved harness predates pick-and-claim.' -ForegroundColor DarkGray
@@ -747,14 +768,16 @@ if (-not $hasPlannedId) {
     Assert-Case -Name 'a template naming a non-guid session gets none' -Ok ($null -eq $badPinned) `
         -Detail "expected: null | actual: '$badPinned'"
 
-    $resumed = Get-PlannedChildSessionId -Template ($plainTemplate + @('--resume'))
-    Assert-Case -Name 'a resuming template gets none - the CLI refuses --session-id beside it' -Ok ($null -eq $resumed) `
+    $resumed = Get-PlannedChildSessionId -Template ($plainTemplate + @('--resume')) -IsClaudeCli $true
+    Assert-Case -Name 'a resuming Claude template gets none - the CLI refuses --session-id beside it' -Ok ($null -eq $resumed) `
         -Detail "expected: null | actual: '$resumed'"
 
+    # S0014: rule 29 requires a fresh agent id even when the CLI does not list --session-id.
     $script:cliTakesSessionId = $false
     $noFlag = Get-PlannedChildSessionId -Template $plainTemplate
-    Assert-Case -Name 'a CLI that does not list --session-id gets none' -Ok ($null -eq $noFlag) `
-        -Detail "expected: null | actual: '$noFlag'"
+    Assert-Case -Name 'a CLI that does not list --session-id still gets a fresh guid under S0014' `
+        -Ok ([guid]::TryParse([string]$noFlag, [ref]$guidOut)) `
+        -Detail "expected: a guid | actual: '$noFlag'"
 }
 
 Write-Host ''

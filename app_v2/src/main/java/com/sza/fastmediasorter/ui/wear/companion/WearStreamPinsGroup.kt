@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,11 @@ import com.sza.fastmediasorter.domain.usecase.streams.PinnedStreamMove
 fun WearStreamPinsGroup(viewModel: WearStreamPinsGroupViewModel, onAddChannels: () -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val pinned by viewModel.pinned.collectAsState()
+    val hasOwnSyncWatch by viewModel.hasOwnSyncWatch.collectAsState()
+
+    LaunchedEffect(expanded) {
+        if (expanded) viewModel.refreshOwnSyncState()
+    }
 
     WearCompanionGroup(
         title = stringResource(R.string.wear_stream_pins_group_title),
@@ -47,8 +53,13 @@ fun WearStreamPinsGroup(viewModel: WearStreamPinsGroupViewModel, onAddChannels: 
         onExpandedChange = { expanded = it }
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(vertical = SPACING_SMALL)) {
+            val descriptionRes = if (hasOwnSyncWatch) {
+                R.string.wear_stream_pins_description_own_sync
+            } else {
+                R.string.wear_stream_pins_description
+            }
             Text(
-                text = stringResource(R.string.wear_stream_pins_description),
+                text = stringResource(descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

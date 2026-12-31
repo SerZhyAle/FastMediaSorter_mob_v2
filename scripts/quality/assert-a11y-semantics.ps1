@@ -96,8 +96,13 @@ param(
     [string]$AllowlistPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = if ($RepoRoot) { (Resolve-Path -LiteralPath $RepoRoot).Path } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 . (Join-Path $PSScriptRoot 'lib/changed-files-delta.ps1')
@@ -137,9 +142,9 @@ function Read-DecorativeAllowlist {
     param([string]$Path)
     $keys = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $malformed = [System.Collections.Generic.List[string]]::new()
-    if (-not (Test-Path -LiteralPath $Path)) { return [pscustomobject]@{ Keys = $keys; Malformed = $malformed } }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return [pscustomobject]@{ Keys = $keys; Malformed = $malformed } }
     $lineNo = 0
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         $lineNo++
         $trimmed = $line.Trim()
         if (-not $trimmed) { continue }
@@ -177,8 +182,8 @@ function Read-DimenMap {
     param([string]$Root)
     $map = @{}
     $dimensFile = Join-Path $Root 'app_v2/src/main/res/values/dimens.xml'
-    if (-not (Test-Path -LiteralPath $dimensFile)) { return $map }
-    $text = Get-Content -LiteralPath $dimensFile -Raw
+    if (-not (Test-FmsFileDoPath -LiteralPath $dimensFile)) { return $map }
+    $text = Get-FmsFileDoContent -LiteralPath $dimensFile -Raw
     if ([string]::IsNullOrEmpty($text)) { return $map }
     foreach ($m in ([regex]'<dimen\s+name="([A-Za-z0-9_]+)"\s*>([^<]*)</dimen>').Matches($text)) {
         $dp = $rxDp.Match($m.Groups[2].Value)
@@ -368,7 +373,7 @@ if ($Gate -and $ChangedFiles -and (@(Expand-ChangedFiles -ChangedFiles $ChangedF
     $subject = @($named | Where-Object { ($_ -match '/res/layout[^/]*/.*\.xml$') -or ($_ -match '^app_v2/src/[^/]+/java/.*\.kt$') })
     foreach ($rel in $subject) {
         $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-        if (-not (Test-Path -LiteralPath $full)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
             Write-Host "assert-a11y-semantics: COULD NOT VERIFY - named changed file not found: $rel"
             exit 2
         }
@@ -384,7 +389,7 @@ if ($Gate -and $ChangedFiles -and (@(Expand-ChangedFiles -ChangedFiles $ChangedF
     if ($List) {
         foreach ($rel in $subject) {
             $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-            $text = Get-Content -LiteralPath $full -Raw
+            $text = Get-FmsFileDoContent -LiteralPath $full -Raw
             if ($null -eq $text) { continue }
             foreach ($finding in @(Get-A11yFindingsForPath -Text $text -Relative $rel)) {
                 Write-Host ("  {0}:{1}  {2}  {3}" -f $rel, $finding.Line, $finding.Rule, $finding.Detail)
@@ -408,7 +413,7 @@ if ($Gate -and $ChangedFiles -and (@(Expand-ChangedFiles -ChangedFiles $ChangedF
 # ---------------------------------------------------------------------------
 
 $srcRoot = Join-Path $repoRoot 'app_v2/src'
-if (-not (Test-Path -LiteralPath $srcRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot)) {
     Write-Host "assert-a11y-semantics: COULD NOT VERIFY - scan root not found: $srcRoot"
     exit 2
 }
@@ -423,9 +428,9 @@ function ConvertTo-RepoRelativePath {
 
 # Every layout directory of every source set, globbed rather than enumerated so a new qualifier
 # is covered the day it appears.
-foreach ($dir in (Get-ChildItem -LiteralPath $srcRoot -Recurse -Directory -Filter 'layout*' -ErrorAction SilentlyContinue | Sort-Object FullName)) {
-    foreach ($file in (Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.xml' -ErrorAction SilentlyContinue)) {
-        $text = Get-Content -LiteralPath $file.FullName -Raw
+foreach ($dir in (Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -Directory -Filter 'layout*' -ErrorAction SilentlyContinue | Sort-Object FullName)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $dir.FullName -File -Filter '*.xml' -ErrorAction SilentlyContinue)) {
+        $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         if ($null -eq $text) { continue }
         foreach ($finding in @(Get-LayoutA11yFindings -Text $text -FileName $file.Name)) {
             $current++
@@ -434,10 +439,10 @@ foreach ($dir in (Get-ChildItem -LiteralPath $srcRoot -Recurse -Directory -Filte
     }
 }
 
-foreach ($file in (Get-ChildItem -LiteralPath $srcRoot -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
+foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
     $rel = ConvertTo-RepoRelativePath $file.FullName
     if ($rel -notmatch '/ui/') { continue }
-    $text = Get-Content -LiteralPath $file.FullName -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     if ($null -eq $text) { continue }
     foreach ($finding in @(Get-CustomViewA11yFindings -Text $text -Relative $rel)) {
         $current++
@@ -454,15 +459,15 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-a11y-semantics.ps1 -UpdateBaseline'
-        if (-not (Test-Path -LiteralPath $baselineFile)) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+        if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "a11y-semantics baseline SEEDED: $current"
             Write-Host "assert-a11y-semantics: PASS (baseline seeded at $current)"
             exit 0
         }
-        $baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+        $baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
         if ($current -lt $baseline) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "a11y-semantics baseline ratcheted DOWN: $baseline -> $current"
         }
         elseif ($current -eq $baseline) {
@@ -479,12 +484,12 @@ if ($UpdateBaseline) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
     Write-Host "a11y-semantics: NO BASELINE yet | actual $current - run -UpdateBaseline to seed."
     Write-Host "assert-a11y-semantics: PASS (no baseline yet; actual $current)"
     exit 0
 }
-$baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+$baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
 $delta = $current - $baseline
 Write-Host ("accessibility findings in app_v2 layouts and custom views: baseline {0} | actual {1} | delta {2:+#;-#;0}" -f $baseline, $current, $delta)
 if ($Gate -and $current -gt $baseline) {

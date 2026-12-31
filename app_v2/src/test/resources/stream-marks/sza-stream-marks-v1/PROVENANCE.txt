@@ -1,0 +1,14 @@
+STREAM-MARKS-SYNC 0.2 vectors (wire format sza-stream-marks 1.0), generated and never edited by hand (RULES section 9).
+command: pwsh -NoProfile -File reference/generate-stream-marks-vectors.ps1
+run from: the stream-marks-sync folder of the contracts catalog
+date: 2026-12-24T12:00:00Z (pinned)
+every address is on a reserved example name or a documentation network; no login, token or id is real
+
+SHA-256 of each file:
+fe37a62afb08f0681bbf96b25ae273f1a59ef88a3d51105df382f6f0ce843929  identity.json
+95888a5a7b380f713959a7f12e1870f7ce8fe59ea42a794b911f273f8d2f62cd  reading.json
+194435fc888cceacbc60420bfdb7f38aa7ace75bd2c604bd55f17fc8738b657f  merge.json
+c298df5e15bd7144abc466d05f96c460454336d0e56224b94e7a09a7013549e6  changes.json
+8c1ef9092b03ef7333bcd56dd8554f50e7f04a30f00780e9ec5e75119977db1f  lists.json
+78bed827ffec864cb12f3b7bf9d24625b6a67d73cbddebb1a5e88124552271da  upkeep.json
+8539f34c90c6a0e42fa628bddb92dbe9a352db63c9f2c3655bf4d946a268341f  server.json

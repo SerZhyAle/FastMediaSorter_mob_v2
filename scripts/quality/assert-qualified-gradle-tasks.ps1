@@ -65,14 +65,19 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $scriptsRoot = Join-Path $repoRoot 'scripts'
 $workflowsRoot = Join-Path $repoRoot '.github/workflows'
 
-if (-not (Test-Path -LiteralPath $scriptsRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $scriptsRoot)) {
     Write-Host "assert-qualified-gradle-tasks: COULD NOT VERIFY - scan root not found: $scriptsRoot" -ForegroundColor Yellow
     exit 2
 }
@@ -119,13 +124,13 @@ $files = if ($ChangedFiles) {
     $ChangedFiles |
         Where-Object { $_ -match '\.ps1$' -or ($_ -match '\.ya?ml$' -and $_ -match '^\.github/workflows/') } |
         ForEach-Object { Join-Path $repoRoot $_ } |
-        Where-Object { Test-Path -LiteralPath $_ } |
+        Where-Object { Test-FmsFileDoPath -LiteralPath $_ } |
         ForEach-Object { Get-Item -LiteralPath $_ }
 }
 else {
-    @(Get-ChildItem -LiteralPath $scriptsRoot -Recurse -Include '*.ps1' -File) +
-    @(if (Test-Path -LiteralPath $workflowsRoot) {
-            Get-ChildItem -LiteralPath $workflowsRoot -Include '*.yml', '*.yaml' -File
+    @(Get-FmsFileDoChildItem -LiteralPath $scriptsRoot -Recurse -Include '*.ps1' -File) +
+    @(if (Test-FmsFileDoPath -LiteralPath $workflowsRoot) {
+            Get-FmsFileDoChildItem -LiteralPath $workflowsRoot -Include '*.yml', '*.yaml' -File
         })
 }
 
@@ -143,7 +148,7 @@ foreach ($file in $files) {
     $inBlockComment = $false
     $lineNumber = 0
 
-    foreach ($line in (Get-Content -LiteralPath $file.FullName)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $file.FullName)) {
         $lineNumber++
 
         # Comment-based help and block comments describe tasks by name constantly. YAML has no <# #>

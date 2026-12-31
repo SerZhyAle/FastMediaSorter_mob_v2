@@ -24,7 +24,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.notification.RemoteCommandConsentPrompt
-import com.sza.fastmediasorter.core.notification.externalControlLabel
 import com.sza.fastmediasorter.data.remotecontrol.RemoteControlDecisionStore
 import com.sza.fastmediasorter.databinding.ActivityExternalControlBinding
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
@@ -43,6 +42,7 @@ import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
 import com.sza.fastmediasorter.ui.exchange.ExchangeSignInActivity
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlActivity
+import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlPickerTarget
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlState
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlViewModel
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
@@ -84,8 +84,14 @@ internal class ExternalControlScreenManager(
         }
     }
 
-    fun bind(openControllers: Boolean, targetsManager: ExternalControlTargetsManager) {
+    fun bind(
+        openControllers: Boolean,
+        targetsManager: ExternalControlTargetsManager,
+        targetDeviceId: String? = null,
+    ) {
         this.targetsManager = targetsManager
+        val jumpToTarget = !targetDeviceId.isNullOrBlank()
+        if (jumpToTarget) targetsManager.setPendingTargetDeviceId(targetDeviceId)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.updatePadding(left = safe.left, top = safe.top, right = safe.right, bottom = safe.bottom)
@@ -116,13 +122,18 @@ internal class ExternalControlScreenManager(
         bindActions()
         binding.setFixedElementIds()
         bindHelpFocus()
-        observe(openControllers)
-        if (openControllers) {
-            userSwitchedView = true
-            applyView(RemoteControlDecisionStore.VIEW_THIS, persist = false)
-            binding.externalControlScroll.post { revealControllers() }
-        } else {
-            applyView(RemoteControlDecisionStore.VIEW_CONTROL, persist = false)
+        observe(openControllers || jumpToTarget)
+        when {
+            jumpToTarget -> {
+                userSwitchedView = true
+                applyView(RemoteControlDecisionStore.VIEW_CONTROL, persist = false)
+            }
+            openControllers -> {
+                userSwitchedView = true
+                applyView(RemoteControlDecisionStore.VIEW_THIS, persist = false)
+                binding.externalControlScroll.post { revealControllers() }
+            }
+            else -> applyView(RemoteControlDecisionStore.VIEW_CONTROL, persist = false)
         }
     }
 
@@ -157,9 +168,14 @@ internal class ExternalControlScreenManager(
         sections.externalControlTargetCommands.isVisible = showControl && hasTargetPanel
         sections.externalControlSent.isVisible = showControl
         sections.externalControlThis.isVisible = !showControl
-        sections.externalControlControllers.isVisible = !showControl
+        // WINDOW.md 0.29: hide T2 and T3 in personal mode while keeping T5 visible.
+        sections.externalControlControllers.isVisible = !showControl && !lastState.personalMode
+        if (lastState.personalMode) {
+            sections.externalControlWaiting.isVisible = false
+        }
         sections.externalControlCommands.isVisible = !showControl
         sections.externalControlLog.isVisible = !showControl
+        binding.textExternalControlViewState.isVisible = showControl
         val targetTab = if (showControl) TAB_CONTROL_INDEX else TAB_THIS_INDEX
         if (binding.tabExternalControlView.selectedTabPosition != targetTab) {
             binding.tabExternalControlView.getTabAt(targetTab)?.select()
@@ -176,6 +192,7 @@ internal class ExternalControlScreenManager(
 
     fun onResume() {
         viewModel.refreshCommands()
+        viewModel.refreshPersonalMode()
         if (activeView == RemoteControlDecisionStore.VIEW_CONTROL) {
             targetsManager?.onViewBecameActive()
         }
@@ -231,6 +248,8 @@ internal class ExternalControlScreenManager(
 
     private fun bindActions() {
         sections.rowExternalControlListening.setOnCheckedChangeListener(viewModel::setListening)
+        sections.rowExternalControlAskLockScreen.setOnCheckedChangeListener(viewModel::setAskLockScreen)
+        ViewCompat.setAccessibilityHeading(sections.textExternalControlAsksTitle, true)
         sections.btnExternalControlDecline.setOnClickListener { answer(accepted = false) }
         sections.btnExternalControlAllow.setOnClickListener { answer(accepted = true) }
         sections.btnExternalControlFullLog.setOnClickListener { setFullLog(true) }
@@ -297,6 +316,9 @@ internal class ExternalControlScreenManager(
             entries = it
             renderLog()
         }
+        val askToggle = sections.rowExternalControlAskLockScreen
+        activity.collectOnLifecycle(viewModel.askLockScreen, block = askToggle::setCheckedSilently)
+        activity.collectOnLifecycle(viewModel.askHistory, block = infoSection::renderAsks)
         activity.collectOnLifecycle(viewModel.lastView) { savedView ->
             if (!openControllers && !userSwitchedView) {
                 applyView(savedView, persist = false)
@@ -317,13 +339,24 @@ internal class ExternalControlScreenManager(
 
     private fun renderState(state: ExternalControlState) {
         lastState = state
+        val showThis = activeView == RemoteControlDecisionStore.VIEW_THIS
+        sections.externalControlControllers.isVisible = showThis && !state.personalMode
+        if (state.personalMode) {
+            sections.externalControlWaiting.isVisible = false
+        }
         sections.rowExternalControlListening.setCheckedSilently(state.listening)
         if (state.listening) {
             sections.rowExternalControlListening.setSubtitle(null)
         } else {
             sections.rowExternalControlListening.setSubtitle(R.string.external_control_switch_note)
         }
-        sections.textExternalControlWriteError.isVisible = ExternalControlViewModel.LISTENING in state.failedRows
+        val askWriteFailed = ExternalControlViewModel.ASK_LOCK_SCREEN in state.failedRows
+        sections.textExternalControlWriteError.isVisible =
+            askWriteFailed || ExternalControlViewModel.LISTENING in state.failedRows
+        // A failed save leaves the stored value unchanged, so its flow never re-emits to undo the tap.
+        if (askWriteFailed) {
+            sections.rowExternalControlAskLockScreen.setCheckedSilently(viewModel.askLockScreen.value)
+        }
         sections.layoutExternalControlRefusalOffer.isVisible = state.showRefusalOffer
         currentNewDeviceOffer = state.newDeviceOffer
         sections.layoutExternalControlNewDeviceOffer.isVisible = state.newDeviceOffer != null
@@ -349,6 +382,10 @@ internal class ExternalControlScreenManager(
         stateSummaryText = activity.getString(connection.labelRes)
         sections.textExternalControlState.text = stateSummaryText
         sections.textExternalControlState.setContractElementId(connection.elementId)
+        binding.textExternalControlViewState.text = stateSummaryText
+        binding.textExternalControlViewState.setContractElementId(
+            ExternalControlElementIds.VIEW_STATE.takeIf { connection.elementId != null },
+        )
         if (!sections.headerExternalControlThis.isExpanded()) {
             sections.headerExternalControlThis.setSummary(stateSummaryText)
         }
@@ -406,13 +443,17 @@ internal class ExternalControlScreenManager(
         )
 
         accessTableView.bind(
-            visible = state.listening && controllers.isNotEmpty(),
-            controllers = controllers,
-            grants = state.grants,
-            commands = state.commands,
-            selectedKey = state.selectedControllerKey,
-            undoState = state.undoState,
-            saveFailed = state.tableSaveFailed,
+            AccessTableBindState(
+                visible = state.listening && controllers.isNotEmpty(),
+                controllers = controllers,
+                grants = state.grants,
+                commands = state.commands,
+                newDeviceTemplates = state.newDeviceTemplates,
+                activeTransports = ExternalControlGrantPlanHelper.activeTransports(state, controllers),
+                pickerTarget = state.pickerTarget,
+                undoState = state.undoState,
+                saveFailed = state.tableSaveFailed,
+            ),
         )
         binding.externalControlScroll.post {
             accessTableView.updateStickyHeader(binding.externalControlScroll)
@@ -447,7 +488,9 @@ internal class ExternalControlScreenManager(
                 activity.getString(R.string.external_control_summary_controllers, allowed, controllers.size, online)
             }
         }
-        sections.headerExternalControlControllers.setSummary(summary)
+        // Expanded, the body says the same: a second copy right above it reads as a stutter.
+        val header = sections.headerExternalControlControllers
+        header.setSummary(summary.takeUnless { header.isExpanded() })
     }
 
     private fun revealControllers() {
@@ -462,23 +505,33 @@ internal class ExternalControlScreenManager(
         }
     }
 
-    override fun onSelectController(key: RemoteControllerKey?) {
-        viewModel.selectController(key)
+    override fun onSelectPickerTarget(target: ExternalControlPickerTarget) {
+        viewModel.selectPickerTarget(target)
     }
 
     override fun onSelectRow(row: RemoteCommandTableRow, level: RemoteAccessLevel) {
         val state = viewModel.state.value
         val controllers = tableControllers(state)
         val targets = targetControllers(state, controllers)
-        val plan = RemoteCommandGrantTable.planRowChange(
-            row = row,
-            targetLevel = level,
-            targetControllers = targets.map { RemoteControllerTargetRef(it.key, it.device.deviceName) },
-            grantsByKey = state.grants.associateBy(RemoteControllerGrant::key),
-            allSpecs = state.commands,
-            isAllDevicesMode = state.selectedControllerKey == null,
-        )
-        val singleRowClass = if (state.selectedControllerKey != null) row.riskClass else null
+        val plan = if (state.pickerTarget is ExternalControlPickerTarget.NewDevices) {
+            RemoteCommandGrantTable.planTemplateRowChange(
+                row = row,
+                targetLevel = level,
+                transports = ExternalControlGrantPlanHelper.activeTransports(state, controllers),
+                templatesByTransport = state.newDeviceTemplates,
+                allSpecs = state.commands,
+            )
+        } else {
+            RemoteCommandGrantTable.planRowChange(
+                row = row,
+                targetLevel = level,
+                targetControllers = targets.map { RemoteControllerTargetRef(it.key, it.device.deviceName) },
+                grantsByKey = state.grants.associateBy(RemoteControllerGrant::key),
+                allSpecs = state.commands,
+                isAllDevicesMode = state.pickerTarget is ExternalControlPickerTarget.AllDevices,
+            )
+        }
+        val singleRowClass = if (state.pickerTarget is ExternalControlPickerTarget.Device) row.riskClass else null
         commitGrantPlan(plan, singleRowClass = singleRowClass, singleController = targets.singleOrNull())
     }
 
@@ -486,32 +539,35 @@ internal class ExternalControlScreenManager(
         val state = viewModel.state.value
         val controllers = tableControllers(state)
         val targets = targetControllers(state, controllers)
-        val plan = RemoteCommandGrantTable.planGroupChange(
-            group = group,
-            targetLevel = level,
-            targetControllers = targets.map { RemoteControllerTargetRef(it.key, it.device.deviceName) },
-            grantsByKey = state.grants.associateBy(RemoteControllerGrant::key),
-            allSpecs = state.commands,
-        )
+        val plan = if (state.pickerTarget is ExternalControlPickerTarget.NewDevices) {
+            RemoteCommandGrantTable.planTemplateGroupChange(
+                group = group,
+                targetLevel = level,
+                transports = ExternalControlGrantPlanHelper.activeTransports(state, controllers),
+                templatesByTransport = state.newDeviceTemplates,
+                allSpecs = state.commands,
+            )
+        } else {
+            RemoteCommandGrantTable.planGroupChange(
+                group = group,
+                targetLevel = level,
+                targetControllers = targets.map { RemoteControllerTargetRef(it.key, it.device.deviceName) },
+                grantsByKey = state.grants.associateBy(RemoteControllerGrant::key),
+                allSpecs = state.commands,
+            )
+        }
         commitGrantPlan(plan, singleRowClass = null, singleController = targets.singleOrNull())
     }
 
     override fun onBulkAction(action: RemoteBulkAction) {
         val state = viewModel.state.value
         val controllers = tableControllers(state)
-        val groups = RemoteCommandGrantTable.buildGroups(state.commands)
-        val plan = RemoteCommandGrantTable.planBulkAction(
-            action = action,
-            groups = groups,
-            selectedKey = state.selectedControllerKey,
-            allControllers = controllers.map { RemoteControllerTargetRef(it.key, it.device.deviceName) },
-            grantsByKey = state.grants.associateBy(RemoteControllerGrant::key),
-            allSpecs = state.commands,
-        )
+        val transports = ExternalControlGrantPlanHelper.activeTransports(state, controllers)
+        val effectivePlan = ExternalControlGrantPlanHelper.planBulkAction(action, state, controllers, transports)
         val singleController = state.selectedControllerKey?.let { key ->
             controllers.firstOrNull { it.key == key }
         }
-        commitGrantPlan(plan, singleRowClass = null, singleController = singleController)
+        commitGrantPlan(effectivePlan, singleRowClass = null, singleController = singleController)
     }
 
     override fun onUndo() {
@@ -532,9 +588,13 @@ internal class ExternalControlScreenManager(
         singleController: RemoteControlController?,
     ) {
         if (plan.changedCellCount == 0) return
-        val singleAct = singleRowClass != null && singleController != null && plan.affectedKeys.size == 1
+        val state = viewModel.state.value
+        val singleAct = !plan.isAllToAll &&
+            singleRowClass != null &&
+            singleController != null &&
+            plan.affectedKeys.size == 1
         when {
-            plan.raisedNonSafeClasses.isEmpty() -> applyPlanWithNotifications(plan)
+            !plan.isAllToAll && plan.raisedNonSafeClasses.isEmpty() -> applyPlanWithNotifications(plan)
             singleAct -> {
                 val controller = requireNotNull(singleController)
                 val riskClass = requireNotNull(singleRowClass)
@@ -551,26 +611,15 @@ internal class ExternalControlScreenManager(
                 }
             }
             else -> {
-                val state = viewModel.state.value
-                val allControllers = tableControllers(state)
-                val who = if (
-                    state.selectedControllerKey == null ||
-                    singleController == null ||
-                    plan.affectedKeys.any { it != singleController.key }
-                ) {
-                    activity.getString(R.string.external_control_all_devices, allControllers.size)
-                } else {
-                    singleController.device.deviceName
-                }
-                val classNames = plan.raisedNonSafeClasses.joinToString(", ") {
-                    activity.getString(it.externalControlLabel())
-                }
-                confirmAlways(
-                    activity.getString(R.string.external_control_bulk_always_body, who, classNames),
-                    ExternalControlElementIds.BULK_ALWAYS_BODY,
-                ) {
-                    applyPlanWithNotifications(plan)
-                }
+                val confirmation = ExternalControlGrantPlanHelper.buildConfirmation(
+                    context = activity,
+                    state = state,
+                    controllers = tableControllers(state),
+                    plan = plan,
+                    singleController = singleController,
+                    onConfirm = { applyPlanWithNotifications(plan) },
+                )
+                confirmAlways(confirmation.message, confirmation.bodyId, confirmation.onConfirm)
             }
         }
     }
@@ -620,8 +669,9 @@ internal class ExternalControlScreenManager(
     }
 
     private suspend fun renderPrompt(prompt: RemoteCommandConsentPrompt?) {
-        sections.externalControlWaiting.isVisible = prompt != null
-        if (prompt == null) return
+        val showPrompt = prompt != null && !lastState.personalMode
+        sections.externalControlWaiting.isVisible = showPrompt
+        if (!showPrompt || prompt == null) return
         sections.headerExternalControlWaiting.setExpanded(true)
         sections.textExternalControlPrompt.text = prompt.title
         sections.textExternalControlDescription.text = prompt.description

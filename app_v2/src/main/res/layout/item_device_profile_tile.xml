@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One pressable tile in the device-profile picker grid: a horizontal card with a small leading
      icon, a large title (+ optional inline Recommended badge) and a description, so each tile is
-     information-rich. The description maxLines below is the COLLAPSED state only: the selected tile
-     is expanded to its full text at runtime, so the chosen profile can be read end to end (S1383).
+     information-rich. The description is never clamped: it is what tells profiles apart.
      Clickable/focusable with ripple and elevation; the selected state (stroke) and the expansion are
-     both applied by DeviceProfileTileAdapter. -->
+     the "Current" badge are applied by DeviceProfileTileAdapter. -->
 <com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -72,12 +71,26 @@
                 tools:text="Recommended" />
 
             <TextView
+                android:id="@+id/tvProfileTileCurrent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_tiny"
+                android:drawableStart="@drawable/ic_check"
+                android:drawablePadding="@dimen/token_spacing_4"
+                android:drawableTint="?attr/colorPrimary"
+                android:gravity="center_vertical"
+                android:text="@string/profile_current_badge"
+                android:textColor="?attr/colorPrimary"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <TextView
                 android:id="@+id/tvProfileTileDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:maxLines="2"
-                android:ellipsize="end"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp"
                 tools:text="Best for tablets, Chromebooks, and Samsung DeX. Optimizes grid layout." />

@@ -44,8 +44,13 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $declaredIdPattern = 'android:id="@\+id/(\w+)"'
@@ -53,7 +58,7 @@ $anyIdPattern = 'android:id="@\+?id/(\w+)"'
 
 function Get-LayoutIds {
     param([string]$Path, [string]$Pattern)
-    return @([regex]::Matches((Get-Content $Path -Raw), $Pattern) |
+    return @([regex]::Matches((Get-FmsFileDoContent $Path -Raw), $Pattern) |
         ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 }
 
@@ -64,9 +69,9 @@ $landDir = Join-Path $repoRoot 'app_v2/src/main/res/layout-land'
 $w600Dir = Join-Path $repoRoot 'app_v2/src/main/res/layout-w600dp'
 $sharedVariantCount = 0
 
-if ((Test-Path $landDir) -and (Test-Path $w600Dir)) {
-    $landFiles = Get-ChildItem $landDir -Filter *.xml | ForEach-Object Name
-    $w600Files = Get-ChildItem $w600Dir -Filter *.xml | ForEach-Object Name
+if ((Test-FmsFileDoPath $landDir) -and (Test-FmsFileDoPath $w600Dir)) {
+    $landFiles = Get-FmsFileDoChildItem $landDir -Filter *.xml -File | ForEach-Object Name
+    $w600Files = Get-FmsFileDoChildItem $w600Dir -Filter *.xml -File | ForEach-Object Name
     $shared = @($landFiles | Where-Object { $w600Files -contains $_ })
     $sharedVariantCount = $shared.Count
 
@@ -89,27 +94,23 @@ $srcRoot = Join-Path $repoRoot 'app_v2/src'
 $mainResRoot = Join-Path $srcRoot 'main/res'
 $sharedFlavorCount = 0
 
-if ((Test-Path $srcRoot) -and (Test-Path $mainResRoot)) {
-    $flavorDirs = Get-ChildItem $srcRoot -Directory | Where-Object { $_.Name -ne 'main' }
-    foreach ($flavorDir in $flavorDirs) {
-        $flavorRes = Join-Path $flavorDir.FullName 'res'
-        if (-not (Test-Path $flavorRes)) { continue }
-        $layoutDirs = Get-ChildItem $flavorRes -Directory -Filter 'layout*' -ErrorAction SilentlyContinue
-        foreach ($layoutDir in $layoutDirs) {
-            $mainLayoutDir = Join-Path $mainResRoot $layoutDir.Name
-            if (-not (Test-Path $mainLayoutDir)) { continue }
-            foreach ($file in (Get-ChildItem $layoutDir.FullName -Filter *.xml)) {
-                $mainFile = Join-Path $mainLayoutDir $file.Name
-                if (-not (Test-Path $mainFile)) { continue }
-                $sharedFlavorCount++
-                $idsMain = Get-LayoutIds $mainFile $declaredIdPattern
-                $idsOverride = Get-LayoutIds $file.FullName $anyIdPattern
-                $missing = @($idsMain | Where-Object { $idsOverride -notcontains $_ })
-                if ($missing.Count -gt 0) {
-                    $rel = "$($flavorDir.Name)/res/$($layoutDir.Name)/$($file.Name)"
-                    $violations.Add("[flavor-override] $rel - dropped from src/main: $($missing -join ', ')")
-                }
-            }
+if ((Test-FmsFileDoPath $srcRoot) -and (Test-FmsFileDoPath $mainResRoot)) {
+    $flavorResRoots = @(Get-FmsFileDoChildItem $srcRoot -Directory | Where-Object { $_.Name -ne 'main' } |
+            ForEach-Object { Join-Path $_.FullName 'res' } | Where-Object { Test-FmsFileDoPath $_ })
+    $layoutDirs = @(if ($flavorResRoots.Count) { Get-FmsFileDoChildItem -LiteralPath $flavorResRoots -Directory -Filter 'layout*' })
+    $layoutDirs = @($layoutDirs | Where-Object { Test-FmsFileDoPath (Join-Path $mainResRoot $_.Name) })
+    $layoutFiles = @(if ($layoutDirs.Count) { Get-FmsFileDoChildItem -LiteralPath $layoutDirs.FullName -Filter *.xml -File })
+    foreach ($file in $layoutFiles) {
+        $layoutDir = $file.Directory
+        $mainFile = Join-Path (Join-Path $mainResRoot $layoutDir.Name) $file.Name
+        if (-not (Test-FmsFileDoPath $mainFile)) { continue }
+        $sharedFlavorCount++
+        $idsMain = Get-LayoutIds $mainFile $declaredIdPattern
+        $idsOverride = Get-LayoutIds $file.FullName $anyIdPattern
+        $missing = @($idsMain | Where-Object { $idsOverride -notcontains $_ })
+        if ($missing.Count -gt 0) {
+            $rel = "$($layoutDir.Parent.Parent.Name)/res/$($layoutDir.Name)/$($file.Name)"
+            $violations.Add("[flavor-override] $rel - dropped from src/main: $($missing -join ', ')")
         }
     }
 }

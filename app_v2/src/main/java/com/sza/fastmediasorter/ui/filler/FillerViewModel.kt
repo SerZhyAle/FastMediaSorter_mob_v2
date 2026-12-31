@@ -46,6 +46,8 @@ data class FillerUiState(
     val writtenBytes: Long = 0,
     /** Null until the run has been observed long enough for a time to be honest. */
     val remainingMillis: Long? = null,
+    /** Recent-window write speed in bytes per second, or null until enough samples arrive. */
+    val bytesPerSecond: Long? = null,
     val pending: FillerPlace? = null,
     val outcome: FillerOutcome? = null,
     val reserveBytes: Long = FILLER_RESERVE_BYTES,
@@ -133,7 +135,14 @@ class FillerViewModel @Inject constructor(
         estimator.reset()
         estimator.record(0, nowMillis())
         mutableState.update {
-            it.copy(running = true, plannedBytes = planned, writtenBytes = 0, remainingMillis = null, outcome = null)
+            it.copy(
+                running = true,
+                plannedBytes = planned,
+                writtenBytes = 0,
+                remainingMillis = null,
+                bytesPerSecond = null,
+                outcome = null,
+            )
         }
         run = viewModelScope.launch {
             var outcome = FillerOutcome.CANCELLED
@@ -142,7 +151,11 @@ class FillerViewModel @Inject constructor(
                     engine.run(place.target, current.reserveBytes) { written ->
                         estimator.record(written, nowMillis())
                         mutableState.update {
-                            it.copy(writtenBytes = written, remainingMillis = estimator.remainingMillis(planned))
+                            it.copy(
+                                writtenBytes = written,
+                                remainingMillis = estimator.remainingMillis(planned),
+                                bytesPerSecond = estimator.bytesPerSecond(),
+                            )
                         }
                     },
                 )
@@ -174,7 +187,13 @@ class FillerViewModel @Inject constructor(
         val residual = pendingSession != null
         val shown = if (residual && outcome != FillerOutcome.BUSY) FillerOutcome.CLEANUP_INCOMPLETE else outcome
         mutableState.update {
-            it.copy(running = false, remainingMillis = null, outcome = shown, reserveBytes = FILLER_RESERVE_BYTES)
+            it.copy(
+                running = false,
+                remainingMillis = null,
+                bytesPerSecond = null,
+                outcome = shown,
+                reserveBytes = FILLER_RESERVE_BYTES,
+            )
         }
         select(place.target.location)
     }

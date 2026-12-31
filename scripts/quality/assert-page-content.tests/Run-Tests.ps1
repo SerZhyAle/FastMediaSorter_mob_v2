@@ -12,7 +12,12 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-page-content.ps1')).Path
 $passed = 0
@@ -42,15 +47,15 @@ $cleanPage = @'
 function New-Fixture {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s3452-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
-    New-Item -ItemType Directory -Path $root -Force | Out-Null
-    foreach ($name in $pageNames) { Set-Content -LiteralPath (Join-Path $root $name) -Value $cleanPage -Encoding utf8 }
+    New-FmsFileDoItem -ItemType Directory -Path $root -Force | Out-Null
+    foreach ($name in $pageNames) { Set-FmsFileDoContent -LiteralPath (Join-Path $root $name) -Value $cleanPage -Encoding utf8 }
     return $root
 }
 
 function Set-Page([string]$root, [string]$name, [string]$text) {
     $path = Join-Path $root $name
-    New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
-    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath $path -Value $text -Encoding utf8
 }
 
 function Invoke-Case([string]$Name, [string]$Root, [int]$ExpectedExit, [string]$ExpectedText) {
@@ -137,11 +142,11 @@ try {
     Invoke-Case 'a footer before #get fails' $r 1 'FAIL [ORDER] nolegal.html: the sequence site-header, H1, #get, site-footer is broken'
 
     $r = New-Fixture
-    Remove-Item -LiteralPath (Join-Path $r 'nolegal-uk.html')
+    Remove-FmsFileDoItem -Path (Join-Path $r 'nolegal-uk.html') -Permanent
     Invoke-Case 'a missing page cannot verify' $r 2 'page not found: nolegal-uk.html'
 }
 finally {
-    foreach ($dir in $fixtures) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-page-content tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

@@ -28,18 +28,23 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
 $gateSource = Join-Path $repoRoot 'scripts/quality/assert-wear-mirrored-strings.ps1'
 $localeSetSource = Join-Path $repoRoot 'scripts/utils/locale-set.ps1'
 foreach ($required in @($gateSource, $localeSetSource)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "assert-wear-mirrored-strings.tests: COULD NOT VERIFY - missing $required" -ErrorAction Continue
         exit 2
     }
@@ -61,34 +66,35 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 # Writes one values*/strings.xml. $Entries is key -> text.
 function Write-StringTable([string]$ResRoot, [string]$Locale, [hashtable]$Entries) {
     $dir = Join-Path $ResRoot $Locale
-    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $dir | Out-Null
     $lines = @('<?xml version="1.0" encoding="utf-8"?>', '<resources>')
     foreach ($key in ($Entries.Keys | Sort-Object)) {
         $lines += "    <string name=""$key"">$($Entries[$key])</string>"
     }
     $lines += '</resources>'
-    Set-Content -LiteralPath (Join-Path $dir 'strings.xml') -Value ($lines -join "`n") -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'strings.xml') -Value ($lines -join "`n") -Encoding utf8NoBOM
 }
 
 # Builds a throwaway repository and returns its root. $Phone/$Watch are locale -> (key -> text).
 # $Declaration is the literal .psd1 body; $null writes no declaration file at all.
 function New-Sandbox([hashtable]$Phone, [hashtable]$Watch, [string]$Declaration) {
     $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) ("s2562-" + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/quality') | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/utils') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/quality') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/utils') | Out-Null
 
-    Copy-Item -LiteralPath $gateSource -Destination (Join-Path $sandbox 'scripts/quality/assert-wear-mirrored-strings.ps1')
-    Copy-Item -LiteralPath $localeSetSource -Destination (Join-Path $sandbox 'scripts/utils/locale-set.ps1')
+    Copy-FmsFileDoItem -Source $gateSource -Destination (Join-Path $sandbox 'scripts/quality/assert-wear-mirrored-strings.ps1') -Replace -Permanent
+    Copy-FmsFileDoItem -Source $localeSetSource -Destination (Join-Path $sandbox 'scripts/utils/locale-set.ps1') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
 
     if ($null -ne $Declaration) {
-        Set-Content -LiteralPath (Join-Path $sandbox 'scripts/quality/wear-mirrored-strings.psd1') `
+        Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'scripts/quality/wear-mirrored-strings.psd1') `
             -Value $Declaration -Encoding utf8NoBOM
     }
 
     $phoneRes = Join-Path $sandbox 'app_v2/src/main/res'
     $watchRes = Join-Path $sandbox 'wear/src/main/res'
-    New-Item -ItemType Directory -Force -Path $phoneRes | Out-Null
-    New-Item -ItemType Directory -Force -Path $watchRes | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $phoneRes | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $watchRes | Out-Null
     foreach ($locale in $Phone.Keys) { Write-StringTable $phoneRes $locale $Phone[$locale] }
     foreach ($locale in $Watch.Keys) { Write-StringTable $watchRes $locale $Watch[$locale] }
 
@@ -114,7 +120,7 @@ function Assert-Scopes([string]$Name, [hashtable]$Phone, [hashtable]$Watch, [str
         Assert-That "$Name / -Scope All" ($all -eq $ExpectAll) "expected exit $ExpectAll, got $all"
     }
     finally {
-        Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     }
 }
 
@@ -228,7 +234,7 @@ try {
     Assert-That 'H1 no authored locale present -> exit 2' ($codeH -eq 2) "expected exit 2, got $codeH"
 }
 finally {
-    Remove-Item -LiteralPath $sandboxH -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandboxH -Permanent -IgnoreErrors
 }
 
 # --- I: without -Gate the gate reports advisorily and exits 0, the shape its siblings use. The
@@ -243,7 +249,7 @@ try {
     Assert-That 'I1 advisory run exits 0' ($codeI -eq 0) "expected exit 0, got $codeI"
 }
 finally {
-    Remove-Item -LiteralPath $sandboxI -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandboxI -Permanent -IgnoreErrors
 }
 
 # --- J: the live repository under the scope post-change.ps1 actually passes. The cases above prove

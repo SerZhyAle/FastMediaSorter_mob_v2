@@ -3,7 +3,10 @@ package com.sza.fastmediasorter.ui.common.widget
 import android.content.Context
 import android.content.res.TypedArray
 import android.graphics.drawable.Drawable
+import android.os.Bundle
+import android.os.Parcelable
 import android.util.AttributeSet
+import android.util.SparseArray
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -112,6 +115,19 @@ class SettingsToggleRow @JvmOverloads constructor(
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
         helpTarget.place()
+    }
+
+    override fun dispatchSaveInstanceState(container: SparseArray<Parcelable>) = dispatchFreezeSelfOnly(container)
+
+    override fun dispatchRestoreInstanceState(container: SparseArray<Parcelable>) = dispatchThawSelfOnly(container)
+
+    override fun onSaveInstanceState(): Parcelable =
+        RowSavedState.wrap(super.onSaveInstanceState()) { putBoolean(STATE_CHECKED, isChecked) }
+
+    // Silent: the listener stands for the user's own tap, and most hosts write the value to the settings.
+    override fun onRestoreInstanceState(state: Parcelable?) {
+        super.onRestoreInstanceState(RowSavedState.superStateOf(state))
+        if (state is Bundle) setCheckedSilently(state.getBoolean(STATE_CHECKED, isChecked))
     }
 
     /**
@@ -307,12 +323,28 @@ class SettingsToggleRow @JvmOverloads constructor(
             if (iconRes != 0) setIcon(iconRes)
             applyTextSize(titleView, typedArray, R.styleable.SettingsToggleRow_str_titleTextSize)
             applyTextSize(subtitleView, typedArray, R.styleable.SettingsToggleRow_str_subtitleTextSize)
+            if (typedArray.getBoolean(R.styleable.SettingsToggleRow_str_switchEnd, false)) {
+                placeSwitchAtEnd()
+            }
         }
+    }
+
+    private fun placeSwitchAtEnd() {
+        removeView(switchView)
+        addView(switchView)
+        val params = switchView.layoutParams as LayoutParams
+        params.marginStart = resources.getDimensionPixelSize(R.dimen.settings_switch_margin_end)
+        params.marginEnd = 0
+        switchView.layoutParams = params
     }
 
     private fun applyTextSize(view: TextView, typedArray: TypedArray, index: Int) {
         if (typedArray.hasValue(index)) {
             view.setTextSize(TypedValue.COMPLEX_UNIT_PX, typedArray.getDimension(index, view.textSize))
         }
+    }
+
+    private companion object {
+        const val STATE_CHECKED = "rowChecked"
     }
 }

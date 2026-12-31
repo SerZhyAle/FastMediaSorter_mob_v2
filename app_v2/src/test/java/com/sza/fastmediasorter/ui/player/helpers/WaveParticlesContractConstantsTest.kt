@@ -9,13 +9,12 @@ import kotlin.math.max
 
 /**
  * WAVE-PARTICLES section 7, rung 1 made mechanical: every section 3 constant of the phone renderer
- * ([AudioWaveParticleView]) and the watch renderer (`wear/.../ui/common/WaveParticleBackground.kt`) is
- * paired with the same value in the contract's reference implementation, which the website serves
- * byte-identical at `documentation/assets/wave-particles.js`.
+ * ([AudioWaveParticleView]) is paired with the same value in the contract's reference implementation,
+ * which the website serves byte-identical at `documentation/assets/wave-particles.js`.
  *
- * The three files are read as text, not loaded: the renderers keep their constants private, and the
- * watch lives in another module. A pair whose constant is missing on either side fails too - a rename
- * must not turn the check into a silent pass.
+ * The watch renderer moved to `com.sza.ui:wear-kit-backdrop` (FMSAND-6060), which owns its own
+ * `WaveParticlesContractConstantsTest` against WAVE-PARTICLES 0.16. A pair whose constant is missing
+ * on either side fails too - a rename must not turn the check into a silent pass.
  */
 class WaveParticlesContractConstantsTest {
 
@@ -23,9 +22,6 @@ class WaveParticlesContractConstantsTest {
     private val reference = read("documentation/assets/wave-particles.js")
     private val phone = kotlinConstants(
         read("app_v2/src/main/java/com/sza/fastmediasorter/ui/player/helpers/AudioWaveParticleView.kt")
-    )
-    private val watch = kotlinConstants(
-        read("wear/src/main/java/com/sza/fastmediasorter/wear/ui/common/WaveParticleBackground.kt")
     )
 
     @Test
@@ -39,18 +35,6 @@ class WaveParticlesContractConstantsTest {
     @Test
     fun `every phone constant equals the reference`() {
         assertPairs("phone", phone, phonePairs())
-    }
-
-    @Test
-    fun `every watch constant equals the reference`() {
-        assertPairs("watch", watch, watchPairs())
-    }
-
-    @Test
-    fun `the watch stroke is one fixed value inside the range the reduced profile allows`() {
-        val stroke = requireNotNull(watch["WAVE_STROKE_PX"]) { "watch WAVE_STROKE_PX is missing" }
-        val range = refArray("STROKE_WIDTH")
-        assertTrue("watch stroke $stroke outside $range", stroke >= range[0] && stroke <= range[1])
     }
 
     // ---- pairs: Kotlin constant name to its expected value from the reference ----
@@ -133,24 +117,6 @@ class WaveParticlesContractConstantsTest {
                 "${key}_PARTICLE_HUE_BASE" to centre
             )
         }.toMap()
-
-    private fun watchPairs(): Map<String, Double> = sharedPairs() + mapOf(
-        "RAMP_FRAMES" to refNumber("RAMP_FRAMES"),
-        "WAVE_COUNT_MIN" to profile("reduced", "lines")[0],
-        "WAVE_COUNT_MAX" to profile("reduced", "lines")[1],
-        "PARTICLE_COUNT_MIN" to profile("reduced", "particles")[0],
-        "PARTICLE_COUNT_MAX" to profile("reduced", "particles")[1],
-        "WAVE_STEP_PX" to refNumber("SAMPLE_STEP"),
-        "WAVE_STEP_JITTER_MIN" to refArray("SAMPLE_STEP_JITTER")[0],
-        "WAVE_STEP_JITTER_SPAN" to refArray("SAMPLE_STEP_JITTER")[1] - refArray("SAMPLE_STEP_JITTER")[0],
-        "WAVE_AMPLITUDE_MIN" to refArray("AMPLITUDE_FRACTION")[0],
-        "WAVE_AMPLITUDE_MAX" to refArray("AMPLITUDE_FRACTION")[1],
-        "PARTICLE_RADIUS_MIN" to refArray("PARTICLE_RADIUS")[0],
-        "PARTICLE_RADIUS_MAX" to refArray("PARTICLE_RADIUS")[1],
-        "WASH_ALPHA" to refNumber("WASH_ALPHA"),
-        "WAVE_LIGHTNESS" to refProperty("LINE_LIGHTNESS", "dark"),
-        "PARTICLE_LIGHTNESS" to refProperty("PARTICLE_LIGHTNESS", "dark")
-    )
 
     private fun assertPairs(surface: String, actual: Map<String, Double>, expected: Map<String, Double>) {
         val failures = expected.mapNotNull { (name, want) ->

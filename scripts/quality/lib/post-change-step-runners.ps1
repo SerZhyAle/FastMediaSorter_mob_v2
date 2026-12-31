@@ -9,6 +9,11 @@
 # $LASTEXITCODE in the facade`s own scope, so a child process or a module would break the very
 # behaviour this extraction must leave untouched. $root is supplied by the caller.
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 # S1338: every advisory gate that found something lands here, so the final
 # verdict can report what it could not attribute instead of swallowing it.
 $script:AdvisoryFindings = @()
@@ -51,9 +56,9 @@ $script:RewrittenSources = @()
 # Reads and consumes the verdict file of `detekt-scoped.ps1 -Fix`. $true only when that pass judged
 # the whole set clean; an absent or unreadable verdict is not a clean one, so the preflight runs.
 function Read-DetektFixVerdict([string]$Path) {
-    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $false }
     try {
-        $verdict = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+        $verdict = Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json
         if ($verdict.PSObject.Properties.Name -contains 'rewritten') {
             $script:RewrittenSources = @($verdict.rewritten | Where-Object { $_ })
         }
@@ -63,7 +68,7 @@ function Read-DetektFixVerdict([string]$Path) {
         Write-Host "  [detekt-format] WARN - unreadable fix verdict, the preflight judges: $($_.Exception.Message)" -ForegroundColor Yellow
         return $false
     }
-    finally { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $Path -Permanent -IgnoreErrors }
 }
 
 # What a closure that stopped short can truthfully say about the tree it leaves behind.
@@ -84,8 +89,8 @@ $script:ProtocolPath = Join-Path $root ("temp/metrics/post-change-runs/{0}-{1}.l
 function Write-ProtocolLine([string]$Line) {
     try {
         $dir = Split-Path -Parent $script:ProtocolPath
-        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
-        Add-Content -LiteralPath $script:ProtocolPath -Value $Line -Encoding utf8
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Force -Path $dir | Out-Null }
+        Add-FmsFileDoText -Path $script:ProtocolPath -Value $Line
     }
     catch {
         # The protocol is a convenience copy; the verdict and the telemetry journal do not depend on it.
@@ -94,7 +99,7 @@ function Write-ProtocolLine([string]$Line) {
 }
 
 function Write-ProtocolPointer {
-    if (Test-Path -LiteralPath $script:ProtocolPath) {
+    if (Test-FmsFileDoPath -LiteralPath $script:ProtocolPath) {
         Write-Host "protocol: $($script:ProtocolPath)" -ForegroundColor DarkGray
     }
 }
@@ -130,7 +135,7 @@ function Write-CapturedOutput {
 # assert-gate-hints-sync.ps1 is what keeps the two sets in step.
 $script:GateHints = @{}
 $hintFile = Join-Path $root "scripts/quality/gate-recovery-hints.psd1"
-if (Test-Path $hintFile) {
+if (Test-FmsFileDoPath $hintFile) {
     try { $script:GateHints = Import-PowerShellDataFile -LiteralPath $hintFile }
     catch { Write-Host "  [gate-hints] WARN - unreadable: $($_.Exception.Message)" -ForegroundColor Yellow }
 }
@@ -141,8 +146,8 @@ function Send-PostChangeChatVerdict {
     param([Parameter(Mandatory)][string]$Verdict)
     try {
         $cli = Join-Path $root 'scripts/utils/agent-chat.ps1'
-        if (-not (Test-Path -LiteralPath $cli)) { return }
-        $exe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $cli)) { return }
+        $exe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
         $note = "post-change $Verdict ($resolvedChangeType) $Target - $Description"
         & $exe -NoProfile -File $cli -Verb Post -Kind verdict -Note $note *> $null
     }
@@ -163,8 +168,17 @@ function Write-StepResult(
     # Advisory SKIP lines carry what the gate found, so they print even on a quiet run.
     [switch]$AlwaysShow
 ) {
-    Write-GateTelemetryRecord -Runner 'post-change' -Gate $Label -Status $Status `
-        -ExitCode $ExitCode -ElapsedMs ([Math]::Max($ElapsedMs, 0))
+    # The journal mixes per-ticket -ScopeToFile closures (seconds) with the release tier's whole-tree runs
+    # (minutes) under one gate label; without the marker generate-gate-tiers.ps1 medians both together and
+    # reads a one-file gate as a 80 s gate. Absent variable (a suite dot-sourcing this file) writes no marker.
+    $scopeFlag = Get-Variable -Name ScopeToFile -ValueOnly -ErrorAction SilentlyContinue
+    $recordScope = if ($null -eq $scopeFlag) { '' } elseif ([bool]$scopeFlag) { 'set' } else { 'tree' }
+    $telemetryArgs = @{
+        Runner = 'post-change'; Gate = $Label; Status = $Status
+        ExitCode = $ExitCode; ElapsedMs = [Math]::Max($ElapsedMs, 0)
+    }
+    if ($recordScope) { $telemetryArgs['Scope'] = $recordScope }
+    Write-GateTelemetryRecord @telemetryArgs
     if ($Status -eq 'PASS') { $script:PassedCount++ }
 
     $color = switch ($Status) {
@@ -308,6 +322,7 @@ function Invoke-Gate([string]$Label, [scriptblock]$Action) {
     }
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     Reset-PooledElapsedMs
+    $script:GateReplayHit = $null
 
     try {
         $global:LASTEXITCODE = 0
@@ -318,6 +333,12 @@ function Invoke-Gate([string]$Label, [scriptblock]$Action) {
         }
 
         $sw.Stop()
+        # FMSAND-5698: a replayed pass is journalled as a skip, never as an executed run, because
+        # generate-gate-tiers.ps1 ranks gates by the median of executed runs.
+        if ($null -ne $script:GateReplayHit) {
+            Skip-Step $Label (Get-GateReplaySkipNote $script:GateReplayHit)
+            return
+        }
         if (Test-NotApplicableVerdict -Lines $script:CaptureLines) {
             Add-NotApplicableStep -Label $Label -ElapsedMs (Get-StepElapsedMs $sw)
             return
@@ -425,11 +446,16 @@ function Invoke-AdvisoryStep([string]$Label, [scriptblock]$Action, [string]$Advi
     }
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     Reset-PooledElapsedMs
+    $script:GateReplayHit = $null
     try {
         $global:LASTEXITCODE = 0
         Invoke-CapturedAction $Action
         $exitCode = if ($LASTEXITCODE) { [int]$LASTEXITCODE } else { 0 }
         $sw.Stop()
+        if ($exitCode -eq 0 -and $null -ne $script:GateReplayHit) {
+            Skip-Step $Label (Get-GateReplaySkipNote $script:GateReplayHit)
+            return
+        }
         if ($exitCode -ne 0) {
             # Most advisory gates are project-wide ratchets whose finding may belong to another
             # ticket's WIP. A caller that knows better (the preflight judges YOUR files only)
@@ -479,6 +505,8 @@ function Invoke-FixedInputGate([string]$Label, [string[]]$Argv, [string]$GateScr
     $elapsedMs = Get-PooledElapsedMs
     # Replayed inside the verdict wrapper below, which captures it again and prints it only on red.
     $childLines = @($script:CaptureLines)
+    # Carried into the wrapper's action, because the wrapper clears it before running that action.
+    $replayHit = $script:GateReplayHit
 
     if ($exitCode -eq 3) {
         Invoke-AdvisoryStep $Label { $childLines | ForEach-Object { Write-Host $_ }; $global:LASTEXITCODE = 3 } `
@@ -493,6 +521,7 @@ function Invoke-FixedInputGate([string]$Label, [string[]]$Argv, [string]$GateScr
     Invoke-Gate $Label {
         $childLines | ForEach-Object { Write-Host $_ }
         if ($null -ne $elapsedMs) { Set-PooledElapsedMs $elapsedMs }
+        $script:GateReplayHit = $replayHit
         $global:LASTEXITCODE = $exitCode
     }
 }

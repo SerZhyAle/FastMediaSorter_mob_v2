@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.ui.player.helpers.PlayerBigButtonsModeManager
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews
 import com.sza.fastmediasorter.ui.player.helpers.PlayerHelpEntryManager
 import com.sza.fastmediasorter.ui.player.helpers.TranslationManager
+import com.sza.fastmediasorter.util.NotesFolderPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -54,6 +55,7 @@ class CommandPanelController(
     private val bigButtonsMode: Boolean = false,
     private val allowVrLaunch: () -> Boolean = { false },
     private val isTvMode: () -> Boolean = { false },
+    private val isInPipMode: () -> Boolean = { false },
 ) {
 
     /** Returns true when the current image decoded to a live animated drawable (GIF/WebP/APNG). */
@@ -100,6 +102,7 @@ class CommandPanelController(
         fun onUndoClicked()
         fun onFullscreenClicked()
         fun onSlideshowClicked()
+        fun onSlideshowSettingsClicked()
         fun onCopyPanelExpandedChanged(expanded: Boolean)
         fun onMovePanelExpandedChanged(expanded: Boolean)
         fun onInfoClicked()
@@ -154,11 +157,16 @@ class CommandPanelController(
     private val originalPaddings = mutableMapOf<Int, android.graphics.Rect>()
     private val originalContainerPaddings = mutableMapOf<Int, android.graphics.Rect>()
     private var smallControlsApplied = false
+    private var smallControlsCompactMode = false
     private val safeViews = PlayerBindingSafeViews(binding)
     private val bigButtonsModeManager = PlayerBigButtonsModeManager(binding.root.context)
 
     // Adaptive portrait layout
-    private val planner = CommandPanelLayoutPlanner(mediaCapabilities)
+    private val planner = CommandPanelLayoutPlanner(mediaCapabilities) {
+        com.sza.fastmediasorter.core.capability.CapabilityAvailabilityAccessor.isTranslationAvailable(
+            binding.root.context
+        )
+    }
     private var latestOverflowCommands: List<CommandPanelLayoutPlanner.PlayerCommand> = emptyList()
     private var latestBigButtonsBarCommands: List<CommandPanelLayoutPlanner.PlayerCommand> = emptyList()
     private var lastKnownFavoriteVisible = true
@@ -189,6 +197,17 @@ class CommandPanelController(
     }
 
     private lateinit var castMediaManager: CastController
+
+    /** True when the playing path is a castable exchange broadcast (routes CAST to exchange receivers). */
+    var isExchangeBroadcastCastAvailableProvider: (String) -> Boolean = { false }
+        set(value) {
+            field = value
+            availabilityUpdater.isExchangeBroadcastCastAvailableProvider = value
+        }
+
+    fun refreshCachedAvailability() {
+        cachedState?.let(::updateCommandAvailability)
+    }
 
     fun bindCastManager(manager: CastController) {
         castMediaManager = manager
@@ -361,6 +380,9 @@ class CommandPanelController(
         ).apply {
             isTvModeProvider = isTvMode
             isAnimatedContentProvider = this@CommandPanelController.isAnimatedContentProvider
+            isInPipModeProvider = isInPipMode
+            isExchangeBroadcastCastAvailableProvider =
+                this@CommandPanelController.isExchangeBroadcastCastAvailableProvider
         }
     }
 
@@ -376,7 +398,24 @@ class CommandPanelController(
             safeViews.btnSearchTextCmd.isVisible = false
             // S4676: the editor's actions live only in this menu, so it must stay reachable while editing.
             safeViews.btnOverflowMenu.isVisible = true
+            if (isNote(state)) hideFileCommandsForNote()
         }
+    }
+
+    private fun isNote(state: PlayerViewModel.PlayerState): Boolean =
+        NotesFolderPolicy.isNotePath(state.currentFile?.path.orEmpty())
+
+    /** An open note keeps back, delete and the editor menu; neighbouring files and copy/move leave. */
+    private fun hideFileCommandsForNote() {
+        listOf(
+            binding.btnPreviousCmd,
+            binding.btnNextCmd,
+            binding.btnFavorite,
+            binding.btnFullscreenCmd,
+            safeViews.btnRenameCmd,
+            safeViews.copyToPanel,
+            safeViews.moveToPanel,
+        ).forEach { it.isVisible = false }
     }
 
     /**
@@ -423,12 +462,21 @@ class CommandPanelController(
         }
     }
 
-    /** Apply small controls layout (50% height, margins, and paddings) if not already applied */
-    fun applySmallControlsIfNeeded() {
-        if (smallControlsApplied) return
+    /**
+     * Apply small controls layout without dropping topCommandPanel buttons below the touch floor.
+     * Ordinary/showSmallControls mode keeps at least 48dp (token_touch_target_min); global compact
+     * mode (useCompactElements) respects the 24dp compact floor (docs/ui/PHONE_SIZE_PROFILE.md).
+     * Never scales topCommandPanel padding, which carries status-bar and display-cutout insets.
+     */
+    fun applySmallControlsIfNeeded(compactElementsMode: Boolean = false) {
+        if (smallControlsApplied && smallControlsCompactMode == compactElementsMode) return
+
+        val minButtonHeightPx = binding.root.resources.getDimensionPixelSize(
+            if (compactElementsMode) R.dimen.toolbar_row_height_compact else R.dimen.token_touch_target_min
+        )
+        val firstApply = !smallControlsApplied
 
         commandPanelButtons().forEach { button ->
-            // Scale button height
             val baseline = originalCommandButtonHeights.getOrPut(button.id) {
                 resolveOriginalButtonHeight(button)
             }
@@ -443,9 +491,9 @@ class CommandPanelController(
 
             val params = button.layoutParams
             if (params != null) {
-                params.height = (baseline * SMALL_CONTROLS_SCALE).roundToInt().coerceAtLeast(1)
+                params.height = (baseline * SMALL_CONTROLS_SCALE).roundToInt().coerceAtLeast(minButtonHeightPx)
 
-                if (params is android.view.ViewGroup.MarginLayoutParams) {
+                if (firstApply && params is android.view.ViewGroup.MarginLayoutParams) {
                     originalMargins.putIfAbsent(
                         button.id,
                         android.graphics.Rect(
@@ -467,22 +515,37 @@ class CommandPanelController(
                 button.layoutParams = params
             }
 
-            originalPaddings.putIfAbsent(
-                button.id,
-                android.graphics.Rect(button.paddingLeft, button.paddingTop, button.paddingRight, button.paddingBottom)
-            )
+            if (firstApply) {
+                originalPaddings.putIfAbsent(
+                    button.id,
+                    android.graphics.Rect(
+                        button.paddingLeft,
+                        button.paddingTop,
+                        button.paddingRight,
+                        button.paddingBottom
+                    )
+                )
 
-            button.setPadding(
-                (button.paddingLeft * SMALL_CONTROLS_SCALE).roundToInt(),
-                (button.paddingTop * SMALL_CONTROLS_SCALE).roundToInt(),
-                (button.paddingRight * SMALL_CONTROLS_SCALE).roundToInt(),
-                (button.paddingBottom * SMALL_CONTROLS_SCALE).roundToInt()
-            )
+                button.setPadding(
+                    (button.paddingLeft * SMALL_CONTROLS_SCALE).roundToInt(),
+                    (button.paddingTop * SMALL_CONTROLS_SCALE).roundToInt(),
+                    (button.paddingRight * SMALL_CONTROLS_SCALE).roundToInt(),
+                    (button.paddingBottom * SMALL_CONTROLS_SCALE).roundToInt()
+                )
+            }
         }
 
-        // Scale command panel container paddings
+        if (firstApply) {
+            scaleDestinationPanelPaddings()
+        }
+
+        smallControlsApplied = true
+        smallControlsCompactMode = compactElementsMode
+    }
+
+    private fun scaleDestinationPanelPaddings() {
+        // Exclude topCommandPanel so status-bar and cutout inset paddings stay untouched.
         val containers = listOf(
-            binding.topCommandPanel,
             safeViews.copyToPanel,
             safeViews.moveToPanel,
             safeViews.copyToButtonsGrid,
@@ -507,8 +570,6 @@ class CommandPanelController(
                 (container.paddingBottom * SMALL_CONTROLS_SCALE).roundToInt()
             )
         }
-
-        smallControlsApplied = true
     }
 
     /** Restore original button heights, margins, and paddings if small controls were applied */
@@ -548,9 +609,8 @@ class CommandPanelController(
             }
         }
 
-        // Restore container paddings
+        // Restore container paddings (topCommandPanel padding is inset-managed and never scaled)
         val containers = listOf(
-            binding.topCommandPanel,
             safeViews.copyToPanel,
             safeViews.moveToPanel,
             safeViews.copyToButtonsGrid,
@@ -570,6 +630,7 @@ class CommandPanelController(
         }
 
         smallControlsApplied = false
+        smallControlsCompactMode = false
     }
 
     private fun commandPanelButtons(): List<View> = listOfNotNull(
@@ -652,7 +713,7 @@ class CommandPanelController(
 
         val editorOpen = callback.isTextEditorOpen()
         val commands = latestOverflowCommands.filterNot {
-            editorOpen && it == CommandPanelLayoutPlanner.PlayerCommand.SEND_TO
+            editorOpen && (it == CommandPanelLayoutPlanner.PlayerCommand.SEND_TO || isNote(state))
         }
         if (commands.isEmpty() && !editorOpen) return
 
@@ -707,12 +768,18 @@ class CommandPanelController(
                 callback.onSendToOverflowSubMenuRequested(popup.menu, cmd.priority)
                 continue
             }
-            val title = if (cmd == CommandPanelLayoutPlanner.PlayerCommand.EDIT) {
-                context.getString(
-                    CommandPanelLayoutPlanner.PlayerCommand.editTitleResFor(currentFile.type)
-                )
-            } else {
-                context.getString(cmd.titleResId)
+            val title = when (cmd) {
+                CommandPanelLayoutPlanner.PlayerCommand.EDIT ->
+                    context.getString(CommandPanelLayoutPlanner.PlayerCommand.editTitleResFor(currentFile.type))
+                CommandPanelLayoutPlanner.PlayerCommand.CAST ->
+                    context.getString(
+                        if (isExchangeBroadcastCastAvailableProvider(currentFile.path)) {
+                            R.string.exchange_cast_send
+                        } else {
+                            cmd.titleResId
+                        }
+                    )
+                else -> context.getString(cmd.titleResId)
             }
             val targetMenu: android.view.Menu =
                 editSubMenu?.takeIf { cmd in EDIT_SUBMENU_COMMANDS } ?: popup.menu
@@ -820,6 +887,7 @@ class CommandPanelController(
             R.id.menu_stream_info -> callback.onStreamInfoClicked()
             R.id.menu_fullscreen -> callback.onFullscreenClicked()
             R.id.menu_slideshow -> callback.onSlideshowClicked()
+            R.id.menu_slideshow_settings -> callback.onSlideshowSettingsClicked()
             R.id.menu_random -> callback.onRandomClicked()
             R.id.menu_rename -> callback.onRenameClicked()
             R.id.menu_lyrics -> callback.onLyricsClicked()
@@ -968,10 +1036,14 @@ class CommandPanelController(
         return profile == ResourceProfile.AUDIO_LIBRARY || profile == ResourceProfile.PHOTO_STORAGE
     }
 
-    /** Pixel width available for the center adaptive group in portrait mode. Fixed anchors: Back (left) + Previous + Next (right) = 3 × 40dp. */
+    /**
+     * Pixel width available for the center adaptive group in portrait mode.
+     * Fixed anchors: Back (left) + Previous + Next (right).
+     */
     private fun resolveAvailableCenterWidthPx(): Int {
-        val dm = binding.root.resources.displayMetrics
-        val buttonPx = (40 * dm.density).toInt()
+        val resources = binding.root.resources
+        val dm = resources.displayMetrics
+        val buttonPx = resources.getDimensionPixelSize(R.dimen.player_cmd_button_size)
         val panelWidth = if (binding.topCommandPanel.width > 0) {
             binding.topCommandPanel.width
         } else {
@@ -979,7 +1051,7 @@ class CommandPanelController(
         }
         val slideshowFixed = if (binding.btnSlideshowCmd.isVisible) 1 else 0
         val playPausePx = if (binding.btnPlayPauseCmd.isVisible) {
-            binding.root.resources.getDimensionPixelSize(R.dimen.token_touch_target_min)
+            resources.getDimensionPixelSize(R.dimen.token_touch_target_min)
         } else {
             0
         }
@@ -1041,11 +1113,11 @@ class CommandPanelController(
                         ?.takeIf { it.isVisible }
                         ?.let(::add)
                 }
-                if (safeViews.btnOverflowMenu.isVisible) add(safeViews.btnOverflowMenu)
                 if (binding.btnPlayPauseCmd.isVisible) add(binding.btnPlayPauseCmd)
                 if (binding.btnSlideshowCmd.isVisible) add(binding.btnSlideshowCmd)
                 if (binding.btnPreviousCmd.isVisible) add(binding.btnPreviousCmd)
                 if (binding.btnNextCmd.isVisible) add(binding.btnNextCmd)
+                if (safeViews.btnOverflowMenu.isVisible) add(safeViews.btnOverflowMenu)
             }
 
             if (orderedButtons.isEmpty()) return@post

@@ -71,7 +71,8 @@ class ExchangeStatusRemoteVerb @Inject constructor(
         val sharePublishing = sftpServer.state.value is SftpServerState.Running &&
             sftpServer.exchangeConfig.first().enabled
         return listOfNotNull(
-            "commands".takeIf { remoteControl.listening.first() },
+            // Rule 32 (P9): the rule 8 switch reads as on while in personal mode.
+            "commands".takeIf { remoteControl.listening.first() || remoteControl.isPersonalMode() },
             "share".takeIf { sharePublishing },
             "broadcast".takeIf { broadcastSource.state.value is BroadcastState.Live },
             "clipboard".takeIf { entries.any { it.takesPartInClipboard } },

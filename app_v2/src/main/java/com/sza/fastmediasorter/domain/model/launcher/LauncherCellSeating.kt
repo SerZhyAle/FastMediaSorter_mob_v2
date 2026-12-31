@@ -71,6 +71,18 @@ object LauncherCellSeating {
         return (seated + pushed).filter { it != before[it.id] }
     }
 
+    /**
+     * FMSAND-6142: returns [cells] with any overflowing unsectioned head cells seated for [columns]
+     * and sections pushed below them, without mutating stored positions. Returning to a wider grid
+     * restores the original head layout automatically.
+     */
+    fun seatUnsectioned(cells: List<LauncherCell>, columns: Int): List<LauncherCell> {
+        val moved = reflowUnsectioned(cells, columns)
+        if (moved.isEmpty()) return cells
+        val byId = moved.associateBy { it.id }
+        return cells.map { byId[it.id] ?: it }
+    }
+
     /** Row-major from the cell's own row; the rows under [taken] are empty, so the scan always ends. */
     private fun firstFreeSeat(cell: LauncherCell, taken: List<LauncherCell>, columns: Int): LauncherCell {
         val lastColumn = columns - seatSpanW(cell.spanW, columns)

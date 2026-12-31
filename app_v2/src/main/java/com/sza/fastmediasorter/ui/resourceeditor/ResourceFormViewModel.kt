@@ -580,10 +580,19 @@ class ResourceFormViewModel @Inject constructor(
             emptyList()
         }
 
+        // COPY mode opens with a pre-filled unique name representing a new unsaved resource,
+        // so it must be savable immediately without forcing a dummy field edit.
+        val hasRequiredChanges = state.formData.mode == ResourceEditorMode.COPY || hasChanges
+        val canSave = resolvedValidation.isValid &&
+            hasRequiredChanges &&
+            !hasNameCollision &&
+            !state.isSaving &&
+            !state.isTestingConnection
+
         return state.copy(
             hasChanges = hasChanges,
             isFormValid = resolvedValidation.isValid,
-            canSave = resolvedValidation.isValid && hasChanges && !hasNameCollision && !state.isSaving && !state.isTestingConnection,
+            canSave = canSave,
             showSaveAsCopy = state.formData.mode == ResourceEditorMode.EDIT,
             hasNameCollision = hasNameCollision,
             nameSuggestions = suggestions,

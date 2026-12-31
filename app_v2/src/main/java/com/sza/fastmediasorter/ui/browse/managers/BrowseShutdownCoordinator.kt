@@ -71,8 +71,13 @@ class BrowseShutdownCoordinator(
                 }
             }
         }
+        // Only persist filters explicitly narrowed by the user; saving a fabricated resource-default
+        // filter causes a phantom filter badge after editing the resource (e.g. enabling All Files).
+        val filterToPersist = stateFlow.value.filter.takeIf { filter ->
+            isActiveUserFilter(filter, stateFlow.value.resource)
+        }
         scope.launch(ioDispatcher + NonCancellable) {
-            browseStateDataStore.saveFilter(resourceId, stateFlow.value.filter)
+            browseStateDataStore.saveFilter(resourceId, filterToPersist)
         }
     }
 

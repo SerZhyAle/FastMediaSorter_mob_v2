@@ -29,17 +29,21 @@
 param(
     [switch]$Quiet
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'app_v2'; scope = 'exchange-mark-pages'; files = 'app_v2/src/main/assets/help' })
 $helpRoot = Join-Path $repoRoot 'app_v2/src/main/assets/help'
 # Keep in step with docs/EXCHANGE_MARK_PLACES.md.
 $headPages = @('my-devices')
 $inlinePages = @('settings-general')
 
-$locales = @(Get-ChildItem -Path $helpRoot -Directory -ErrorAction SilentlyContinue |
+$locales = @(Get-FmsFileDoChildItem -Path $helpRoot -Directory -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -match '^[a-z]{2}(-[A-Za-z]+)?$' } | ForEach-Object Name)
 if ($locales.Count -eq 0) {
     Write-Output 'assert-exchange-mark-pages: COULD NOT VERIFY (no locale folder under app_v2/src/main/assets/help)'
@@ -49,8 +53,8 @@ $findings = [System.Collections.Generic.List[string]]::new()
 foreach ($locale in $locales) {
     foreach ($page in $headPages + $inlinePages) {
         $path = Join-Path $helpRoot "$locale/$page.html"
-        if (-not (Test-Path $path)) { $findings.Add("MISSING    $locale/$page.html"); continue }
-        $html = [System.IO.File]::ReadAllText($path)
+        if (-not (Test-FmsFileDoPath $path)) { $findings.Add("MISSING    $locale/$page.html"); continue }
+        $html = (Read-FmsFileDoText ($path))
         $head = [regex]::Match($html, '<img class="exchange-head"[^>]*width="(\d+)"')
         $inline = [regex]::Match($html, '<img class="exchange-inline"[^>]*width="(\d+)"')
         if ($page -in $headPages) {

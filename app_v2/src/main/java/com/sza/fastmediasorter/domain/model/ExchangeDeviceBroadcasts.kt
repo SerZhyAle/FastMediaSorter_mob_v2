@@ -12,6 +12,8 @@ data class ExchangeDeviceBroadcast(
     val sealNotice: ExchangeMessage? = null,
     /** The identity of the account entry whose directory listed it (item BJ); only that entry may end it. */
     val entryKey: String = "",
+    /** Wire `product` of the broadcasting device for DN-3 program display beside `deviceName`. */
+    val deviceProduct: String? = null,
 ) {
     override fun toString(): String = "ExchangeDeviceBroadcast(mode=$mode, playable=$playable, sealNotice=$sealNotice)"
 }

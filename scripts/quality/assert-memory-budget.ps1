@@ -107,8 +107,13 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -124,24 +129,24 @@ elseif (-not [System.IO.Path]::IsPathRooted($Path)) {
 
 # S3075: only when the whole gitignored root is missing. A memory index absent while .claude/ is
 # present is a real finding - somebody deleted it - and must stay exit 2.
-if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.claude'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot '.claude'))) {
     Exit-InputAbsent -Gate 'assert-memory-budget' -Path '.claude/' `
         -Reason 'gitignored - the agent memory it judges is not published' -Allow:$AllowAbsentInput
 }
 
-if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) {
     Write-Error "assert-memory-budget: memory index not found at $Path - nothing was judged." -ErrorAction Continue
     Write-Host 'assert-memory-budget: COULD NOT VERIFY (see the error above)'
     exit 2
 }
 
 $memoryDir = Split-Path -Parent $Path
-$bytes = (Get-Item -LiteralPath $Path).Length
+$bytes = (Get-FmsFileDoItemFact -LiteralPath $Path).Length
 
 $baselineFile = Join-Path $PSScriptRoot 'memory-budget-baseline.txt'
 if ($MaxBytes -le 0) {
-    $MaxBytes = if (Test-Path -LiteralPath $baselineFile) {
-        [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+    $MaxBytes = if (Test-FmsFileDoPath -LiteralPath $baselineFile) {
+        [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
     }
     else { $TargetBytes }
 }
@@ -162,7 +167,7 @@ if ($UpdateBaseline) {
         $scope = $null
         try {
             $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-memory-budget.ps1 -UpdateBaseline'
-            Set-Content -LiteralPath $baselineFile -Value "$target"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$target"
         }
         finally { Exit-CodeLockScope -Scope $scope }
         Write-Host ("memory budget ratcheted DOWN: {0} -> {1} B ({2} B measured + {3} B slack, target {4})" -f $MaxBytes, $target, $bytes, $SlackBytes, $TargetBytes)
@@ -176,8 +181,8 @@ if ($UpdateBaseline) {
 # is not a claim about the tree.
 $pathRx = [regex]'(?<![\w/`])((?:app_v2|wear|scripts|docs|dev|PLAN|\.claude|\.github)/[\w./-]+\.\w{1,6})'
 $deadPaths = @()
-foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
-    $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
     $missing = @()
     foreach ($m in $pathRx.Matches($text)) {
@@ -193,7 +198,7 @@ foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
             $token = $text.Substring($sepIndex + 1, $m.Index - $sepIndex - 1)
             if ($token -match '://') { continue }
         }
-        if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $candidate))) { $missing += $candidate }
+        if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $candidate))) { $missing += $candidate }
     }
     if ($missing.Count -gt 0) {
         $deadPaths += [pscustomobject]@{ File = $file.Name; Paths = @($missing | Select-Object -Unique) }
@@ -218,9 +223,9 @@ function Get-TextOutsideCodeSpans {
 # the stated condition has been met without opening the file.
 $selfExpiryRx = [regex]'(?i)((?:delete|remove|drop|retire)\s+this\s+(?:memory|file|entry|note)|this\s+(?:snapshot|memory|list|note)\s+decays)'
 $selfExpiring = @()
-foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     if ($file.Name -eq 'MEMORY.md') { continue }
-    $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
     $m = $selfExpiryRx.Match((Get-TextOutsideCodeSpans $text))
     if (-not $m.Success) { continue }
@@ -238,9 +243,9 @@ foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
 # all four are accepted before a link counts as broken.
 $nameToFile = @{}
 $resolvable = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     if ($file.Name -eq 'MEMORY.md') { continue }
-    $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
     $nm = [regex]::Match($text, '(?m)^name:\s*(\S+)\s*$')
     if (-not $nm.Success) { continue }
@@ -257,9 +262,9 @@ foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
 
 $linkRx = [regex]'\[\[([^\]]+)\]\]'
 $brokenLinks = @()
-foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     if ($file.Name -eq 'MEMORY.md') { continue }
-    $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
     $missing = @()
     foreach ($m in $linkRx.Matches((Get-TextOutsideCodeSpans $text))) {
@@ -282,7 +287,7 @@ function Get-IndexSectionReport {
     param([string]$IndexPath)
     $sections = [System.Collections.Generic.List[object]]::new()
     $current = $null
-    foreach ($line in (Get-Content -LiteralPath $IndexPath)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $IndexPath)) {
         if ($line -match '^##\s+(.+)$') {
             $current = [pscustomobject]@{
                 Title = $Matches[1].Trim(); Bytes = 0; TopLevel = 0; OwnsIndex = $false

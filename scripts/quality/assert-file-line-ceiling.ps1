@@ -61,7 +61,12 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $sourceRoots = @('app_v2/src', 'wear/src')
 $extensions = @('.kt', '.java', '.cpp', '.h')
@@ -70,11 +75,11 @@ $baselinePath = Join-Path $PSScriptRoot 'file-line-ceiling-baseline.txt'
 $over = New-Object System.Collections.Generic.List[object]
 foreach ($root in $sourceRoots) {
     $full = Join-Path $RepoRoot ($root -replace '/', [IO.Path]::DirectorySeparatorChar)
-    if (-not (Test-Path -LiteralPath $full)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
         Write-Host "assert-file-line-ceiling: COULD NOT VERIFY - source root missing: $root" -ForegroundColor Yellow
         exit 2
     }
-    foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File) {
         if ($extensions -notcontains $f.Extension.ToLowerInvariant()) { continue }
         if ($f.FullName -match '(^|[\\/])build([\\/]|$)') { continue }
         $lines = 0
@@ -99,12 +104,12 @@ if ($Report) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselinePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
     Write-Host "assert-file-line-ceiling: COULD NOT VERIFY - baseline file missing: $baselinePath" -ForegroundColor Yellow
     Write-Host "  Create it with the current count from: assert-file-line-ceiling.ps1 -Report"
     exit 2
 }
-$baseline = [int](Get-Content -LiteralPath $baselinePath -Raw).Trim()
+$baseline = [int](Get-FmsFileDoContent -LiteralPath $baselinePath -Raw).Trim()
 
 if ($sorted.Count -gt $baseline) {
     Write-Host ("assert-file-line-ceiling: FAIL - {0} file(s) above {1} lines, baseline {2}." -f `

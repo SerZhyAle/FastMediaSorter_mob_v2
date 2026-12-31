@@ -52,7 +52,7 @@
                 <ImageButton android:id="@+id/btnGoogleLensPdfCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/search_google_lens" android:src="@drawable/ic_search" app:tint="@color/selector_player_button_tint" android:scaleType="centerInside" android:padding="@dimen/player_button_padding" android:visibility="gone" android:focusable="true" android:clickable="true" />
 
 
-                <TextView android:id="@+id/btnOcrPdfCmd" android:layout_width="wrap_content" android:layout_height="@dimen/player_cmd_button_size" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/pdf_text_mode_enter" android:text="TXT" android:textColor="@color/selector_player_button_tint" android:textStyle="bold" android:gravity="center" android:paddingHorizontal="@dimen/player_ocr_padding_horizontal" android:visibility="gone" android:focusable="true" android:clickable="true" />
+                <TextView android:id="@+id/btnOcrPdfCmd" android:layout_width="wrap_content" android:layout_height="@dimen/player_cmd_button_size" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/pdf_text_mode_enter" android:text="@string/pdf_text_mode_button" android:textColor="@color/selector_player_button_tint" android:textStyle="bold" android:gravity="center" android:paddingHorizontal="@dimen/player_ocr_padding_horizontal" android:visibility="gone" android:focusable="true" android:clickable="true" />
 
 
                 <!-- EPUB cmd buttons (visibility owned by EpubViewerManager.displayEpub) -->
@@ -131,6 +131,12 @@
         <!-- Shared search panel + translation overlay (PDF/EPUB) -->
         <include
             layout="@layout/player_search_panel_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top" />
+
+        <include
+            layout="@layout/player_epub_read_aloud_bar_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="top" />

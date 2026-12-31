@@ -43,7 +43,9 @@ import com.sza.fastmediasorter.data.transfer.strategy.CloudOperationStrategy
 import com.sza.fastmediasorter.databinding.ActivityBrowseBinding
 import com.sza.fastmediasorter.domain.input.InputSurface
 import com.sza.fastmediasorter.domain.model.GamepadAction
+import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.model.allowsChangingListedFiles
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.domain.repository.ResumeStateRepository
 import com.sza.fastmediasorter.ui.browse.helpers.BrowseExitManager
@@ -61,14 +63,17 @@ import com.sza.fastmediasorter.ui.browse.managers.BrowseMicRecordingManager
 import com.sza.fastmediasorter.ui.browse.managers.BrowsePassthroughCaptureProvider
 import com.sza.fastmediasorter.ui.browse.managers.BrowseRemoteClients
 import com.sza.fastmediasorter.ui.browse.managers.BrowseUiHooks
+import com.sza.fastmediasorter.ui.browse.managers.handleSelectionKey
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleShort
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.ui.main.helpers.SourcePinPromptManager
+import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.utils.UserActionLogger
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -273,6 +278,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
                 }
                 override fun onPermissionDenied() {
                     android.widget.Toast.makeText(this@BrowseActivity, R.string.permission_denied, android.widget.Toast.LENGTH_SHORT).show()
+                    viewModel.onDeletePermissionDenied()
                 }
                 override fun clearPendingMoveOperation() {
                     if (::initializer.isInitialized) {
@@ -413,7 +419,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         com.sza.fastmediasorter.ui.browse.managers.BrowseEdgeToEdgeHelper.apply(binding)
         com.sza.fastmediasorter.utils.GlideCacheStats.reset()
         com.sza.fastmediasorter.ui.browse.helpers.BrowseHelpEntryManager.bindHeaderButton(this, binding.btnHelpHeader)
-        lifecycle.addObserver(browseHostFactory.createNowPlayingBarManager(this, binding.browseNowPlayingBar))
+        lifecycle.addObserver(browseHostFactory.createNowPlayingBarManager(this, binding))
         restitchBrowseControlChain()
         passwordManager = ResourcePasswordManager(context = this, layoutInflater = layoutInflater)
         Timber.d("showVideoThumbnails initialized: $showVideoThumbnails")
@@ -503,10 +509,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
             // S3282: this repaint used to run on every Browse open, queuing an adapter op over
             // every row of the bound list. Only a non-empty atlas can change what a row paints.
             if (coords.isEmpty() || !::initializer.isInitialized) return@launch
-            val adapter = initializer.mediaFileAdapter
-            if (adapter.itemCount > 0) {
-                adapter.notifyItemRangeChanged(0, adapter.itemCount)
-            }
+            initializer.mediaFileAdapter.notifyAllItemsChanged()
         }
     }
 
@@ -516,7 +519,18 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
     override fun observeData() {
         SourcePinPromptManager(this, viewModel.sourcePinSession).attach()
         if (mediaCapabilities.supportsMicRecording) {
-            collectOnLifecycle(viewModel.settings.map { it.micRecordingEnabled }.distinctUntilChanged()) { showMic ->
+            collectOnLifecycle(
+                combine(
+                    viewModel.settings.map { it.micRecordingEnabled }.distinctUntilChanged(),
+                    viewModel.state.map { it.resource }.distinctUntilChanged(),
+                ) { micEnabled, resource ->
+                    micEnabled &&
+                        resource != null &&
+                        resource.allowsWriteOperations() &&
+                        !VirtualPathUtils.isVirtualPath(resource.path) &&
+                        (resource.allFiles || MediaType.AUDIO in resource.supportedMediaTypes)
+                }.distinctUntilChanged()
+            ) { showMic ->
                 binding.btnMicRecord?.isVisible = showMic
                 // S0374: mic eligibility is owned here (not by the state collector) - report + re-partition.
                 if (::initializer.isInitialized) {
@@ -561,17 +575,20 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
             }
 
             initializer.mediaFileAdapter.setSelectedPaths(state.selectedFiles)
+            initializer.mediaFileAdapter.setReturnedFolderPath(state.returnedFolderPath)
             state.resource?.let { resource ->
                 initializer.mediaFileAdapter.setAudioOnlyMode(resource.isAudioOnly())
                 initializer.mediaFileAdapter.setCredentialsId(resource.credentialsId)
                 initializer.mediaFileAdapter.setDisableThumbnails(resource.disableThumbnails)
+                initializer.mediaFileAdapter.subfolderHintContext =
+                    (state.currentPath ?: resource.path) to (resource.scanSubdirectories && !state.isSubfolderMode)
                 lifecycleScope.launch {
                     initializer.mediaFileAdapter.setResourcePermissions(
                         // S3779: resourceHasDestinations caches per resource id - this collector
                         // re-fires on every scan progress tick and the underlying query rebuilds
                         // the full AppSettings (S0730) per call.
                         hasDestinations = viewModel.resourceHasDestinations(resource.id),
-                        isWritable = resource.allowsWriteOperations() // S1019: shared write-policy resolver
+                        isWritable = resource.allowsChangingListedFiles() // S1019: shared write-policy resolver
                     )
                 }
             }
@@ -590,6 +607,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         // S3369: the absorbed change never re-inflates the dim screen's clock panel on its own.
         initializer.blackScreenManager.onHostConfigurationChanged()
         lifecycleScope.launch {
+            initializer.saveCurrentFolderScrollPosition()
             initializer.stateUiUpdater.currentDisplayMode?.let { mode ->
                 initializer.stateUiUpdater.currentDisplayMode = null
                 initializer.forceUpdateDisplayMode(mode)
@@ -638,13 +656,12 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
             val commandId = keyBindingManager.resolveKeyAction(event.keyCode, event.metaState, InputSurface.BROWSER)
             if (commandId != null && routeBrowserCommandId(commandId)) return true
         }
-        return super.dispatchKeyEvent(event)
+        val claimed = ::initializer.isInitialized && initializer.handleSelectionKey(event, currentFocus)
+        return claimed || super.dispatchKeyEvent(event)
     }
 
-    private fun routeBrowserCommandId(commandId: String): Boolean {
-        if (!::initializer.isInitialized) return false
-        return initializer.dispatchBrowserCommandId(commandId, currentFocus)
-    }
+    private fun routeBrowserCommandId(commandId: String): Boolean =
+        ::initializer.isInitialized && initializer.dispatchBrowserCommandId(commandId, currentFocus)
 
     private fun routeBrowserGamepadAction(action: GamepadAction.BrowserAction): Boolean {
         when (action) {
@@ -688,6 +705,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
             runReconciler()
             viewModel.checkAndReloadIfResourceChanged()
             initializer.lifecycleHelper.restoreScrollOnResume(viewModel.state.value)
+            initializer.listSubmitManager.notifyVisibleFolderCounts()
         }
         viewModel.clearExpiredUndoOperation()
         if (viewModel.state.value.resource?.type != null) {
@@ -731,6 +749,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         super.onPause()
         if (::initializer.isInitialized) {
             initializer.mediaStoreObserver.stop()
+            initializer.saveCurrentFolderScrollPosition()
             initializer.stateManager.saveScrollPosition()
             initializer.stateManager.saveLastViewedFile()
             initializer.listSubmitManager.shouldScrollToLastViewed = true
@@ -771,6 +790,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         if (::initializer.isInitialized) {
             initializer.mediaStoreObserver.stop()
             initializer.commandOverflowManager.release()
+            initializer.scrollButtonManager.cleanup()
             // The transfer collector runs under STARTED and stops before destroy, so it can no
             // longer dismiss the non-cancelable progress dialog bound to this window.
             initializer.fileOperationsManager.cleanup()
@@ -903,14 +923,24 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         // S0028: multi-window - window identity and tear-off state
         const val EXTRA_WINDOW_ID = "extra_window_id"
         const val EXTRA_SCROLL_POSITION = "extra_scroll_position"
+        const val EXTRA_REVEAL_FILE_NAME = "revealFileName"
 
-        fun createIntent(context: Context, resourceId: Long, skipAvailabilityCheck: Boolean = false, initialFolderPath: String? = null, initialFilePath: String? = null, isPlaying: Boolean? = null): Intent {
+        fun createIntent(
+            context: Context,
+            resourceId: Long,
+            skipAvailabilityCheck: Boolean = false,
+            initialFolderPath: String? = null,
+            initialFilePath: String? = null,
+            isPlaying: Boolean? = null,
+            revealFileName: String? = null
+        ): Intent {
             return Intent(context, BrowseActivity::class.java).apply {
                 putExtra(EXTRA_RESOURCE_ID, resourceId)
                 putExtra(EXTRA_SKIP_AVAILABILITY_CHECK, skipAvailabilityCheck)
                 initialFolderPath?.let { putExtra(EXTRA_INITIAL_FOLDER_PATH, it) }
                 initialFilePath?.let { putExtra(EXTRA_INITIAL_FILE_PATH, it) }
                 isPlaying?.let { putExtra(EXTRA_RESUME_IS_PLAYING, it) }
+                revealFileName?.let { putExtra(EXTRA_REVEAL_FILE_NAME, it) }
             }
         }
 

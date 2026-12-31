@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- List-selection row subtitle colour: high-contrast on primary-container when selected, muted variant otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true" android:color="?attr/colorOnPrimaryContainer" />
+    <item android:color="?attr/colorOnSurfaceVariant" />
+</selector>

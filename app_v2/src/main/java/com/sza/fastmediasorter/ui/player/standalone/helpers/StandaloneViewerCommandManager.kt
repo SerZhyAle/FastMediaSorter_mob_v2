@@ -140,8 +140,8 @@ class StandaloneViewerCommandManager(
         addMenu(menu, R.id.menu_file_list, R.string.player_file_list, R.drawable.ic_view_list)
         addMenu(menu, R.id.menu_file_number, R.string.player_file_jump, R.drawable.ic_go_to_page)
         if (viewModel.state.value.mediaType == MediaType.VIDEO) {
-            addMenu(menu, R.id.menu_frame_forward, R.string.player_frame_forward, R.drawable.ic_skip_next)
-            addMenu(menu, R.id.menu_frame_back, R.string.player_frame_back_unavailable, R.drawable.ic_skip_previous)
+            addMenu(menu, R.id.menu_frame_forward, R.string.player_frame_forward, R.drawable.ic_frame_forward)
+            addMenu(menu, R.id.menu_frame_back, R.string.player_frame_backward, R.drawable.ic_frame_back)
             menu.findItem(R.id.menu_frame_back)?.isEnabled = false
             addMenu(menu, R.id.menu_ab_loop, R.string.player_loop_title, R.drawable.ic_repeat_one)
         }

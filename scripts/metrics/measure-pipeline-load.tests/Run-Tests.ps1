@@ -16,19 +16,24 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $subject = Join-Path $repoRoot 'scripts/metrics/measure-pipeline-load.ps1'
-if (-not (Test-Path -LiteralPath $subject)) { Write-Host "cannot verify: $subject is missing."; exit 2 }
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+if (-not (Test-FmsFileDoPath -LiteralPath $subject)) { Write-Host "cannot verify: $subject is missing."; exit 2 }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixture = Join-Path $repoRoot "temp/scratch/pipeline-load-tests-$PID"
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 $root = Join-Path $fixture 'transcripts'
 $empty = Join-Path $fixture 'empty'
-New-Item -ItemType Directory -Force -Path (Join-Path $root 'session-a/subagents'), $empty | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $root 'session-a/subagents'), $empty | Out-Null
 
 function New-Line($Object) { return ($Object | ConvertTo-Json -Depth 20 -Compress) }
 function New-ToolUse([string]$Id, [string]$Name, [hashtable]$ToolInput, [string]$RequestId = '') {
@@ -66,12 +71,12 @@ foreach ($c in $calls) {
     $lines.Add((New-ToolUse $c[0] $c[1] $c[2] $requestId))
     $lines.Add((New-Result $c[0] ('x' * 5) ($c[0] -eq 't11')))
 }
-Set-Content -LiteralPath (Join-Path $root 'session-a.jsonl') -Value $lines -Encoding utf8
-Set-Content -LiteralPath (Join-Path $root 'session-b.jsonl') -Encoding utf8 -Value @(
+Set-FmsFileDoContent -LiteralPath (Join-Path $root 'session-a.jsonl') -Value $lines -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $root 'session-b.jsonl') -Encoding utf8 -Value @(
     (New-Line ([ordered]@{ type = 'user'; message = [ordered]@{ role = 'user'; content = 'hello, no pipeline here' } })),
     (New-ToolUse 'u1' 'Edit' @{ file_path = 'app_v2/Z.kt' })
 )
-Set-Content -LiteralPath (Join-Path $root 'session-a/subagents/agent-1.jsonl') -Value $lines -Encoding utf8
+Set-FmsFileDoContent -LiteralPath (Join-Path $root 'session-a/subagents/agent-1.jsonl') -Value $lines -Encoding utf8
 
 $failures = 0
 function Assert-That([string]$Name, [bool]$Ok, [string]$Detail) {
@@ -82,9 +87,9 @@ try {
     $jsonPath = Join-Path $fixture 'report.json'
     $out = & $pwshExe -NoProfile -File $subject -TranscriptRoot $root -JsonPath $jsonPath 2>&1 | Out-String
     $code = [int]$LASTEXITCODE
-    Assert-That 'report run exits 0' ($code -eq 0 -and (Test-Path -LiteralPath $jsonPath)) "exit $code : $out"
-    if (Test-Path -LiteralPath $jsonPath) {
-        $report = Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json
+    Assert-That 'report run exits 0' ($code -eq 0 -and (Test-FmsFileDoPath -LiteralPath $jsonPath)) "exit $code : $out"
+    if (Test-FmsFileDoPath -LiteralPath $jsonPath) {
+        $report = Get-FmsFileDoContent -LiteralPath $jsonPath -Raw | ConvertFrom-Json
         $byName = @{}
         foreach ($row in $report.all.buckets) { $byName[$row.name] = $row }
         $expected = @{ CODE = 2; BUILD = 1; DEVICE = 1; SPEC_DOC = 1; CATALOG_CLI = 2; GATES = 1; INSTRUCTIONS = 2; LOCKS_CHAT = 1; OTHER = 1 }
@@ -101,7 +106,7 @@ try {
     Assert-That 'empty root exits 2' ([int]$LASTEXITCODE -eq 2) "exit $LASTEXITCODE : $out"
 }
 finally {
-    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 }
 
 if ($failures) { Write-Host "measure-pipeline-load suite: $failures failure(s)"; exit 1 }

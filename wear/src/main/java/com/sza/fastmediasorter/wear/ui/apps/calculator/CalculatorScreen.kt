@@ -95,7 +95,10 @@ private const val EVEN_DIVISOR = 2
  */
 internal val TOUCH_TARGET = GridColumnFit.DEFAULT_MIN_TARGET_DP.dp
 
-/** S2493: how many columns a keypad row divides into, which is what sizes the clear key below it. */
+/**
+ * S2493: the column grid that sizes the clear key below the keypad. It stays four in the five-column
+ * store keypad too, so clear keeps its half-width target there (FMSAND-5953).
+ */
 private const val KEYPAD_COLUMNS = 4
 
 /**
@@ -406,19 +409,21 @@ internal fun CalculatorValueRow(
 /**
  * S3192: the keypad's rows and the clear row, in order, for the flavor's scrolling column to hold.
  *
- * Shared so the two calculators differ only in where the column stands, never in what it carries.
- * [clearLabelAlignment] and [backAffordanceShift] are drawing-only: they move the `C` glyph inside its
- * key and the back arrow inside its row, never the key's tap area or the row's height.
+ * Shared so the two calculators carry the same keys; they differ in where the column stands and in
+ * how [rows] arranges those keys (FMSAND-5953). [clearLabelAlignment] and [backAffordanceShift]
+ * are drawing-only: they move the `C` glyph inside its key and the back arrow inside its row, never
+ * the key's tap area or the row's height.
  */
 @Composable
 internal fun CalculatorKeypadContent(
     onKey: (CalculatorKey) -> Unit,
     onLongKey: (CalculatorKey) -> Unit,
     onLeave: () -> Unit,
+    rows: List<List<CalculatorCell>> = keypadRows(),
     clearLabelAlignment: Alignment = Alignment.CenterEnd,
     backAffordanceShift: DpOffset = DpOffset.Zero
 ) {
-    keypadRows().forEach { row ->
+    rows.forEach { row ->
         CalculatorKeyRow(cells = row, onKey = onKey, onLongKey = onLongKey)
     }
     ClearKeyRow(

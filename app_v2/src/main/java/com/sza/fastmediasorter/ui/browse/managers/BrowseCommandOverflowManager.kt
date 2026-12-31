@@ -71,15 +71,26 @@ class BrowseCommandOverflowManager(
         }
     }
 
-    // A pass computed against an earlier bar width leaves the row clipped until some state change
-    // happens to ask again, so a width change asks by itself.
-    private val widthChangeListener =
+    /** Visible cells and their laid-out widths as the last layout pass left them. */
+    private var laidOutRow: List<Pair<Int, Int>> = emptyList()
+
+    // A pass computed against an earlier row leaves it clipped until some state change happens to ask
+    // again. The bar's own width is not enough to watch: a label that grows or a button shown late
+    // keeps that width and still pushes the trailing anchor off the screen. An unchanged row asks
+    // nothing, so a recompute that settles does not loop.
+    private val rowChangeListener =
         View.OnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
-            if (right - left != oldRight - oldLeft) recompute()
+            val row = binding.layoutControls.children
+                .filter { it !is Space && it.visibility != View.GONE }
+                .map { it.id to it.width }
+                .toList()
+            val rowChanged = row != laidOutRow
+            laidOutRow = row
+            if (rowChanged || right - left != oldRight - oldLeft) recompute()
         }
 
     init {
-        binding.layoutControls.addOnLayoutChangeListener(widthChangeListener)
+        binding.layoutControls.addOnLayoutChangeListener(rowChangeListener)
     }
 
     fun isOverflowed(viewId: Int): Boolean = viewId in overflowedIds
@@ -106,7 +117,7 @@ class BrowseCommandOverflowManager(
     fun release() {
         released = true
         onOverflowChanged = null
-        binding.layoutControls.removeOnLayoutChangeListener(widthChangeListener)
+        binding.layoutControls.removeOnLayoutChangeListener(rowChangeListener)
         binding.layoutControls.removeCallbacks(partitionRunnable)
     }
 
@@ -217,6 +228,9 @@ class BrowseCommandOverflowManager(
         return listOf(
             Candidate(R.id.btnBack, binding.btnBack, next(), alwaysEligible = true),
             Candidate(R.id.btnSort, binding.btnSort, next(), alwaysEligible = true),
+            // Keep Slideshow directly reachable on the toolbar before Refresh/ToggleView overflow it.
+            // Feature-gated for the paired watch alone, whose files the browse player cannot walk through.
+            Candidate(R.id.btnPlay, binding.btnPlay, next(), alwaysEligible = false),
             Candidate(R.id.btnFilter, filterCell, next(), alwaysEligible = true),
             Candidate(R.id.btnRefresh, binding.btnRefresh, next(), alwaysEligible = true),
             // Feature-gated, not always-eligible: audio-only libraries force list mode, so the toggle
@@ -224,7 +238,6 @@ class BrowseCommandOverflowManager(
             // BrowseStateUiUpdater per resource; an always-eligible toggle would be force-shown here,
             // overriding the GONE and leaving the dimmed-but-visible artifact.
             Candidate(R.id.btnToggleView, binding.btnToggleView, next(), alwaysEligible = false),
-            Candidate(R.id.btnPlay, binding.btnPlay, next(), alwaysEligible = true),
             Candidate(R.id.btnSelectAll, binding.btnSelectAll, next(), alwaysEligible = true),
             Candidate(R.id.btnDeselectAll, binding.btnDeselectAll, next(), alwaysEligible = false),
             Candidate(R.id.btnPlayRandom, binding.btnPlayRandom, next(), alwaysEligible = false),

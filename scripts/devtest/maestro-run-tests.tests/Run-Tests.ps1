@@ -20,8 +20,13 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -31,7 +36,7 @@ $mergeCli = Join-Path $repoRoot 'maestro/merge-shard-results.ps1'
 $runner = Join-Path $repoRoot 'maestro/run-tests.ps1'
 
 foreach ($required in @($lib, $mergeCli, $runner)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "FAIL | not found: $required" -ForegroundColor Red
         exit 1
     }
@@ -54,7 +59,7 @@ function Assert-Equal {
 }
 
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ('s4249-runner-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $scratch -Force | Out-Null
 
 function New-FlowFixture {
     param([string]$Name, [string[]]$HeaderLines = @(), [int]$PadBefore = 0)
@@ -63,7 +68,7 @@ function New-FlowFixture {
     $lines += $HeaderLines
     $lines += '- launchApp'
     $path = Join-Path $scratch $Name
-    Set-Content -LiteralPath $path -Value $lines -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $path -Value $lines -Encoding utf8NoBOM
     return Get-Item -LiteralPath $path
 }
 
@@ -74,14 +79,14 @@ function Invoke-Merge {
     foreach ($shard in $Shards) {
         $i++
         $p = Join-Path $scratch ("{0}_in{1}.json" -f $Tag, $i)
-        if ($shard -is [string]) { Set-Content -LiteralPath $p -Value $shard -Encoding utf8NoBOM }
-        else { Set-Content -LiteralPath $p -Value ($shard | ConvertTo-Json -Depth 6) -Encoding utf8NoBOM }
+        if ($shard -is [string]) { Set-FmsFileDoContent -LiteralPath $p -Value $shard -Encoding utf8NoBOM }
+        else { Set-FmsFileDoContent -LiteralPath $p -Value ($shard | ConvertTo-Json -Depth 6) -Encoding utf8NoBOM }
         $inputs += $p
     }
     $out = Join-Path $scratch "$Tag`_merged.json"
     $null = & pwsh -NoProfile -File $mergeCli -Inputs ($inputs -join ',') -Output $out -ExpectedCount $ExpectedCount -LastFailedDir $scratch 2>&1
     $code = $LASTEXITCODE
-    $merged = if (Test-Path -LiteralPath $out) { Get-Content -LiteralPath $out -Raw | ConvertFrom-Json } else { $null }
+    $merged = if (Test-FmsFileDoPath -LiteralPath $out) { Get-FmsFileDoContent -LiteralPath $out -Raw | ConvertFrom-Json } else { $null }
     return [pscustomobject]@{ Code = $code; Merged = $merged }
 }
 
@@ -212,7 +217,7 @@ try {
         -Expected 'True/network' -Actual ("{0}/{1}" -f $mergedFlaky.flaky, $mergedAdvisory.advisory)
     Assert-Equal -Label 'merge: runner shape with shards array' `
         -Expected '3/1/2/emulator-5556' -Actual ("{0}/{1}/{2}/{3}" -f $good.Merged.total, $good.Merged.failed, @($good.Merged.shards).Count, @($good.Merged.shards)[1].device)
-    $lastFailed = Get-Content -LiteralPath (Join-Path $scratch 'last-failed.json') -Raw | ConvertFrom-Json
+    $lastFailed = Get-FmsFileDoContent -LiteralPath (Join-Path $scratch 'last-failed.json') -Raw | ConvertFrom-Json
     Assert-Equal -Label 'merge: last-failed.json lists the failed flow' -Expected 'stream.yaml' -Actual (@($lastFailed) -join ',')
 
     $s1Exec = New-ShardResult -Index 1 -Count 2 -Flows @((New-FlowEntry -Name 'a.yaml' -Status 'execError'))
@@ -228,7 +233,7 @@ try {
     Assert-Equal -Label 'runner: a shard index above the count exits 1' -Expected 1 -Actual $LASTEXITCODE
 }
 finally {
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
 }
 
 Write-Host ""

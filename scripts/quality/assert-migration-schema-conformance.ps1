@@ -144,8 +144,13 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath -Detailed
@@ -227,7 +232,7 @@ function Get-Schema([string]$schemaDir, [int]$version) {
     $cacheKey = "$schemaDir|$version"
     if ($schemaCache.ContainsKey($cacheKey)) { return $schemaCache[$cacheKey] }
     $path = Join-Path $schemaDir "$version.json"
-    $value = if (Test-Path $path) { (Get-Content $path -Raw | ConvertFrom-Json).database } else { $null }
+    $value = if (Test-FmsFileDoPath $path) { (Get-FmsFileDoContent $path -Raw | ConvertFrom-Json).database } else { $null }
     $schemaCache[$cacheKey] = $value
     return $value
 }
@@ -282,9 +287,9 @@ foreach ($db in $databases) {
     # heart-rate and blood-pressure databases landed - and the scan then refused to verify ANY of
     # them, including the phone's, because the refusal aborts the whole run.
     $dbClassPath = $db.DatabaseClassPath
-    if (-not (Test-Path $dbClassPath)) { Stop-CannotVerify "$($db.Key): registry names $($db.RelativePaths.DatabaseClassPath) as the @Database class and it does not exist" }
+    if (-not (Test-FmsFileDoPath $dbClassPath)) { Stop-CannotVerify "$($db.Key): registry names $($db.RelativePaths.DatabaseClassPath) as the @Database class and it does not exist" }
 
-    $dbClassText = Get-Content $dbClassPath -Raw
+    $dbClassText = Get-FmsFileDoContent $dbClassPath -Raw
     if ($dbClassText -notmatch '(?m)^\s*@Database\s*\(') { Stop-CannotVerify "$($db.Key): $($db.RelativePaths.DatabaseClassPath) carries no @Database annotation - the registry row names the wrong file" }
     # Read the version from INSIDE the annotation body, never from the whole file - see
     # Get-DatabaseAnnotationBody for what the unanchored form silently accepted.
@@ -306,7 +311,7 @@ foreach ($db in $databases) {
     $migrations = @(Get-RoomMigrationSource -Database $db)
 
     # ---- registration ---------------------------------------------------------------------
-    $moduleText = Get-Content $db.RegistrationFile -Raw
+    $moduleText = Get-FmsFileDoContent $db.RegistrationFile -Raw
     $addBlock = [regex]::Match($moduleText, '\.addMigrations\s*\((?<body>[\s\S]*?)\)\s*$', 'Multiline')
     $registeredBody = if ($addBlock.Success) { $addBlock.Groups['body'].Value } else { $moduleText }
     $registeredEdges = @{}
@@ -321,13 +326,13 @@ foreach ($db in $databases) {
         Stop-CannotVerify "$($db.Key): $($migrations.Count) migration(s) are declared but no MIGRATION_N_M reference is in $($db.RelativePaths.RegistrationFile)"
     }
 
-    if (-not (Test-Path (Join-Path $db.SchemaDir "$declaredVersion.json"))) {
+    if (-not (Test-FmsFileDoPath (Join-Path $db.SchemaDir "$declaredVersion.json"))) {
         Add-Finding $db.Key "v$declaredVersion" 'registration' "schemas/$declaredVersion.json" `
             "$($db.Key): the database declares version $declaredVersion but no exported schema exists for it - Room has nothing to validate an upgraded database against. Without a compile: pwsh -NoProfile -File scripts/utils/derive-room-schema.ps1 -Database $($db.Key)"
     }
 
     $exportedVersions = @(
-        Get-ChildItem -Path $db.SchemaDir -Filter '*.json' -File |
+        Get-FmsFileDoChildItem -Path $db.SchemaDir -Filter '*.json' -File |
             ForEach-Object { $n = 0; if ([int]::TryParse($_.BaseName, [ref]$n)) { $n } } |
             Sort-Object
     )
@@ -347,12 +352,12 @@ foreach ($db in $databases) {
     # no chain to walk, and demanding the file would block the gate's own activation.
     if ($migrations.Count -gt 0) {
         $chainTestFile = Join-Path $db.AndroidTestDir $db.ChainTestFile
-        if (-not (Test-Path $chainTestFile)) {
+        if (-not (Test-FmsFileDoPath $chainTestFile)) {
             Add-Finding $db.Key 'chain' 'chain-test' $db.ChainTestFile `
                 "$($db.Key): $($db.ChainTestFile) does not exist in $($db.RelativePaths.AndroidTestDir), so nothing walks the whole migration chain"
         }
         else {
-            $chainText = Get-Content $chainTestFile -Raw
+            $chainText = Get-FmsFileDoContent $chainTestFile -Raw
             $chainVersionMatch = [regex]::Match($chainText, "$($db.ChainTestConstant)\s*=\s*(\d+)")
             if (-not $chainVersionMatch.Success) {
                 Add-Finding $db.Key 'chain' 'chain-test' $db.ChainTestConstant `
@@ -482,8 +487,8 @@ if ($UpdateBaseline) {
     . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
     . (Join-Path $PSScriptRoot 'lib/baseline-set-writer.ps1')
     $previous = @()
-    if (Test-Path $baselineFile) {
-        $previous = @(Get-Content $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+    if (Test-FmsFileDoPath $baselineFile) {
+        $previous = @(Get-FmsFileDoContent $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
     }
     $currentKeys = @($findings | ForEach-Object { $_.Key })
     $writeAllowed = Test-BaselineWrite -Gate 'assert-migration-schema-conformance' `
@@ -493,7 +498,7 @@ if ($UpdateBaseline) {
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile `
             -Reason 'assert-migration-schema-conformance.ps1 -UpdateBaseline'
-        (@(Get-BaselineReasonLine -Reason $Reason) + $currentKeys) | Set-Content -Path $baselineFile -Encoding utf8NoBOM
+        (@(Get-BaselineReasonLine -Reason $Reason) + $currentKeys) | Set-FmsFileDoContent -Path $baselineFile -Encoding utf8NoBOM
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Host ("assert-migration-schema-conformance: baseline rewritten - {0} accepted disagreement(s)." -f $findings.Count)
@@ -503,8 +508,8 @@ if ($UpdateBaseline) {
 # Assigned in two statements, not as an if-expression: an empty array returned from an `if`
 # collapses to $null, and $null.Count is a terminating error under StrictMode.
 $baseline = @()
-if (Test-Path $baselineFile) {
-    $baseline = @(Get-Content $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+if (Test-FmsFileDoPath $baselineFile) {
+    $baseline = @(Get-FmsFileDoContent $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
 }
 
 if ($List) {

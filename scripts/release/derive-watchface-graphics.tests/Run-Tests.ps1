@@ -14,8 +14,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $wrapper = Join-Path $repoRoot 'scripts/release/derive-watchface-graphics.ps1'
@@ -24,16 +29,16 @@ $pyScript = Join-Path $repoRoot 'scripts/release/derive-watchface-graphics.py'
 . (Join-Path $repoRoot 'scripts/utils/lib/python-interpreter.ps1')
 $candidates = @(
     (Join-Path $repoRoot '.venv/Scripts/python.exe'),
-    (Get-Command python -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }),
-    (Get-Command py -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
-) | ForEach-Object { $_ } | Where-Object { $_ -and (Test-Path $_) -and -not (Test-StoreAliasPath -Path $_) } | Select-Object -Unique
+    (Find-FmsFileDoProgram python -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }),
+    (Find-FmsFileDoProgram py -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
+) | ForEach-Object { $_ } | Where-Object { $_ -and (Test-FmsFileDoPath $_) -and -not (Test-StoreAliasPath -Path $_) } | Select-Object -Unique
 
 $pythonExe = $null
 foreach ($candidate in $candidates) {
     & $candidate -c 'import PIL' 2>$null
     if ($LASTEXITCODE -eq 0) { $pythonExe = $candidate; break }
 }
-if (-not (Test-Path -LiteralPath $wrapper) -or -not (Test-Path -LiteralPath $pyScript) -or -not $pythonExe) {
+if (-not (Test-FmsFileDoPath -LiteralPath $wrapper) -or -not (Test-FmsFileDoPath -LiteralPath $pyScript) -or -not $pythonExe) {
     Write-Host 'derive-watchface-graphics.tests: COULD NOT VERIFY (script or Python+Pillow missing)'
     exit 2
 }
@@ -53,7 +58,7 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 }
 
 $work = Join-Path ([System.IO.Path]::GetTempPath()) "s5562-wf-graphics-$PID"
-New-Item -ItemType Directory -Force $work | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force $work | Out-Null
 try {
     $badCapture = Join-Path $work 'bad-256.png'
     $goodCapture = Join-Path $work 'capture-480.png'
@@ -89,7 +94,7 @@ for idx, loc in enumerate(('en-US', 'ru-RU', 'uk-UA')):
     fg.save(os.path.join(img_dir, 'featureGraphic.png'))
 '@
     $setupFile = Join-Path $work 'setup.py'
-    Set-Content -LiteralPath $setupFile -Value $setup -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $setupFile -Value $setup -Encoding UTF8
     & $pythonExe $setupFile $badCapture $goodCapture $fakeRoot
     if ($LASTEXITCODE -ne 0) {
         Write-Host 'derive-watchface-graphics.tests: COULD NOT VERIFY (fixture setup failed)'
@@ -170,7 +175,7 @@ print('fg_tile_updated=%s' % fg_tile_updated)
 print('fg_corner_clean=%s' % fg_corner_clean)
 '@
     $verifyFile = Join-Path $work 'verify.py'
-    Set-Content -LiteralPath $verifyFile -Value $verify -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $verifyFile -Value $verify -Encoding UTF8
     $raw = & $pythonExe $verifyFile $goodCapture $fakeRoot 2>&1
     $vExit = $LASTEXITCODE
     Assert-That 'verification probe exited 0' ($vExit -eq 0) "expected: exit 0 | actual: exit $vExit ($raw)"
@@ -189,7 +194,7 @@ print('fg_corner_clean=%s' % fg_corner_clean)
     Assert-That 'featureGraphic.png tile corners reconstruct background without halo' ($m['fg_corner_clean'] -eq 'True') "actual: $($m['fg_corner_clean'])"
 }
 finally {
-    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $work -Permanent -IgnoreErrors
 }
 
 Write-Host ("derive-watchface-graphics.tests: {0} (run={1} skipped=0)" -f $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }), ($script:pass + $script:fail))

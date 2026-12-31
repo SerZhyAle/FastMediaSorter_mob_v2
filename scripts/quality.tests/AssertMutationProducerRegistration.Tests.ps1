@@ -17,8 +17,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:pass = 0
 $script:fail = 0
@@ -41,7 +46,7 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-mutation-producer-registration.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("mutation-producer-fixture-{0}" -f $PID)
 $packageRelative = 'app_v2/src/main/java/com/sza/fastmediasorter'
@@ -49,21 +54,21 @@ $packageDir = Join-Path $fixtureRoot $packageRelative
 $registry = Join-Path $fixtureRoot 'registry.txt'
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
     foreach ($sub in @('worker', 'ui/browse/managers', 'domain/usecase')) {
-        New-Item -ItemType Directory -Path (Join-Path $packageDir $sub) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $packageDir $sub) -Force | Out-Null
     }
-    Set-Content -LiteralPath $registry -Value @('# fixture registry') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $registry -Value @('# fixture registry') -Encoding UTF8
 }
 
 function Set-Source([string]$RelativePath, [string[]]$Body) {
     $full = Join-Path $packageDir $RelativePath
-    New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force | Out-Null
-    Set-Content -LiteralPath $full -Value $Body -Encoding UTF8
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $full) -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath $full -Value $Body -Encoding UTF8
 }
 
 function Set-Registry([string[]]$Rows) {
-    Set-Content -LiteralPath $registry -Value (@('# fixture registry') + $Rows) -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $registry -Value (@('# fixture registry') + $Rows) -Encoding UTF8
 }
 
 function Invoke-Producer {
@@ -245,7 +250,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "AssertMutationProducerRegistration.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

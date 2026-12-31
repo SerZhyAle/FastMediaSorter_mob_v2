@@ -110,6 +110,7 @@ class MainScreenRecordingManager(
             },
             onStop = { controller?.requestStop(activity) },
         )
+        indicator.setSourceIcon(R.drawable.ic_gesture_action_screen_record)
         recordingElapsedTimer.start()
         applyPausedState(stateController.isPaused.value)
     }

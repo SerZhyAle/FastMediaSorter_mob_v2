@@ -4,7 +4,9 @@ import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.ui.streams.helpers.StreamCategoryOptionMapper
+import com.sza.fastmediasorter.ui.streams.helpers.StreamLanguageOptionMapper
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicRubricCatalog
+import java.util.Locale
 
 /**
  * S1474: turns a stored channel and a measured transmission into the three groups the "about this
@@ -42,7 +44,10 @@ class StreamPropertiesFormatter(private val resources: StreamInfoResources) {
             row(R.string.stream_info_label_pinned, resources.string(if (entity.pinned) R.string.yes else R.string.no)),
             facetRow(R.string.streams_filter_topic, entity.topic, StreamTopicRubricCatalog::labelRes),
             facetRow(R.string.streams_filter_category, entity.category, StreamCategoryOptionMapper::labelRes),
-            row(R.string.streams_filter_language, entity.language),
+            row(
+                R.string.streams_filter_language,
+                StreamLanguageOptionMapper.shortNames(entity.language, resources.locale),
+            ),
             row(R.string.streams_filter_country, entity.country),
             row(R.string.stream_info_label_access, resources.string(accessRes(entity.access))),
         ),
@@ -51,21 +56,32 @@ class StreamPropertiesFormatter(private val resources: StreamInfoResources) {
     /**
      * What the engine reported. Every row is present even when nothing was reported (ADR-5), because a
      * missing row would read as "this stream has no audio" rather than "we have not been told yet".
+     * The exception is a channel known to be audio with no picture measured: its video rows say nothing.
      */
-    fun measuredGroup(formats: StreamMeasuredFormats): StreamInfoGroup = StreamInfoGroup(
-        titleRes = R.string.stream_info_group_measured,
-        properties = listOf(
-            measured(R.string.stream_info_label_video_codec, formats.videoMimeType),
+    fun measuredGroup(formats: StreamMeasuredFormats, mediaKind: String? = null): StreamInfoGroup {
+        val video = listOf(
+            measured(R.string.stream_info_label_video_codec, formats.videoMimeType?.let(::formatName)),
             measured(R.string.stream_info_label_picture_size, pictureSize(formats)),
             measured(R.string.stream_info_label_frame_rate, formats.frameRate?.let(resources::frameRate)),
             measured(R.string.stream_info_label_video_bitrate, bitrate(formats.videoBitrate)),
-            measured(R.string.stream_info_label_audio_codec, formats.audioMimeType),
+        )
+        val audio = listOf(
+            measured(R.string.stream_info_label_audio_codec, formats.audioMimeType?.let(::formatName)),
             measured(R.string.stream_info_label_audio_channels, formats.audioChannelCount?.toString()),
             measured(R.string.stream_info_label_sample_rate, formats.audioSampleRate?.let(resources::sampleRate)),
             measured(R.string.stream_info_label_audio_bitrate, bitrate(formats.audioBitrate)),
             measured(R.string.stream_info_label_observed_rate, formats.observedBitrate?.let(resources::bitrate)),
-        ),
-    )
+        )
+        val audioOnly = mediaKind.equals(KIND_AUDIO, ignoreCase = true) &&
+            video.all { it.value == StreamInfoValue.Unavailable }
+        return StreamInfoGroup(
+            titleRes = R.string.stream_info_group_measured,
+            properties = if (audioOnly) audio else video + audio,
+        )
+    }
+
+    /** The name people know a codec by; a type this table lacks stays as the engine reported it. */
+    private fun formatName(mimeType: String): String = FORMAT_NAMES[mimeType.lowercase()] ?: mimeType
 
     /** Every group of a stored channel, in reading order. */
     fun readout(
@@ -74,7 +90,11 @@ class StreamPropertiesFormatter(private val resources: StreamInfoResources) {
         lastPlayOutcome: String?,
     ): StreamInfoReadout.Resolved =
         StreamInfoReadout.Resolved(
-            listOf(channelGroup(entity), catalogGroup(entity, lastPlayOutcome), measuredGroup(formats)),
+            listOf(
+                channelGroup(entity),
+                catalogGroup(entity, lastPlayOutcome),
+                measuredGroup(formats, entity.mediaKind),
+            ),
         )
 
     /**
@@ -195,6 +215,25 @@ class StreamPropertiesFormatter(private val resources: StreamInfoResources) {
         const val OUTCOME_UNKNOWN = "UNKNOWN"
 
         const val ACCESS_GEO = "geo"
+
+        val FORMAT_NAMES = mapOf(
+            "audio/mpeg" to "MP3",
+            "audio/mpeg-l2" to "MP2",
+            "audio/mp4a-latm" to "AAC",
+            "audio/opus" to "Opus",
+            "audio/vorbis" to "Vorbis",
+            "audio/flac" to "FLAC",
+            "audio/ac3" to "AC-3",
+            "audio/eac3" to "E-AC-3",
+            "audio/raw" to "PCM",
+            "video/avc" to "H.264",
+            "video/hevc" to "H.265",
+            "video/av01" to "AV1",
+            "video/x-vnd.on2.vp8" to "VP8",
+            "video/x-vnd.on2.vp9" to "VP9",
+            "video/mpeg2" to "MPEG-2",
+            "video/mp4v-es" to "MPEG-4",
+        )
     }
 }
 
@@ -202,6 +241,9 @@ class StreamPropertiesFormatter(private val resources: StreamInfoResources) {
  * S1474: everything the formatter needs from the platform, named so a test can supply it without one.
  */
 interface StreamInfoResources {
+
+    /** The interface language, in which the catalog's English language names are shown. */
+    val locale: Locale
 
     fun string(@StringRes resId: Int): String
 

@@ -32,8 +32,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pyScript = Join-Path $repoRoot 'scripts/release/publish-play-listing.py'
@@ -41,7 +46,7 @@ $ps1Script = Join-Path $repoRoot 'scripts/release/publish-play-listing.ps1'
 $venvPython = Join-Path $repoRoot '.venv/Scripts/python.exe'
 
 foreach ($required in @($pyScript, $ps1Script, $venvPython)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "publish-play-listing.tests: CANNOT RUN - not found: $required"
         exit 2
     }
@@ -102,12 +107,12 @@ print('numretries=%d' % mod.API_NUM_RETRIES)
 
 $probeFile = Join-Path ([IO.Path]::GetTempPath()) ("s2345-classifier-probe-{0}.py" -f $PID)
 try {
-    Set-Content -LiteralPath $probeFile -Value $probe -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $probeFile -Value $probe -Encoding utf8
     $probeOut = & $venvPython $probeFile $pyScript 2>&1 | Out-String
     $probeExit = $LASTEXITCODE
 }
 finally {
-    Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $probeFile -Permanent -IgnoreErrors
 }
 
 if ($probeExit -ne 0) {
@@ -142,7 +147,7 @@ Assert-That 'the retry count is positive' `
 # --- Case 10: no API call is left without the retry ---------------------------------------------
 # Comment lines are stripped first: the constant's own comment names .execute() in prose and would
 # otherwise read as an unretried call.
-$pyCode = (Get-Content -LiteralPath $pyScript |
+$pyCode = (Get-FmsFileDoContent -LiteralPath $pyScript |
     Where-Object { $_ -notmatch '^\s*#' }) -join "`n"
 $bareExecute = [regex]::Matches($pyCode, '\.execute\(\s*\)').Count
 $totalExecute = [regex]::Matches($pyCode, '\.execute\(').Count
@@ -153,7 +158,7 @@ Assert-That 'no .execute() call is left without num_retries' `
     "expected: 0 bare, total == retried | actual: bare=$bareExecute total=$totalExecute retried=$retriedExecute"
 
 # --- Cases 11-12: the wrapper carries code 2 outward ---------------------------------------------
-$ps1Code = Get-Content -LiteralPath $ps1Script -Raw
+$ps1Code = Get-FmsFileDoContent -LiteralPath $ps1Script -Raw
 
 Assert-That 'the wrapper has a branch that exits 2' `
     ($ps1Code -match '(?m)^\s*exit 2\s*$') `
@@ -275,12 +280,12 @@ print('unknowncalls=%d' % len(calls))
 
 $rootProbeFile = Join-Path ([IO.Path]::GetTempPath()) ("s4009-listing-probe-{0}.py" -f $PID)
 try {
-    Set-Content -LiteralPath $rootProbeFile -Value $rootProbe -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $rootProbeFile -Value $rootProbe -Encoding utf8
     $rootOut = & $venvPython $rootProbeFile $pyScript 2>&1 | Out-String
     $rootExit = $LASTEXITCODE
 }
 finally {
-    Remove-Item -LiteralPath $rootProbeFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $rootProbeFile -Permanent -IgnoreErrors
 }
 $lr = @{}
 foreach ($line in ($rootOut -split "`r?`n")) {

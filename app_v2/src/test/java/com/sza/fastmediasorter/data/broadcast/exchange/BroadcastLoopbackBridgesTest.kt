@@ -49,7 +49,9 @@ class BroadcastLoopbackBridgesTest {
 
         bridges.closeByBroadcastId("broadcast-a")
 
-        assertTrue(runCatching { Socket(BroadcastExchangeEndpoints.LOOPBACK_HOST, portA).close() }.isFailure)
+        // On Linux a listening socket closed while its accept thread is blocked is released only when that thread
+        // returns, so the port can take one more connection right after close().
+        waitUntilPortClosed(portA)
         Socket(BroadcastExchangeEndpoints.LOOPBACK_HOST, portB).use { assertTrue(it.isConnected) }
     }
 
@@ -100,7 +102,7 @@ class BroadcastLoopbackBridgesTest {
             if (refused) return
             Thread.sleep(POLL_MS)
         }
-        assertTrue("Expected bridge port $port to close after 410 Gone", false)
+        assertTrue("Expected bridge port $port to close", false)
     }
 
     private fun serveHead(status: String) {

@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.data.remote.exchange.ExchangeLiveControlAccess
 import com.sza.fastmediasorter.data.remote.exchange.InMemoryE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.RecordingPinRecorder
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.ExchangeStreamHealth
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
 import com.sza.fastmediasorter.domain.model.SftpTunnelState
@@ -606,6 +607,80 @@ class SftpServerTunnelManagerOfflineTest {
                 val bye = seen.last()
                 assertEquals(SftpRendezvousDevice.OFFLINE_REASON_TIME_LIMIT, bye.string("offlineReason"))
             } finally {
+                manager.endBroadcast()
+            }
+        }
+
+    @Test
+    fun `session replaced updates stream health and switches to slow reconnect`() =
+        runBlocking(Dispatchers.IO) {
+            val manager = SftpServerTunnelManager(
+                DeviceExchangeAccountClient(connector, tokens, InMemoryE2eKeyStore(), RecordingPinRecorder()),
+                source,
+                this,
+                Dispatchers.IO,
+                broadcastGrants,
+                internetAvailable = MutableStateFlow(true),
+            )
+            thread(isDaemon = true) {
+                exchange.accept().use { stream ->
+                    read(stream)
+                    write(stream, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
+                    read(stream)
+                    write(stream, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_SESSION_REPLACED))
+                }
+            }
+            try {
+                manager.setReceiving(entry.identity)
+                val health = withTimeout(WAIT_SECONDS * 1_000L) {
+                    manager.streamHealth.first { it?.second is ExchangeStreamHealth.SessionReplaced }
+                }
+                assertEquals(entry.identity, health?.first)
+                assertEquals(entry.identity, manager.ownedIdentity.value)
+                assertTrue(manager.ownsControl(entry.identity, entry.deviceId))
+            } finally {
+                manager.setReceiving(null)
+                assertNull(manager.ownedIdentity.value)
+                manager.stop()
+                manager.endBroadcast()
+            }
+        }
+
+    @Test
+    fun `setReceiving updates ownedIdentity when switching target before welcome`() =
+        runBlocking(Dispatchers.IO) {
+            val connectStarted = CountDownLatch(1)
+            val releaseConnect = CountDownLatch(1)
+            val blockingConnector = object : ExchangeConnector {
+                override fun connect(host: String, port: Int, trust: ExchangeTrust): ExchangeConnection {
+                    connectStarted.countDown()
+                    releaseConnect.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                    return ExchangeConnection(Socket(host, port), "SHA256:fake")
+                }
+            }
+            val manager = SftpServerTunnelManager(
+                DeviceExchangeAccountClient(blockingConnector, tokens, InMemoryE2eKeyStore(), RecordingPinRecorder()),
+                source,
+                this,
+                Dispatchers.IO,
+                broadcastGrants,
+                internetAvailable = MutableStateFlow(true),
+            )
+            try {
+                manager.setReceiving(entry.identity)
+                assertEquals(entry.identity, manager.ownedIdentity.value)
+                assertTrue(connectStarted.await(WAIT_SECONDS, TimeUnit.SECONDS))
+
+                val nextIdentity = "127.0.0.1:${exchange.localPort}/second"
+                manager.setReceiving(nextIdentity)
+                assertEquals(nextIdentity, manager.ownedIdentity.value)
+                assertFalse(manager.ownsControl(entry.identity))
+                assertTrue(manager.ownsControl(nextIdentity))
+            } finally {
+                releaseConnect.countDown()
+                manager.setReceiving(null)
+                assertNull(manager.ownedIdentity.value)
+                manager.stop()
                 manager.endBroadcast()
             }
         }

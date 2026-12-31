@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.exchange.helpers
 
 import android.view.LayoutInflater
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
@@ -13,6 +14,7 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.ExchangeSettingsGetResult
 import com.sza.fastmediasorter.domain.model.ExchangeSettingsSaveResult
+import com.sza.fastmediasorter.ui.common.dialog.keepActionRowWhole
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.exchange.MyDevicesViewModel
 import com.sza.fastmediasorter.util.showBoundTo
@@ -29,6 +31,7 @@ class ExchangeStandardSettingsDialogManager(
 ) {
 
     private var dialog: AlertDialog? = null
+    private var confirmDialog: AlertDialog? = null
     private var binding: DialogExchangeStandardSettingsBinding? = null
 
     fun show(entry: DeviceExchangeAccountEntry) {
@@ -43,15 +46,26 @@ class ExchangeStandardSettingsDialogManager(
             .setNeutralButton(R.string.exchange_standard_settings_read_btn, null)
             .setNegativeButton(R.string.cancel, null)
             .showBoundTo(activity) ?: return
+        built.keepActionRowWhole()
         DialogHelpEntryManager.attach(built, "dialog_exchange_standard_settings")
 
         dialog = built
 
         built.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            performSave(entry, view, built)
+            confirmAction(
+                view = view,
+                titleRes = R.string.exchange_standard_settings_save_confirm_title,
+                messageRes = R.string.exchange_standard_settings_save_confirm_message,
+                positiveBtnRes = R.string.exchange_standard_settings_save_btn,
+            ) { groups -> performSave(entry, view, built, groups) }
         }
         built.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-            performRead(entry, view, built)
+            confirmAction(
+                view = view,
+                titleRes = R.string.exchange_standard_settings_read_confirm_title,
+                messageRes = R.string.exchange_standard_settings_read_confirm_message,
+                positiveBtnRes = R.string.exchange_standard_settings_read_btn,
+            ) { groups -> performRead(entry, view, built, groups) }
         }
         showDisclosure(entry, view)
     }
@@ -71,6 +85,35 @@ class ExchangeStandardSettingsDialogManager(
         }
     }
 
+    private fun confirmAction(
+        view: DialogExchangeStandardSettingsBinding,
+        @StringRes titleRes: Int,
+        @StringRes messageRes: Int,
+        @StringRes positiveBtnRes: Int,
+        onConfirm: (Set<String>) -> Unit
+    ) {
+        val groups = getSelectedGroups(view)
+        if (groups.isEmpty()) {
+            showStatus(view, activity.getString(R.string.exchange_standard_settings_no_groups))
+            return
+        }
+        view.textStandardSettingsStatus.isVisible = false
+        val groupLines = getSelectedGroupLabels(view).joinToString("\n") { "- $it" }
+        val message = activity.getString(messageRes, groupLines)
+        confirmDialog?.dismiss()
+        val builtConfirm = MaterialAlertDialogBuilder(activity)
+            .setTitle(titleRes)
+            .setMessage(message)
+            .setPositiveButton(positiveBtnRes) { _, _ -> onConfirm(groups) }
+            .setNegativeButton(R.string.cancel, null)
+            .showBoundTo(activity) ?: return
+        builtConfirm.keepActionRowWhole()
+        confirmDialog = builtConfirm
+        builtConfirm.setOnDismissListener {
+            if (confirmDialog === builtConfirm) confirmDialog = null
+        }
+    }
+
     private fun getSelectedGroups(view: DialogExchangeStandardSettingsBinding): Set<String> {
         val selected = mutableSetOf<String>()
         if (view.cbGroupGeneral.isChecked) selected.add(StandardSettingsSerializer.GROUP_GENERAL)
@@ -79,6 +122,24 @@ class ExchangeStandardSettingsDialogManager(
         if (view.cbGroupShortcuts.isChecked) selected.add(StandardSettingsSerializer.GROUP_SHORTCUTS)
         if (view.cbGroupBehavior.isChecked) selected.add(StandardSettingsSerializer.GROUP_BEHAVIOR)
         return selected
+    }
+
+    private fun getSelectedGroupLabels(view: DialogExchangeStandardSettingsBinding): List<String> = buildList {
+        if (view.cbGroupGeneral.isChecked) {
+            add(activity.getString(R.string.exchange_standard_settings_group_general))
+        }
+        if (view.cbGroupAppearance.isChecked) {
+            add(activity.getString(R.string.exchange_standard_settings_group_appearance))
+        }
+        if (view.cbGroupPlayback.isChecked) {
+            add(activity.getString(R.string.exchange_standard_settings_group_playback))
+        }
+        if (view.cbGroupShortcuts.isChecked) {
+            add(activity.getString(R.string.exchange_standard_settings_group_shortcuts))
+        }
+        if (view.cbGroupBehavior.isChecked) {
+            add(activity.getString(R.string.exchange_standard_settings_group_behavior))
+        }
     }
 
     private fun setBusy(view: DialogExchangeStandardSettingsBinding, dialog: AlertDialog, busy: Boolean) {
@@ -91,9 +152,9 @@ class ExchangeStandardSettingsDialogManager(
     private fun performSave(
         entry: DeviceExchangeAccountEntry,
         view: DialogExchangeStandardSettingsBinding,
-        dialog: AlertDialog
+        dialog: AlertDialog,
+        groups: Set<String>
     ) {
-        val groups = getSelectedGroups(view)
         setBusy(view, dialog, true)
         scope.launch {
             val result = viewModel.saveStandardSettings(entry, groups)
@@ -123,9 +184,9 @@ class ExchangeStandardSettingsDialogManager(
     private fun performRead(
         entry: DeviceExchangeAccountEntry,
         view: DialogExchangeStandardSettingsBinding,
-        dialog: AlertDialog
+        dialog: AlertDialog,
+        groups: Set<String>
     ) {
-        val groups = getSelectedGroups(view)
         setBusy(view, dialog, true)
         scope.launch {
             val result = viewModel.readStandardSettings(entry, groups)
@@ -163,6 +224,8 @@ class ExchangeStandardSettingsDialogManager(
     }
 
     fun dismiss() {
+        confirmDialog?.dismiss()
+        confirmDialog = null
         dialog?.dismiss()
         dialog = null
         binding = null

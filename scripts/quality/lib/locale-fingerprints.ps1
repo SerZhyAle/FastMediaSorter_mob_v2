@@ -36,7 +36,12 @@
     its old fingerprint and a gitignored temporary beside the store.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script:LocaleFingerprintsDefaultPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'quality/locale-source-fingerprints.json'
 $script:LocaleIdenticalAllowlistDefaultPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'quality/locale-identical-allowlist.json'
@@ -116,13 +121,13 @@ function Clear-LocaleStoreOrphanedTemp {
     )
 
     $dir = Split-Path -Parent $TargetPath
-    if (-not $dir -or -not (Test-Path -LiteralPath $dir)) { return }
+    if (-not $dir -or -not (Test-FmsFileDoPath -LiteralPath $dir)) { return }
 
     $cutoff = (Get-Date).AddMinutes(-$OlderThanMinutes)
     $pattern = (Split-Path -Leaf $TargetPath) + '.*.tmp'
-    foreach ($stale in @(Get-ChildItem -LiteralPath $dir -Filter $pattern -File | Where-Object { $_.LastWriteTime -lt $cutoff })) {
+    foreach ($stale in @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter $pattern -File | Where-Object { $_.LastWriteTime -lt $cutoff })) {
         try {
-            Remove-Item -LiteralPath $stale.FullName -Force
+            Remove-FmsFileDoItem -Path $stale.FullName -Permanent
         } catch {
             # The save this ran after already succeeded, so failing to tidy must not turn a written
             # document into an error the caller has to handle - it is reported and dropped.
@@ -139,7 +144,7 @@ function Save-LocaleStoreFileAtomic {
         Both savers in this library go through here, so the S3008 temp-file-plus-move discipline has
         one implementation and one failure story.
 
-        [System.IO.File]::Move(.., $true) fails with "Access to the path is denied" while another
+        The replacing move fails with "Access to the path is denied" while another
         process holds the DESTINATION open without FILE_SHARE_DELETE - a scanner or an indexer
         re-reading the 4.7 MB store it has just seen change. Get-LocaleFingerprintsMutexName cannot
         prevent that, because the holder is not a writer of this project: the S3305 batch was
@@ -164,15 +169,15 @@ function Save-LocaleStoreFileAtomic {
     # The pid in the name keeps two writers' temporaries apart even where a mutex already orders them.
     $tempPath = "$TargetPath.$PID.tmp"
     try {
-        [System.IO.File]::WriteAllText($tempPath, $Content, $utf8NoBom)
+        (Write-FmsFileDoText ($tempPath) ($Content) ($utf8NoBom))
 
         $delayMs = $InitialDelayMs
         for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
             try {
-                [System.IO.File]::Move($tempPath, $TargetPath, $true)
+                Move-FmsFileDoItem -Source $tempPath -Destination $TargetPath -Replace -Permanent -NoUndo
                 Clear-LocaleStoreOrphanedTemp -TargetPath $TargetPath
                 return
-            } catch [System.IO.IOException], [System.UnauthorizedAccessException] {
+            } catch {
                 if ($attempt -eq $Attempts) {
                     throw ("locale-fingerprints: could not replace $TargetPath after $Attempts attempt(s) - " +
                         "$($_.Exception.Message) Another process is holding the destination open. The temporary " +
@@ -180,7 +185,7 @@ function Save-LocaleStoreFileAtomic {
                         "caller wrote just before this call, a resource value above all, is now on disk WITHOUT " +
                         "its fingerprint. Re-run the same call to stamp it.")
                 }
-                Start-Sleep -Milliseconds $delayMs
+                Wait-FmsFileDoDuration -Milliseconds $delayMs
                 $delayMs = $delayMs * 2
             }
         }
@@ -189,8 +194,8 @@ function Save-LocaleStoreFileAtomic {
         # Debris from a failed write or a failed move; a successful move consumed it. Removing it must
         # never mask the real failure, so a second error here is reported and dropped, not thrown over
         # the first.
-        if (Test-Path -LiteralPath $tempPath) {
-            try { Remove-Item -LiteralPath $tempPath -Force }
+        if (Test-FmsFileDoPath -LiteralPath $tempPath) {
+            try { Remove-FmsFileDoItem -Path $tempPath -Permanent }
             catch { Write-Warning "locale-fingerprints: could not remove the temporary $tempPath - $_" }
         }
     }
@@ -238,11 +243,11 @@ function Get-LocaleIdenticalAllowlist {
     # dies on the binding, not on anything it was testing.
     $resolvedPath = Get-LocaleIdenticalAllowlistPath -Path $Path
     $map = [ordered]@{}
-    if (-not (Test-Path -LiteralPath $resolvedPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $resolvedPath)) {
         return , $map
     }
 
-    $raw = Get-Content -LiteralPath $resolvedPath -Raw -Encoding UTF8
+    $raw = Get-FmsFileDoContent -LiteralPath $resolvedPath -Raw -Encoding UTF8
     if ([string]::IsNullOrWhiteSpace($raw)) {
         return , $map
     }
@@ -300,8 +305,8 @@ function Save-LocaleIdenticalAllowlist {
 
     $resolvedPath = Get-LocaleIdenticalAllowlistPath -Path $Path
     $dir = Split-Path -Parent $resolvedPath
-    if (-not (Test-Path -LiteralPath $dir)) {
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     }
 
     $scopeByKey = [ordered]@{}
@@ -416,9 +421,9 @@ function Get-LocaleFileUnitValues {
     param([Parameter(Mandatory = $true)][string]$Path)
 
     $values = @{}
-    if (-not (Test-Path -LiteralPath $Path)) { return $values }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $values }
 
-    $text = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    $text = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding UTF8
     foreach ($element in $script:LocaleElementRx.Matches($text)) {
         $kind = $element.Groups[1].Value
         $key = $element.Groups[2].Value
@@ -480,11 +485,11 @@ function Get-LocaleFingerprintsSchemaVersion {
     param([string]$Path)
 
     $resolvedPath = Get-LocaleSourceFingerprintsPath -Path $Path
-    if (-not (Test-Path -LiteralPath $resolvedPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $resolvedPath)) {
         return $script:LocaleFingerprintsSchemaVersion
     }
 
-    $raw = Get-Content -LiteralPath $resolvedPath -Raw -Encoding UTF8
+    $raw = Get-FmsFileDoContent -LiteralPath $resolvedPath -Raw -Encoding UTF8
     if ([string]::IsNullOrWhiteSpace($raw)) {
         return $script:LocaleFingerprintsSchemaVersion
     }
@@ -515,11 +520,11 @@ function Get-LocaleSourceFingerprints {
 
     $resolvedPath = Get-LocaleSourceFingerprintsPath -Path $Path
     $result = @{}
-    if (-not (Test-Path -LiteralPath $resolvedPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $resolvedPath)) {
         return $result
     }
 
-    $raw = Get-Content -LiteralPath $resolvedPath -Raw -Encoding UTF8
+    $raw = Get-FmsFileDoContent -LiteralPath $resolvedPath -Raw -Encoding UTF8
     if ([string]::IsNullOrWhiteSpace($raw)) {
         return $result
     }
@@ -559,8 +564,8 @@ function Save-LocaleSourceFingerprints {
 
     $resolvedPath = Get-LocaleSourceFingerprintsPath -Path $Path
     $dir = Split-Path -Parent $resolvedPath
-    if (-not (Test-Path -LiteralPath $dir)) {
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     }
 
     $orderedRoot = [ordered]@{}

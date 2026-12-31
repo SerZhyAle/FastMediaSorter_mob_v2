@@ -76,6 +76,9 @@ param(
     [switch] $SplitBatch
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 $valid = @('phone', 'watch', 'face')
 
@@ -97,8 +100,8 @@ foreach ($g in $Send) {
 }
 
 if ($StateFile) {
-    if (-not (Test-Path -LiteralPath $StateFile)) { Stop-Unverified "state file '$StateFile' not found." }
-    $raw = Get-Content -LiteralPath $StateFile -Raw
+    if (-not (Test-FmsFileDoPath -LiteralPath $StateFile)) { Stop-Unverified "state file '$StateFile' not found." }
+    $raw = Get-FmsFileDoContent -LiteralPath $StateFile -Raw
 }
 else {
     $reader = Join-Path $PSScriptRoot 'read-play-tracks.ps1'

@@ -195,7 +195,7 @@ class NetworkSpeedTestUseCase @Inject constructor(
             port = credentials.port,
             username = credentials.username,
             password = credentials.password,
-            privateKey = credentials.sshPrivateKey
+            privateKey = credentials.decryptedSshPrivateKey
         )
 
         // Fix SFTP path extraction

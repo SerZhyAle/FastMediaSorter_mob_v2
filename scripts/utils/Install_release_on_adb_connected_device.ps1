@@ -23,6 +23,9 @@ param(
     [string]$Flavor = "standard"  # Flavor to install: standard, lite, photos, legacy
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 # ADB path
 $adb = "adb"
 
@@ -64,7 +67,7 @@ $devices | ForEach-Object { Write-Host "  $_" -ForegroundColor Gray }
 Write-Host "`nSearching for release APK..." -ForegroundColor Cyan
 Write-Host "Directory: $apkDir" -ForegroundColor Gray
 
-if (-not (Test-Path $apkDir)) {
+if (-not (Test-FmsFileDoPath $apkDir)) {
     Write-Host "ERROR: Release APK directory not found" -ForegroundColor Red
     Write-Host "Build release APK first: .\gradlew.bat assemble${Flavor}Release" -ForegroundColor Yellow
     exit 1
@@ -142,7 +145,7 @@ if ($Launch) {
         "standard" { "com.sza.fastmediasorter" }
         "lite" { "com.sza.fastmediasorter.lite" }
         "photos" { "com.sza.fastmediasorter.photos" }
-        "legacy" { "com.sza.fastmediasorter.legacy" }
+        "legacy" { "com.sza.fastmediasorter" }
         default { "com.sza.fastmediasorter" }
     }
     

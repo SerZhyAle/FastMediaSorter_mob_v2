@@ -16,16 +16,7 @@ data class ArtworkManifest(
     val schemaVersion: Int,
     val generatedAt: String,
     val sets: Map<DeliverableSet, ArtworkManifestSet>,
-) {
-    companion object {
-        /** The only schema this build understands; a newer one is ignored rather than guessed at. */
-        const val SUPPORTED_SCHEMA_VERSION = 1
-
-        /** Manifest member names, fixed by the publisher (`collect-stream-candidates.ps1`). */
-        const val SET_CHANNEL_PREVIEW = "channelPreview"
-        const val SET_STREAM_LOGO = "streamLogo"
-    }
-}
+)
 
 /**
  * One payload's live state. [stamp] is the tile pack's own SHA-256: it changes exactly when the

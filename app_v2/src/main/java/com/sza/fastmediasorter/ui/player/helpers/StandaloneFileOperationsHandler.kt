@@ -35,16 +35,20 @@ import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.OpenInFmsTarget
 import com.sza.fastmediasorter.domain.usecase.ResolveOpenInFmsTargetUseCase
+import com.sza.fastmediasorter.domain.usecase.moveContentSource
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferRequest
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferSource
 import com.sza.fastmediasorter.ui.browse.transfer.TransferSkipSummary
+import com.sza.fastmediasorter.ui.common.awaitWriteConsent
+import com.sza.fastmediasorter.ui.common.executeAskingForAccess
 import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
 import com.sza.fastmediasorter.ui.main.MainActivity
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import com.sza.fastmediasorter.ui.player.fileops.createNetworkAwareFile
 import com.sza.fastmediasorter.ui.share.SendToMenuManager
 import com.sza.fastmediasorter.util.showBoundTo
+import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -351,8 +355,15 @@ class StandaloneFileOperationsHandler(
         val destinationsUseCase = getDestinationsUseCase ?: return
         activity.lifecycleScope.launch {
             val settings = getCurrentSettings()
-            val parentPath = file.path.substringBeforeLast('/', "")
-            val folderName = parentPath.substringAfterLast('/').ifBlank { file.name }
+            // A document URI keeps its folders percent-encoded inside the id, so its text has no parent path.
+            val isDocument = SafHelper.isContentUri(file.path)
+            val parentPath = if (isDocument) "" else file.path.substringBeforeLast('/', "")
+            val parentName = if (isDocument) {
+                SafHelper.documentIdOf(file.path)?.substringBeforeLast('/', "").orEmpty().substringAfterLast(':')
+            } else {
+                parentPath
+            }
+            val folderName = parentName.substringAfterLast('/').ifBlank { file.name }
             FileOperationDestinationDialog(
                 context = activity,
                 operationType = FileOperationType.COPY,
@@ -469,7 +480,9 @@ class StandaloneFileOperationsHandler(
             val startedRes = if (isMove) R.string.msg_move_started else R.string.msg_copy_started
             Toast.makeText(activity, activity.getString(startedRes, label), Toast.LENGTH_LONG).show()
 
-            val coordinator = browseTransferCoordinator
+            // Moving a local file may need Android's word, and the viewer must not close before it is moved.
+            val movesLocalFile = isMove && (source.path.startsWith("/") || source.path.startsWith("content:"))
+            val coordinator = browseTransferCoordinator.takeUnless { movesLocalFile }
             if (coordinator != null) {
                 val request = BrowseFileTransferRequest(
                     operationType = if (isMove) FileOperationType.MOVE else FileOperationType.COPY,
@@ -499,12 +512,11 @@ class StandaloneFileOperationsHandler(
                     } else {
                         FileOperation.Copy(sources, dest, overwrite = settings.overwriteOnCopy)
                     }
-                    val result = useCase.execute(operation)
+                    val result = runTransfer(useCase, operation, source.path)
                     when (result) {
                         is FileOperationResult.Success,
                         is FileOperationResult.PartialSuccess -> toastTransferDone(result, label, isMove)
-                        else ->
-                            Toast.makeText(activity, activity.getString(failedRes), Toast.LENGTH_LONG).show()
+                        else -> Toast.makeText(activity, failureRes(result, failedRes), Toast.LENGTH_LONG).show()
                     }
                 } catch (e: Exception) {
                     e.rethrowIfCancellation()
@@ -514,6 +526,22 @@ class StandaloneFileOperationsHandler(
             }
         }
     }
+
+    // A content URI has no file to rename or delete: its original goes through the provider or Android.
+    private suspend fun runTransfer(
+        useCase: FileOperationUseCase,
+        operation: FileOperation,
+        sourcePath: String,
+    ): FileOperationResult = if (operation is FileOperation.Move && sourcePath.startsWith("content:")) {
+        useCase.moveContentSource(activity, operation) { activity.awaitWriteConsent(it) }
+    } else {
+        useCase.executeAskingForAccess(activity, operation)
+    }
+
+    private fun failureRes(result: FileOperationResult, fallbackRes: Int): Int =
+        (result as? FileOperationResult.Failure)?.errorRes
+            ?.takeIf { it == R.string.move_source_not_deleted }
+            ?: fallbackRes
 
     // A same-name file with overwrite off reports Success with nothing transferred; for a move that also
     // means the shown file is still there, so the viewer stays open.

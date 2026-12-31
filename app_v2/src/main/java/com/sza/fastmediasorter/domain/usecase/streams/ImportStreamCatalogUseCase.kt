@@ -3,16 +3,17 @@ package com.sza.fastmediasorter.domain.usecase.streams
 import com.sza.fastmediasorter.core.network.NetworkContextAnalyzer
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
-import com.sza.fastmediasorter.data.repository.StreamCatalogCsvParser
 import com.sza.fastmediasorter.data.repository.StreamCollectionRepository
-import com.sza.fastmediasorter.data.repository.StreamCollectionsJsonParser
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
 import com.sza.fastmediasorter.data.repository.settings.StreamsSessionStore
 import com.sza.fastmediasorter.data.repository.streams.FaviconAtlasStore
-import com.sza.fastmediasorter.data.streams.StreamCatalogFacetNormalizer
 import com.sza.fastmediasorter.domain.delivery.DeliveryAssets
 import com.sza.fastmediasorter.domain.delivery.PublishedStreamCatalog
-import com.sza.fastmediasorter.domain.streams.facets.StreamBankFetchRetry
+import com.sza.streams.catalog.StreamBankFetchRetry
+import com.sza.streams.catalog.StreamCatalogCsvParser
+import com.sza.streams.catalog.StreamCatalogFacetNormalizer
+import com.sza.streams.catalog.StreamCollectionsJsonParser
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -166,6 +167,9 @@ class ImportStreamCatalogUseCase @Inject constructor(
             if (parsed.refused) {
                 Timber.w("Stream catalog import: collections entry refused; the stored set is kept")
                 return
+            }
+            if (parsed.droppedCollections > 0) {
+                Timber.w("Stream catalog import: dropped %d incomplete collection(s)", parsed.droppedCollections)
             }
             collectionRepository.replaceAll(parsed)
         } catch (e: Exception) {

@@ -43,13 +43,18 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $resRoot = Join-Path $repoRoot 'app_v2/src/main/res'
 
-if (-not (Test-Path $resRoot)) {
+if (-not (Test-FmsFileDoPath $resRoot)) {
     Write-Error "assert-qualifier-shadowing: cannot run - resource root missing: $resRoot" -ErrorAction Continue
     Write-Host 'assert-qualifier-shadowing: COULD NOT VERIFY (see the error above)'
     exit 2
@@ -64,15 +69,15 @@ $universalBuckets = @('values-sw320dp', 'values-sw320dp-land')
 
 $baselinePath = Join-Path $PSScriptRoot 'qualifier-shadowing-baseline.txt'
 $baseline = @()
-if (Test-Path $baselinePath) {
-    $baseline = @(Get-Content $baselinePath | ForEach-Object { $_.Trim() } |
+if (Test-FmsFileDoPath $baselinePath) {
+    $baseline = @(Get-FmsFileDoContent $baselinePath | ForEach-Object { $_.Trim() } |
         Where-Object { $_ -and -not $_.StartsWith('#') })
 }
 
 function Get-ResourceNames {
     param([string]$Path)
-    if (-not (Test-Path $Path)) { return @() }
-    [xml]$doc = Get-Content -LiteralPath $Path -Encoding utf8
+    if (-not (Test-FmsFileDoPath $Path)) { return @() }
+    [xml]$doc = Get-FmsFileDoContent -LiteralPath $Path -Encoding utf8
     # Element nodes only - an XML comment also exposes a Name ("#comment") and would be counted.
     return @($doc.resources.ChildNodes |
         Where-Object { $_.NodeType -eq 'Element' -and $_.name } |
@@ -84,9 +89,9 @@ $checked = 0
 
 foreach ($bucket in $shadowableBuckets) {
     $bucketDir = Join-Path $resRoot $bucket
-    if (-not (Test-Path $bucketDir)) { continue }
+    if (-not (Test-FmsFileDoPath $bucketDir)) { continue }
 
-    foreach ($file in Get-ChildItem $bucketDir -Filter *.xml) {
+    foreach ($file in Get-FmsFileDoChildItem $bucketDir -Filter *.xml -File) {
         foreach ($key in (Get-ResourceNames $file.FullName)) {
             $checked++
             $shadowedBy = @($universalBuckets | Where-Object {

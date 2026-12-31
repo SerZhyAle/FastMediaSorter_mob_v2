@@ -1,4 +1,4 @@
-# set-android-string-remove.Tests.ps1 (S1568) - regression tests for the removal branch.
+﻿# set-android-string-remove.Tests.ps1 (S1568) - regression tests for the removal branch.
 #
 # Proves the four properties an irreversible, all-locale deletion rests on:
 #   - a referenced key inside a batch is refused while its dead neighbours are still removed;
@@ -14,8 +14,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $sandbox = Join-Path $repoRoot 'temp/S1568/remove-tests'
@@ -39,19 +44,21 @@ function Assert-Equal {
 function New-SandboxFile {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Content)
     $dir = Split-Path -Parent $Path
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
-    Set-Content -LiteralPath $Path -Value $Content -Encoding UTF8
+    if (-not (Test-FmsFileDoPath $dir)) { New-FmsFileDoItem -ItemType Directory -Force $dir | Out-Null }
+    Set-FmsFileDoContent -LiteralPath $Path -Value $Content -Encoding UTF8
 }
 
 # The tool walks up two levels from its own directory to find the repo root, and reads the locale set
 # from res/xml/locales_config.xml - so the sandbox mirrors that shape exactly.
 function New-Sandbox {
-    if (Test-Path $sandbox) { Remove-Item -Recurse -Force $sandbox }
+    if (Test-FmsFileDoPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 
-    New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/utils') | Out-Null
-    New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/quality/lib') | Out-Null
-    Copy-Item (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') (Join-Path $sandbox 'scripts/utils/')
-    Copy-Item (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') (Join-Path $sandbox 'scripts/utils/')
+    New-FmsFileDoItem -ItemType Directory -Force (Join-Path $sandbox 'scripts/utils') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force (Join-Path $sandbox 'scripts/quality/lib') | Out-Null
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli-steps.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     # S2126: the whole lib directory, never a hand-listed subset. Naming the tool's dependencies here
     # is a registry that has to be kept in sync with a file it is not part of, and it fell out of sync
     # exactly once already - S1824 gave the tool a fourth dot-source (locale-fingerprints.ps1), the
@@ -126,8 +133,8 @@ function Invoke-Tool {
 function Get-SandboxNames {
     param([string]$LocaleDir)
     $path = Join-Path $sandbox "app_v2/src/main/res/$LocaleDir/strings.xml"
-    if (-not (Test-Path $path)) { return @() }
-    $text = [System.IO.File]::ReadAllText($path)
+    if (-not (Test-FmsFileDoPath $path)) { return @() }
+    $text = (Read-FmsFileDoText ($path))
     return @([regex]::Matches($text, '<(?:string-array|plurals|string)\b[^>]*\bname\s*=\s*"([^"]+)"') |
         ForEach-Object { $_.Groups[1].Value })
 }
@@ -148,7 +155,7 @@ Assert-Equal 'untouched key is left alone'                 $true ((Get-SandboxNa
 Assert-Equal 'plurals gone from EN'                        $false ((Get-SandboxNames 'values') -contains 'dead_plurals')
 Assert-Equal 'plurals gone from RU'                        $false ((Get-SandboxNames 'values-ru') -contains 'dead_plurals')
 Assert-Equal 'plurals gone from UK'                        $false ((Get-SandboxNames 'values-uk') -contains 'dead_plurals')
-$ruText = [System.IO.File]::ReadAllText((Join-Path $sandbox 'app_v2/src/main/res/values-ru/strings.xml'))
+$ruText = (Read-FmsFileDoText ((Join-Path $sandbox 'app_v2/src/main/res/values-ru/strings.xml')))
 Assert-Equal 'no orphaned <item> child left behind'        0 ([regex]::Matches($ruText, '%d штук')).Count
 $ruParses = $false
 try { [xml]$null = $ruText; $ruParses = $true } catch { $ruParses = $false }
@@ -172,7 +179,7 @@ $both = Invoke-Tool @('-Action', 'remove', '-Key', 'dead_two', '-KeyList', $clea
 Assert-Equal 'passing -Key and -KeyList fails'             $true ($both.ExitCode -ne 0)
 Assert-Equal 'and says why'                                $true ($both.Output -match 'not both')
 
-Remove-Item -Recurse -Force $sandbox
+Remove-FmsFileDoItem -Path $sandbox -Permanent
 
 Write-Host "set-android-string-remove.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

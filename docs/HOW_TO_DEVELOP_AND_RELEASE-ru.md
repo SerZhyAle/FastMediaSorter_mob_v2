@@ -101,7 +101,7 @@ APK в DOWNLOADS, изменения зафиксированы на DEBUG-ве�
 6. Обновляет `docs/WHATS_NEW.md` - новый блок «Fix Release» становится текущим, старый «Current release» становится «Previous Release».
 7. Обновляет `README.md` (и RU/UK зеркала) - версия в заголовке «What's New».
 8. Коммит документов прямо в `main`, тег `release/vX.X.XXXX.XXX`, push.
-9. Запускает `.\a r` - AAB для Google Play (gitignored-файлы копируются автоматом).
+9. Запускает `.\a r` - два AAB для Google Play, standard и legacy (gitignored-файлы копируются автоматом).
 10. Rebase `DEBUG-v00N` на обновлённый `main`, push с `--force-with-lease`.
 
 ### Что делать при конфликте cherry-pick
@@ -154,10 +154,10 @@ git cherry-pick --continue
 ```
 /skill-release                 # только standard (Google Play AAB + канонический GitHub-asset)
 /skill-release vr noLegal      # standard + перечисленные редакции на GitHub
-/skill-release all             # весь спектр: standard, vr, lite, photos, legacy, noLegal, wear
+/skill-release all             # весь спектр: standard, vr, lite, photos, noLegal, wear
 ```
 
-Без аргумента собирается и публикуется только `standard`. Аргументы расширяют **только** спектр GitHub-релиза; Google Play AAB (standard) собирается всегда, независимо от аргументов.
+Без аргумента собирается и публикуется только `standard`. Аргументы расширяют **только** спектр GitHub-релиза; пара AAB для Google Play (standard для Android 8+ и legacy для Android 7) собирается всегда, независимо от аргументов. Отдельного APK у legacy нет: её раздаёт только Google Play, из той же карточки.
 
 ### Что делает скилл автономно
 
@@ -169,7 +169,7 @@ git cherry-pick --continue
 6. Dev-log + коммит документов на DEBUG-ветке, push.
 7. Мёрджит DEBUG -> main в release worktree (`--no-ff`), ставит тег `release/v<version>`, пушит `main` и тег.
 8. Переходит на следующий DEBUG-бранч: берёт существующий `DEBUG-v0NN+1` (был «future»-бранчем) или создаёт его от свежего `main` и пушит с трекингом.
-9. Сборка: `.\a r -VersionName <v> -VersionCode <c>` - standard AAB (Google Play) + APK + зеркало в Google Drive (запароленный ZIP) + fastlane-changelog'и. Доп. редакции из `$FLAVORS` собираются `build-release-spectrum.ps1 -ReuseVersion` на той же версии (без расхождений с Play-AAB).
+9. Сборка: `.\a r -VersionName <v> -VersionCode <c>` - standard и legacy AAB (Google Play) + APK standard + зеркало в Google Drive (запароленный ZIP) + fastlane-changelog'и. Доп. редакции из `$FLAVORS` собираются `build-release-spectrum.ps1 -ReuseVersion` на той же версии (без расхождений с Play-AAB).
 10. Публикация по каналам. Для GitHub Release сначала выполните `publish-github-release.ps1 -DryRun`. Для Play подтвердите допуск издателя и сборки до загрузки. [Регламент публикации в Play](../scripts/release/README.md#google-play-publishing-procedure).
 11. Showcase: из диффа `ALL_FEATURES` яркие возможности добавляются в `docs/FEATURES.md` (+ RU/UK в lockstep), коммит на новом DEBUG-бранче (на сайт попадёт при следующем мёрдже в `main`).
 
@@ -196,7 +196,7 @@ git push origin release/v$NEW_VERSION
 | Тег | `release/v$NEW_VERSION` запушен |
 | Документы | `WHATS_NEW.md` (+ RU/UK), `README.md` обновлены до мёрджа; `FEATURES.md` (+ RU/UK) обновлён на новом DEBUG |
 | Dev-директория | переключена на следующий `DEBUG-v0NN+1` |
-| Google Play | standard AAB опубликован на `production` (статус `completed`) - автоматически |
+| Google Play | standard и legacy AAB опубликованы одним релизом на `production` (статус `completed`) - автоматически |
 | GitHub Release | assets `$FLAVORS` опубликованы под тегом `v$NEW_VERSION` - автоматически |
 | Google Drive | запароленный ZIP standard синхронизирован внутри `.\a r` |
 
@@ -206,7 +206,7 @@ git push origin release/v$NEW_VERSION
 
 Полный релиз доходит до пяти каналов:
 
-1. **Google Play** (standard AAB). До загрузки подтвердите принятую сборку для этого application id, нужные декларации FGS и готовность клиента к commit с `ERROR_IF_IN_REVIEW`. Если новой декларации нет в App content или клиент пропускает защиту, остановите публикацию. Локальный издатель FMS отправляет `ERROR_IF_IN_REVIEW` в обоих режимах commit, объединяет треки и изменения страницы приложения в один edit, поддерживает `-WhatIf` для локальной проверки и прошёл живую проверку со сверкой в Play (S4811, запрет S4809 снят). [Регламент публикации в Play](../scripts/release/README.md#google-play-publishing-procedure).
+1. **Google Play** (standard и legacy AAB одним релизом). Код версии legacy - это код standard без последней цифры; издатель отклоняет план, где назван только один из двух. До загрузки подтвердите принятую сборку для этого application id, нужные декларации FGS и готовность клиента к commit с `ERROR_IF_IN_REVIEW`. Если новой декларации нет в App content или клиент пропускает защиту, остановите публикацию. Локальный издатель FMS отправляет `ERROR_IF_IN_REVIEW` в обоих режимах commit, объединяет треки и изменения страницы приложения в один edit, поддерживает `-WhatIf` для локальной проверки и прошёл живую проверку со сверкой в Play (S4811, запрет S4809 снят). [Регламент публикации в Play](../scripts/release/README.md#google-play-publishing-procedure).
 2. **GitHub Release / Store** (`$FLAVORS`) - автоматически (`build-release-spectrum.ps1` + `publish-github-release.ps1`). Кнопки загрузки на сайте и `docs/DOWNLOADS_*` тянут assets через GitHub API. Редакция, не собранная в этом релизе, остаётся на прошлом asset'е - расширяй `$FLAVORS`, когда нужно обновить не-standard.
 3. **Google Drive** - автоматически внутри `.\a r`: standard AAB+APK + запароленный ZIP (пароль `1`) в синхронизируемую папку.
 4. **4pda** (форум, RU) - **вручную**. Накапливай «Что нового»/«Что исправлено» с момента ПОСЛЕДНЕГО поста на 4pda (не с прошлого релиза - на 4pda постят реже), три спойлера: что нового, что исправлено, noLegal. Вложения: `FastMediaSorter_standard_release.apk` + свежий `FastMediaSorter_nolegal_debug.apk` (`.\a nd`). noLegal-пункты - из `docs/FEATURES_noLegal*` / `docs/ALL_FEATURES_noLegal.jsonl`, никогда из публичных файлов.

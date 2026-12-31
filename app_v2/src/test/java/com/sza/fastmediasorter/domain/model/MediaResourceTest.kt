@@ -68,6 +68,24 @@ class MediaResourceTest {
     }
 
     @Test
+    fun `supportsAudio is true with allFiles or an explicit AUDIO type`() {
+        assertTrue(createMediaResource(supportedMediaTypes = setOf(MediaType.AUDIO)).supportsAudio())
+        assertTrue(
+            createMediaResource(supportedMediaTypes = setOf(MediaType.VIDEO, MediaType.AUDIO)).supportsAudio(),
+        )
+        assertTrue(
+            createMediaResource(supportedMediaTypes = setOf(MediaType.VIDEO), allFiles = true).supportsAudio(),
+        )
+        assertFalse(createMediaResource(supportedMediaTypes = setOf(MediaType.VIDEO)).supportsAudio())
+        assertFalse(
+            createMediaResource(supportedMediaTypes = setOf(MediaType.IMAGE, MediaType.GIF)).supportsAudio(),
+        )
+        assertFalse(
+            createMediaResource(supportedMediaTypes = setOf(MediaType.PDF, MediaType.TEXT)).supportsAudio(),
+        )
+    }
+
+    @Test
     fun `isFileCountUnknown is true for the pinned All files entry with a zero count`() {
         assertTrue(
             createMediaResource(profile = ResourceProfile.ALL_FILES, allFiles = true, fileCount = 0)

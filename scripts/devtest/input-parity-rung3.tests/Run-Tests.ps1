@@ -23,8 +23,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
@@ -63,11 +68,11 @@ function Invoke-Runner {
 }
 
 $tmpRoot = Join-Path $repoRoot ("temp/scratch/parity-rung3-tests-" + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Force -Path $tmpRoot | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $tmpRoot | Out-Null
 
 try {
     # 1. Matrix schema, canonical actions, S4898 boundary
-    $matrix = Get-Content -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $matrix = Get-FmsFileDoContent -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
     Assert-Equal 'INPUT-PARITY' $matrix.contract 'matrix declares INPUT-PARITY contract'
     Assert-Equal '0.9' $matrix.version 'matrix declares version 0.9'
     Assert-Equal 3 $matrix.rung 'matrix declares rung 3'
@@ -76,7 +81,7 @@ try {
     Assert-Equal 'S4898' $matrix.s4898Boundary.carrier 'matrix declares S4898 boundary'
 
     # 2. 100% phone coverage against ui-sweep-screens.json
-    $phoneSweep = Get-Content -LiteralPath $phoneSweepPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $phoneSweep = Get-FmsFileDoContent -LiteralPath $phoneSweepPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $expectedPhoneScreens = @($phoneSweep.screens | ForEach-Object { $_.id })
     $actualPhoneScreens = @($matrix.modules.phone.screens | ForEach-Object { $_.id })
     Assert-Equal ($expectedPhoneScreens.Count) ($actualPhoneScreens.Count) 'phone screens count matches ui-sweep-screens.json'
@@ -92,7 +97,7 @@ try {
     Assert-Equal 0 $missingPhoneExcl.Count "zero missing phone excluded ($($missingPhoneExcl -join ','))"
 
     # 3. 100% watch coverage against wear-prerelease-screens.json
-    $wearSweep = Get-Content -LiteralPath $wearSweepPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $wearSweep = Get-FmsFileDoContent -LiteralPath $wearSweepPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $expectedWearScreens = @($wearSweep.screens | ForEach-Object { $_.id })
     $actualWearScreens = @($matrix.modules.watch.screens | ForEach-Object { $_.id })
     Assert-Equal ($expectedWearScreens.Count) ($actualWearScreens.Count) 'watch screens count matches wear-prerelease-screens.json'
@@ -141,21 +146,21 @@ try {
     $rDryPhone = Invoke-Runner @('-Module', 'phone', '-OutDir', $dryPhoneDir, '-DryRun')
     Assert-Equal 0 $rDryPhone.Exit 'phone DryRun exits 0'
     Assert-True ($rDryPhone.Text -match 'PASS ') 'phone DryRun prints PASS'
-    Assert-True (Test-Path -LiteralPath (Join-Path $dryPhoneDir 'checklist.json')) 'phone DryRun writes checklist.json'
-    Assert-True (Test-Path -LiteralPath (Join-Path $dryPhoneDir 'report.md')) 'phone DryRun writes report.md'
-    $dryPhoneJson = Get-Content -LiteralPath (Join-Path $dryPhoneDir 'checklist.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert-True (Test-FmsFileDoPath -LiteralPath (Join-Path $dryPhoneDir 'checklist.json')) 'phone DryRun writes checklist.json'
+    Assert-True (Test-FmsFileDoPath -LiteralPath (Join-Path $dryPhoneDir 'report.md')) 'phone DryRun writes report.md'
+    $dryPhoneJson = Get-FmsFileDoContent -LiteralPath (Join-Path $dryPhoneDir 'checklist.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     Assert-Equal ($expectedPhoneScreens.Count * 5) $dryPhoneJson.counts.entries 'phone DryRun covers all screens x 5 devices'
 
     $dryWatchDir = Join-Path $tmpRoot 'dry-watch'
     $rDryWatch = Invoke-Runner @('-Module', 'watch', '-OutDir', $dryWatchDir, '-DryRun')
     Assert-Equal 0 $rDryWatch.Exit 'watch DryRun exits 0'
-    $dryWatchJson = Get-Content -LiteralPath (Join-Path $dryWatchDir 'checklist.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $dryWatchJson = Get-FmsFileDoContent -LiteralPath (Join-Path $dryWatchDir 'checklist.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     Assert-Equal ($expectedWearScreens.Count * 2) $dryWatchJson.counts.entries 'watch DryRun covers all screens x 2 devices'
 
     # 7-9. Fake ADB wrapper for live-mode tests
     $fakeAdb = Join-Path $tmpRoot 'fake-adb.ps1'
     $fakePng = Join-Path $tmpRoot 'frame.png'
-    [System.IO.File]::WriteAllBytes($fakePng, [byte[]]@(137, 80, 78, 71, 13, 10, 26, 10))
+    (Write-FmsFileDoBytes ($fakePng) ([byte[]]@(137, 80, 78, 71, 13, 10, 26, 10)))
     $fakeLog = Join-Path $tmpRoot 'fake-adb.log'
     $fakeAdbCode = @'
 param(
@@ -208,7 +213,7 @@ switch ($Verb) {
     default { '{"ok":true,"exitCode":0,"data":{}}'; exit 0 }
 }
 '@
-    [System.IO.File]::WriteAllText($fakeAdb, $fakeAdbCode, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($fakeAdb) ($fakeAdbCode) ([System.Text.UTF8Encoding]::new($false)))
 
     $env:FMS_FAKE_ADB_LOG = $fakeLog
     $env:FMS_FAKE_ADB_PNG = $fakePng
@@ -218,30 +223,30 @@ switch ($Verb) {
     $livePhoneDir = Join-Path $tmpRoot 'live-phone'
     $rLivePhone = Invoke-Runner @('-Module', 'phone', '-Screens', 'main,browse,water-flashlight', '-AdbWrapper', $fakeAdb, '-OutDir', $livePhoneDir)
     Assert-Equal 0 $rLivePhone.Exit 'live fake-ADB phone pass exits 0'
-    $logLines = @(Get-Content -LiteralPath $fakeLog -Encoding UTF8)
+    $logLines = @(Get-FmsFileDoContent -LiteralPath $fakeLog -Encoding UTF8)
     Assert-True (($logLines -contains 'state-begin|||') -and ($logLines -contains 'state-check|||')) 'live phone calls state-begin and state-check'
     Assert-True ($logLines -contains 'hid-attach|mouse||') 'live phone attaches virtual mouse'
     Assert-True ($logLines -contains 'hid-detach|mouse||') 'live phone detaches virtual mouse'
-    $livePhoneJson = Get-Content -LiteralPath (Join-Path $livePhoneDir 'checklist.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $livePhoneJson = Get-FmsFileDoContent -LiteralPath (Join-Path $livePhoneDir 'checklist.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $wlEntry = $livePhoneJson.entries | Where-Object { $_.screenId -eq 'water-flashlight' } | Select-Object -First 1
     Assert-Equal 'PERMANENT_VARIANT' $wlEntry.status 'water-flashlight records PERMANENT_VARIANT on live pass'
 
     # 8. Live watch pass
-    Remove-Item -LiteralPath $fakeLog -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fakeLog -Permanent -IgnoreErrors
     $liveWatchDir = Join-Path $tmpRoot 'live-watch'
     $rLiveWatch = Invoke-Runner @('-Module', 'watch', '-Screens', 'home,apps-water-flashlight', '-AdbWrapper', $fakeAdb, '-OutDir', $liveWatchDir)
     Assert-Equal 0 $rLiveWatch.Exit 'live fake-ADB watch pass exits 0'
-    $watchLog = @(Get-Content -LiteralPath $fakeLog -Encoding UTF8)
+    $watchLog = @(Get-FmsFileDoContent -LiteralPath $fakeLog -Encoding UTF8)
     Assert-True ($watchLog -contains 'shell|||input rotary_encoder scroll 1') 'live watch exercises rotary_encoder scroll'
 
     # 9. Failure with guaranteed finally cleanup (no focus under keyboard)
-    Remove-Item -LiteralPath $fakeLog -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fakeLog -Permanent -IgnoreErrors
     $env:FMS_FAKE_ADB_MODE = 'no-focus'
     $failDir = Join-Path $tmpRoot 'fail-nofocus'
     $rFail = Invoke-Runner @('-Module', 'phone', '-Screens', 'main', '-Devices', 'keyboard', '-AdbWrapper', $fakeAdb, '-OutDir', $failDir)
     Assert-Equal 1 $rFail.Exit 'missing focus under keyboard exits 1'
     Assert-True ($rFail.Text -match 'FAIL ') 'missing focus prints FAIL'
-    $failLog = @(Get-Content -LiteralPath $fakeLog -Encoding UTF8)
+    $failLog = @(Get-FmsFileDoContent -LiteralPath $fakeLog -Encoding UTF8)
     Assert-True ($failLog -contains 'hid-detach|keyboard||') 'finally detaches virtual keyboard even on failure'
     Assert-True ($failLog -contains 'state-check|||') 'finally runs state-check even on failure'
 
@@ -250,7 +255,7 @@ switch ($Verb) {
     $sdRelaxDir = Join-Path $tmpRoot 'sd-relax'
     $rSdRelax = Invoke-Runner @('-Module', 'phone', '-Screens', 'streams', '-Devices', 'touch', '-AdbWrapper', $fakeAdb, '-OutDir', $sdRelaxDir)
     Assert-Equal 0 $rSdRelax.Exit 'unreachable state-dependent screen without strict flag exits 0'
-    $sdRelaxJson = Get-Content -LiteralPath (Join-Path $sdRelaxDir 'checklist.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $sdRelaxJson = Get-FmsFileDoContent -LiteralPath (Join-Path $sdRelaxDir 'checklist.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     Assert-Equal 'STATE_DEPENDENT' (@($sdRelaxJson.entries)[0].status) 'unreachable state-dependent screen records STATE_DEPENDENT'
 
     $sdStrictDir = Join-Path $tmpRoot 'sd-strict'
@@ -259,7 +264,7 @@ switch ($Verb) {
 }
 finally {
     Remove-Item -Path 'Env:FMS_FAKE_ADB_LOG', 'Env:FMS_FAKE_ADB_PNG', 'Env:FMS_FAKE_ADB_MODE' -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $tmpRoot -Permanent -IgnoreErrors
 }
 
 Write-Host ''

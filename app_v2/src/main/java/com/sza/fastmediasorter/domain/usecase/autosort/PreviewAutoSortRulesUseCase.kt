@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase.autosort
 
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.SortMode
@@ -15,6 +16,7 @@ import com.sza.fastmediasorter.domain.repository.AutoSortTransferGateway
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.GetMediaFilesUseCase
 import kotlinx.coroutines.flow.first
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -44,10 +46,13 @@ class PreviewAutoSortRulesUseCase @Inject constructor(
         }
 
         val targetResolution = loadAndValidateTargets(rules)
-        return if (targetResolution.issue != null) {
-            AutoSortPreview(source, emptyList(), 0, targetResolution.issue)
+        val listedSource = requireNotNull(source)
+        val files = if (targetResolution.issue == null) scanSourceFiles(listedSource) else null
+        return if (files == null) {
+            val issue = targetResolution.issue
+                ?: AutoSortValidationIssue(AutoSortIssueCode.SOURCE_OFFLINE, listedSource.name)
+            AutoSortPreview(source, emptyList(), 0, issue)
         } else {
-            val files = scanSourceFiles(requireNotNull(source))
             val previewItems = buildPreviewItems(files, rules, targetResolution.targets)
             val targetFolderCount = previewItems.map { it.targetDirectoryPath }.distinct().size
             AutoSortPreview(source, previewItems, targetFolderCount, blockingIssue = null)
@@ -114,13 +119,18 @@ class PreviewAutoSortRulesUseCase @Inject constructor(
         return issueCode?.let { AutoSortValidationIssue(it, target.name) }
     }
 
-    private suspend fun scanSourceFiles(source: MediaResource): List<MediaFile> {
-        val allTypesResource = source.copy(allFiles = true)
-        return getMediaFilesUseCase(
-            resource = allTypesResource,
+    /** Null when the source cannot be listed; each transport throws its own type for that. */
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun scanSourceFiles(source: MediaResource): List<MediaFile>? = try {
+        getMediaFilesUseCase(
+            resource = source.copy(allFiles = true),
             sortMode = SortMode.NAME_ASC,
             forceFullScan = true,
         ).first().filter { !it.isDirectory }
+    } catch (e: Exception) {
+        e.rethrowIfCancellation()
+        Timber.w(e, "AutoSort preview: listing the source failed")
+        null
     }
 
     private suspend fun buildPreviewItems(
@@ -137,30 +147,31 @@ class PreviewAutoSortRulesUseCase @Inject constructor(
             val matchedRule = rules.firstOrNull { AutoSortRuleMatcher.matches(it, file, nowMs) }
             val target = matchedRule?.let { targets[it.targetResourceId] }
             if (matchedRule != null && target != null) {
-                result.add(
-                    createPreviewItem(
-                        file = file,
-                        rule = matchedRule,
-                        target = target,
-                        existingCache = existingCache,
-                        reservedCache = reservedCache,
-                    )
+                val item = createPreviewItem(
+                    file = file,
+                    rule = matchedRule,
+                    target = target,
+                    existingCache = existingCache,
+                    reservedCache = reservedCache,
                 )
+                item?.let { result.add(it) }
             }
         }
         return result
     }
 
+    /** Null for a file its rule has sorted already: a target inside the source is listed with the source. */
     private suspend fun createPreviewItem(
         file: MediaFile,
         rule: AutoSortRule,
         target: MediaResource,
         existingCache: MutableMap<String, Set<String>>,
         reservedCache: MutableMap<String, MutableSet<String>>,
-    ): AutoSortPreviewItem {
+    ): AutoSortPreviewItem? {
         val subfolders = AutoSortRuleMatcher.resolveRelativeSubfolders(rule, file)
         val baseDir = target.path.trimEnd('/')
         val targetDirPath = if (subfolders.isEmpty()) baseDir else "$baseDir/${subfolders.joinToString("/")}"
+        if (file.path.substringBeforeLast('/') == targetDirPath) return null
         val displayFolder = if (subfolders.isEmpty()) {
             target.name
         } else {

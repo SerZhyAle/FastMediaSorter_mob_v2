@@ -201,6 +201,23 @@ object WearDataLayerPaths {
      */
     const val PHONE_RESOURCE_DELETE_ACK = "/fms/phone/phone_resource/delete_ack"
 
+    /** Message, phone → watch. Asks for one page of the files the watch stores (FMSAND-5983). */
+    const val WATCH_FILES_BROWSE_REQUEST = "/fms/phone/watch_files/browse"
+
+    /** Message, phone → watch. Asks for the bytes of one listed watch file (FMSAND-5983). */
+    const val WATCH_FILES_OPEN_REQUEST = "/fms/phone/watch_files/open"
+
+    /**
+     * Message, watch → phone. Answers one browse or open request, refusals included (FMSAND-5983).
+     *
+     * A message and not a Data Item: only the one waiting request reads it, so nothing has to survive
+     * a disconnection and nothing is left behind to delete.
+     */
+    const val WATCH_FILES_PAGE = "/fms/watch/watch_files/page"
+
+    /** Channel, watch → phone. The bytes of one file; the last path segment is the request id. */
+    const val WATCH_FILES_TRANSFER = "/fms/watch/watch_files/transfer"
+
     /** Message, watch → phone. Carries one log report for the developer. */
     const val LOG_REPORT_REQUEST = "/fms/watch/log_report"
 
@@ -255,6 +272,22 @@ object WearDataLayerPaths {
 
     /** Message, watch → phone. Answers one hand-over - enrolled, or refused with a reason. */
     const val EXCHANGE_HANDOVER_ACK = "/fms/watch/exchange_handover_ack"
+
+    /**
+     * Message, phone -> watch. One-shot `circle-join:<linkId>` (`method: "watch"`) HPKE Auth box handed over
+     * from a linked phone so the paired watch joins the circle without passwords or prompts
+     * (DEVICE-EXCHANGE 1.43 section 8.2). Never a persistent DataItem.
+     */
+    const val EXCHANGE_CIRCLE_JOIN = "/fms/phone/exchange_circle_join"
+
+    /** Message, watch -> phone. Answers one `circle-join` handover - joined or refused with a reason. */
+    const val EXCHANGE_CIRCLE_JOIN_ACK = "/fms/watch/exchange_circle_join_ack"
+
+    /**
+     * Message, watch -> phone. Sent when the watch app opens with an enrolled `STRICT` entry so a linked phone
+     * replies with a fresh one-shot [EXCHANGE_CIRCLE_JOIN] box.
+     */
+    const val EXCHANGE_CIRCLE_AUTO_JOIN_REQUEST = "/fms/watch/exchange_circle_auto_join_request"
 
     /**
      * Message, phone -> watch. The PIN of one protected exchange folder (S4228), keyed by the folder's identity.
@@ -419,6 +452,12 @@ object WearDataLayerPaths {
 
     /** Message, watch → phone. Carries stream pins delta payload (S2497). */
     const val STREAM_PINS_DELTA = "/fms/watch/stream_pins_delta"
+
+    /**
+     * Data Item, watch -> phone: one byte, 1 while the watch syncs its stream marks over its own server
+     * entry (STREAM-MARKS-SYNC rule 28), 0 when the phone is its way again.
+     */
+    const val STREAM_MARKS_WAY = "/fms/watch/stream_marks_way"
 
     /**
      * Message, phone → watch. Asks the paired watch to let this phone listen to its microphone

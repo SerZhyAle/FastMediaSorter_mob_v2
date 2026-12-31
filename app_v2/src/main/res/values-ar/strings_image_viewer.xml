@@ -22,7 +22,7 @@
     <string name="image_resolution_label">الدقة: %1$dx%2$d</string>
     <string name="image_scroll_too_fast">من فضلك خفف السرعة قليلاً.</string>
     <string name="image_size_limit">حد حجم الصورة</string>
-    <string name="image_size_limits">حدود حجم الصورة (ميغابايت)</string>
+    <string name="image_size_limits">حدود حجم الصور (كيلوبايت)</string>
     <string name="images">صور</string>
     <string name="images_i">الصور (I)</string>
     <string name="gif_animations">صور متحركة بصيغة GIF</string>

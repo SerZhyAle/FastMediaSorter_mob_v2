@@ -63,7 +63,12 @@ param(
     [string] $Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 . (Join-Path $PSScriptRoot '../docs/lib/page-availability.ps1')
 
@@ -74,7 +79,7 @@ function Exit-CouldNotVerify([string]$Why) {
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Exit-CouldNotVerify "root $Root does not exist" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Exit-CouldNotVerify "root $Root does not exist" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 try { $facts = Get-SiteFacts -RepoRoot $Root }
@@ -102,12 +107,12 @@ function Get-SurfaceFiles([string[]]$Patterns) {
         foreach ($seg in $segs[0..($segs.Count - 2)]) { if ($seg -match '[*?]') { break } else { $baseSegs += $seg } }
         if ($segs.Count -eq 1) { $baseSegs = @() }
         $baseDir = if ($baseSegs.Count) { Join-Path $Root ($baseSegs -join '/') } else { $Root }
-        if (-not (Test-Path -LiteralPath $baseDir -PathType Container)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $baseDir -PathType Container)) { continue }
         $leaf = $segs[-1]
         $recurse = $pattern -match '\*\*'
         $params = @{ LiteralPath = $baseDir; File = $true; Filter = $leaf; ErrorAction = 'SilentlyContinue' }
         if ($recurse) { $params.Recurse = $true }
-        foreach ($f in Get-ChildItem @params) { [void]$found.Add($f.FullName) }
+        foreach ($f in Get-FmsFileDoChildItem @params) { [void]$found.Add($f.FullName) }
     }
     return @($found)
 }
@@ -119,7 +124,7 @@ function Get-FileTexts([string]$FullPath) {
        file yields two texts - as written, so a claim in a meta tag or in JSON-LD is seen, and with its
        single-line tags replaced by a space, so `<strong>7</strong> editions` reads as a claim. #>
     if (-not $script:TextCache.ContainsKey($FullPath)) {
-        $raw = [IO.File]::ReadAllText($FullPath)
+        $raw = (Read-FmsFileDoText ($FullPath))
         $texts = @($raw)
         if ($FullPath -like '*.html') { $texts += [regex]::Replace($raw, '<[^>\r\n]+>', ' ') }
         $script:TextCache[$FullPath] = $texts
@@ -233,8 +238,8 @@ if ($wants.names) {
     $allowedKeys = @($publicKeys) + @($facts.Companions)
 
     $labelScript = if ($facts.LabelScript) { Join-Path $Root $facts.LabelScript } else { $null }
-    if ($labelScript -and (Test-Path -LiteralPath $labelScript -PathType Leaf)) {
-        $text = [IO.File]::ReadAllText($labelScript)
+    if ($labelScript -and (Test-FmsFileDoPath -LiteralPath $labelScript -PathType Leaf)) {
+        $text = (Read-FmsFileDoText ($labelScript))
         $block = [regex]::Match($text, '\blabels\s*=\s*\{(?<body>[^}]*)\}')
         if ($block.Success) {
             foreach ($entry in [regex]::Matches($block.Groups['body'].Value, "(?<k>\w+)\s*:\s*'(?<v>[^']*)'")) {
@@ -253,7 +258,7 @@ if ($wants.names) {
     $landingFiles = @(Get-SurfaceFiles @($facts.Landing))
     foreach ($file in $landingFiles) {
         $rel = Get-RelativePath $file
-        $lines = [IO.File]::ReadAllLines($file)
+        $lines = @(Read-FmsFileDoLines ($file))
         for ($i = 0; $i -lt $lines.Count; $i++) {
             foreach ($m in [regex]::Matches($lines[$i], 'data-download-edition="(?<e>[^"]*)"')) {
                 $e = $m.Groups['e'].Value
@@ -313,8 +318,8 @@ if ($wants.availability) {
 
     foreach ($lang in $recipeDirs.Keys) {
         $dir = Join-Path $Root $recipeDirs[$lang]
-        if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
-        foreach ($file in Get-ChildItem -LiteralPath $dir -Filter *.md -File | Sort-Object Name) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) { continue }
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $dir -Filter *.md -File | Sort-Object Name) {
             $rel = Get-RelativePath $file.FullName
             $fm = Get-RecipeFrontMatterText -Path $file.FullName
             $pageId = Get-RecipeFrontMatterScalar -FrontMatter $fm -Key 'page_id'
@@ -350,8 +355,8 @@ if ($wants.availability) {
             $canonical = Get-RecipeFrontMatterScalar -FrontMatter $fm -Key 'canonical_url'
             if (-not $canonical) { continue }
             $page = Join-Path $Root $canonical
-            if (-not (Test-Path -LiteralPath $page -PathType Leaf)) { continue }
-            $row = $metaRowRegex.Match([IO.File]::ReadAllText($page))
+            if (-not (Test-FmsFileDoPath -LiteralPath $page -PathType Leaf)) { continue }
+            $row = $metaRowRegex.Match((Read-FmsFileDoText ($page)))
             $expected = Format-PageAvailabilityMarker -Context $availabilityContext -Resolved $resolved -Lang $lang
             $badges = @(if ($row.Success) { $editionBadgeRegex.Matches($row.Groups['row'].Value) | ForEach-Object { $_.Groups['t'].Value } })
             if ($badges.Count -ne 1 -or $badges[0] -cne $expected) {

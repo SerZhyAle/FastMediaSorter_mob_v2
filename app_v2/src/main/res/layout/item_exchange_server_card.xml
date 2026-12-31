@@ -94,6 +94,52 @@
                 android:nextFocusRight="@id/btnExchangeServerMenu"
                 android:text="@string/exchange_failure_next_step"
                 android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExchangeServerRemove"
+                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="@dimen/touch_target_min_height"
+                android:nextFocusRight="@id/btnExchangeServerMenu"
+                android:text="@string/my_devices_remove"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/layoutExchangeServerRevokedActions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExchangeServerLinkAgain"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusRight="@id/btnExchangeServerForget"
+                    android:text="@string/my_devices_relink" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExchangeServerForget"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusLeft="@id/btnExchangeServerLinkAgain"
+                    android:nextFocusRight="@id/btnExchangeServerMenu"
+                    android:text="@string/exchange_devices_forget" />
+            </LinearLayout>
         </LinearLayout>
 
         <ImageButton

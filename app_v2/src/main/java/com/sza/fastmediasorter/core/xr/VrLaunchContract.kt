@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.core.xr
 
+import com.sza.fastmediasorter.domain.model.FileFilter
 import java.io.Serializable
 
 /**
@@ -12,6 +13,13 @@ enum class VrLaunchMode : Serializable {
     RESOURCE_BROWSE,
 }
 
+/**
+ * How the immersive host gives the viewer back.
+ *
+ * [ACTIVITY_RESULT] answers a caller that is still there and waits for a result.
+ * [LEGACY_PANEL_RETURN] opens the [VrPanelReturnTarget] again. A launch from the flat player needs it:
+ * the player removes its own task on entry, so there is nobody left to receive a result.
+ */
 enum class VrLaunchDeliveryMode : Serializable {
     ACTIVITY_RESULT,
     LEGACY_PANEL_RETURN,
@@ -47,11 +55,15 @@ enum class VrLaunchSourceKind : Serializable {
  * The type travels with the entry instead of being sniffed from the extension, because the caller
  * reads it off the domain model and the host would otherwise have to guess - its current guess
  * (`extension in {jpg,jpeg,png}`, everything else to ExoPlayer) is wrong for webp/heic.
+ *
+ * @property sourcePath the path the flat player lists the file under. It is not always the launch
+ * address, and the return has to name the file the flat way.
  */
 data class VrPlaylistEntry(
     val fileUriString: String,
     val mediaType: VrMediaType,
     val displayTitle: String? = null,
+    val sourcePath: String? = null,
 ) : Serializable {
     companion object {
         private const val serialVersionUID: Long = 1L
@@ -86,12 +98,28 @@ data class PlayerStateSnapshot(
     val videoIsPlaying: Boolean = false,
     val videoVolume: Float = 1.0f,
 ) : Serializable {
+
+    /**
+     * The snapshot is the state of one file, so a neighbour reached by NEXT/PREV must not inherit its
+     * position. The scheme is stripped on both sides: a flat-player snapshot may carry `file:///...`
+     * while a launch path is a bare path for the same file.
+     */
+    fun describesSource(sourceUri: String): Boolean {
+        val mine = fileUriString ?: return false
+        return mine.removePrefix("file://") == sourceUri.removePrefix("file://")
+    }
+
     companion object {
         val EMPTY = PlayerStateSnapshot()
     }
 }
 
 sealed class VrPanelReturnTarget : Serializable {
+    /**
+     * @property sourcePinProof lets the returning player into a PIN-protected source once; without it
+     * the viewer would be asked for a code already entered in this session.
+     * @property fileFilter the Browse filter the player was opened under, so PREV/NEXT keep their order.
+     */
     data class Player(
         val resourceId: Long,
         val windowId: String,
@@ -101,6 +129,8 @@ sealed class VrPanelReturnTarget : Serializable {
         val resumeSlideshowEnabled: Boolean,
         val detectedStereoModeName: String? = null,
         val snapshot: PlayerStateSnapshot = PlayerStateSnapshot.EMPTY,
+        val sourcePinProof: String? = null,
+        val fileFilter: FileFilter? = null,
     ) : VrPanelReturnTarget()
 
     data class Settings(
@@ -124,6 +154,8 @@ data class StartVrPlaybackRequest(
     val sourceKind: VrLaunchSourceKind = VrLaunchSourceKind.LOCAL_FILE,
     // S1218: a live channel has a name but no filename, and the name is known only here at launch.
     val displayTitle: String? = null,
+    // Null when no live player hands it over; the host then reads what is stored for the resource.
+    val continuation: VrContinuation? = null,
 ) : Serializable {
 
     companion object {
@@ -166,6 +198,7 @@ data class VrLaunchInput(
     // S1218: carried through from the request unchanged - see StartVrPlaybackRequest.
     val sourceKind: VrLaunchSourceKind = VrLaunchSourceKind.LOCAL_FILE,
     val displayTitle: String? = null,
+    val continuation: VrContinuation? = null,
 ) : Serializable {
 
     fun requireFileUriString(): String = requireNotNull(fileUriString) {
@@ -198,6 +231,7 @@ data class VrLaunchInput(
             playlistIndex = request.playlistIndex,
             sourceKind = request.sourceKind,
             displayTitle = request.displayTitle,
+            continuation = request.continuation,
         )
     }
 }

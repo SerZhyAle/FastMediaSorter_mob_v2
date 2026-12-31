@@ -16,9 +16,12 @@ import java.net.UnknownHostException
  * Centralized radio-stream buffering and recovery limits (S1118, S1148).
  *
  * Three profiles. Two are selected by the "smart stream buffering" streams setting (default OFF):
- * - OFF: factory ExoPlayer behavior - [DefaultLoadControl] with stock values and the stock load-error
- *   policy, except that a hard failure (rejected certificate, client-error answer) is not retried
- *   (S4759). Clean playback runs exactly as a vanilla player.
+ * - OFF: factory ExoPlayer durations and the stock load-error policy, except that a hard failure
+ *   (rejected certificate, client-error answer) is not retried (S4759) and
+ *   `prioritizeTimeOverSizeThresholds` is enabled (FMSAND-5790). Media3 enables time-over-size only
+ *   for local schemes, so non-local network audio (sftp/smb/ftp/http/cloud) whose byte pool fills
+ *   with less than 500 ms buffered would otherwise halt loading permanently and flap READY/BUFFERING;
+ *   Media3's 4% free-heap guard still protects against OOM.
  * - ON (smart): a 5 s start-up cushion (10 s after a stall, owner-approved wait) plus silent
  *   loader-level reconnects on connectivity errors - buffered audio keeps playing while the loader
  *   retries with 2/4/8 s backoff, instead of the stock 3-fails-then-fatal player restart.
@@ -106,7 +109,9 @@ object RadioStreamBufferConfig {
         val profile = profileFor(context)
         Timber.d("Stream load control profile=%s (start=%dms)", profile, startupBufferMs(profile))
         return when (profile) {
-            BufferProfile.STOCK -> DefaultLoadControl.Builder().build()
+            BufferProfile.STOCK -> DefaultLoadControl.Builder()
+                .setPrioritizeTimeOverSizeThresholds(true)
+                .build()
             BufferProfile.SMART -> DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
                     MIN_BUFFER_MS,

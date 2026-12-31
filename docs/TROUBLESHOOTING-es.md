@@ -12,7 +12,7 @@ permalink: /docs/TROUBLESHOOTING-es.html
 
 # Guía de solución de problemas
 
-Guía de solución de problemas actual para Fast Media Sorter & Organizer. Usa la cuadrícula canónica de variantes en [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) cuando el problema dependa de la ruta de compilación elegida (Standard, Lite, Photos, Legacy o XR / noLegal).
+Guía de solución de problemas actual para Fast Media Sorter & Organizer. Usa la cuadrícula canónica de variantes en [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) cuando el problema dependa de la ruta de compilación elegida (Standard, Lite, Photos, Legacy o XR / noLegal).
 
 ---
 
@@ -345,7 +345,7 @@ Los metadatos ICY requieren una emisión Icecast/Shoutcast que envíe la cabecer
 
 - ⚠️ **Sin compatibilidad con fotos RAW** (CR2, NEF, ARW)
 - ⚠️ **Deshacer no disponible en red** (los archivos se eliminan de forma permanente)
-- ⚠️ **El almacenamiento en la nube está integrado en todas las variantes excepto Lite**; qué proveedores ofrece una compilación concreta puede depender también de la plataforma del dispositivo, y [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) es la cuadrícula por variante
+- ⚠️ **El almacenamiento en la nube está integrado en todas las variantes excepto Lite**; qué proveedores ofrece una compilación concreta puede depender también de la plataforma del dispositivo, y [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) es la cuadrícula por variante
 - ⚠️ **Sin sincronización entre varios dispositivos** (los favoritos son locales)
 
 ---

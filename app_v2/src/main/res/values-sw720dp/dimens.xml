@@ -43,6 +43,7 @@
     <!-- Dialog dimensions -->
     <dimen name="dialog_min_width">480dp</dimen>
     <dimen name="dialog_max_width">900dp</dimen>
+    <dimen name="dialog_rename_land_max_width">900dp</dimen>
     <dimen name="dialog_filter_max_width">600dp</dimen>
     <dimen name="dialog_padding_large">40dp</dimen>
 

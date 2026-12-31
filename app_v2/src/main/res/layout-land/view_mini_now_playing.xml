@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/mini_now_playing_landscape_height"
+    android:background="@drawable/bg_mini_now_playing_pill"
+    android:elevation="@dimen/elevation_player_overlay"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/focus_button_background"
+    android:importantForAccessibility="yes">
+
+    <!-- Kept gone in landscape pill for ViewBinding parity with portrait bar. -->
+    <View
+        android:id="@+id/miniNowPlayingDivider"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/player_overlay_divider"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Small album art or channel favicon thumbnail -->
+    <ImageView
+        android:id="@+id/miniArtwork"
+        android:layout_width="@dimen/mini_now_playing_artwork"
+        android:layout_height="@dimen/mini_now_playing_artwork"
+        android:layout_marginStart="@dimen/token_spacing_12"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no"
+        app:layout_constraintHorizontal_chainStyle="packed"
+        app:layout_constraintHorizontal_bias="0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/miniTitle"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- Track or station title, capped so the landscape pill never steals a full row -->
+    <TextView
+        android:id="@+id/miniTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/token_spacing_8"
+        android:layout_marginEnd="@dimen/token_spacing_4"
+        android:maxWidth="@dimen/mini_now_playing_landscape_title_max_width"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="@color/white"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintStart_toEndOf="@id/miniArtwork"
+        app:layout_constraintEnd_toStartOf="@id/miniStop"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- S5311: shown by hosts outside the player (Browse); collapses when gone. -->
+    <ImageButton
+        android:id="@+id/miniStop"
+        android:layout_width="@dimen/token_touch_target_min"
+        android:layout_height="@dimen/token_touch_target_min"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/now_playing_stop_desc"
+        android:focusable="true"
+        android:nextFocusRight="@id/miniPlayPause"
+        android:src="@drawable/ic_stop"
+        android:visibility="gone"
+        app:tint="@color/white"
+        app:layout_constraintStart_toEndOf="@id/miniTitle"
+        app:layout_constraintEnd_toStartOf="@id/miniPlayPause"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- Play/Pause button placed immediately adjacent to the title inside the pill -->
+    <ImageButton
+        android:id="@+id/miniPlayPause"
+        android:layout_width="@dimen/token_touch_target_min"
+        android:layout_height="@dimen/token_touch_target_min"
+        android:layout_marginEnd="@dimen/token_spacing_4"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/now_playing_play_pause_desc"
+        android:focusable="true"
+        android:nextFocusLeft="@id/miniStop"
+        android:src="@drawable/ic_play"
+        app:tint="@color/white"
+        app:layout_constraintStart_toEndOf="@id/miniStop"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

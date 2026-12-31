@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.link
 
 import com.sza.fastmediasorter.core.log.LinkDownloadTrace
 import com.sza.fastmediasorter.data.link.auth.KnownAuthResources
+import com.sza.fastmediasorter.data.link.cookie.LinkDownloadSessionContext
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.link.BlockedReason
 import com.sza.fastmediasorter.domain.usecase.link.MediaMimeWhitelist
@@ -34,11 +35,14 @@ class HtmlPageExtractionStrategy @Inject constructor(
     private val streamingSniffer: StreamingManifestSniffer,
     private val structuredMediaSniffer: StructuredMediaSniffer,
     private val settingsRepository: SettingsRepository,
+    private val sessionContext: LinkDownloadSessionContext,
 ) : UrlExtractionStrategy {
 
     override val id: String = "html"
 
-    private val instagramMediaFetcher = InstagramPostMediaFetcher(httpClient, structuredMediaSniffer)
+    private val instagramMediaFetcher = InstagramPostMediaFetcher(httpClient, structuredMediaSniffer) { host ->
+        sessionContext.userAgentFor(host)
+    }
 
     override suspend fun probe(url: String): ProbeResult = withContext(Dispatchers.IO) {
         val httpUrl = url.toHttpUrlOrNull() ?: return@withContext ProbeResult.NotApplicable
@@ -113,7 +117,13 @@ class HtmlPageExtractionStrategy @Inject constructor(
                 )
                 return OpenResult.Blocked(BlockedReason.AuthRequired)
             }
-            return OpenResult.NotFound("no_media_in_html")
+            // A refused fetch with nothing to show must reach the user as a refused session; a plain
+            // NotFound drops the flag and the run ends as an ordinary preview-only page.
+            return if (harvest.sessionRefused) {
+                OpenResult.SocialPreviewOnly(host = httpUrl.host, sessionRefused = true)
+            } else {
+                OpenResult.NotFound("no_media_in_html")
+            }
         }
 
         val probed = probeCandidates(candidates.take(MAX_HEAD_PROBES))
@@ -234,7 +244,7 @@ class HtmlPageExtractionStrategy @Inject constructor(
         // empty). Ask Instagram's web endpoints for the post media and produce EMBEDDED_JSON
         // candidates that bypass the SocialPreviewOnly guard.
         val igFetched = if (embedded.isEmpty() && isInstagramPhotoPost(baseUri)) {
-            instagramMediaFetcher.fetch(baseUri)
+            instagramMediaFetcher.fetch(baseUri, html)
         } else {
             null
         }

@@ -138,6 +138,7 @@ import com.sza.fastmediasorter.wear.ui.common.playerRouteFor
 import com.sza.fastmediasorter.wear.ui.common.testlaunch.WearTestLaunchOverride
 import com.sza.fastmediasorter.wear.ui.common.testlaunch.WearTestLaunchOverrideReader
 import com.sza.fastmediasorter.wear.ui.common.testlaunch.rememberWearTestScreenMetrics
+import com.sza.fastmediasorter.wear.ui.common.toKitGeometryMode
 import com.sza.fastmediasorter.wear.ui.common.wearBackAffordanceInset
 import com.sza.fastmediasorter.wear.ui.exchange.WearAccountBroadcastsScreen
 import com.sza.fastmediasorter.wear.ui.exchange.WearAccountFoldersScreen
@@ -191,6 +192,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import com.sza.ui.wear.LocalWearGeometryMode as KitLocalWearGeometryMode
 
 /**
  * S2000: the use cases the navigation host resolves with, handed down as one thing.
@@ -735,8 +737,7 @@ fun MainNavigation(
     // costs roughly one and a half cores, a budget accepted for one player screen rather than for a
     // permanent backdrop, so it runs only while this window is actually in front of the user - and
     // never under a player, which covers the screen and, on audio, draws this same animation itself.
-    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow
-        .collectAsStateWithLifecycle()
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     // S3851: both chains are remembered - collectAsStateWithLifecycle restarts on a new Flow instance,
     // so calling the use cases in the body re-subscribed DataStore (and re-ran the IMAGE file probe)
     // on every navigation, lifecycle change and dim toggle.
@@ -767,7 +768,8 @@ fun MainNavigation(
             showsWallpaper = showWallpaper,
             isResumed = isResumed
         ),
-        LocalWearGeometryMode provides geometryMode
+        LocalWearGeometryMode provides geometryMode,
+        KitLocalWearGeometryMode provides geometryMode.toKitGeometryMode()
     ) {
         Box(
             modifier = Modifier
@@ -1250,7 +1252,8 @@ private fun OpenLaunchTargetEffect(
     LaunchedEffect(navController) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             launchEntry.pendingTarget.filterNotNull().collect { target ->
-                when (val address = launchEntry.resolveAddress(target)) {
+                val address = launchEntry.resolveAddress(target)
+                when (address) {
                     // The whole path is otherwise silent: a deleted resource, a channel dropped from the
                     // catalog and an ordinary launch all look identical from outside the process.
                     null -> Timber.w("Launch target no longer resolves, staying put: %s", target)

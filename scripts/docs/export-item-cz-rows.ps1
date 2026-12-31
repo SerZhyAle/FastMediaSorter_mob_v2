@@ -37,6 +37,9 @@ param(
     [string] $CatalogRoot = $env:FMS_CONTRACTS_ROOT
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $header = '| Code | Kind | Step | English | Русский | Українська |'
@@ -49,7 +52,7 @@ if ([string]::IsNullOrWhiteSpace($CatalogRoot)) {
 }
 $domain = Join-Path $CatalogRoot 'device-exchange'
 $readmePath = Join-Path $domain 'README.md'
-if (-not (Test-Path -LiteralPath $readmePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $readmePath)) {
     Write-Host "export-item-cz-rows: COULD NOT VERIFY - not found: $readmePath"
     exit 2
 }
@@ -58,7 +61,7 @@ $errors = [System.Collections.Generic.List[string]]::new()
 $cache = @{}
 function Get-Lines([string] $file) {
     if (-not $cache.ContainsKey($file)) {
-        $cache[$file] = [System.IO.File]::ReadAllText((Join-Path $domain $file), $utf8) -split "`r?`n"
+        $cache[$file] = (Read-FmsFileDoText ((Join-Path $domain $file)) ($utf8)) -split "`r?`n"
     }
     return $cache[$file]
 }
@@ -177,7 +180,7 @@ $doc = [ordered]@{
 $json = ($doc | ConvertTo-Json -Depth 5) -replace "`r`n", "`n"
 $target = [System.IO.Path]::GetFullPath($OutFile, (Get-Location).Path)
 $dir = Split-Path -Parent $target
-if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-[System.IO.File]::WriteAllText($target, "$json`n", $utf8)
+if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+(Write-FmsFileDoText ($target) ("$json`n") ($utf8))
 Write-Host "export-item-cz-rows: wrote $($rows.Count) rows against $version to $OutFile"
 exit 0

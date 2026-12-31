@@ -75,6 +75,9 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -117,9 +120,9 @@ function ConvertTo-Stamp {
 function Get-JudgedGroups {
     param([string]$Scope)
     $path = Join-Path $RepoRoot 'scripts\quality\release-scope-fingerprint.groups.json'
-    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $null }
     try {
-        $groups = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+        $groups = Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
         if ($groups.PSObject.Properties.Name -notcontains 'verdictGroups') { return $null }
         if ($groups.verdictGroups.PSObject.Properties.Name -notcontains $Scope) { return $null }
         $list = @($groups.verdictGroups.$Scope)
@@ -139,14 +142,14 @@ function Get-JudgedSince {
     $name = if ($Scope -eq 'wear') { 'temp\RELEASE-FREEZE-FINGERPRINTS-WEAR.json' } else { 'temp\RELEASE-FREEZE-FINGERPRINTS.json' }
     $path = Join-Path $RepoRoot $name
     $fail = [pscustomobject]@{ Ok = $false; Path = $path; At = $null; Group = $null; Reason = "the scope's record $path is missing or unreadable" }
-    if (-not (Test-Path -LiteralPath $path)) { return $fail }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $fail }
     $judged = Get-JudgedGroups -Scope $Scope
     if ($null -eq $judged) {
         $fail.Reason = "no verdictGroups entry for scope '$Scope' in scripts\quality\release-scope-fingerprint.groups.json"
         return $fail
     }
     try {
-        $record = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
         $recordedAt = ConvertTo-Stamp $record.recordedAt
         $latest = $null
         $latestGroup = $null
@@ -172,7 +175,7 @@ if (-not $NoWear) { $checks += @($wearList | ForEach-Object { [pscustomobject]@{
 $worst = 0
 foreach ($check in $checks) {
     $path = $check.Path
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) {
         Write-Host ("  {0,-5} MISSING   {1}" -f $check.Scope, $path) -ForegroundColor Red
         $worst = [Math]::Max($worst, 2)
         continue
@@ -180,7 +183,7 @@ foreach ($check in $checks) {
     $file = Get-Item -LiteralPath $path
     $verdict = $null
     try {
-        $verdict = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+        $verdict = Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
     }
     catch {
         $verdict = $null

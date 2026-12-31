@@ -249,4 +249,14 @@
     <string name="external_control_t3_empty_channel">Nessun altro dispositivo può ancora inviare comandi. Accedi su quel dispositivo con lo stesso account di scambio o account Google.</string>
     <string name="external_control_power_title">%1$s chiede: %2$s</string>
     <string name="external_control_power_countdown">Verrà eseguito tra %1$d s. Annulla per fermarlo.</string>
+    <string name="external_control_new_devices">Nuovi dispositivi (predefinito)</string>
+    <string name="external_control_bulk_all_to_all">Consenti tutto a tutti i dispositivi</string>
+    <string name="external_control_bulk_all_to_all_body">Tutti i dispositivi in elenco e i nuovi dispositivi che si aggiungono a questo account eseguiranno questi comandi su questo dispositivo senza chiedertelo: %1$s.</string>
+    <string name="external_control_summary_targets_of">%1$d online su %2$d</string>
+    <string name="external_control_list_not_permitted">Questo programma non accetta comandi da questo dispositivo. Attiva l\'ascolto e consenti questo dispositivo nelle impostazioni del programma.</string>
+    <plurals name="external_control_summary_commands">
+        <item quantity="one">%1$d comando</item>
+        <item quantity="other">%1$d comandi</item>
+    </plurals>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer per orologio</string>
 </resources>

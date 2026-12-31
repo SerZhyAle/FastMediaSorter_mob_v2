@@ -31,6 +31,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -51,7 +54,7 @@ function Assert-Case {
     }
 }
 
-if (-not (Test-Path -LiteralPath $target)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $target)) {
     Write-Error "preflight-checks.tests: COULD NOT VERIFY - $target is missing." -ErrorAction Continue
     exit 2
 }

@@ -49,6 +49,26 @@
 
         <include layout="@layout/view_dialog_help_button" />
 
+    </LinearLayout>
+
+    <!-- FMSAND-5948: Apply sits on its own row so the title keeps the header width; the hint says
+         Back keeps the changes too. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/margin_small"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/launcher_settings_saved_hint"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?android:attr/textColorSecondary" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnClose"
             style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
@@ -393,7 +413,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:ssr_title="@string/launcher_desktop_swipe_up_title" />
+                    app:ssr_title="@string/launcher_desktop_swipe_up_title"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherDesktopSwipeUpTarget"
@@ -407,7 +428,8 @@
                     android:visibility="gone"
                     app:ssr_title="@string/gesture_slot_app_label"
                     app:ssr_value="@string/gesture_slot_app_none"
-                    app:layout_excludeFromLabelColumn="true" />
+                    app:layout_excludeFromLabelColumn="true"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherDesktopSwipeDown"
@@ -417,7 +439,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:ssr_title="@string/launcher_desktop_swipe_down_title" />
+                    app:ssr_title="@string/launcher_desktop_swipe_down_title"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherDesktopSwipeDownTarget"
@@ -431,7 +454,8 @@
                     android:visibility="gone"
                     app:ssr_title="@string/gesture_slot_app_label"
                     app:ssr_value="@string/gesture_slot_app_none"
-                    app:layout_excludeFromLabelColumn="true" />
+                    app:layout_excludeFromLabelColumn="true"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherDesktopSwipeLeft"
@@ -441,7 +465,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:ssr_title="@string/launcher_desktop_swipe_left_title" />
+                    app:ssr_title="@string/launcher_desktop_swipe_left_title"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherDesktopSwipeLeftTarget"
@@ -455,7 +480,8 @@
                     android:visibility="gone"
                     app:ssr_title="@string/gesture_slot_app_label"
                     app:ssr_value="@string/gesture_slot_app_none"
-                    app:layout_excludeFromLabelColumn="true" />
+                    app:layout_excludeFromLabelColumn="true"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherDesktopSwipeRight"
@@ -465,7 +491,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:ssr_title="@string/launcher_desktop_swipe_right_title" />
+                    app:ssr_title="@string/launcher_desktop_swipe_right_title"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherDesktopSwipeRightTarget"
@@ -479,7 +506,8 @@
                     android:visibility="gone"
                     app:ssr_title="@string/gesture_slot_app_label"
                     app:ssr_value="@string/gesture_slot_app_none"
-                    app:layout_excludeFromLabelColumn="true" />
+                    app:layout_excludeFromLabelColumn="true"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherAllAppsSwipeUp"
@@ -489,7 +517,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:ssr_title="@string/launcher_all_apps_swipe_up_title" />
+                    app:ssr_title="@string/launcher_all_apps_swipe_up_title"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherAllAppsSwipeUpTarget"
@@ -503,7 +532,8 @@
                     android:visibility="gone"
                     app:ssr_title="@string/gesture_slot_app_label"
                     app:ssr_value="@string/gesture_slot_app_none"
-                    app:layout_excludeFromLabelColumn="true" />
+                    app:layout_excludeFromLabelColumn="true"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherAllAppsSwipeDown"
@@ -513,7 +543,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:ssr_title="@string/launcher_all_apps_swipe_down_title" />
+                    app:ssr_title="@string/launcher_all_apps_swipe_down_title"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherAllAppsSwipeDownTarget"
@@ -527,7 +558,8 @@
                     android:visibility="gone"
                     app:ssr_title="@string/gesture_slot_app_label"
                     app:ssr_value="@string/gesture_slot_app_none"
-                    app:layout_excludeFromLabelColumn="true" />
+                    app:layout_excludeFromLabelColumn="true"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherAllAppsSwipeLeft"
@@ -537,7 +569,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:ssr_title="@string/launcher_all_apps_swipe_left_title" />
+                    app:ssr_title="@string/launcher_all_apps_swipe_left_title"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherAllAppsSwipeLeftTarget"
@@ -551,7 +584,8 @@
                     android:visibility="gone"
                     app:ssr_title="@string/gesture_slot_app_label"
                     app:ssr_value="@string/gesture_slot_app_none"
-                    app:layout_excludeFromLabelColumn="true" />
+                    app:layout_excludeFromLabelColumn="true"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherAllAppsSwipeRight"
@@ -561,7 +595,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:ssr_title="@string/launcher_all_apps_swipe_right_title" />
+                    app:ssr_title="@string/launcher_all_apps_swipe_right_title"
+                    app:ssr_pinChevronEnd="true" />
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                     android:id="@+id/rowLauncherAllAppsSwipeRightTarget"
@@ -575,7 +610,8 @@
                     android:visibility="gone"
                     app:ssr_title="@string/gesture_slot_app_label"
                     app:ssr_value="@string/gesture_slot_app_none"
-                    app:layout_excludeFromLabelColumn="true" />
+                    app:layout_excludeFromLabelColumn="true"
+                    app:ssr_pinChevronEnd="true" />
 
             </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>
 

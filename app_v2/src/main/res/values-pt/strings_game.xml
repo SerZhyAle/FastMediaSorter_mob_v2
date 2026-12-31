@@ -13,7 +13,7 @@
     <string name="game_help_legend_shadow">Roxo - menor Kryvavitsa, move-se aleatoriamente</string>
     <string name="game_help_legend_title">Legenda</string>
     <string name="game_help_legend_wall">Cinza - parede, pode ser empurrada</string>
-    <string name="game_help_rules">Use as setas, o teclado, o direcional, deslize ou toque no tabuleiro para mover uma casa.\nO Kryvavitsa vermelho caça o Monstro. Kryvavitsas roxos menores vagam aleatoriamente.\nEmpurre paredes cinzas para abrir caminho em casas livres. A borda espessa impede a saída do tabuleiro.\nPontuação: -10 por movimento, +10 por empurrar uma parede, +50 por esmagar um inimigo roxo, +1000 por alcançar a saída.\nSe algum inimigo alcançar a mesma casa ou uma casa vizinha, o jogo termina.</string>
+    <string name="game_help_rules">Use as setas, o teclado, os botões do controle remoto, deslize ou toque no tabuleiro para mover uma casa.\nA Kryvavitsa vermelha caça o Monstro. Pequenas Kryvavitsas roxas vagam aleatoriamente.\nEmpurre as paredes cinzas para casas livres para abrir caminho. A borda grossa impede sair do tabuleiro.\nPontuação: -10 por movimento, +10 por empurrar uma parede, +50 por esmagar um inimigo roxo, +1000 por chegar à saída.\nSe algum inimigo alcançar a mesma casa ou uma vizinha, o jogo termina.</string>
     <string name="game_help_rules_title">Regras</string>
     <string name="game_help_title">Como jogar</string>
     <string name="game_how_to_play">Como jogar?</string>
@@ -53,7 +53,7 @@
     <string name="game_help_legend_shadow_kryvavitsa">Mulher com uma faca - Kryvavitsa menor, move-se aleatoriamente</string>
     <string name="game_help_legend_exit_kryvavitsa">Porta - saída para o próximo nível</string>
     <string name="game_help_legend_wall_kryvavitsa">Parede preta - pode ser empurrada</string>
-    <string name="game_help_rules_kryvavitsa">Use as setas, o teclado, o direcional, deslize ou toque no tabuleiro para mover uma casa. A mulher com a metralhadora caça o homem. Seus ajudantes armados com facas vagam aleatoriamente, pisoteando tudo ao se moverem. Empurre paredes pretas para dentro das casas livres para abrir caminho. A borda espessa impede a saída do tabuleiro. Pontuação: -10 por movimento, +10 por empurrar uma parede, +50 por esmagar um ajudante, +1000 por alcançar a porta. Se algum inimigo alcançar a mesma casa ou uma casa vizinha, o jogo termina.</string>
+    <string name="game_help_rules_kryvavitsa">Use as setas, o teclado, os botões do controle remoto, deslize ou toque no tabuleiro para mover uma casa.\nA mulher com a metralhadora caça o homem. Suas ajudantes armadas com facas vagam aleatoriamente, pisando forte.\nEmpurre as paredes pretas para casas livres para abrir caminho. A borda grossa impede sair do tabuleiro.\nPontuação: -10 por movimento, +10 por empurrar uma parede, +50 por esmagar uma ajudante, +1000 por chegar à porta.\nSe algum inimigo alcançar a mesma casa ou uma vizinha, o jogo termina.</string>
     <string name="game_skip_turn">Próximo turno</string>
     <string name="game_level_complete_toast">Nível %1$d concluído!</string>
     <string name="game_help_notes">O caçador anda direto até você, então as paredes podem segurá-lo no lugar por muitos turnos.\nA pontuação nunca fica abaixo de zero. Pontuação e turnos se acumulam de um nível para o outro.\n\nOs modos de jogo mudam apenas a aparência do tabuleiro e mantêm o seu jogo atual:</string>

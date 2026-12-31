@@ -32,7 +32,8 @@ Fast Media Sorter & Organizer مقامی، نیٹ ورک اور کلاؤڈ فا�
 موجودہ کوڈ کے کم از کم انسٹال ورژن نیچے ہیں۔ immersive VR/XR کے لیے موافق ہیڈسیٹ/runtime بھی چاہیے؛ **noLegal صرف ہیڈسیٹ تک محدود نہیں**۔ کوڈ میں ویریئنٹ کا ہونا شائع APK کی ضمانت نہیں۔
 
 - standard / noLegal / lite / photos: Android 8.0 / API 26
-- legacy / foss: Android 6.0 / API 23
+- legacy: Android 7.0 / API 24
+- foss: Android 6.0 / API 23
 - vr: Android 10 / API 29
 - xr: Android 8.0 / API 26
 - Wear OS app: API 28

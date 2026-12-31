@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.wear.di.ApplicationScope
 import com.sza.fastmediasorter.wear.domain.model.SosMode
-import com.sza.fastmediasorter.wear.domain.model.SosMorseCadence
 import com.sza.fastmediasorter.wear.domain.sos.SosSyncBus
 import com.sza.fastmediasorter.wear.domain.usecase.SendSosCommandToPhoneUseCase
+import com.sza.sos.signal.SosMorseCadence
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -101,7 +101,8 @@ class SosViewModel @Inject constructor(
 
     /**
      * The siren reaches for a device-wide resource - the alarm volume - so it must not outlive the
-     * screen that started it by any route, including the process being torn down around it.
+     * screen that started it. A process killed around the screen never gets here; the next process
+     * start gives the volume back through [SosSoundGenerator.restoreInterrupted].
      */
     override fun onCleared() {
         stop()

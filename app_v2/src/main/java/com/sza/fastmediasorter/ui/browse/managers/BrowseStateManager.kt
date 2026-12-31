@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.browse.managers
 
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sza.fastmediasorter.ui.browse.FolderScrollPosition
 import com.sza.fastmediasorter.ui.browse.MediaFileAdapter
 import timber.log.Timber
 
@@ -14,12 +15,12 @@ class BrowseStateManager(
     private val adapter: MediaFileAdapter,
     private val callbacks: StateCallbacks
 ) {
-    
+
     interface StateCallbacks {
         fun saveLastViewedFile(filePath: String)
         fun saveScrollPosition(position: Int)
     }
-    
+
     /**
      * Gets the adapter position that browser commands (delete/copy/move/rename/
      * toggle-selection, context menu, range-select) should target.
@@ -45,7 +46,7 @@ class BrowseStateManager(
             0
         }
     }
-    
+
     /**
      * Saves current first visible file as last viewed position.
      * Used for restoring scroll position when returning to activity.
@@ -53,7 +54,7 @@ class BrowseStateManager(
     fun saveLastViewedFile() {
         val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
         val firstVisiblePosition = layoutManager.findFirstVisibleItemPosition()
-        
+
         if (firstVisiblePosition != RecyclerView.NO_POSITION) {
             val currentFile = adapter.currentList.getOrNull(firstVisiblePosition)
             if (currentFile != null) {
@@ -62,7 +63,7 @@ class BrowseStateManager(
             }
         }
     }
-    
+
     /**
      * Saves current scroll position (first visible item) when leaving Browse screen.
      * Position is restored on next resource open.
@@ -70,10 +71,31 @@ class BrowseStateManager(
     fun saveScrollPosition() {
         val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
         val firstVisiblePosition = layoutManager.findFirstVisibleItemPosition()
-        
+
         if (firstVisiblePosition != RecyclerView.NO_POSITION && firstVisiblePosition >= 0) {
             callbacks.saveScrollPosition(firstVisiblePosition)
             Timber.d("Saved scroll position: $firstVisiblePosition")
+        }
+    }
+
+    /** Captures first visible item, top pixel offset, and anchor path for per-folder restore. */
+    fun captureScrollPosition(): FolderScrollPosition? {
+        val layoutManager = recyclerView.layoutManager as? LinearLayoutManager
+        val firstVisiblePosition = layoutManager?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
+        val isInvalid = layoutManager == null ||
+            firstVisiblePosition == RecyclerView.NO_POSITION ||
+            firstVisiblePosition < 0
+        return if (isInvalid) {
+            null
+        } else {
+            val firstView = layoutManager.findViewByPosition(firstVisiblePosition)
+            val topOffsetPx = firstView?.let { it.top - recyclerView.paddingTop } ?: 0
+            val anchorPath = adapter.currentList.getOrNull(firstVisiblePosition)?.path
+            FolderScrollPosition(
+                firstVisiblePosition = firstVisiblePosition,
+                topOffsetPx = topOffsetPx,
+                anchorPath = anchorPath
+            )
         }
     }
 }

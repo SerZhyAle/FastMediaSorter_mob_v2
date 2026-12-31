@@ -34,15 +34,18 @@ class Mp4SpatialMetadataReader {
 
     fun detectStereoMode(path: String): StereoMode {
         val channel = openLocalChannel(path) ?: return StereoMode.UNKNOWN
-        channel.use {
-            val state = ParserState()
-            return try {
-                parseBoxes(it, 0L, it.size(), state)
-                state.toStereoMode()
-            } catch (e: Exception) {
-                Timber.w(e, "$TAG: Failed to parse spatial metadata from $path")
-                StereoMode.UNKNOWN
-            }
+        return channel.use { detectStereoMode(it, path) }
+    }
+
+    /** For sources with no filesystem path (a `content://` document); the caller owns [channel]. */
+    fun detectStereoMode(channel: FileChannel, label: String): StereoMode {
+        val state = ParserState()
+        return try {
+            parseBoxes(channel, 0L, channel.size(), state)
+            state.toStereoMode()
+        } catch (e: Exception) {
+            Timber.w(e, "$TAG: Failed to parse spatial metadata from $label")
+            StereoMode.UNKNOWN
         }
     }
 

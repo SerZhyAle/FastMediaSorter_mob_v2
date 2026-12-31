@@ -26,6 +26,13 @@ enum class TransferDataKind(
         ResourceShareFormat.FORMAT_VERSION
     );
 
+    /**
+     * Name suggested for a device-file export. The stamp keeps a repeated export from colliding:
+     * the system picker renames a duplicate, and only the Drive copy needs a fixed name.
+     */
+    fun deviceExportName(stamp: String): String =
+        "${driveFileName.substringBeforeLast('.')}_$stamp.${driveFileName.substringAfterLast('.')}"
+
     companion object {
         /** File-name prefix of the dated full-backup snapshots this feature stays away from. */
         const val BACKUP_HISTORY_PREFIX = "backup_"

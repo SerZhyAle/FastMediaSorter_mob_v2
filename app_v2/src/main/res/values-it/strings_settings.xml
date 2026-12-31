@@ -138,7 +138,7 @@
     <string name="setting_confirm_delete_desc">Chiedi conferma prima di eliminare i file</string>
     <string name="setting_confirm_delete_player_desc">Chiedi conferma prima di eliminare i file nel lettore</string>
     <string name="setting_confirm_move_desc">Chiedi conferma prima di spostare i file</string>
-    <string name="setting_crop_images_to_fullscreen_desc">Riempie tutto lo schermo, ma taglia i bordi dell\'immagine</string>
+    <string name="setting_crop_images_to_fullscreen_desc">Riempie l\'intero schermo ritagliando i bordi dell\'immagine</string>
     <string name="setting_default_grid_mode_desc">Il browser dei file si apre in modalità griglia anziché elenco</string>
     <string name="setting_default_remember_file_list_desc">Memorizza gli elenchi di file in locale per caricare più in fretta le nuove risorse</string>
     <string name="setting_detailed_errors_desc">Mostra i dettagli completi dell\'errore invece di messaggi semplificati</string>
@@ -181,7 +181,7 @@
     <string name="setting_show_video_thumbnails_desc">Crea fotogrammi di anteprima per i file video nel browser</string>
     <string name="setting_skip_camera_filename_dialog">Non chiedere il nome del file per foto e video acquisiti</string>
     <string name="setting_skip_camera_filename_dialog_summary">Usa la marca temporale come nome senza chiedere dopo lo scatto</string>
-    <string name="setting_slideshow_background_music_desc">Un elenco audio durante la visualizzazione (scegli le immagini e ascolta l\'audio)</string>
+    <string name="setting_slideshow_background_music_desc">Riproduci una musica di sottofondo leggera durante le presentazioni di foto</string>
     <string name="setting_small_controls_desc">Rimpicciolisci i pulsanti di comando in basso nel lettore per guadagnare spazio</string>
     <string name="setting_support_audio_desc">Riproduzione di MP3, FLAC, AAC, OGG e altri formati audio</string>
     <string name="setting_support_epub_desc">Legge i libri EPUB con segnalibri e indice</string>
@@ -306,4 +306,8 @@
     <string name="setting_video_recording_destination_default_camera">Predefinito: se la risorsa attuale non è disponibile, la cartella della fotocamera del dispositivo</string>
     <string name="setting_translation_desc_without_ocr">Traduce il testo in documenti e libri. Il traduttore con fotocamera non è disponibile su questo dispositivo.</string>
     <string name="settings_category_statistics_logs">Statistiche e log di debug</string>
+    <string name="skip_videos_in_slideshow">Salta i video durante la presentazione</string>
+    <string name="setting_skip_videos_in_slideshow_desc">Salta automaticamente i file video quando la presentazione avanza</string>
+    <string name="settings_category_sorting_slideshow_summary">Ordinamento, intervallo e musica della presentazione</string>
+    <string name="background_audio_group_summary">Continua a riprodurre l\'audio quando l\'app è ridotta a icona</string>
 </resources>

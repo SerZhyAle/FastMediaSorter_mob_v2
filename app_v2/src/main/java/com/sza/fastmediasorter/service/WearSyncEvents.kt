@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.service
 
+import com.sza.fastmediasorter.domain.model.WearCircleJoinAck
 import com.sza.fastmediasorter.domain.model.WearClipboardTextAck
 import com.sza.fastmediasorter.domain.model.WearExchangeHandoverAck
 import com.sza.fastmediasorter.domain.model.WearFileTransferAck
@@ -107,6 +108,13 @@ object WearSyncEvents {
     val exchangeHandoverAckFlow: SharedFlow<WearExchangeHandoverAck> = _exchangeHandoverAckFlow.asSharedFlow()
 
     suspend fun emitExchangeHandoverAck(ack: WearExchangeHandoverAck) = _exchangeHandoverAckFlow.emit(ack)
+
+    /** FMSAND-6069: the watch's answer to a one-shot `circle-join` handover. No replay. */
+    private val _exchangeCircleJoinAckFlow =
+        MutableSharedFlow<WearCircleJoinAck>(extraBufferCapacity = 4)
+    val exchangeCircleJoinAckFlow: SharedFlow<WearCircleJoinAck> = _exchangeCircleJoinAckFlow.asSharedFlow()
+
+    suspend fun emitExchangeCircleJoinAck(ack: WearCircleJoinAck) = _exchangeCircleJoinAckFlow.emit(ack)
 
     suspend fun emitScreenshotAck(ack: WearScreenshotRequestAck) = _screenshotAckFlow.emit(ack)
 

@@ -73,7 +73,12 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 
@@ -89,7 +94,7 @@ function Stop-Unverifiable {
 }
 
 foreach ($required in @($queueDir, $gateJournal, $fastLogDir, $datasheet)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Stop-Unverifiable "missing input: $required"
     }
 }
@@ -124,9 +129,9 @@ $allRuns = @()
 # Kept for every parsable row, window or not: a policy with no runs IN the window is only readable
 # as starved rather than unused if the instance carrying it can be dated outside the window too.
 $lastRunByInstance = @{}
-foreach ($file in @(Get-ChildItem -LiteralPath $queueDir -Filter 'runs-*.jsonl' -File -ErrorAction SilentlyContinue)) {
+foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $queueDir -Filter 'runs-*.jsonl' -File -ErrorAction SilentlyContinue)) {
     $instance = ($file.BaseName -replace '^runs-', '')
-    foreach ($line in (Get-Content -LiteralPath $file.FullName)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $file.FullName)) {
         if (-not $line.Trim()) { continue }
         try { $row = $line | ConvertFrom-Json } catch { continue }
         if (-not $row.finishedAt) { continue }
@@ -180,8 +185,8 @@ $policyRows = @($policyRows | Sort-Object -Property Policy, Instance)
 $tierById = @{}
 foreach ($catalogName in @('PLAN/spec-catalog.jsonl', 'PLAN/spec-catalog-archive.jsonl')) {
     $catalogPath = Join-Path $Root $catalogName
-    if (-not (Test-Path -LiteralPath $catalogPath)) { continue }
-    foreach ($line in (Get-Content -LiteralPath $catalogPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $catalogPath)) { continue }
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $catalogPath)) {
         if (-not $line.Trim()) { continue }
         try { $record = $line | ConvertFrom-Json } catch { continue }
         if ($record.id -and $null -ne $record.tier) { $tierById[[string]$record.id] = [string]$record.tier }
@@ -224,8 +229,8 @@ $outcomeRows = @($outcomeRows | Sort-Object -Property Tier, Model)
 $policyWarnings = @()
 $profileJson = $null
 $profilePath = Join-Path $Root '.sza-profile.json'
-if (Test-Path -LiteralPath $profilePath) {
-    try { $profileJson = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json } catch { $profileJson = $null }
+if (Test-FmsFileDoPath -LiteralPath $profilePath) {
+    try { $profileJson = Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json } catch { $profileJson = $null }
     $instances = $profileJson.runner.instances
     if ($instances) {
         $observed = @($runRows | ForEach-Object { $_.Policy } | Sort-Object -Unique)
@@ -253,8 +258,8 @@ $holdRows = @()
 if ($null -ne $holdThreshold) {
     $lockEvents = @()
     $progressDir = Join-Path $Root 'temp/AGENT-CHAT/progress'
-    foreach ($file in @(Get-ChildItem -LiteralPath $progressDir -Filter '*_lock_*.json' -File -ErrorAction SilentlyContinue)) {
-        try { $record = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $progressDir -Filter '*_lock_*.json' -File -ErrorAction SilentlyContinue)) {
+        try { $record = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
         $at = ConvertTo-LocalMoment $record.at
         if ($null -eq $at) { continue }
         $verb = if ([string]$record.note -match '^(acquired|released)') { $Matches[1] } else { $null }
@@ -271,8 +276,8 @@ if ($null -ne $holdThreshold) {
     }
 
     $waits = @()
-    foreach ($file in @(Get-ChildItem -LiteralPath (Join-Path $Root 'temp/LOCK-HANDOFF') -Filter 'HANDOFF-*.json' -File -ErrorAction SilentlyContinue)) {
-        try { $record = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $Root 'temp/LOCK-HANDOFF') -Filter 'HANDOFF-*.json' -File -ErrorAction SilentlyContinue)) {
+        try { $record = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
         foreach ($domain in @($record.tickets.PSObject.Properties.Name)) {
             $waits += [pscustomobject]@{
                 Domain    = [string]$domain
@@ -318,7 +323,7 @@ if ($null -ne $holdThreshold) {
 
 $gateMs = 0.0
 $gateRuns = 0
-foreach ($line in (Get-Content -LiteralPath $gateJournal)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $gateJournal)) {
     if (-not $line.Trim()) { continue }
     try { $row = $line | ConvertFrom-Json } catch { continue }
     if ([string]$row.status -eq 'SKIP') { continue }
@@ -333,14 +338,14 @@ foreach ($line in (Get-Content -LiteralPath $gateJournal)) {
 # --- fast check logs: lag against the documented figure --------------------------------------
 
 $documentedSeconds = $null
-$datasheetRow = @(Get-Content -LiteralPath $datasheet | Where-Object { $_ -match '^\|\s*`a\.ps1 fk`\s*\|\s*([0-9.]+)\s*s\s*\|' })
+$datasheetRow = @(Get-FmsFileDoContent -LiteralPath $datasheet | Where-Object { $_ -match '^\|\s*`a\.ps1 fk`\s*\|\s*([0-9.]+)\s*s\s*\|' })
 if ($datasheetRow.Count -eq 1 -and $datasheetRow[0] -match '^\|\s*`a\.ps1 fk`\s*\|\s*([0-9.]+)\s*s\s*\|') {
     $documentedSeconds = [double]$Matches[1]
 }
 
 $fastDurations = @()
-foreach ($log in @(Get-ChildItem -LiteralPath $fastLogDir -Filter 'check_fast_app_v2_Code_*.log' -File -ErrorAction SilentlyContinue)) {
-    $head = Get-Content -LiteralPath $log.FullName -TotalCount 12 -ErrorAction SilentlyContinue
+foreach ($log in @(Get-FmsFileDoChildItem -LiteralPath $fastLogDir -Filter 'check_fast_app_v2_Code_*.log' -File -ErrorAction SilentlyContinue)) {
+    $head = Get-FmsFileDoContent -LiteralPath $log.FullName -TotalCount 12 -ErrorAction SilentlyContinue
     $dateLine = $head | Where-Object { $_.StartsWith('Date: ') } | Select-Object -First 1
     # A run refused for queue reasons writes `Queued:` where an acquired run writes `Date:`; it held
     # the domain for no time at all, so it is not a duration and is dropped rather than counted as 0.

@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSessionState
 import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.service.WearPlaybackService
+import com.sza.fastmediasorter.wear.service.helpers.WearPlayerHandoff
 import com.sza.fastmediasorter.wear.ui.player.common.PlayerFileOperationsManager
 import io.mockk.coVerify
 import io.mockk.every
@@ -26,6 +27,7 @@ import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +39,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 
@@ -57,6 +60,8 @@ class AudioPlayerViewModelClearTest {
     }
     private val preferencesRepository: WearPreferencesRepository = mockk(relaxed = true)
     private val exoPlayer: ExoPlayer = mockk(relaxed = true)
+    private val silentPlayer: ExoPlayer = mockk(relaxed = true)
+    private val playerHandoff = WearPlayerHandoff()
     private val context: Context = mockk(relaxed = true)
 
     @Before
@@ -92,7 +97,7 @@ class AudioPlayerViewModelClearTest {
         try {
             every {
                 WearPlaybackService.startIntent(any(), any(), any(), any(), any(), any(), any())
-            } returns mockk<Intent>()
+            } returns mockk<Intent>(relaxed = true)
             every { ContextCompat.startForegroundService(any(), any()) } just runs
             val store = ViewModelStore()
             val viewModel = obtain(store)
@@ -103,6 +108,10 @@ class AudioPlayerViewModelClearTest {
             advanceUntilIdle()
 
             coVerify(exactly = 0) { nowPlayingRepository.clearPlayingFlag() }
+            assertSame(exoPlayer, playerHandoff.withdraw()?.player)
+            verify(exactly = 0) { exoPlayer.pause() }
+            verify(exactly = 0) { exoPlayer.release() }
+            verify(exactly = 1) { silentPlayer.release() }
         } finally {
             unmockkStatic(ContextCompat::class)
             unmockkObject(WearPlaybackService.Companion)
@@ -118,7 +127,9 @@ class AudioPlayerViewModelClearTest {
                     selectedMediaManager = mockk(relaxed = true),
                     playbackSetManager = mockk(relaxed = true),
                     networkAudioCopies = mockk(relaxed = true),
-                    exoPlayer = exoPlayer,
+                    initialPlayer = exoPlayer,
+                    playerProvider = { silentPlayer },
+                    playerHandoff = playerHandoff,
                     publishPlaybackStateUseCase = mockk(relaxed = true),
                     context = context,
                     toggleFavoriteUseCase = mockk(relaxed = true),

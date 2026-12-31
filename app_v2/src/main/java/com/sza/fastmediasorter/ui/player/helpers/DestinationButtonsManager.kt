@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.player
 
 import android.graphics.Color
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -35,7 +36,7 @@ import timber.log.Timber
  * - Persists collapsed state to settings
  */
 class DestinationButtonsManager(
-    private val root: View,
+    private var root: View,
     private val settingsRepository: SettingsRepository,
     private val getDestinationsUseCase: GetDestinationsUseCase,
     private val lifecycleScope: LifecycleCoroutineScope,
@@ -55,6 +56,7 @@ class DestinationButtonsManager(
     private var cachedMoveCollapsed: Boolean? = null
     private var cachedMaxRecipients: Int? = null
     private var cachedPanelContentWidthPx: Int? = null
+    private var cachedDestinationCount: Int = 0
     private var isPopulateDeferredUntilLayout = false
     private var wasEditorVisible = false
 
@@ -85,6 +87,16 @@ class DestinationButtonsManager(
 
     fun detach() {
         root.removeOnLayoutChangeListener(editorLayoutChangeListener)
+    }
+
+    /** Re-point this manager at a freshly inflated hierarchy after an orientation rebind. */
+    fun rebindRoot(newRoot: View) {
+        root.removeOnLayoutChangeListener(editorLayoutChangeListener)
+        root = newRoot
+        safeViews.rebindRoot(newRoot)
+        cachedPanelContentWidthPx = null
+        isPopulateDeferredUntilLayout = false
+        root.addOnLayoutChangeListener(editorLayoutChangeListener)
     }
 
     private fun isLandscape(): Boolean =
@@ -156,6 +168,7 @@ class DestinationButtonsManager(
 
                 val destinationsList = destinations.take(maxRecipients)
                 val count = destinationsList.size
+                cachedDestinationCount = count
 
                 val density = root.context.resources.displayMetrics.density
                 val measuredPanelContentWidthPx = resolveMeasuredPanelContentWidthPx()
@@ -217,10 +230,14 @@ class DestinationButtonsManager(
 
                 // Compute font size from actual button width in the first (widest) row (S0227).
                 // Distribution may have 1 or 2 rows; the densest row yields the smallest button width.
-                // All rows use the same fontSizeSp for visual consistency.
+                // When single-destination Copy/Move panels share one horizontal row, each panel gets half width.
                 val buttonsInDensestRow = distribution.maxOrNull() ?: 1
+                val singleDestSideBySide =
+                    count <= 1 && availableWidthDp >= SINGLE_DEST_SIDE_BY_SIDE_MIN_WIDTH_DP
+                val effectivePanelWidthDp =
+                    if (singleDestSideBySide) availableWidthDp / 2f else availableWidthDp
                 val buttonWidthDp = computeButtonWidthDp(
-                    availableWidthDp = availableWidthDp,
+                    availableWidthDp = effectivePanelWidthDp,
                     buttonsInRow = buttonsInDensestRow,
                     reserveCustomPathButtonWidth = distribution.size == 1
                 )
@@ -233,7 +250,13 @@ class DestinationButtonsManager(
                         val rowLayout = createButtonRow()
                         repeat(rowCount) {
                             if (destIndex < destinationsList.size) {
-                                val btn = createDestinationButton(destinationsList[destIndex], destIndex, true, fontSizeSp)
+                                val btn = createDestinationButton(
+                                    destinationsList[destIndex],
+                                    destIndex,
+                                    true,
+                                    fontSizeSp,
+                                    buttonWidthDp
+                                )
                                 rowLayout.addView(btn)
                                 destIndex++
                             }
@@ -252,7 +275,13 @@ class DestinationButtonsManager(
                         val rowLayout = createButtonRow()
                         repeat(rowCount) {
                             if (destIndex < destinationsList.size) {
-                                val btn = createDestinationButton(destinationsList[destIndex], destIndex, false, fontSizeSp)
+                                val btn = createDestinationButton(
+                                    destinationsList[destIndex],
+                                    destIndex,
+                                    false,
+                                    fontSizeSp,
+                                    buttonWidthDp
+                                )
                                 rowLayout.addView(btn)
                                 destIndex++
                             }
@@ -289,8 +318,10 @@ class DestinationButtonsManager(
                 val shouldShowPanels = callback.shouldShowDestinationPanels()
 
                 if (!shouldShowPanels) {
-                    Timber.d("DestinationButtonsManager: Command panel not visible (fullscreen mode?), skipping panel show")
-                    // Panels remain hidden - fullscreen mode or slideshow active
+                    Timber.d("DestinationButtonsManager: Command panel not visible (fullscreen/PiP?), skipping show")
+                    // Keep panels hidden explicitly so hosts whose availability callback is a no-op stay clean.
+                    safeViews.copyToPanel.isVisible = false
+                    safeViews.moveToPanel.isVisible = false
                 } else {
                     // CRITICAL: Show panels EXPLICITLY when destinations exist AND command panel is visible
                     // This fixes race condition where updateCommandAvailability runs before buttons are created
@@ -348,7 +379,7 @@ class DestinationButtonsManager(
         val context = root.context
         val density = context.resources.displayMetrics.density
         val screenWidthDp = context.resources.displayMetrics.widthPixels / density
-        val buttonHeightDp = if (screenWidthDp < 500f) 44f else 56f
+        val buttonHeightDp = resolveButtonHeightDp(screenWidthDp, isLandscape())
         val buttonHeight = (buttonHeightDp * density).toInt()
         val cornerRadiusPx = (12 * density).toInt()
         val marginPx = (2 * density).toInt()
@@ -437,18 +468,16 @@ class DestinationButtonsManager(
         destination: MediaResource,
         @Suppress("UNUSED_PARAMETER") index: Int,
         isCopy: Boolean,
-        fontSizeSp: Float
+        fontSizeSp: Float,
+        buttonWidthDp: Float
     ): MaterialButton {
         return MaterialButton(root.context).apply {
-            // Short name - take first 8 characters or first word
-            val shortName = when {
-                destination.name.length <= 10 -> destination.name
-                destination.name.contains(" ") -> destination.name.substringBefore(" ").take(10)
-                else -> destination.name.take(8) + ".."
-            }
-            text = shortName
+            val label = destination.name
+            text = label
+            ellipsize = TextUtils.TruncateAt.END
             val slot = DestinationSlotResolver.slotOf(destination.id, cachedOrderedDestinations)
-            tag = SlotLabelBase(shortName, null, slot)
+            tag = SlotLabelBase(label, label, slot)
+            TooltipCompat.setTooltipText(this, label)
 
             // S0227: auto-size keeps long labels stable, while the computed cap lets wide buttons grow.
             val minAutoSizeSp = SP_MIN.toInt()
@@ -480,11 +509,9 @@ class DestinationButtonsManager(
             // Set button color from destination
             setBackgroundColor(destination.destinationColor)
 
-            // Rounded rectangle buttons with equal weight distribution
             val density = resources.displayMetrics.density
             val screenWidthDp = resources.displayMetrics.widthPixels / density
-            // Smaller buttons for compact screens (< 500dp width)
-            val buttonHeightDp = if (screenWidthDp < 500f) 44f else 56f
+            val buttonHeightDp = resolveButtonHeightDp(screenWidthDp, isLandscape())
             val buttonHeight = (buttonHeightDp * density).toInt()
             val cornerRadius = (12 * density).toInt() // Rounded corners
             val marginPx = (2 * density).toInt() // Scale margins with density
@@ -496,15 +523,23 @@ class DestinationButtonsManager(
             minWidth = 0 // Allow shrinking
             minHeight = 0 // Allow vertical shrinking
 
-            // Reduce padding to maximize text area (MaterialButton has 16dp default padding)
-            val paddingPx = (4 * density).toInt()
-            setPadding(paddingPx, paddingPx, paddingPx, paddingPx)
+            val paddingHPx = (BUTTON_PADDING_H_DP * density).toInt()
+            val paddingVPx = (BUTTON_PADDING_V_DP * density).toInt()
+            setPadding(paddingHPx, paddingVPx, paddingHPx, paddingVPx)
 
-            layoutParams = LinearLayout.LayoutParams(
-                0,
-                buttonHeight,
-                1f // Equal weight for all buttons in row
-            ).apply {
+            val cappedWidthDp = computeCappedButtonWidthDp(buttonWidthDp)
+            layoutParams = if (cappedWidthDp != null) {
+                LinearLayout.LayoutParams(
+                    (cappedWidthDp * density).toInt(),
+                    buttonHeight
+                )
+            } else {
+                LinearLayout.LayoutParams(
+                    0,
+                    buttonHeight,
+                    1f // Equal weight for all buttons in row
+                )
+            }.apply {
                 setMargins(marginPx, marginPx, marginPx, marginPx)
                 gravity = Gravity.CENTER_VERTICAL // Align buttons vertically
             }
@@ -655,7 +690,17 @@ class DestinationButtonsManager(
         val copyCollapsed = !safeViews.copyToButtonsGrid.isVisible
         val moveCollapsed = !safeViews.moveToButtonsGrid.isVisible
 
-        val sideBySide = copyVisible && moveVisible && copyCollapsed && moveCollapsed
+        val density = root.context.resources.displayMetrics.density
+        val availableWidthPx = cachedPanelContentWidthPx ?: computeFallbackPanelContentWidthPx()
+        val availableWidthDp = availableWidthPx / density
+        val sideBySide = shouldPlacePanelsSideBySide(
+            copyVisible = copyVisible,
+            moveVisible = moveVisible,
+            copyCollapsed = copyCollapsed,
+            moveCollapsed = moveCollapsed,
+            destinationCount = cachedDestinationCount,
+            availableWidthDp = availableWidthDp
+        )
 
         safeViews.bottomPanelsContainer.orientation =
             if (sideBySide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -792,8 +837,15 @@ class DestinationButtonsManager(
         // Font size range for button text scaling
         private const val SP_MIN = 10f
         private const val SP_MAX = 16f
-        // Upper bound for button width in font interpolation (dp)
+
+        // Upper bound for button width in font interpolation and single-button capping (dp)
         private const val FONT_WIDTH_MAX_DP = 200f
+        private const val MAX_BUTTON_WIDTH_DP = 200f
+        private const val SINGLE_DEST_SIDE_BY_SIDE_MIN_WIDTH_DP = 500f
+        private const val COMPACT_BUTTON_HEIGHT_DP = 44f
+        private const val STANDARD_BUTTON_HEIGHT_DP = 48f
+        private const val BUTTON_PADDING_H_DP = 8f
+        private const val BUTTON_PADDING_V_DP = 4f
 
         // Icon of the «..» button: 44 dp footprint = 12 dp padding on each side + 20 dp icon
         private const val CUSTOM_PATH_ICON_DP = 20f
@@ -858,6 +910,40 @@ class DestinationButtonsManager(
             val maxSp = kotlin.math.ceil(fontSizeSp.toDouble()).toInt()
                 .coerceIn(minSp, SP_MAX.toInt())
             return maxSp.takeIf { it > minSp }
+        }
+
+        /**
+         * Returns a fixed max width in dp when equal-weight distribution would stretch a button
+         * across a wide screen; returns null when buttons should share the row with weight=1.
+         */
+        fun computeCappedButtonWidthDp(buttonWidthDp: Float): Float? =
+            MAX_BUTTON_WIDTH_DP.takeIf { buttonWidthDp > MAX_BUTTON_WIDTH_DP }
+
+        /** Sleeker height in landscape or compact widths so bottom panels do not crowd the media. */
+        fun resolveButtonHeightDp(screenWidthDp: Float, isLandscape: Boolean): Float =
+            if (screenWidthDp < SINGLE_DEST_SIDE_BY_SIDE_MIN_WIDTH_DP || isLandscape) {
+                COMPACT_BUTTON_HEIGHT_DP
+            } else {
+                STANDARD_BUTTON_HEIGHT_DP
+            }
+
+        /**
+         * Share one horizontal row between Copy and Move when both are collapsed, or when both
+         * hold at most one destination on a wide screen (>= 500 dp).
+         */
+        fun shouldPlacePanelsSideBySide(
+            copyVisible: Boolean,
+            moveVisible: Boolean,
+            copyCollapsed: Boolean,
+            moveCollapsed: Boolean,
+            destinationCount: Int,
+            availableWidthDp: Float
+        ): Boolean {
+            if (!copyVisible || !moveVisible) return false
+            val bothCollapsed = copyCollapsed && moveCollapsed
+            val compactSingleDest =
+                destinationCount <= 1 && availableWidthDp >= SINGLE_DEST_SIDE_BY_SIDE_MIN_WIDTH_DP
+            return bothCollapsed || compactSingleDest
         }
     }
 }

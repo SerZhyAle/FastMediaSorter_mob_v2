@@ -186,6 +186,8 @@ class NetworkHostAdapter(
         fun bind(host: NetworkHost) {
             binding.tvHostname.text = host.hostname
             binding.tvIp.text = host.ip
+            // An unresolved host carries its IP as the name, which already heads the card.
+            binding.tvIp.isVisible = host.hostname != host.ip
 
             val services = host.openPorts.joinToString(", ") { port ->
                 when(port) {

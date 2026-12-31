@@ -174,6 +174,20 @@ class StreamUnavailableDialogContractTest {
     }
 
     @Test
+    fun `Hide asks before hiding`() {
+        val dialog = showDialog(
+            surface = StreamPlaybackSurface.FULL_SCREEN,
+            ownership = StreamChannelOwnership.CATALOG,
+        )
+
+        dialog.findViewById<Button>(R.id.btnHide)!!.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue("The failure dialog stays open under the confirmation", dialog.isShowing)
+        assertTrue(ShadowDialog.getLatestDialog() !== dialog)
+    }
+
+    @Test
     fun `AM7 - Retry dismisses dialog and triggers retry without triggering Keep`() {
         var retried = 0
         var kept = 0

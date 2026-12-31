@@ -111,7 +111,6 @@
     <string name="remote_command_verb_schedule_remove_task">Remove scheduled task: %1$s</string>
     <string name="external_control_program_fms_wear">Fast Media Sorter &amp; Organizer for Watch</string>
     <string name="external_control_summary_controllers">%1$d/%2$d allowed - %3$d online</string>
-    <string name="external_control_summary_targets">%1$d online - %2$d</string>
     <string name="external_control_summary_count">%1$d</string>
     <string name="external_control_summary_count_preview">%1$d - %2$s</string>
     <string name="external_control_class_other">Other commands</string>
@@ -263,4 +262,15 @@
     <!-- The two lines of a power countdown: this program hosts no power command, so only the family word check reads them. -->
     <string name="external_control_power_title">%1$s asks to %2$s</string>
     <string name="external_control_power_countdown">Runs in %1$d s. Cancel to stop it.</string>
+    <string name="external_control_new_devices">New devices (default)</string>
+    <string name="external_control_bulk_all_to_all">Allow everything to all devices</string>
+    <string name="external_control_bulk_all_to_all_body">All listed devices and new devices joining this account will run these commands on this device without asking you: %1$s.</string>
+    <string name="external_control_summary_targets_of">%1$d online of %2$d</string>
+    <string name="external_control_list_not_permitted">This program does not accept commands from this device. Turn on listening and allow this device in that program\'s settings.</string>
+    <plurals name="external_control_summary_commands">
+        <item quantity="one">%1$d command</item>
+        <item quantity="other">%1$d commands</item>
+    </plurals>
+    <string name="external_control_program_filedo_windows">FileDO Commander</string>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer for Watch</string>
 </resources>

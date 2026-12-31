@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.sza.build.android-conventions</groupId>
+  <artifactId>com.sza.build.android-conventions.gradle.plugin</artifactId>
+  <version>26.1227.1924</version>
+  <packaging>pom</packaging>
+  <name>SZA Android Conventions</name>
+  <description>Build-time-only Gradle convention plugin for version stamping and release signing guards.</description>
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <id>SerZhyAle</id>
+      <name>Serhii Zhyhunenko</name>
+    </developer>
+  </developers>
+  <dependencies>
+    <dependency>
+      <groupId>com.sza.build</groupId>
+      <artifactId>android-conventions</artifactId>
+      <version>26.1227.1924</version>
+    </dependency>
+  </dependencies>
+</project>

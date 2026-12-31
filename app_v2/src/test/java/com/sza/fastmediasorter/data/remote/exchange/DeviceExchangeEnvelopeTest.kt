@@ -104,9 +104,25 @@ class DeviceExchangeEnvelopeTest {
         }
         // 37 through the account amendments, plus the eight clipboard envelopes of 22 items BW and BY, plus the
         // four admin envelopes (admin-auth, admin-auth-ok, admin-request, admin-reply), plus the two command frames
-        // of 1.18 item GC, plus the sixteen ticket-channel envelopes of 1.20 item GK.
+        // of 1.18 item GC, plus the sixteen ticket-channel envelopes of 1.20 item GK, plus the schedule frames of
+        // 1.15 item FQ, the file-channel envelopes of 1.36 items HT-HZ, and the twelve circle-v1 envelopes of 1.43.
         assertEquals(KNOWN_TYPE_COUNT, DeviceExchangeEnvelope.KNOWN_TYPES.size)
         assertFalse(DeviceExchangeEnvelope.decode("""{"schemaVersion":2,"type":"ping"}""").isKnown)
+    }
+
+    @Test
+    fun `circle-v1 envelopes encode and decode long epoch and keepDevices members`() {
+        val boxPut = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_PUT) {
+            addProperty(DeviceExchangeEnvelope.KEY_BOX_ID, PACKET_ID)
+            addProperty(DeviceExchangeEnvelope.KEY_KIND, "secret")
+            addProperty(DeviceExchangeEnvelope.KEY_CONTEXT_REF, "2")
+            addProperty(DeviceExchangeEnvelope.KEY_EPOCH, 2L)
+            add(DeviceExchangeEnvelope.KEY_BOX, JsonParser.parseString(BOX_STUB))
+        }
+        val decoded = DeviceExchangeEnvelope.decode(boxPut.encode())
+        assertTrue(decoded.isKnown)
+        assertEquals(2L, decoded.long(DeviceExchangeEnvelope.KEY_EPOCH))
+        assertEquals(PACKET_ID, decoded.string(DeviceExchangeEnvelope.KEY_BOX_ID))
     }
 
     @Test
@@ -224,7 +240,7 @@ class DeviceExchangeEnvelopeTest {
 
     private companion object {
         const val LENGTH_BYTES = 4
-        const val KNOWN_TYPE_COUNT = 67
+        const val KNOWN_TYPE_COUNT = 98
         const val TICKET_SIZE = 1957
         const val PACKET_ID = "ticket-vector-s0045-a"
         const val BOX_STUB = """{"ct":"AAAA"}"""

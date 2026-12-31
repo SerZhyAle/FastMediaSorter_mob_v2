@@ -36,7 +36,6 @@ import com.sza.fastmediasorter.core.storage.RestrictedTreeTargetPolicy
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.core.ui.SelfManagedScreenOrientation
 import com.sza.fastmediasorter.core.xr.XrDetectionFacade
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
@@ -54,6 +53,7 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.repository.ResumeStateRepository
 import com.sza.fastmediasorter.ui.common.input.PhysicalKeyboardDetector
+import com.sza.fastmediasorter.ui.common.registerConsentGate
 import com.sza.fastmediasorter.ui.compare.PhotoCompareActivity
 import com.sza.fastmediasorter.ui.main.helpers.SourcePinPromptManager
 import com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost
@@ -61,12 +61,19 @@ import com.sza.fastmediasorter.ui.player.contracts.PlayerHostCapabilities
 import com.sza.fastmediasorter.ui.player.contracts.VideoPlayerHandle
 import com.sza.fastmediasorter.ui.player.helpers.DocumentSelectionActionModeAugmentingCallback
 import com.sza.fastmediasorter.ui.player.helpers.DocumentSelectionActionModeCallback
+import com.sza.fastmediasorter.ui.player.helpers.DrawSaveMode
+import com.sza.fastmediasorter.ui.player.helpers.ImageWriteConsentManager
+import com.sza.fastmediasorter.ui.player.helpers.PendingWriteConsent
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBroadcastEndManager
 import com.sza.fastmediasorter.ui.player.helpers.PlayerDialogAndUiStateManager
 import com.sza.fastmediasorter.ui.player.helpers.PlayerDisplayMode
 import com.sza.fastmediasorter.ui.player.helpers.PlayerFpsMeter
 import com.sza.fastmediasorter.ui.player.helpers.PlayerNavigationManager
+import com.sza.fastmediasorter.ui.player.helpers.ReaderViewStateCarrier
+import com.sza.fastmediasorter.ui.player.helpers.WriteConsentKind
+import com.sza.fastmediasorter.ui.player.helpers.applyCompareResult
+import com.sza.fastmediasorter.ui.player.helpers.showTrimmedClip
 import com.sza.fastmediasorter.ui.player.model.TouchZoneHintType
 import com.sza.fastmediasorter.util.image.savedCopyText
 import dagger.Lazy
@@ -292,6 +299,15 @@ class PlayerActivity :
             overlayBinding = { binding.videoErrorOverlayContainer },
             onOpenExternal = { filePath -> shareManager.openInExternalPlayer(filePath) },
             onNextFile = { navigationManager.navigateNextFromControl(manual = true) },
+            onShowDetails = { title, message, details ->
+                com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog.show(
+                    context = this,
+                    title = title,
+                    message = message,
+                    details = details,
+                )
+            },
+            isInPictureInPicture = { isInPipModeNow() },
         )
     }
     private var isVideoErrorOverlayInitialized = false
@@ -323,6 +339,8 @@ class PlayerActivity :
     // S0200 Phase 04c: googleSignInLauncher removed - Credential Manager replaces the
     // activity-result handshake. Drive sign-in goes through GoogleIdentityRepository.signInPrimary.
 
+    internal val openViewModelConsent = registerConsentGate { viewModel.consentGate }
+
     // Android 11+ batch delete permission (createDeleteRequest)
     internal val batchDeletePermissionLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
@@ -341,6 +359,78 @@ class PlayerActivity :
         }
     }
 
+    override val imageWriteConsentManager = ImageWriteConsentManager(
+        activity = this,
+        ioDispatcherProvider = { ioDispatcher },
+        callback = createImageWriteConsentCallback(),
+    )
+
+    private fun createImageWriteConsentCallback() = object : ImageWriteConsentManager.Callback {
+        override fun onOverwriteSucceeded(request: PendingWriteConsent, bytes: ByteArray) {
+            when (request.kind) {
+                WriteConsentKind.PLAYER_DRAW -> {
+                    if (::playerDrawingSaveHelper.isInitialized) {
+                        playerDrawingSaveHelper.onWriteConsentOverwriteSucceeded(request, bytes)
+                    } else {
+                        setResult(Activity.RESULT_OK)
+                        viewModel.refreshCurrentFileInfo()
+                        reloadCurrentImageInPlace()
+                        Toast.makeText(this@PlayerActivity, R.string.draw_save_ok_toast, Toast.LENGTH_SHORT).show()
+                        if (request.drawMode == DrawSaveMode.SAVE_AND_CLOSE) finish()
+                    }
+                }
+                WriteConsentKind.IMAGE_EDIT -> {
+                    if (isDialogHelperInitialized) dialogHelper.dismissImageEditDialog()
+                    imageEditFactory.applyImageEditPlan.recordEditStat()
+                    viewModel.refreshCurrentFileInfo()
+                    reloadCurrentImageInPlace()
+                    Toast.makeText(this@PlayerActivity, R.string.toast_image_edits_applied, Toast.LENGTH_SHORT).show()
+                }
+                WriteConsentKind.CROP -> {
+                    if (::cropDelegate.isInitialized) {
+                        cropDelegate.onWriteConsentOverwriteSucceeded()
+                    } else {
+                        viewModel.refreshCurrentFileInfo()
+                        reloadCurrentImageInPlace()
+                    }
+                }
+                WriteConsentKind.STANDALONE_DRAW -> Unit
+            }
+        }
+
+        override fun onCopySaved(request: PendingWriteConsent, savedPath: String, bytes: ByteArray) {
+            when (request.kind) {
+                WriteConsentKind.PLAYER_DRAW -> {
+                    if (::playerDrawingSaveHelper.isInitialized) {
+                        playerDrawingSaveHelper.onWriteConsentCopySaved(request, savedPath, bytes)
+                    } else {
+                        onFileSavedInFolder(savedPath)
+                        if (request.drawMode == DrawSaveMode.SAVE_AND_CLOSE) finish()
+                    }
+                }
+                WriteConsentKind.IMAGE_EDIT -> {
+                    if (isDialogHelperInitialized) dialogHelper.dismissImageEditDialog()
+                    imageEditFactory.applyImageEditPlan.recordEditStat()
+                    onFileSavedInFolder(savedPath)
+                }
+                WriteConsentKind.CROP -> {
+                    if (::cropDelegate.isInitialized) {
+                        cropDelegate.onWriteConsentCopySaved(savedPath)
+                    } else {
+                        onFileSavedInFolder(savedPath)
+                    }
+                }
+                WriteConsentKind.STANDALONE_DRAW -> Unit
+            }
+        }
+
+        override fun onCancelled(request: PendingWriteConsent) {
+            if (request.kind == WriteConsentKind.CROP && ::cropDelegate.isInitialized) {
+                cropDelegate.onWriteConsentCancelled()
+            }
+        }
+    }
+
     internal val folderPickerLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
@@ -355,21 +445,14 @@ class PlayerActivity :
         }
     }
 
+    internal val clipTrimLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result -> showTrimmedClip(result.data) }
+
     internal val comparePhotoLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val data = result.data
-            val removed = data?.getStringArrayListExtra(PhotoCompareActivity.EXTRA_RESULT_REMOVED_PATHS).orEmpty()
-            removed.forEach { path -> viewModel.removeDeletedFile(path) }
-            val winnerPath = data?.getStringExtra(PhotoCompareActivity.EXTRA_RESULT_WINNER_PATH)
-            if (winnerPath != null) {
-                val targetIndex = viewModel.state.value.files.indexOfFirst { it.path == winnerPath }
-                if (targetIndex >= 0 && targetIndex != viewModel.state.value.currentIndex) {
-                    viewModel.jumpToIndex(targetIndex, manual = true)
-                }
-            }
-        }
+        if (result.resultCode == Activity.RESULT_OK) applyCompareResult(result.data)
     }
 
     internal fun launchCompareWithNext() {
@@ -409,7 +492,7 @@ class PlayerActivity :
     internal val touchZoneDetector = TouchZoneDetector()
     internal var useTouchZones = true // Use touch zones for images, gestures for video
     internal var loadFullSizeImages = false // Load full-size images with PhotoView (3-zone mode)
-    internal var nineZoneGridEnabled = true // S0620: false -> fullscreen uses the 3-zone fallback layout
+    internal var nineZoneGridEnabled = false // S0620: false (default) -> fullscreen uses the safe 3-zone layout
     internal val shownHintTypes = mutableSetOf<TouchZoneHintType>() // Track per-type hints shown in this session
     internal var slideshowModeRequested = false // Auto-start slideshow when files are loaded
     internal var isExplicitFullscreenMode = false // User requested fullscreen via button
@@ -447,8 +530,6 @@ class PlayerActivity :
 
     @Inject internal lateinit var ftpClientLazy: Lazy<FtpClient>
 
-    @Inject internal lateinit var googleDriveClientLazy: Lazy<GoogleDriveRestClient>
-
     // S1379: the sanctioned reader of the compile-time background-audio axis; the player helpers get
     // the resolved value from here instead of reading the build flag themselves (CLAUDE.md Rule 14).
     @Inject lateinit var capabilityAvailability: com.sza.fastmediasorter.core.capability.CapabilityAvailability
@@ -462,6 +543,9 @@ class PlayerActivity :
 
     // S4444: a broadcast row's stop - ended, reconnect or lost connection (LIVE-BROADCAST item T).
     @Inject internal lateinit var broadcastEnd: PlayerBroadcastEndManager
+
+    @Inject internal lateinit var broadcastCastManager:
+        com.sza.fastmediasorter.ui.broadcast.helpers.BroadcastCastManager
 
     @Inject lateinit var castControllerFactory: com.sza.fastmediasorter.core.cast.CastControllerFactory
 
@@ -626,6 +710,12 @@ class PlayerActivity :
         lastAppliedOrientation = resources.configuration.orientation
         orientationModeManager.consumeQuarterTurn(ContextCompat.getDisplayOrDefault(this).rotation)
         initializeManagers()
+        commandPanelController.isExchangeBroadcastCastAvailableProvider = { path ->
+            broadcastCastManager.canCastPlaybackUrl(path)
+        }
+        broadcastCastManager.bindWatchedBroadcasts(this) {
+            commandPanelController.refreshCachedAvailability()
+        }
         playerFolderPickerHandler.restoreState(savedInstanceState)
         // S0159: pre-activate draw overlay when launched from Browse overflow ⋮ menu
         if (intent.getBooleanExtra(EXTRA_ACTIVATE_DRAW_MODE, false)) {
@@ -682,12 +772,18 @@ class PlayerActivity :
      * player simply stays fullscreen - no error surface (strategic §7 risk row 2 of S2230).
      */
     fun enterPipOnPlaybackReadyIfNeeded() {
-        if (pipOnReadyFired) return
-        if (!intent.getBooleanExtra(EXTRA_ENTER_PIP_ON_READY, false)) return
+        val canEnter = !pipOnReadyFired &&
+            intent.getBooleanExtra(EXTRA_ENTER_PIP_ON_READY, false) &&
+            viewModel.state.value.currentFile?.type != MediaType.AUDIO
+        if (!canEnter) return
         pipOnReadyFired = true
         Timber.i("PlayerActivity: entering picture-in-picture on playback ready")
         pipManager?.enterPictureInPicture()
     }
+
+    internal fun isInPipModeNow(): Boolean =
+        pipManager?.isInPipMode == true ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode)
 
     private var pipOnReadyFired = false
 
@@ -746,19 +842,26 @@ class PlayerActivity :
         commandPanelController.updateOrientation(newConfig)
         // Hardware keyboard attach/detach arrives as a configuration change - re-evaluate slot number badges.
         if (::destinationButtonsManager.isInitialized) destinationButtonsManager.refreshSlotBadges()
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Local value: a posted block must not read `binding` after onDestroy nulls it (FMSAND-6169).
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
         val mediaType = viewModel.state.value.currentFile?.type
         val isVisualMedia = mediaType == MediaType.VIDEO ||
             mediaType == MediaType.IMAGE ||
             mediaType == MediaType.GIF
-        val targetMode = orientationModeManager.resolve(
-            isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE,
-            isDeviceRotation = orientationModeManager.consumeQuarterTurn(
-                ContextCompat.getDisplayOrDefault(this).rotation
-            ),
-            followsDevice = screenRotationManager.followsDevice(),
-            isVisualMedia = isVisualMedia
-        )
+        val targetMode = if (isInPipModeNow()) {
+            null
+        } else {
+            orientationModeManager.resolve(
+                isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE,
+                isDeviceRotation = orientationModeManager.consumeQuarterTurn(
+                    ContextCompat.getDisplayOrDefault(this).rotation
+                ),
+                followsDevice = screenRotationManager.followsDevice(),
+                isVisualMedia = isVisualMedia,
+                isPhotoSlideshow = viewModel.state.value.isPhotoSlideshowActive,
+            )
+        }
         when (targetMode) {
             PlayerDisplayMode.FULLSCREEN -> viewModel.enterFullscreenMode()
             PlayerDisplayMode.COMMAND_PANEL -> viewModel.enterCommandPanelMode()
@@ -783,10 +886,22 @@ class PlayerActivity :
      * strategic §6 item 5, variant A) and re-wires the listeners that died with the old tree.
      */
     private fun rebindLayoutForOrientation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+            isInPictureInPictureMode &&
+            pipManager?.isInPipMode != true
+        ) {
+            // Snapshot pre-PiP visibility on the outgoing tree if onConfigurationChanged arrived
+            // before onPictureInPictureModeChanged(true).
+            pipManager?.onPictureInPictureModeChanged(true)
+        }
         // The fresh tree has no hint and the manager holding its playback pause is rebuilt below.
         touchZoneSetupManager.dismissHintOverlay()
+        val outgoingRoot = binding.root
         rebindContentView()
         invalidateSafeViews()
+        if (viewModel.state.value.currentFile?.type?.isDocumentFile() == true) {
+            ReaderViewStateCarrier.carry(outgoingRoot, binding.root)
+        }
         playerLayoutRebindManager.rebindDocumentViewers(
             binding.root,
             _pdfViewerManager,
@@ -806,6 +921,7 @@ class PlayerActivity :
         _videoPlayerManager?.let { playerLayoutRebindManager.repointVideoSurface(it, binding.playerView) }
         // Re-point the screen-level holders that capture the binding (constructed once per screen).
         commandPanelController.rebind(activityBinding)
+        if (::destinationButtonsManager.isInitialized) destinationButtonsManager.rebindRoot(binding.root)
         translationButtonManager.rebindRoot(binding.root)
         lyricsManager.rebindRoot(binding.root)
         if (isVideoErrorOverlayInitialized) videoErrorOverlayController.rebind()
@@ -832,13 +948,17 @@ class PlayerActivity :
         setupGoogleLensButtons()
         if (_videoPlayerManager != null) exoPlayerControlsManager.setupExoPlayerNavigationButtons()
         // Re-render what the fresh views start without (EPUB/Office move their live WebView over).
-        _pdfViewerManager?.let { it.showPdfPage(it.currentPageIndex()) }
+        if (viewModel.state.value.currentFile?.type == MediaType.PDF) _pdfViewerManager?.rerenderAfterRebind()
         _textViewerManager?.rerenderAfterRebind {
             updatePanelVisibility(viewModel.state.value.showCommandPanel)
         }
         // The fresh tree starts with the command panel gone, and the state observer stays silent
         // when a window reshape leaves the mode unchanged.
         uiStateCoordinator.updateUI(viewModel.state.value)
+        // The music label is written only on a track change, so the fresh one would stay empty.
+        if (areAudioBackgroundManagersConfigured) {
+            dialogAndUiStateManager.updateBackgroundMusicTrackDisplay(backgroundMusicManager.currentTrackName)
+        }
     }
 
     override fun setupViews() {
@@ -887,12 +1007,6 @@ class PlayerActivity :
     internal fun showTouchZoneHintOverlay(type: TouchZoneHintType) =
         touchZoneSetupManager.showFirstRunHint(type)
 
-    fun showTouchZonesHelpOverlay() {
-        val hintType = uiStateCoordinator.getCurrentHintType(viewModel.state.value, nineZoneGridEnabled)
-            ?: TouchZoneHintType.FULLSCREEN_9ZONE
-        touchZoneSetupManager.showHintOverlay(hintType)
-    }
-
     internal fun adjustTouchZonesForVideo(isVideo: Boolean) =
         mediaLoaderManager.adjustTouchZonesForVideo(isVideo, useTouchZones)
 
@@ -908,7 +1022,7 @@ class PlayerActivity :
             isExplicitFullscreenMode = isExplicitFullscreenMode,
             settings = currentSettings,
             isDocumentFullscreen = _pdfViewerManager?.isInFullscreenMode() == true,
-            isMediaSlideshow = viewModel.state.value.isPhotoSlideshowActive,
+            isMediaSlideshow = !showCommandPanel && viewModel.state.value.isPhotoSlideshowActive,
             isAudioSlideshowPhotoMode = audioSlideshowPhotoModeManager.isActive,
             topCommandPanel = binding.topCommandPanel
         )
@@ -1003,8 +1117,12 @@ class PlayerActivity :
     internal fun searchInYoutubeMusic() = audioMetadataManager.searchInYoutubeMusic()
 
     internal fun castCurrentMedia() {
+        val currentFile = viewModel.state.value.currentFile
+        if (currentFile != null && broadcastCastManager.openPickerForPlaybackUrl(this, currentFile.path)) {
+            return
+        }
         castMediaManager.showCastDialog(this)
-        val currentFile = viewModel.state.value.currentFile ?: return
+        if (currentFile == null) return
         // S1558: read the crop off the backing field, never the lazy getter - casting an image must
         // not be what instantiates VideoPlayerManager.
         if (castMediaManager.isCasting) {
@@ -1091,16 +1209,31 @@ class PlayerActivity :
     internal fun showError(message: String, throwable: Throwable? = null) =
         eventHandler.showError(message, throwable)
 
+    internal fun showErrorWithAction(message: String, actionLabel: String, onAction: () -> Unit) =
+        eventHandler.showErrorWithAction(message, actionLabel, onAction)
+
     internal fun showFileNotFound(fileName: String) = eventHandler.showFileNotFound(fileName)
 
     internal fun showUnsupportedFormatError(message: String, filePath: String, isLocalFile: Boolean) =
         eventHandler.showUnsupportedFormatError(message, filePath, isLocalFile)
 
+    internal fun isPlaybackErrorActive(): Boolean =
+        (isVideoErrorOverlayInitialized && videoErrorOverlayController.isVisible) ||
+            (::eventHandler.isInitialized && eventHandler.isErrorDialogShowing())
+
+    internal fun dismissHintOverlayForError() {
+        if (::touchZoneSetupManager.isInitialized && touchZoneSetupManager.isHintOverlayVisible()) {
+            touchZoneSetupManager.dismissHintOverlay(resumePlayback = false)
+        }
+    }
+
     internal fun showVideoErrorOverlay(
         reason: com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason,
         filePath: String,
         isLocalFile: Boolean,
+        technicalDetails: String? = null,
     ) {
+        dismissHintOverlayForError()
         isVideoErrorOverlayInitialized = true
         val hasNextFile = viewModel.state.value.files.size > 1
         videoErrorOverlayController.show(
@@ -1108,6 +1241,23 @@ class PlayerActivity :
             filePath = filePath,
             isLocalFile = isLocalFile,
             hasNextFile = hasNextFile,
+            technicalDetails = technicalDetails,
+        )
+    }
+
+    internal fun showImageErrorOverlay(
+        fileName: String,
+        message: String,
+        technicalDetails: String? = null,
+    ) {
+        dismissHintOverlayForError()
+        isVideoErrorOverlayInitialized = true
+        val hasNextFile = viewModel.state.value.files.size > 1
+        videoErrorOverlayController.showImageError(
+            fileName = fileName,
+            message = message,
+            hasNextFile = hasNextFile,
+            technicalDetails = technicalDetails,
         )
     }
 
@@ -1217,7 +1367,11 @@ class PlayerActivity :
 
     override fun onPause() {
         super.onPause()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) {
+            // Playback goes on, but the process can be killed from the small window: keep the resume point.
+            lifecycleManager.saveCurrentPlaybackPosition()
+            return
+        }
         if (::altEngineFallbackManager.isInitialized && altEngineFallbackManager.isFallbackActive) {
             altEngineFallbackManager.pause()
         }
@@ -1237,16 +1391,34 @@ class PlayerActivity :
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode)
         pipManager?.onPictureInPictureModeChanged(isInPictureInPictureMode)
+        if (isVideoErrorOverlayInitialized) videoErrorOverlayController.rebind()
         if (!isInPictureInPictureMode) {
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                 // Closing PiP with its X button can dispatch onStop while isInPictureInPictureMode is still true,
                 // skipping VideoPlayerLifecycleHelper.onStop(). Release the player and finish the activity here.
                 Timber.d("PlayerActivity: PiP window dismissed while stopped - releasing player and finishing")
+                // Closing the window is an explicit exit, so the next launch must not reopen the file.
+                viewModel.clearResumeState()
                 _videoPlayerManager?.releasePlayer()
                 if (::broadcastEnd.isInitialized) broadcastEnd.onPipDismissed()
                 finish()
-            } else if (::broadcastEnd.isInitialized) {
-                broadcastEnd.onPipExpanded(this)
+            } else {
+                if (::broadcastEnd.isInitialized) {
+                    broadcastEnd.onPipExpanded(this)
+                }
+                val state = viewModel.state.value
+                if (::dialogAndUiStateManager.isInitialized) {
+                    updatePanelVisibility(state.showCommandPanel)
+                }
+                if (::commandPanelController.isInitialized) {
+                    updateCommandAvailability(state)
+                }
+                if (state.currentFile?.type == MediaType.VIDEO) {
+                    binding.playerView.showController()
+                    if (::controlsSetupManager.isInitialized) {
+                        controlsSetupManager.updateDocumentFullscreenExitButtonVisibility()
+                    }
+                }
             }
         }
     }
@@ -1599,6 +1771,7 @@ class PlayerActivity :
         const val EXTRA_FILTER_MIN_SIZE_MB = "filterMinSizeMb"
         const val EXTRA_FILTER_MAX_SIZE_MB = "filterMaxSizeMb"
         const val EXTRA_FILTER_MEDIA_TYPES = "filterMediaTypes"
+        const val EXTRA_FILTER_SHOW_SYSTEM_FOLDERS = "filterShowSystemFolders"
 
         internal fun putFileFilterExtras(intent: Intent, fileFilter: FileFilter?) {
             val active = fileFilter?.takeUnless { it.isEmpty() } ?: return
@@ -1612,6 +1785,9 @@ class PlayerActivity :
             active.mediaTypes?.takeIf { it.isNotEmpty() }?.let { types ->
                 intent.putStringArrayListExtra(EXTRA_FILTER_MEDIA_TYPES, ArrayList(types.map { it.name }))
             }
+            if (active.showSystemFolders) {
+                intent.putExtra(EXTRA_FILTER_SHOW_SYSTEM_FOLDERS, true)
+            }
         }
 
         internal fun readFileFilter(savedStateHandle: SavedStateHandle): FileFilter? {
@@ -1624,6 +1800,7 @@ class PlayerActivity :
                 ?.mapNotNull { raw -> runCatching { MediaType.valueOf(raw) }.getOrNull() }
                 ?.toSet()
                 ?.takeIf { it.isNotEmpty() }
+            val showSystemFolders = savedStateHandle.get<Boolean>(EXTRA_FILTER_SHOW_SYSTEM_FOLDERS) == true
             val filter = FileFilter(
                 nameContains = nameContains,
                 minDate = minDate,
@@ -1631,6 +1808,7 @@ class PlayerActivity :
                 minSizeMb = minSizeMb,
                 maxSizeMb = maxSizeMb,
                 mediaTypes = mediaTypes,
+                showSystemFolders = showSystemFolders,
             )
             return filter.takeUnless { it.isEmpty() }
         }

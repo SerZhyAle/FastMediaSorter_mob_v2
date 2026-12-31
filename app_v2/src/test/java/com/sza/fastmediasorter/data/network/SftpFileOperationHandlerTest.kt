@@ -135,7 +135,9 @@ class SftpFileOperationHandlerTest {
         every { sourceUri.scheme } returns "content"
         coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
         every { contentResolver.openInputStream(any()) } returns ByteArrayInputStream(byteArrayOf(1, 2, 3))
-        coEvery { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) } returns Result.success(Unit)
+        coEvery {
+            sftpClient.uploadFile(any(), any(), any(), any(), any(), any(), any(), any())
+        } returns Result.success(Unit)
 
         try {
             val result = strategy().copyFile(
@@ -243,7 +245,7 @@ class SftpFileOperationHandlerTest {
         coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
         // The atomic copy probes for a stale temp file before it uploads.
         coEvery { sftpClient.exists(any(), any()) } returns Result.success(false)
-        coEvery { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { sftpClient.uploadFile(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             Result.failure(unreachable())
 
         try {
@@ -255,7 +257,7 @@ class SftpFileOperationHandlerTest {
             val result = withPlainFileUris { handler().executeMove(op, null) }
 
             assertTrue(result is FileOperationResult.Failure)
-            coVerify(exactly = 1) { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) }
+            coVerify(exactly = 1) { sftpClient.uploadFile(any(), any(), any(), any(), any(), any(), any(), any()) }
         } finally {
             dir.deleteRecursively()
         }
@@ -269,7 +271,7 @@ class SftpFileOperationHandlerTest {
         }
         coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
         coEvery { sftpClient.exists(any(), any()) } returns Result.success(false)
-        coEvery { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { sftpClient.uploadFile(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             Result.failure(unreachable())
 
         try {
@@ -281,7 +283,7 @@ class SftpFileOperationHandlerTest {
             val result = withPlainFileUris { handler().executeCopy(op, null) }
 
             assertTrue(result is FileOperationResult.Failure)
-            coVerify(exactly = 1) { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) }
+            coVerify(exactly = 1) { sftpClient.uploadFile(any(), any(), any(), any(), any(), any(), any(), any()) }
         } finally {
             dir.deleteRecursively()
         }

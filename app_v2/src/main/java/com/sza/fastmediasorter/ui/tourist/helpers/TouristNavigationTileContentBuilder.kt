@@ -48,13 +48,19 @@ class TouristNavigationTileContentBuilder(
         val lat = state.latitude
         val lon = state.longitude
         val hasFix = lat != null && lon != null
-        val value = if (hasFix) String.format(Locale.US, "%.2f, %.2f", lat, lon) else NO_VALUE
+        val value = if (hasFix) String.format(Locale.US, "%.5f,\n%.5f", lat, lon) else NO_VALUE
+        val detailRes = when {
+            state.hasTrustedFix -> R.string.tourist_detail_coordinates
+            hasFix && state.hasLocationPermission && state.isLocationEnabled ->
+                R.string.tourist_detail_coordinates_approximate
+            else -> locationStatusRes(state)
+        }
         return tileContent(
             context,
             R.drawable.ic_map,
             R.string.tourist_tile_coordinates,
             TileValue(value, ""),
-            string(if (hasFix) R.string.tourist_detail_coordinates else R.string.tourist_status_no_fix),
+            string(detailRes),
             R.color.tourist_tile_bg_coordinates,
             HeroVisual.Coordinates(lat, lon),
         )
@@ -78,7 +84,7 @@ class TouristNavigationTileContentBuilder(
         R.drawable.ic_location,
         R.string.tourist_tile_gps_accuracy,
         formatter.gpsAccuracy(state.navigation.gpsAccuracyMeters),
-        formatter.gpsGrade(state.navigation.gpsGrade) ?: string(R.string.tourist_status_no_fix),
+        formatter.gpsGrade(state.navigation.gpsGrade) ?: string(locationStatusRes(state)),
         R.color.tourist_tile_bg_group_navigation,
     )
 
@@ -112,7 +118,7 @@ class TouristNavigationTileContentBuilder(
         return if (pitch == null || roll == null) {
             tileContent(
                 context,
-                R.drawable.ic_tune,
+                R.drawable.ic_level,
                 R.string.tourist_tile_level,
                 TileValue(NO_VALUE, ""),
                 string(R.string.tourist_status_sensor_waiting),
@@ -121,7 +127,7 @@ class TouristNavigationTileContentBuilder(
         } else {
             tileContent(
                 context,
-                R.drawable.ic_tune,
+                R.drawable.ic_level,
                 R.string.tourist_tile_level,
                 formatter.degrees(sqrt(pitch * pitch + roll * roll)),
                 context.getString(R.string.tourist_detail_level, wholeDegrees(pitch), wholeDegrees(roll)),

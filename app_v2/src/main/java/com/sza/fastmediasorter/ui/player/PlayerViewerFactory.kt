@@ -3,11 +3,13 @@ package com.sza.fastmediasorter.ui.player
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.di.PlayerCloudPlaybackEntryPoint
+import com.sza.fastmediasorter.domain.mutation.Mutation
 import com.sza.fastmediasorter.ui.player.helpers.EpubViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.PdfViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.TextViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.openCalculatorForSelection
 import dagger.hilt.android.EntryPointAccessors
+import java.util.UUID
 
 internal class PlayerViewerFactory(private val activity: PlayerActivity) {
 
@@ -175,6 +177,9 @@ internal class PlayerViewerFactory(private val activity: PlayerActivity) {
                     activity.finish()
                 }
 
+                override fun onTextFileSaved(path: String, sizeBytes: Long) =
+                    recordTextModify(activity, path, sizeBytes)
+
                 override fun sendToPickResource(): () -> Unit = {
                     activity.dialogAndUiStateManager.showCopyDialog()
                 }
@@ -232,4 +237,22 @@ internal class PlayerViewerFactory(private val activity: PlayerActivity) {
                 }
             },
         )
+}
+
+/** The file list behind the player learns the new size through the journal it reads on resume. */
+private fun recordTextModify(activity: PlayerActivity, path: String, sizeBytes: Long) {
+    val manager = activity.lifecycleManager
+    val resourceId = manager.currentResourceId() ?: return
+    val resourceType = manager.currentResourceType() ?: return
+    manager.recordMutation(
+        Mutation.Modify(
+            resourceId = resourceId,
+            canonicalPath = manager.pathNormalizer().canonical(path, resourceType),
+            size = sizeBytes,
+            width = 0,
+            height = 0,
+            opId = UUID.randomUUID().toString(),
+            timestampMs = System.currentTimeMillis(),
+        ),
+    )
 }

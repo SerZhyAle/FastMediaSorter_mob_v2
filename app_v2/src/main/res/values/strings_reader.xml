@@ -48,7 +48,7 @@
     <string name="epub_reader_font_size">Font Size</string>
     <string name="epub_reader_line_height">Line Height</string>
     <string name="epub_reader_margin">Horizontal Margin</string>
-    <string name="epub_reader_settings">Book settings</string>
+    <string name="epub_reader_settings">Book appearance</string>
     <string name="epub_reader_theme">Theme</string>
     <string name="epub_search_all_chapters">Search All Chapters</string>
     <string name="epub_search_hint">Search text..</string>
@@ -110,4 +110,10 @@
     <string name="text_editor_checklist_state_done">Item %1$s, completed. Tap to reset to plain.</string>
     <string name="text_editor_checklist_counter">%1$d/%2$d</string>
     <string name="note_keep_list_export_hint">Sent as a list - tap + -&gt; Checkboxes in Keep if needed</string>
+    <string name="epub_chapter_title_fallback">Chapter %1$d</string>
+    <string name="epub_read_aloud_status">Reading aloud</string>
+    <string name="epub_read_aloud_paused">Reading paused</string>
+    <string name="epub_read_aloud_pause">Pause reading</string>
+    <string name="epub_read_aloud_resume">Resume reading</string>
+    <string name="epub_read_aloud_stop">Stop reading</string>
 </resources>

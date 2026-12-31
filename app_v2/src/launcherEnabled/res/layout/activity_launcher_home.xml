@@ -89,7 +89,7 @@
         android:id="@+id/launcherGridScroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:clipToPadding="false"
+        android:clipToPadding="true"
         android:fillViewport="true"
         android:paddingStart="@dimen/launcher_grid_side_padding"
         android:paddingEnd="@dimen/launcher_grid_side_padding"

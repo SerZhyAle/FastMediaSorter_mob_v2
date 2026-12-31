@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="uk" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Довідка - Заповнення накопичувача</title>
+<link rel="stylesheet" href="help.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico">
+</head>
+<body class="help">
+<main class="container">
+<nav class="help-crumbs" aria-label="Зміст довідки">
+<a href="index-uk.html">Зміст довідки</a><span class="sep" aria-hidden="true">/</span><span>Заповнення накопичувача</span>
+</nav>
+<header class="hero">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="img/product-mark-dark.png"><img class="product-mark" src="img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
+<h1>Заповнення накопичувача</h1>
+</div>
+</header>
+<h2>Для чого цей екран</h2>
+<p class="lead">Заповнення накопичувача записує тимчасові файли з випадковими даними, доки не заповнить вільне місце локального накопичувача, а потім видаляє їх. Ваші власні файли не зачіпаються. Інструмент потрібен, щоб перезаписати вільне місце після видалення особистих файлів або перевірити реальний обсяг і швидкість запису картки пам'яті.</p>
+<h2>Порядок дій</h2>
+<ol class="order">
+<li>Перевірте вибрану теку <a class="ref" href="#location">1</a> та виміряне вільне місце <span class="nb"><a class="ref" href="#free-space">3</a>.</span> Типово використовується тека застосунку у внутрішньому спільному сховищі, тому можна почати одразу без вибору теки.</li>
+<li>Натисніть «Вибрати теку» <span class="nb"><a class="ref" href="#choose-folder">2</a>,</span> якщо хочете заповнити картку пам'яті або іншу локальну теку. Мережеві й хмарні теки не підтримуються.</li>
+<li>Пересуньте повзунок резерву <span class="nb"><a class="ref" href="#reserve">4</a>,</span> щоб вибрати, скільки місця залишити вільним для Android та інших застосунків під час заповнення. Підписи під повзунком показують мінімальний і максимальний резерв.</li>
+<li>Натисніть «Почати заповнення» <a class="ref" href="#start">5</a> і підтвердьте запуск. Не закривайте застосунок під час заповнення: на екрані видно записаний обсяг, швидкість і час, що залишився.</li>
+<li>Щоб зупинитися раніше, натисніть «Зупинити й видалити файли» <a class="ref" href="#stop">6</a> або підіть з екрана. Запис одразу зупиниться, а тимчасові файли цього запуску буде видалено.</li>
+<li>Якщо застосунок закрився аварійно або накопичувач від'єднався до завершення очищення, під'єднайте накопичувач і натисніть «Видалити залишені файли» <a class="ref" href="#retry-cleanup">7</a> наступного разу.</li>
+</ol>
+<h2>Елементи</h2>
+<div class="elements">
+<h3>Тека й вільне місце</h3>
+<details class="el" id="location">
+<summary><span class="mk">1</span><span><span class="name">Цільова тека</span><span class="one">Показує теку й накопичувач, куди записуватимуться тимчасові файли.</span></span></summary>
+<div class="full">
+<p>Типово це тека застосунку у внутрішньому спільному сховищі. Якщо вибрати теку на картці пам'яті або USB-накопичувачі, тут відобразяться її назва й назва носія.</p>
+</div>
+</details>
+<details class="el" id="choose-folder">
+<summary><span class="mk">2</span><span><span class="name">Вибрати теку</span><span class="one">Відкриває системний вибір теки у вбудованій пам'яті або на картці пам'яті.</span></span></summary>
+<div class="full">
+<p>Підтримуються лише під'єднані локальні накопичувачі. У разі вибору мережевого чи хмарного розташування з'явиться попередження, а кнопка запуску залишиться недоступною.</p>
+</div>
+</details>
+<details class="el" id="free-space">
+<summary><span class="mk">3</span><span><span class="name">Вільне місце</span><span class="one">Вільне місце, виміряне на вибраному накопичувачі.</span></span></summary>
+<div class="full">
+<p>Планований обсяг запису дорівнює цьому вільному місцю за вирахуванням резерву для системи.</p>
+</div>
+</details>
+<details class="el" id="reserve">
+<summary><span class="mk">4</span><span><span class="name">Місце, що залишається вільним для системи</span><span class="one">Задає обсяг місця, який залишається вільним для системи під час заповнення.</span></span></summary>
+<div class="full">
+<p>Типово залишається 1,0 ГБ, щоб Android та інші застосунки працювали стабільно. Резерв можна зменшити до 10 МБ; діалог підтвердження попередить про зменшений резерв, а після завершення запуску значення повернеться до типового.</p>
+</div>
+</details>
+<h3>Запуск і зупинка</h3>
+<details class="el" id="start">
+<summary><span class="mk">5</span><span><span class="name">Почати заповнення</span><span class="one">Питає підтвердження й починає запис тимчасових файлів.</span></span></summary>
+<div class="full">
+<p>Діалог підтвердження показує планований обсяг запису, теку, носій і залишений резерв. Після завершення заповнення тимчасові файли видаляються автоматично.</p>
+</div>
+</details>
+<details class="el" id="stop">
+<summary><span class="mk">6</span><span><span class="name">Зупинити й видалити файли</span><span class="one">Зупиняє поточне заповнення й видаляє вже записані тимчасові файли.</span></span></summary>
+<div class="full">
+<p>Вихід з екрана також зупиняє запис і видаляє тимчасові файли. Не закривайте застосунок до завершення очищення, щоб на накопичувачі не залишилося тимчасових файлів.</p>
+</div>
+</details>
+<details class="el" id="retry-cleanup">
+<summary><span class="mk">7</span><span><span class="name">Видалити залишені файли</span><span class="one">Видаляє тимчасові файли, що залишилися після перерваного запуску.</span></span></summary>
+<div class="full">
+<p>З'являється лише тоді, коли минулий запуск не зміг завершити очищення, наприклад після аварійного закриття застосунку або від'єднання картки пам'яті. Видаляються лише файли, створені самою програмою; ваші файли не зачіпаються.</p>
+</div>
+</details>
+</div>
+<h2>Пов'язане</h2>
+<ul class="related">
+<li><a href="main-uk.html"><b>Список ресурсів</b><span class="pill">Екран</span></a></li>
+<li><a href="settings-operations-uk.html"><b>Налаштування: Управління</b><span class="pill">Екран</span></a></li>
+<li><a href="https://fastmediasorter.sza.od.ua/documentation/programs/built-in-mini-apps-uk.html"><b>Built-in Programs - Switching Them On, the Lights, the Mirror and the SOS Signal</b><span class="pill gold">Посібник</span></a></li>
+<li><a href="index-uk.html"><b>Зміст довідки</b></a></li>
+</ul>
+<footer class="help-foot">
+<span>Fast Media Sorter &amp; Organizer</span>
+<a href="index-uk.html">Зміст довідки</a>
+<a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Поставити запитання або повідомити про проблему</a>
+</footer>
+</main>
+</body>
+</html>

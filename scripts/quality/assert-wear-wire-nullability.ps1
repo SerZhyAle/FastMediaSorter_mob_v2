@@ -115,6 +115,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
@@ -161,9 +164,9 @@ $baselinePath = if ($BaselinePath) { $BaselinePath } else {
 
 # --- read the baseline -------------------------------------------------------------------------
 $exempt = @{}
-if (Test-Path -LiteralPath $baselinePath) {
+if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
     $lineNo = 0
-    foreach ($raw in (Get-Content -LiteralPath $baselinePath)) {
+    foreach ($raw in (Get-FmsFileDoContent -LiteralPath $baselinePath)) {
         $lineNo++
         $line = $raw.Trim()
         if (-not $line -or $line.StartsWith('#')) { continue }
@@ -182,13 +185,13 @@ if (Test-Path -LiteralPath $baselinePath) {
 $fileText = @{}
 foreach ($rel in $declaredInputs) {
     $full = Join-Path $RepoRoot $rel
-    if (-not (Test-Path -LiteralPath $full)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
         Write-Host "assert-wear-wire-nullability: declared input is missing: $rel"
         Write-Host '  Either the envelope moved and this list was not updated, or the list names a file that never existed.'
         Write-Host 'assert-wear-wire-nullability: COULD NOT VERIFY (see the error above)'
         exit 2
     }
-    $fileText[$rel] = Get-Content -LiteralPath $full
+    $fileText[$rel] = Get-FmsFileDoContent -LiteralPath $full
 }
 
 # --- the absent-key value, per type ---------------------------------------------------------------

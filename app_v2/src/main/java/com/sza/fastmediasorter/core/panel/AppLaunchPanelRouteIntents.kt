@@ -46,10 +46,13 @@ import com.sza.fastmediasorter.widget.ScreenRecordingLaunchActivity
 @Suppress("TooManyFunctions") // S2997: one builder per route; grows with each sub-program
 object AppLaunchPanelRouteIntents {
 
+    // The desktop window is only singleTop: with another screen above it, a plain start would stack a
+    // second desktop, so the open one is brought forward and reads the action in onNewIntent.
     fun allApps(context: Context): Intent =
         Intent(LauncherModeContract.ACTION_OPEN_ALL_APPS)
             .setClassName(context, LauncherModeContract.WINDOW_ACTIVITY)
             .withPanelFlags()
+            .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
 
     // S1103: a launcher cell that opens the quick-access panel overlay itself.
     fun appLaunchPanel(context: Context): Intent =

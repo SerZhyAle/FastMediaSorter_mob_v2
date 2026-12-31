@@ -149,8 +149,8 @@
     <string name="welcome_networks_companion_note">Des médias sur un PC Windows ? Fast Media Sorter &amp; Sharing for Windows partage ces dossiers ici en deux clics, sans configurer de serveur.</string>
     <string name="welcome_networks_companion_button">Obtenir l\'application Windows</string>
     <string name="welcome_networks_example_smb">Par exemple : un dossier partagé sur un PC Windows, un NAS comme Synology ou QNAP, ou un disque USB branché sur votre routeur.</string>
-    <string name="welcome_networks_example_ftp">Par exemple : un compte d\'hébergement en FTP, votre propre serveur domestique en SFTP, ou un appareil photo qui envoie ses images dans un dossier FTP.</string>
-    <string name="welcome_networks_example_cloud">Par exemple : connectez-vous une fois à Google Drive et parcourez votre sauvegarde de photos comme n\'importe quel dossier.</string>
+    <string name="welcome_networks_example_ftp">Par exemple : un compte d\'hébergement web, votre propre serveur domestique, ou un appareil photo qui envoie ses images sur un serveur.</string>
+    <string name="welcome_networks_example_cloud">Par exemple : connectez-vous une fois à OneDrive et parcourez votre sauvegarde de photos comme n\'importe quel dossier.</string>
     <string name="welcome_default_player_details">Être l\'application par défaut signifie qu\'un fichier ouvert ailleurs - une galerie, une messagerie, un gestionnaire de fichiers - arrive ici au lieu du lecteur système.</string>
     <string name="welcome_default_player_revert_note">Ce n\'est pas définitif : Android conserve ce choix dans ses propres réglages et il peut être annulé à tout moment.</string>
     <string name="welcome_role_file_manager">Gestionnaire de fichiers</string>
@@ -274,4 +274,5 @@
     <string name="welcome_default_player_hint_tv">Sélectionnez l\'un des boutons - une boîte de dialogue apparaîtra. Choisissez Fast Media Sorter &amp; Organizer et appuyez sur <b>Toujours</b>.</string>
     <string name="welcome_language_button_label">Langue : %1$s</string>
     <string name="welcome_enable_all_hint">Active toutes les fonctions et autorisations et termine la configuration</string>
+    <string name="profile_current_badge">Actuel</string>
 </resources>

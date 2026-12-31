@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.domain.streams.facets
 
+import com.sza.streams.catalog.facets.StreamDomainExtractor
+import com.sza.streams.catalog.facets.StreamLanguageInference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.08 21:50</sub>
+<sub class="doc-stamp">26.12.29 23:30</sub>
 
 # Build Scripts
 
@@ -17,7 +17,7 @@ Quick builds for development and testing:
 .\scripts\builders\build-standard-debug.ps1     # Standard flavor explicit
 .\scripts\builders\build-lite-debug.ps1         # Lite flavor (no cloud/audio)
 .\scripts\builders\build-photos-debug.ps1       # Photos only flavor
-.\scripts\builders\build-legacy-debug.ps1       # Legacy flavor (no cloud)
+.\scripts\builders\build-legacy-debug.ps1       # Legacy flavor (full features, Android 7.0-7.1)
 ```
 
 Fast validation helpers:
@@ -104,6 +104,12 @@ MSYS_NO_PATHCONV=1 wsl bash scripts/builders/build-dav1d-av1.sh /mnt/<drive>/<pa
 All three builders verify 16 KB LOAD-segment alignment (`-Wl,-z,max-page-size=16384`) inside the
 build and fail rather than emit a slice Play would reject. The AARs are wired per flavor in
 `app_v2/build.gradle.kts`; `lite`, `photos` and `foss` receive none.
+
+## Hosted libVLC (noLegal)
+
+- `package-libvlc-sources.sh` - packs the corresponding source of a hosted libVLC revision (WSL).
+- `publish-libvlc-so.ps1` - uploads that archive and then the native libraries to the delivery release.
+- `libvlc-delivery.json` - the pins both read.
 
 ## Device Deployment
 

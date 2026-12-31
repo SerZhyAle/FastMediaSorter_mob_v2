@@ -46,7 +46,7 @@
     <string name="sftp_port">Порт</string>
     <string name="sftp_private_key">Приватный SSH-ключ</string>
     <string name="sftp_private_key_hint">Вставьте ключ или выберите файл.</string>
-    <string name="sftp_remote_path">Удаленный путь</string>
+    <string name="sftp_remote_path">Удалённый путь</string>
     <string name="sftp_remote_path_hint">например /home/user/media или /</string>
     <string name="sftp_test_connection">Проверить соединение</string>
     <string name="sftp_username">Имя пользователя</string>
@@ -79,4 +79,8 @@
     <string name="media_exchange_portal_link">Обмен медиа между устройствами</string>
     <string name="media_exchange_portal_open">Открыть портал обмена медиа</string>
     <string name="broadcast_portal_help">Как работает трансляция между устройствами</string>
+    <string name="drive_app_folder_info">В Google Drive приложение видит только те папки и файлы, которые создало само. Создайте здесь папку, а потом скопируйте в неё свои файлы из приложения.</string>
+    <string name="drive_app_folder_create">Создать папку приложения</string>
+    <string name="drive_app_folder_default_name">Медиа FastMediaSorter</string>
+    <string name="drive_app_folder_notice">Теперь приложение открывает в Google Drive только те папки, которые создало само, поэтому эта папка выглядит пустой. Ваши файлы приложение не удаляло. Чтобы и дальше пользоваться Google Drive, создайте папку приложения и скопируйте в неё файлы.</string>
 </resources>

@@ -30,6 +30,9 @@
     CLOCK. Every timestamp is Get-DaMonotonicMs (Stopwatch); the wall clock never times anything.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 function ConvertFrom-DaProcStat {
     <#
     .SYNOPSIS
@@ -248,7 +251,7 @@ function Invoke-DaSamplerLoop {
             $planned = $t0 + [long]$i * $PeriodMs
             if ($InjectGapAtRow -gt 0 -and $rows -eq $InjectGapAtRow -and -not $Sync.Injected) {
                 $Sync.Injected = $true
-                Start-Sleep -Milliseconds ([int]($InjectGapPeriods * $PeriodMs + $PeriodMs / 2))
+                Wait-FmsFileDoDuration -Milliseconds ([int]($InjectGapPeriods * $PeriodMs + $PeriodMs / 2))
             }
             $now = Get-DaMonotonicMs
             if ($now -gt $planned + $PeriodMs) {
@@ -261,7 +264,7 @@ function Invoke-DaSamplerLoop {
             }
             while (-not $Sync.Stop -and (Get-DaMonotonicMs) -lt $planned) {
                 $left = $planned - (Get-DaMonotonicMs)
-                Start-Sleep -Milliseconds ([int][math]::Max(1, [math]::Min($left, 100)))
+                Wait-FmsFileDoDuration -Milliseconds ([int][math]::Max(1, [math]::Min($left, 100)))
             }
             if ($Sync.Stop) { break }
             $withMem = ($MeminfoEvery -gt 0 -and ($rows % $MeminfoEvery) -eq ($MeminfoEvery - 1))
@@ -320,7 +323,7 @@ function Start-DaSampler {
     $id = Get-DaProcessIdentity -Serial $Serial -Package $Package
     if (-not $id) { throw "sampler: $Package is not running on $Serial" }
     $dir = Split-Path -Parent $OutFile
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
     $sync = [hashtable]::Synchronized(@{
             Stop = $false; Done = $false; Rows = 0; GapPeriods = 0; PlannedTicks = 0; Injected = $false
             ProcessRestarted = $null; Error = $null
@@ -447,7 +450,7 @@ function Measure-DaSamplerCost {
         $summary = $null
         if ($withSampler) { $handle = Start-DaSampler -Serial $Serial -Package $Package -OutFile $OutFile -PeriodMs $PeriodMs -MeminfoEvery $MeminfoEvery }
         $end = (Get-DaMonotonicMs) + $DurationSec * 1000L
-        while ((Get-DaMonotonicMs) -lt $end) { Start-Sleep -Milliseconds 200 }
+        while ((Get-DaMonotonicMs) -lt $end) { Wait-FmsFileDoDuration -Milliseconds 200 }
         if ($handle) { $summary = Stop-DaSampler -Sampler $handle }
         $b = Get-DaDeviceCpuSnapshot -Serial $Serial -ProcessId $id.pid
         $dt = $b.total - $a.total

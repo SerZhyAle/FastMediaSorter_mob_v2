@@ -26,11 +26,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 $preamblePs1 = Join-Path $repoRoot 'scripts/spec_catalog/spec-preamble.ps1'
@@ -55,27 +60,27 @@ $fixtureFiles = @()
 $fixtureIds = @('S9976', 'S9977')
 
 try {
-    New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
     $now = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss')
     $records = @(
         @{ id = 'S9976'; name = 's2400-fixture-partial'; file = 'PLAN/S9976_s2400-fixture-partial.md'; status = 'Partial'; tier = 3; priority = 10; created = $now; updated = $now },
         @{ id = 'S9977'; name = 's2400-fixture-draft';   file = 'PLAN/S9977_s2400-fixture-draft.md';   status = 'Draft';   tier = 3; priority = 10; created = $now; updated = $now }
     )
     $journal = Join-Path $sandbox 'spec-catalog.jsonl'
-    $records | ForEach-Object { $_ | ConvertTo-Json -Compress } | Set-Content -LiteralPath $journal -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $sandbox 'spec-catalog-archive.jsonl') -Value '' -Encoding utf8
+    $records | ForEach-Object { $_ | ConvertTo-Json -Compress } | Set-FmsFileDoContent -LiteralPath $journal -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'spec-catalog-archive.jsonl') -Value '' -Encoding utf8
     foreach ($r in $records) {
         $p = Join-Path $repoRoot $r.file
-        if (Test-Path -LiteralPath $p) { throw "fixture path already exists: $p" }
+        if (Test-FmsFileDoPath -LiteralPath $p) { throw "fixture path already exists: $p" }
         $body = "# $($r.id) fixture`n`n**Status:** $($r.status)`n`n## Goal`n`nfixture`n"
         if ($r.id -eq 'S9976') { $body += "`n## 6. Last Audit`n`n**Outcome:** fixture`n" }
-        Set-Content -LiteralPath $p -Value $body -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $p -Value $body -Encoding utf8
         $fixtureFiles += $p
     }
     $tactical = Join-Path $planDir 'S9976_s2400-fixture-partial'
-    New-Item -ItemType Directory -Path $tactical -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $tactical 'PHASE_01__fixture.md') -Value '# Phase 01' -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $tactical 'PHASE_02__fixture.md') -Value '# Phase 02' -Encoding utf8
+    New-FmsFileDoItem -ItemType Directory -Path $tactical -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $tactical 'PHASE_01__fixture.md') -Value '# Phase 01' -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $tactical 'PHASE_02__fixture.md') -Value '# Phase 02' -Encoding utf8
     $fixtureFiles += $tactical
     $env:FMS_SPEC_CATALOG_DIR = $sandbox
     $env:FMS_SKIP_RELEASE_QUEUE = '1'
@@ -91,7 +96,7 @@ try {
     $a = Invoke-Preamble @('-Id', 'S9999', '-NoLease')
     Assert-That 'A exit 2' ($a.Exit -eq 2) $a.Text
     Assert-That 'A names the id' ($a.Text -match 'S9999 is in neither journal') $a.Text
-    Assert-That 'A left no lease file' (-not (Test-Path (Join-Path $repoRoot 'temp/SPEC-TICKET.LEASES/S9999.json')))
+    Assert-That 'A left no lease file' (-not (Test-FmsFileDoPath (Join-Path $repoRoot 'temp/SPEC-TICKET.LEASES/S9999.json')))
 
     Write-Host 'Case B - sandboxed Partial record, -NoLease'
     $b = Invoke-Preamble @('-Id', 'S9976', '-NoLease')
@@ -117,7 +122,7 @@ try {
     $leaseFile = Join-Path $repoRoot 'temp/SPEC-TICKET.LEASES/S9977.json'
     Assert-That 'D exit 0' ($d.Exit -eq 0) $d.Text
     Assert-That 'D lease claimed' ($d.Text -match 'lease:\s+exit 0 - claimed S9977') $d.Text
-    Assert-That 'D lease file exists' (Test-Path -LiteralPath $leaseFile)
+    Assert-That 'D lease file exists' (Test-FmsFileDoPath -LiteralPath $leaseFile)
     Assert-That 'D drift CLEAN' ($d.Text -match 'drift:\s+CLEAN') $d.Text
     Assert-That 'D last audit absent, no tactical' ($d.Text -match 'tactical: none\s+last audit: absent') $d.Text
     # S2404: claim and release are different processes, so in a runtime without a session id
@@ -130,7 +135,7 @@ try {
     if ($handoffPath) { $releaseArgs += @('-Handoff', $handoffPath) }
     & $pwshExe -NoProfile -File $leasePs1 @releaseArgs *> $null
     $releaseExit = $LASTEXITCODE
-    Assert-That 'D lease released' ($releaseExit -eq 0 -and -not (Test-Path -LiteralPath $leaseFile))
+    Assert-That 'D lease released' ($releaseExit -eq 0 -and -not (Test-FmsFileDoPath -LiteralPath $leaseFile))
 
     Write-Host 'Case E - registry facet'
     $e = Invoke-Preamble @('-Id', 'S9976', '-NoLease', '-ProductArea', 'build')
@@ -146,14 +151,12 @@ finally {
     Remove-Item Env:FMS_SPEC_CATALOG_DIR -ErrorAction SilentlyContinue
     Remove-Item Env:FMS_SKIP_RELEASE_QUEUE -ErrorAction SilentlyContinue
     Remove-Item Env:FMS_AGENT_CHAT_ROOT -ErrorAction SilentlyContinue
-    foreach ($p in $fixtureFiles) {
-        if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
-    }
+    Remove-FmsFileDoItem -Path $fixtureFiles -Permanent
     foreach ($id in $fixtureIds) {
         $lf = Join-Path $repoRoot "temp/SPEC-TICKET.LEASES/$id.json"
-        if (Test-Path -LiteralPath $lf) { Remove-Item -LiteralPath $lf -Force }
+        if (Test-FmsFileDoPath -LiteralPath $lf) { Remove-FmsFileDoItem -Path $lf -Permanent }
     }
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 }
 
 Write-Host "spec-preamble tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

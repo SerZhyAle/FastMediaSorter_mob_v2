@@ -26,6 +26,9 @@
 #>
 
 # Tools whose exit vocabulary is their own.
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $script:WrapperNativeLeaf = '(?i)^(gradlew|gradle|adb|maestro(?:-cli)?|python3?|py|node|npm|npx|git|gh|java|wsl|go|dotnet|bundletool|apksigner|zipalign|aapt2?|keytool|jarsigner|ffmpeg|ffprobe)(?:\.exe|\.bat|\.cmd)?$'
 $script:WrapperNativeVariable = '(?i)^(?:venv)?(gradle(?:w|Wrapper|Cmd|Exe|Bat)?|adb(?:Exe|Path|Cli)?|maestro(?:Cmd|Path|Exe)?|python(?:Exe|Path)?|node(?:Exe)?|git(?:Exe)?|java(?:Exe)?|ffmpeg(?:Exe|Path)?)$'
 # A Gradle task that runs a JUnit suite, as an argument spells it: bare, qualified or composed.
@@ -185,7 +188,7 @@ function Get-UnmappedExitForward {
     [CmdletBinding()]
     param([string[]]$Files, [string]$RepoRoot)
     foreach ($file in $Files) {
-        $source = [IO.File]::ReadAllText($file)
+        $source = (Read-FmsFileDoText ($file))
         if ($source -notmatch '(?i)LASTEXITCODE|\.ExitCode\b') { continue }
         $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$null, [ref]$null)
         # A constant code is already a mapping, so a file with no other exit needs no provenance.
@@ -239,7 +242,7 @@ function Get-SkipBlindRunnerWrapper {
     [CmdletBinding()]
     param([string[]]$Files, [string]$RepoRoot)
     foreach ($file in $Files) {
-        $source = [IO.File]::ReadAllText($file)
+        $source = (Read-FmsFileDoText ($file))
         if ($source -notmatch '(?i)UnitTest|AndroidTest|:test\b|Invoke-Pester|pytest|unittest|\bgo\b.{0,20}\btest\b|\bdotnet\b|--test\b|\binstrument\b') { continue }
         $tokens = $null
         $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$null)

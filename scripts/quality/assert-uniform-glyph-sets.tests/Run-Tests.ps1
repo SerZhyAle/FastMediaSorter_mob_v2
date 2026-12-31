@@ -12,8 +12,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-uniform-glyph-sets.ps1'
@@ -39,11 +44,11 @@ $w = 'com.sza.fastmediasorter.ui.common.widget'
 
 function New-Tree([hashtable]$files) {
     $root = Join-Path $repoRoot ("temp/scratch/glyph-sets-test-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    New-Item -ItemType Directory -Force -Path (Join-Path $root 'app_v2/src/main/res') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $root 'app_v2/src/main/res') | Out-Null
     foreach ($k in $files.Keys) {
         $full = Join-Path $root $k
-        New-Item -ItemType Directory -Force -Path (Split-Path $full) | Out-Null
-        [System.IO.File]::WriteAllText($full, $files[$k])
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $full) | Out-Null
+        (Write-FmsFileDoText ($full) ($files[$k]))
     }
     return $root
 }
@@ -55,7 +60,7 @@ function Test-Case([string]$name, [hashtable]$files, [int]$expectedExit, [string
         $ok = $LASTEXITCODE -eq $expectedExit -and (-not $expectedText -or $out.Contains($expectedText))
         Assert-That $name $ok "expected exit $expectedExit '$expectedText', got exit $($LASTEXITCODE):`n$out"
     }
-    finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
 }
 
 $menuClean = "$head<menu $ns><item android:id=`"@+id/a`" android:icon=`"@drawable/ic_a`" android:title=`"A`"/><item android:id=`"@+id/b`" android:icon=`"@drawable/ic_b`" android:title=`"B`"/></menu>"

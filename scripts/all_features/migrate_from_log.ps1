@@ -20,20 +20,23 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = "Stop"
 trap { Write-Error $_; exit 1 }
 
 $scriptDir = $PSScriptRoot
 if (-not $scriptDir) { $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $repoRoot = Split-Path -Parent (Split-Path -Parent $scriptDir)
-if (-not $repoRoot -or -not (Test-Path (Join-Path $repoRoot "settings.gradle.kts"))) {
+if (-not $repoRoot -or -not (Test-FmsFileDoPath (Join-Path $repoRoot "settings.gradle.kts"))) {
     $repoRoot = (Get-Location).Path
 }
 . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 $logFile = Join-Path (Join-Path $repoRoot "dev") "FUNCTIONALITY.log"
 $addScript = Join-Path $scriptDir "add.ps1"
-if (-not (Test-Path $logFile)) { Write-Error "Log not found: $logFile"; exit 1 }
-if (-not (Test-Path $addScript)) { Write-Error "add.ps1 not found"; exit 1 }
+if (-not (Test-FmsFileDoPath $logFile)) { Write-Error "Log not found: $logFile"; exit 1 }
+if (-not (Test-FmsFileDoPath $addScript)) { Write-Error "add.ps1 not found"; exit 1 }
 
 # Fold common Unicode punctuation to ASCII, drop the rest. Uses code points only
 # (no Unicode literals in source) to stay byte-clean across editors.
@@ -96,7 +99,7 @@ $lineRe = '^\[(?<ts>[^\]]+)\]\s*\[(?<id>[^\]]+)\]\s*\[(?<op>[^\]]+)\]\s*(?<desc>
 $deleted = @{}
 $records = [ordered]@{}
 
-foreach ($raw in (Get-Content -LiteralPath $logFile -Encoding UTF8)) {
+foreach ($raw in (Get-FmsFileDoContent -LiteralPath $logFile -Encoding UTF8)) {
     if ($raw.TrimStart().StartsWith("#")) { continue }
     if ([string]::IsNullOrWhiteSpace($raw)) { continue }
     $m = [regex]::Match($raw, $lineRe)

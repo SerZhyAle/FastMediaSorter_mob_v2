@@ -70,5 +70,6 @@ data class FavoritesImportPreview(
     val exportDate: String,
     val totalInFile: Int,
     val alreadyExisting: Int,
-    val willBeAdded: Int
+    val willBeAdded: Int,
+    val sampleNames: List<String> = emptyList()
 )

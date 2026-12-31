@@ -36,6 +36,24 @@ object LauncherSectionMembership {
      */
     const val HEADER_SPAN_W = 2
 
+    private const val NARROW_GRID_MAX_COLS = 5
+    private const val COMPACT_GRID_MAX_COLS = 7
+    private const val NARROW_MAX_PACKED_DRAWERS = 3
+    private const val COMPACT_MAX_PACKED_DRAWERS = 4
+
+    /**
+     * FMSAND-6144: maximum consecutive collapsed/empty section headers packed onto one shared row.
+     * Narrow grids (<=5 cols) fit 3 headers in equal slots; 6-7 cols fit 4; wider grids use 2-col spans.
+     */
+    fun maxPackedDrawersPerRow(columns: Int): Int {
+        val safeCols = columns.coerceAtLeast(1)
+        return when {
+            safeCols <= NARROW_GRID_MAX_COLS -> NARROW_MAX_PACKED_DRAWERS.coerceAtMost(safeCols)
+            safeCols <= COMPACT_GRID_MAX_COLS -> COMPACT_MAX_PACKED_DRAWERS
+            else -> (safeCols / HEADER_SPAN_W).coerceAtLeast(COMPACT_MAX_PACKED_DRAWERS)
+        }
+    }
+
     /**
      * The rows carrying a header, ascending and without duplicates.
      *
@@ -117,6 +135,7 @@ object LauncherSectionMembership {
             return emptyMap()
         }
         val width = columns.coerceAtLeast(HEADER_SPAN_W)
+        val maxPerRow = maxPackedDrawersPerRow(width)
         val sections = sectionsInOrder(cells)
         // One pass over the content cells instead of one per header: the render path runs this on every
         // fold, and asking "does this section own anything" per header would be quadratic.
@@ -125,14 +144,39 @@ object LauncherSectionMembership {
             .mapNotNull { ownerOf(it, sections)?.target }
             .toSet()
         val positions = mutableMapOf<String, PackedPosition>()
-        var packRow = -1
-        var nextCol = width
+        val currentChain = mutableListOf<Pair<LauncherCell, Int>>()
         var accumulatedLift = 0
+
+        fun flushChain() {
+            if (currentChain.isEmpty()) return
+            var packRow = (currentChain.first().second - accumulatedLift).coerceAtLeast(0)
+            currentChain.chunked(maxPerRow).forEach { chunk ->
+                val count = chunk.size
+                val useEqualSlots = count >= 2 && count * HEADER_SPAN_W > width
+                chunk.forEachIndexed { index, (chunkHeader, chunkStartRow) ->
+                    val position = when {
+                        count == 1 -> PackedPosition(row = packRow, col = 0)
+                        useEqualSlots -> PackedPosition(
+                            row = packRow,
+                            col = (index * width) / count,
+                            slotIndex = index,
+                            slotCount = count,
+                        )
+                        else -> PackedPosition(row = packRow, col = index * HEADER_SPAN_W)
+                    }
+                    positions[chunkHeader.target] = position
+                    accumulatedLift = (chunkStartRow - packRow).coerceAtLeast(0)
+                }
+                packRow += 1
+            }
+            currentChain.clear()
+        }
+
         for (header in sections) {
             val chainable = header.target in collapsedTargets || header.target !in ownersWithContent
             if (!chainable) {
-                packRow = -1
-                nextCol = width
+                flushChain()
+                continue
             }
             // The chain starts at the row the header is DRAWN on, not the row it is stored at: folding
             // has already lifted everything below a collapsed section, and packing on top of stored rows
@@ -140,21 +184,12 @@ object LauncherSectionMembership {
             // and takes no position, while leaving the chain it belongs to intact.
             // S3411: account for accumulatedLift from earlier packed chains when starting a new packed row,
             // so later collapsed/empty sections are placed immediately below preceding content without empty rows.
-            val startRow = if (chainable) renderRowOf(header) else null
+            val startRow = renderRowOf(header)
             if (startRow != null) {
-                if (packRow < 0) {
-                    packRow = (startRow - accumulatedLift).coerceAtLeast(0)
-                    nextCol = 0
-                }
-                if (nextCol + HEADER_SPAN_W > width) {
-                    packRow += 1
-                    nextCol = 0
-                }
-                positions[header.target] = PackedPosition(row = packRow, col = nextCol)
-                accumulatedLift = (startRow - packRow).coerceAtLeast(0)
-                nextCol += HEADER_SPAN_W
+                currentChain += header to startRow
             }
         }
+        flushChain()
         return positions
     }
 
@@ -209,7 +244,12 @@ object LauncherSectionMembership {
     }
 
     /** The row and column a packed header is drawn at. Never stored - see [packedHeaderPositions]. */
-    data class PackedPosition(val row: Int, val col: Int)
+    data class PackedPosition(
+        val row: Int,
+        val col: Int,
+        val slotIndex: Int = 0,
+        val slotCount: Int = 0,
+    )
 
     /**
      * The header row owning [row], or null when [row] lies above every header.

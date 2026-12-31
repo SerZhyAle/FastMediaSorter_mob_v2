@@ -48,7 +48,6 @@ class StreamLaunchWidgetConfigActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_stream_launch_widget_config)
 
         appWidgetId = intent?.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
@@ -59,11 +58,13 @@ class StreamLaunchWidgetConfigActivity : AppCompatActivity() {
         // completed, and this is the result it reads if the user backs out.
         setResult(RESULT_CANCELED, resultIntent())
 
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
-            Timber.w("StreamLaunchWidgetConfigActivity: started without a widget id")
+        if (appWidgetId <= AppWidgetManager.INVALID_APPWIDGET_ID) {
+            Timber.w("StreamLaunchWidgetConfigActivity: started without a valid widget id: %d", appWidgetId)
             finish()
             return
         }
+
+        setContentView(R.layout.activity_stream_launch_widget_config)
 
         supportFragmentManager.setFragmentResultListener(
             LauncherStreamPickerDialogFragment.RESULT_KEY,

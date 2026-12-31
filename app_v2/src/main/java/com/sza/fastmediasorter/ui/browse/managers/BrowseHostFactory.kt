@@ -49,11 +49,12 @@ class BrowseHostFactory @Inject constructor(
     /** S5311: the background-audio bar exists only where persistent audio is compiled in. */
     fun createNowPlayingBarManager(
         context: android.content.Context,
-        bar: com.sza.fastmediasorter.databinding.ViewMiniNowPlayingBinding,
+        binding: com.sza.fastmediasorter.databinding.ActivityBrowseBinding,
     ) = com.sza.fastmediasorter.ui.browse.helpers.BrowseNowPlayingBarManager(
         context = context,
-        bar = bar,
+        bar = binding.browseNowPlayingBar,
         enabled = capabilityAvailability.isPersistentAudioPlaybackAvailable(),
+        onShownChanged = { BrowseEdgeToEdgeHelper.applyBottomInsets(binding) },
     )
 
     /**

@@ -55,14 +55,19 @@ param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $tempDir = Join-Path $RepoRoot 'temp'
 $pattern = 'SPEC-DO.ACTIVE-*.json'
 
 try {
-    if (-not (Test-Path -LiteralPath $tempDir)) {
-        New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $tempDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null
     }
 }
 catch {
@@ -71,12 +76,12 @@ catch {
 }
 
 function Get-Markers {
-    @(Get-ChildItem -LiteralPath $tempDir -Filter $pattern -File -ErrorAction SilentlyContinue |
+    @(Get-FmsFileDoChildItem -LiteralPath $tempDir -Filter $pattern -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime)
 }
 
 function Read-Marker([string]$Path) {
-    try { return (Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json) }
+    try { return (Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json) }
     catch { return $null }
 }
 
@@ -98,7 +103,7 @@ switch ($Action) {
             lastBlockAt = $null
         }
         try {
-            $body | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $path -Encoding UTF8
+            $body | ConvertTo-Json -Depth 4 | Set-FmsFileDoContent -LiteralPath $path -Encoding UTF8
         }
         catch {
             Write-Error "spec-do-marker: could not write $path - $($_.Exception.Message)" -ErrorAction Continue
@@ -116,7 +121,7 @@ switch ($Action) {
             exit 4
         }
         $targets = if ($All) { Get-Markers } else {
-            @(Get-ChildItem -LiteralPath $tempDir -Filter "SPEC-DO.ACTIVE-$Token.json" -File -ErrorAction SilentlyContinue)
+            @(Get-FmsFileDoChildItem -LiteralPath $tempDir -Filter "SPEC-DO.ACTIVE-$Token.json" -File -ErrorAction SilentlyContinue)
         }
         if ($targets.Count -eq 0) {
             Write-Output 'spec-do-marker: DISARMED (nothing was armed)'
@@ -124,7 +129,7 @@ switch ($Action) {
         }
         $removed = 0
         foreach ($f in $targets) {
-            try { Remove-Item -LiteralPath $f.FullName -Force; $removed++ }
+            try { Remove-FmsFileDoItem -Path $f.FullName -Permanent; $removed++ }
             catch {
                 Write-Error "spec-do-marker: could not remove $($f.Name) - $($_.Exception.Message)" -ErrorAction Continue
                 exit 2

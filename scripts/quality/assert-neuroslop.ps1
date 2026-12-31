@@ -45,6 +45,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -55,7 +58,7 @@ $ErrorActionPreference = 'Stop'
 # lib/source-matchers.ps1, so the full scan and the changed-files delta cannot drift apart.
 $runner = Join-Path $PSScriptRoot 'assert-source-gates.ps1'
 $failures = 0
-if (-not (Test-Path $runner)) {
+if (-not (Test-FmsFileDoPath $runner)) {
     Write-Host 'neuroslop: MISSING assert-source-gates.ps1 - cannot judge anything.' -ForegroundColor Red
     Write-Error 'assert-neuroslop: the combined source-gate runner is absent; nothing was scanned.' -ErrorAction Continue
     Write-Host 'assert-neuroslop: COULD NOT VERIFY (see the error above)'

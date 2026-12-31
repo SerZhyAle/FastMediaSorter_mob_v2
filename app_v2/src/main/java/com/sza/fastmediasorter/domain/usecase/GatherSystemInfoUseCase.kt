@@ -31,8 +31,6 @@ import com.sza.fastmediasorter.core.systeminfo.ExtendedDiagnosticsField
 import com.sza.fastmediasorter.core.systeminfo.ExtendedDiagnosticsSection
 import com.sza.fastmediasorter.core.systeminfo.MediaAudioDiagnosticsCollector
 import com.sza.fastmediasorter.core.systeminfo.PlatformDetailsCollector
-import com.sza.fastmediasorter.core.systeminfo.SYSTEM_INFO_STATUS_LABEL
-import com.sza.fastmediasorter.core.systeminfo.SYSTEM_INFO_UNAVAILABLE
 import com.sza.fastmediasorter.core.systeminfo.SensorsDiagnosticsCollector
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoAccessClassifier
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoBenchmark
@@ -110,6 +108,8 @@ class GatherSystemInfoUseCase internal constructor(
         collectorTimeoutMs = DEFAULT_COLLECTOR_TIMEOUT_MS,
     )
 
+    private val unknown: String get() = context.getString(R.string.sysinfo_value_unknown)
+
     /**
      * S1261: [appCameraView] carries the capture screen's own reading of the camera tree (selected
      * lens set, start lens, per-entry multiplier and preset labels), composed by the UI layer - the
@@ -128,9 +128,12 @@ class GatherSystemInfoUseCase internal constructor(
                 onTimeout = {
                     listOf(
                         ExtendedDiagnosticsSection(
-                            title = contributorName,
+                            title = label(R.string.sysinfo_section_extended_diagnostics),
                             fields = listOf(
-                                ExtendedDiagnosticsField(SYSTEM_INFO_STATUS_LABEL, SYSTEM_INFO_UNAVAILABLE)
+                                ExtendedDiagnosticsField(
+                                    label(R.string.sysinfo_field_status),
+                                    label(R.string.sysinfo_value_unavailable),
+                                )
                             ),
                         )
                     )
@@ -138,8 +141,14 @@ class GatherSystemInfoUseCase internal constructor(
                 onError = { emptyList() },
             )
         }
+        val unread = listOf(
+            R.string.sysinfo_value_unknown,
+            R.string.sysinfo_value_none,
+            R.string.sysinfo_value_offline,
+            R.string.sysinfo_value_unavailable,
+        ).map(::label)
         val maskedBase = base.map { section ->
-            section.redacted(SENSITIVE_BASE_FIELDS[section.group].orEmpty().map(::label))
+            section.redacted(SENSITIVE_BASE_FIELDS[section.group].orEmpty().map(::label), unread)
         }
         val maskedSections = maskedBase + extended.toSystemInfoSections(reveal = false)
         val fullSections = base + extended.toSystemInfoSections(reveal = true)
@@ -153,10 +162,11 @@ class GatherSystemInfoUseCase internal constructor(
     }
 
     private fun buildSections(appCameraView: List<String>): List<SystemInfoSection> {
+        val unavailable = label(R.string.sysinfo_value_unavailable)
         fun fields(@StringRes res: Int, group: SystemInfoGroup, block: () -> List<Pair<String, String>>) =
-            boundedSystemInfoFields(label(res), group, collectorTimeoutMs, block)
+            boundedSystemInfoFields(label(res), group, collectorTimeoutMs, unavailable, block)
         fun section(@StringRes res: Int, group: SystemInfoGroup, block: () -> SystemInfoSection) =
-            boundedSystemInfoSection(label(res), group, collectorTimeoutMs, block)
+            boundedSystemInfoSection(label(res), group, collectorTimeoutMs, unavailable, block)
         return listOf(
             fields(R.string.sysinfo_section_device, SystemInfoGroup.DEVICE) {
                 listOf(
@@ -228,21 +238,26 @@ class GatherSystemInfoUseCase internal constructor(
         val cpuSingle = SystemInfoBenchmark.measureCpuSingleThreadMops()
         val cpuMulti = SystemInfoBenchmark.measureCpuMultiThreadMops()
         listOf(
-            label(R.string.sysinfo_field_bench_memory) to formatMbps(mem),
-            label(R.string.sysinfo_field_bench_storage_write) to formatMbps(write),
-            label(R.string.sysinfo_field_bench_storage_read) to formatMbps(read),
-            label(R.string.sysinfo_field_bench_cpu_single) to formatMops(cpuSingle),
-            label(R.string.sysinfo_field_bench_cpu_multi) to formatMops(cpuMulti),
+            label(R.string.sysinfo_field_bench_memory) to formatMbps(mem, unknown),
+            label(R.string.sysinfo_field_bench_storage_write) to formatMbps(write, unknown),
+            label(R.string.sysinfo_field_bench_storage_read) to formatMbps(read, unknown),
+            label(R.string.sysinfo_field_bench_cpu_single) to formatMops(cpuSingle, unknown),
+            label(R.string.sysinfo_field_bench_cpu_multi) to formatMops(cpuMulti, unknown),
         )
-    } ?: listOf(label(R.string.sysinfo_field_bench_memory) to UNKNOWN)
-
-    private fun formatMbps(value: Double): String =
-        if (value < 0) UNKNOWN else String.format(Locale.US, "~%.0f MB/s", value)
+    } ?: listOf(label(R.string.sysinfo_field_bench_memory) to unknown)
 
     private fun systemFields(): List<Pair<String, String>> = safeList {
         listOf(
             label(R.string.sysinfo_field_locales) to safe { localesList() },
-            label(R.string.sysinfo_field_hour_format) to safe { if (DateFormat.is24HourFormat(context)) "24h" else "12h" },
+            label(R.string.sysinfo_field_hour_format) to safe {
+                label(
+                    if (DateFormat.is24HourFormat(context)) {
+                        R.string.sysinfo_value_hours_24
+                    } else {
+                        R.string.sysinfo_value_hours_12
+                    },
+                )
+            },
             label(R.string.sysinfo_field_boot_count) to safe { bootCount() },
             label(R.string.sysinfo_field_security_patch) to safe { sanitize(Build.VERSION.SECURITY_PATCH) },
             label(R.string.sysinfo_field_fingerprint) to safe { sanitize(Build.FINGERPRINT) },
@@ -254,7 +269,7 @@ class GatherSystemInfoUseCase internal constructor(
             label(R.string.sysinfo_field_device_name) to safe { deviceName() },
             label(R.string.sysinfo_field_input_method) to safe { inputMethodId() },
         ) + platformDetails.extraSystemFields()
-    } ?: listOf(label(R.string.sysinfo_field_fingerprint) to UNKNOWN)
+    } ?: listOf(label(R.string.sysinfo_field_fingerprint) to unknown)
 
     private fun localesList(): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -267,9 +282,9 @@ class GatherSystemInfoUseCase internal constructor(
     private fun bootCount(): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
-                .takeIf { it >= 0 }?.toString() ?: UNKNOWN
+                .takeIf { it >= 0 }?.toString() ?: unknown
         } else {
-            UNKNOWN
+            unknown
         }
 
     private fun installerName(): String {
@@ -288,7 +303,7 @@ class GatherSystemInfoUseCase internal constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
             sanitize(Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME))
         } else {
-            UNKNOWN
+            unknown
         }
 
     private fun inputMethodId(): String =
@@ -307,9 +322,11 @@ class GatherSystemInfoUseCase internal constructor(
             label(R.string.sysinfo_field_kernel) to safe { sanitize(System.getProperty("os.version")) },
             label(R.string.sysinfo_field_gles) to safe { glEsVersion() },
             label(R.string.sysinfo_field_max_heap) to formatBytes(Runtime.getRuntime().maxMemory()),
-            label(R.string.sysinfo_field_process_bits) to safe { if (Process.is64Bit()) "64-bit" else "32-bit" },
+            label(R.string.sysinfo_field_process_bits) to safe {
+                label(if (Process.is64Bit()) R.string.sysinfo_value_bits_64 else R.string.sysinfo_value_bits_32)
+            },
         ) + platformDetails.extraHardwareFields()
-    } ?: listOf(label(R.string.sysinfo_field_cpu_cores) to UNKNOWN)
+    } ?: listOf(label(R.string.sysinfo_field_cpu_cores) to unknown)
 
     private fun socName(): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -326,7 +343,7 @@ class GatherSystemInfoUseCase internal constructor(
     private fun batteryFields(): List<Pair<String, String>> = safeList {
         val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             ?: return@safeList listOf(
-                label(R.string.sysinfo_field_battery_level) to UNKNOWN,
+                label(R.string.sysinfo_field_battery_level) to unknown,
                 label(R.string.sysinfo_field_battery_current) to label(R.string.sysinfo_battery_unavailable),
                 label(R.string.sysinfo_field_battery_power) to label(R.string.sysinfo_battery_unavailable),
                 label(R.string.sysinfo_field_battery_saver) to label(R.string.sysinfo_battery_unavailable),
@@ -336,9 +353,13 @@ class GatherSystemInfoUseCase internal constructor(
             )
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-        val pct = if (level >= 0 && scale > 0) "${level * 100 / scale}%" else UNKNOWN
+        val pct = if (level >= 0 && scale > 0) "${level * 100 / scale}%" else label(R.string.sysinfo_value_unknown)
         val temp = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
-        val tempStr = if (temp != Int.MIN_VALUE) String.format(Locale.US, "%.1f °C", temp / 10.0) else UNKNOWN
+        val tempStr = if (temp != Int.MIN_VALUE) {
+            context.getString(R.string.sysinfo_unit_celsius, decimal(temp / 10.0))
+        } else {
+            label(R.string.sysinfo_value_unknown)
+        }
         val voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)
         val details = runCatching { batteryDetails.read() }.getOrNull()
         val unavailable = label(R.string.sysinfo_battery_unavailable)
@@ -350,10 +371,14 @@ class GatherSystemInfoUseCase internal constructor(
             return "~${context.getString(R.string.sysinfo_battery_duration, hours, remainingMinutes)}"
         }
         val current = details?.currentMicroamps?.let {
-            String.format(Locale.getDefault(), "%.1f mA", it / MICROAMPS_PER_MILLIAMP)
+            context.getString(R.string.sysinfo_unit_milliamps, decimal(it / MICROAMPS_PER_MILLIAMP))
         } ?: unavailable
-        val power = details?.powerWatts?.let { String.format(Locale.getDefault(), "%.2f W", it) } ?: unavailable
-        val capacity = details?.estimatedCapacityMilliampHours?.let { "~$it mAh" } ?: unavailable
+        val power = details?.powerWatts?.let {
+            context.getString(R.string.sysinfo_unit_watts, String.format(Locale.getDefault(), "%.2f", it))
+        } ?: unavailable
+        val capacity = details?.estimatedCapacityMilliampHours?.let {
+            "~" + context.getString(R.string.sysinfo_unit_milliamp_hours, it.toString())
+        } ?: unavailable
         val saver = when (details?.powerSaveMode) {
             true -> label(R.string.sysinfo_battery_saver_on)
             false -> label(R.string.sysinfo_battery_saver_off)
@@ -365,8 +390,17 @@ class GatherSystemInfoUseCase internal constructor(
             label(R.string.sysinfo_field_battery_plug) to batteryPlug(intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1)),
             label(R.string.sysinfo_field_battery_health) to batteryHealth(intent.getIntExtra(BatteryManager.EXTRA_HEALTH, -1)),
             label(R.string.sysinfo_field_battery_temperature) to tempStr,
-            label(R.string.sysinfo_field_battery_voltage) to (if (voltage >= 0) "$voltage mV" else UNKNOWN),
-            label(R.string.sysinfo_field_battery_technology) to sanitize(intent.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY)),
+            label(R.string.sysinfo_field_battery_voltage) to (
+                if (voltage >= 0) {
+                    context.getString(R.string.sysinfo_unit_millivolts, voltage.toString())
+                } else {
+                    label(R.string.sysinfo_value_unknown)
+                }
+                ),
+            label(R.string.sysinfo_field_battery_technology) to sanitize(
+                intent.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY),
+                label(R.string.sysinfo_value_unknown),
+            ),
             label(R.string.sysinfo_field_battery_current) to current,
             label(R.string.sysinfo_field_battery_power) to power,
             label(R.string.sysinfo_field_battery_saver) to saver,
@@ -378,31 +412,31 @@ class GatherSystemInfoUseCase internal constructor(
                 ::formatBatteryDuration
             ),
         ) + platformDetails.extraBatteryFields(details, unavailable)
-    } ?: listOf(label(R.string.sysinfo_field_battery_level) to UNKNOWN)
+    } ?: listOf(label(R.string.sysinfo_field_battery_level) to unknown)
 
     private fun batteryStatus(value: Int): String = when (value) {
-        BatteryManager.BATTERY_STATUS_CHARGING -> "Charging"
-        BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging"
-        BatteryManager.BATTERY_STATUS_FULL -> "Full"
-        BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Not charging"
-        else -> UNKNOWN
+        BatteryManager.BATTERY_STATUS_CHARGING -> label(R.string.sysinfo_battery_status_charging)
+        BatteryManager.BATTERY_STATUS_DISCHARGING -> label(R.string.sysinfo_battery_status_discharging)
+        BatteryManager.BATTERY_STATUS_FULL -> label(R.string.sysinfo_battery_status_full)
+        BatteryManager.BATTERY_STATUS_NOT_CHARGING -> label(R.string.sysinfo_battery_status_not_charging)
+        else -> label(R.string.sysinfo_value_unknown)
     }
 
     private fun batteryPlug(value: Int): String = when (value) {
-        BatteryManager.BATTERY_PLUGGED_AC -> "AC"
+        BatteryManager.BATTERY_PLUGGED_AC -> label(R.string.sysinfo_battery_plug_ac)
         BatteryManager.BATTERY_PLUGGED_USB -> "USB"
-        BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Wireless"
-        0 -> "Unplugged"
-        else -> UNKNOWN
+        BatteryManager.BATTERY_PLUGGED_WIRELESS -> label(R.string.sysinfo_battery_plug_wireless)
+        0 -> label(R.string.sysinfo_battery_plug_none)
+        else -> label(R.string.sysinfo_value_unknown)
     }
 
     private fun batteryHealth(value: Int): String = when (value) {
-        BatteryManager.BATTERY_HEALTH_GOOD -> "Good"
-        BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Overheat"
-        BatteryManager.BATTERY_HEALTH_DEAD -> "Dead"
-        BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Over voltage"
-        BatteryManager.BATTERY_HEALTH_COLD -> "Cold"
-        else -> UNKNOWN
+        BatteryManager.BATTERY_HEALTH_GOOD -> label(R.string.sysinfo_battery_health_good)
+        BatteryManager.BATTERY_HEALTH_OVERHEAT -> label(R.string.sysinfo_battery_health_overheat)
+        BatteryManager.BATTERY_HEALTH_DEAD -> label(R.string.sysinfo_battery_health_dead)
+        BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> label(R.string.sysinfo_battery_health_over_voltage)
+        BatteryManager.BATTERY_HEALTH_COLD -> label(R.string.sysinfo_battery_health_cold)
+        else -> label(R.string.sysinfo_value_unknown)
     }
 
     private fun networkFields(): List<Pair<String, String>> = safeList {
@@ -410,12 +444,12 @@ class GatherSystemInfoUseCase internal constructor(
         val active = cm.activeNetwork
         val caps = active?.let { cm.getNetworkCapabilities(it) }
         val transport = when {
-            caps == null -> "none"
+            caps == null -> label(R.string.sysinfo_value_none)
             caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Cellular"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> label(R.string.sysinfo_value_cellular)
             caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
             caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
-            else -> "other"
+            else -> label(R.string.sysinfo_value_other)
         }
         val vpn = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
         listOf(
@@ -427,7 +461,7 @@ class GatherSystemInfoUseCase internal constructor(
             },
             label(R.string.sysinfo_field_net_ip) to safe { localIpAddresses() },
         ) + platformDetails.extraNetworkFields()
-    } ?: listOf(label(R.string.sysinfo_field_net_transport) to UNKNOWN)
+    } ?: listOf(label(R.string.sysinfo_field_net_transport) to unknown)
 
     private fun localIpAddresses(): String {
         val addresses = NetworkInterface.getNetworkInterfaces().toList()
@@ -436,10 +470,11 @@ class GatherSystemInfoUseCase internal constructor(
             .filterIsInstance<Inet4Address>()
             .mapNotNull { it.hostAddress }
             .distinct()
-        return if (addresses.isEmpty()) UNKNOWN else addresses.joinToString(", ")
+        return if (addresses.isEmpty()) unknown else addresses.joinToString(", ")
     }
 
-    private fun onOff(value: Boolean): String = if (value) "on" else "off"
+    private fun onOff(value: Boolean): String =
+        label(if (value) R.string.sysinfo_value_on else R.string.sysinfo_value_off)
 
     private fun memoryFields(): List<Pair<String, String>> = safeList {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -449,7 +484,7 @@ class GatherSystemInfoUseCase internal constructor(
             label(R.string.sysinfo_field_ram_total) to formatBytes(info.totalMem),
             label(R.string.sysinfo_field_ram_available) to formatBytes(info.availMem),
         ) + platformDetails.extraMemoryFields()
-    } ?: listOf(label(R.string.sysinfo_field_ram_total) to UNKNOWN)
+    } ?: listOf(label(R.string.sysinfo_field_ram_total) to unknown)
 
     private fun storageFields(): List<Pair<String, String>> = safeList {
         val stat = StatFs(Environment.getExternalStorageDirectory().absolutePath)
@@ -459,7 +494,7 @@ class GatherSystemInfoUseCase internal constructor(
             label(R.string.sysinfo_field_storage_total) to formatBytes(total),
             label(R.string.sysinfo_field_storage_available) to formatBytes(available),
         ) + platformDetails.extraStorageFields()
-    } ?: listOf(label(R.string.sysinfo_field_storage_total) to UNKNOWN)
+    } ?: listOf(label(R.string.sysinfo_field_storage_total) to unknown)
 
     private fun displayFields(): List<Pair<String, String>> = safeList {
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -473,7 +508,9 @@ class GatherSystemInfoUseCase internal constructor(
         listOf(
             label(R.string.sysinfo_field_resolution) to "${metrics.widthPixels}x${metrics.heightPixels} px",
             label(R.string.sysinfo_field_density) to "${metrics.density} (${metrics.densityDpi} dpi)",
-            label(R.string.sysinfo_field_refresh_rate) to safe { String.format(Locale.US, "%.0f Hz", display.refreshRate) },
+            label(R.string.sysinfo_field_refresh_rate) to safe {
+                String.format(Locale.getDefault(), "%.0f Hz", display.refreshRate)
+            },
             label(R.string.sysinfo_field_hdr) to safe { hdrSupport(display) },
             label(R.string.sysinfo_field_wide_gamut) to safe { wideGamut(display) },
             label(R.string.sysinfo_field_dark_mode) to safe {
@@ -484,24 +521,28 @@ class GatherSystemInfoUseCase internal constructor(
             label(R.string.sysinfo_field_smallest_width) to safe { "${config.smallestScreenWidthDp} dp" },
             label(R.string.sysinfo_field_display_count) to safe { displayCount() },
         ) + platformDetails.extraDisplayFields(display, metrics)
-    } ?: listOf(label(R.string.sysinfo_field_resolution) to UNKNOWN)
+    } ?: listOf(label(R.string.sysinfo_field_resolution) to unknown)
 
     @Suppress("DEPRECATION")
     private fun hdrSupport(display: android.view.Display): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             val types = display.hdrCapabilities?.supportedHdrTypes
-            if (types != null && types.isNotEmpty()) "${types.size} type(s)" else "none"
+            if (types != null && types.isNotEmpty()) {
+                context.getString(R.string.sysinfo_value_type_count, types.size)
+            } else {
+                label(R.string.sysinfo_value_none)
+            }
         } else {
-            UNKNOWN
+            unknown
         }
 
     private fun wideGamut(display: android.view.Display): String =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) yesNo(display.isWideColorGamut) else UNKNOWN
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) yesNo(display.isWideColorGamut) else unknown
 
     private fun orientation(value: Int): String = when (value) {
-        Configuration.ORIENTATION_PORTRAIT -> "Portrait"
-        Configuration.ORIENTATION_LANDSCAPE -> "Landscape"
-        else -> UNKNOWN
+        Configuration.ORIENTATION_PORTRAIT -> label(R.string.sysinfo_value_portrait)
+        Configuration.ORIENTATION_LANDSCAPE -> label(R.string.sysinfo_value_landscape)
+        else -> unknown
     }
 
     private fun displayCount(): String {
@@ -509,7 +550,8 @@ class GatherSystemInfoUseCase internal constructor(
         return dm.displays.size.toString()
     }
 
-    private fun yesNo(value: Boolean): String = if (value) "yes" else "no"
+    private fun yesNo(value: Boolean): String =
+        label(if (value) R.string.sysinfo_value_yes else R.string.sysinfo_value_no)
 
     // S3155: getUserName throws SecurityException on API 31+ for an app holding none of the
     // privileged user permissions. The only call site wraps it in safe { }, which classifies that
@@ -534,10 +576,10 @@ class GatherSystemInfoUseCase internal constructor(
 
     private fun formatBytes(bytes: Long): String {
         val gb = bytes / (1024.0 * 1024.0 * 1024.0)
-        return String.format(Locale.US, "%.2f GB", gb)
+        return String.format(Locale.getDefault(), "%.2f GB", gb)
     }
 
-    private fun sanitize(value: String?, fallback: String = UNKNOWN): String =
+    private fun sanitize(value: String?, fallback: String = unknown): String =
         value?.takeIf { it.isNotBlank() } ?: fallback
 
     private fun label(@StringRes resId: Int): String = context.getString(resId)
@@ -550,7 +592,7 @@ class GatherSystemInfoUseCase internal constructor(
         } else {
             Timber.w(e, "System info: failed to read a device field")
         }
-        UNKNOWN
+        unknown
     }
 
     private inline fun safeList(block: () -> List<Pair<String, String>>): List<Pair<String, String>>? = try {
@@ -565,7 +607,6 @@ class GatherSystemInfoUseCase internal constructor(
     }
 
     private companion object {
-        const val UNKNOWN = "unknown"
         const val MICROAMPS_PER_MILLIAMP = 1_000.0
     }
 }
@@ -574,5 +615,10 @@ class GatherSystemInfoUseCase internal constructor(
 private fun dischargeTimeText(details: BatteryDetails?, onExternalPower: String, format: (Long?) -> String): String =
     if (details?.isOnExternalPower == true) onExternalPower else format(details?.dischargeTimeMillis)
 
-private fun formatMops(value: Double): String =
-    if (value < 0) "unknown" else String.format(Locale.US, "~%.0f MOPS", value)
+private fun decimal(value: Double): String = String.format(Locale.getDefault(), "%.1f", value)
+
+private fun formatMbps(value: Double, unread: String): String =
+    if (value < 0) unread else String.format(Locale.getDefault(), "~%.0f MB/s", value)
+
+private fun formatMops(value: Double, unread: String): String =
+    if (value < 0) unread else String.format(Locale.getDefault(), "~%.0f MOPS", value)

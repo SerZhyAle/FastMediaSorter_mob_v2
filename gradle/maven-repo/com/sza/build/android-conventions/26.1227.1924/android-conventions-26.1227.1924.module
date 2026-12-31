@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.sza.build",
+    "module": "android-conventions",
+    "version": "26.1227.1924",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "android-conventions-26.1227.1924.jar",
+          "url": "android-conventions-26.1227.1924.jar",
+          "size": 47215,
+          "sha512": "de9da1277932a47537846c8e6d8c66dc5154612cd97bdb0c55809432afd7dd66d69f9b717f214fbfb28725e0ba38c3af8fa866bb0ec79901dfea1c4a8e93e5ae",
+          "sha256": "2c9ca9bdecc99d3a459de34ea2bae88791f21ef642daf78636c814bdd8750b8e",
+          "sha1": "4d6ff34158dda60105a511e190aee6a5ad6093c1",
+          "md5": "3515d898dc6cef9325034dc8c2d25cdc"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "android-conventions-26.1227.1924.jar",
+          "url": "android-conventions-26.1227.1924.jar",
+          "size": 47215,
+          "sha512": "de9da1277932a47537846c8e6d8c66dc5154612cd97bdb0c55809432afd7dd66d69f9b717f214fbfb28725e0ba38c3af8fa866bb0ec79901dfea1c4a8e93e5ae",
+          "sha256": "2c9ca9bdecc99d3a459de34ea2bae88791f21ef642daf78636c814bdd8750b8e",
+          "sha1": "4d6ff34158dda60105a511e190aee6a5ad6093c1",
+          "md5": "3515d898dc6cef9325034dc8c2d25cdc"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "android-conventions-26.1227.1924-sources.jar",
+          "url": "android-conventions-26.1227.1924-sources.jar",
+          "size": 10354,
+          "sha512": "567c0475be932d58e28419be6d0b976666555e13d5bbfc15af78f9d1d39f593e5dc56c7a5d6938bd5d17049e2cd0afddd6a4758bcb8f7c3d75d6061b5b6389c1",
+          "sha256": "338af03df70000449b2b294a5f06cb7d629594bda1833cf27d0c545684344971",
+          "sha1": "d6f4fc289bf49a5e154cade595132f22c5bf8813",
+          "md5": "10010bdddc373b46e612eeaf51465373"
+        }
+      ]
+    }
+  ]
+}

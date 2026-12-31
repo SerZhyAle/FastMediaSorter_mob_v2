@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.domain.delivery.DeliverableCapabilityRepository
 import com.sza.fastmediasorter.domain.delivery.DeliverableDownloadRunner
 import com.sza.fastmediasorter.domain.delivery.DeliverableSet
@@ -29,7 +30,8 @@ import javax.inject.Singleton
 @Singleton
 class DeliverableDownloadRunnerImpl @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val repository: DeliverableCapabilityRepository
+    private val repository: DeliverableCapabilityRepository,
+    private val networkStateMonitor: NetworkStateMonitor
 ) : DeliverableDownloadRunner {
 
     private val workManager = WorkManager.getInstance(context)
@@ -99,7 +101,13 @@ class DeliverableDownloadRunnerImpl @Inject constructor(
 
     private fun mapWorkInfoToProgress(workInfo: WorkInfo, set: DeliverableSet): DownloadProgress {
         return when (workInfo.state) {
-            WorkInfo.State.ENQUEUED -> DownloadProgress.Queued
+            WorkInfo.State.ENQUEUED -> {
+                if (networkStateMonitor.isInternetAvailable()) {
+                    DownloadProgress.Queued
+                } else {
+                    DownloadProgress.WaitingForNetwork
+                }
+            }
             WorkInfo.State.RUNNING -> {
                 val progressData = workInfo.progress
                 when (progressData.getString("status")) {

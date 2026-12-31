@@ -21,13 +21,18 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateSource = Join-Path $repoRoot 'scripts/quality/assert-migration-test-pairing.ps1'
 $registrySource = Join-Path $repoRoot 'scripts/quality/lib/room-databases.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $script:pass = 0
 $script:fail = 0
@@ -72,20 +77,23 @@ function New-Sandbox {
     $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) ('s2355-pairing-' + [System.IO.Path]::GetRandomFileName())
     $qualityDir = Join-Path $sandbox 'scripts/quality'
     $libDir = Join-Path $qualityDir 'lib'
-    New-Item -ItemType Directory -Force -Path $qualityDir, $libDir | Out-Null
-    Copy-Item $gateSource (Join-Path $qualityDir 'assert-migration-test-pairing.ps1')
-    Copy-Item $registrySource (Join-Path $libDir 'room-databases.ps1')
+    New-FmsFileDoItem -ItemType Directory -Force -Path $qualityDir, $libDir | Out-Null
+    Copy-FmsFileDoItem -Source $gateSource -Destination (Join-Path $qualityDir 'assert-migration-test-pairing.ps1') -Replace -Permanent
+    # The script under test lists and deletes through this library, so the sandbox needs it beside the copy.
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/utils') | Out-Null
+    Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
+    Copy-FmsFileDoItem -Source $registrySource -Destination (Join-Path $libDir 'room-databases.ps1') -Replace -Permanent
 
     # The baseline file is written even when a case passes no text: an absent file and an empty one
     # take different branches in the gate, and every case here means "empty" rather than "absent".
     $baselineValue = if ($PSBoundParameters.ContainsKey('BaselineText')) { $BaselineText } else { '' }
-    Set-Content -Path (Join-Path $qualityDir 'migration-test-pairing-baseline.txt') -Value $baselineValue -Encoding utf8NoBOM
+    Set-FmsFileDoContent -Path (Join-Path $qualityDir 'migration-test-pairing-baseline.txt') -Value $baselineValue -Encoding utf8NoBOM
 
     . $registrySource
     foreach ($db in (Get-RoomDatabaseRegistry -RepoRoot $sandbox)) {
-        New-Item -ItemType Directory -Force -Path $db.MigrationDir, $db.SchemaDir | Out-Null
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $db.RegistrationFile) | Out-Null
-        Set-Content -Path $db.RegistrationFile -Value '// sandbox registration file' -Encoding utf8NoBOM
+        New-FmsFileDoItem -ItemType Directory -Force -Path $db.MigrationDir, $db.SchemaDir | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $db.RegistrationFile) | Out-Null
+        Set-FmsFileDoContent -Path $db.RegistrationFile -Value '// sandbox registration file' -Encoding utf8NoBOM
 
         # Wrapped in @(): an empty array returned from an `if` collapses to $null, and $null.Count is
         # a terminating error under StrictMode - the same trap the gate itself documents.
@@ -104,7 +112,7 @@ function New-Sandbox {
 
         foreach ($hop in $migrations) {
             $fileName = "$($db.MigrationFilePrefix)$hop.kt"
-            Set-Content -Path (Join-Path $db.MigrationDir $fileName) -Value "// $fileName" -Encoding utf8NoBOM
+            Set-FmsFileDoContent -Path (Join-Path $db.MigrationDir $fileName) -Value "// $fileName" -Encoding utf8NoBOM
         }
         # S2832: aggregate files, one hop per line, exactly the Migration(N, M) shape the shared
         # discovery parses.
@@ -113,25 +121,25 @@ function New-Sandbox {
                 $f, $t = $pair -split ','
                 "val MIGRATION_${f}_${t} = Migration($f, $t)"
             }
-            Set-Content -Path (Join-Path $db.MigrationDir 'AppDatabase.kt') -Value ($lines -join "`n") -Encoding utf8NoBOM
+            Set-FmsFileDoContent -Path (Join-Path $db.MigrationDir 'AppDatabase.kt') -Value ($lines -join "`n") -Encoding utf8NoBOM
         }
         if ($db.Key -eq 'wear-voice-note' -and $WearVoiceAggregateHops.Count -gt 0) {
             $lines = foreach ($pair in $WearVoiceAggregateHops) {
                 $f, $t = $pair -split ','
                 "val MIGRATION_${f}_${t} = Migration($f, $t)"
             }
-            Set-Content -Path (Join-Path $db.MigrationDir 'WearVoiceNoteMigrations.kt') -Value ($lines -join "`n") -Encoding utf8NoBOM
+            Set-FmsFileDoContent -Path (Join-Path $db.MigrationDir 'WearVoiceNoteMigrations.kt') -Value ($lines -join "`n") -Encoding utf8NoBOM
         }
         if ($tests.Count -gt 0) {
-            New-Item -ItemType Directory -Force -Path $db.AndroidTestDir | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Force -Path $db.AndroidTestDir | Out-Null
             foreach ($test in $tests) {
                 $body = if ($TestTexts.ContainsKey($test)) { $TestTexts[$test] } else { "// $test" }
-                Set-Content -Path (Join-Path $db.AndroidTestDir "$test.kt") -Value $body -Encoding utf8NoBOM
+                Set-FmsFileDoContent -Path (Join-Path $db.AndroidTestDir "$test.kt") -Value $body -Encoding utf8NoBOM
             }
         }
         if ($db.Key -eq 'app_v2' -and $PhoneChainTest) {
-            New-Item -ItemType Directory -Force -Path $db.AndroidTestDir | Out-Null
-            Set-Content -Path (Join-Path $db.AndroidTestDir "$PhoneChainTest.kt") -Value $PhoneChainTestText -Encoding utf8NoBOM
+            New-FmsFileDoItem -ItemType Directory -Force -Path $db.AndroidTestDir | Out-Null
+            Set-FmsFileDoContent -Path (Join-Path $db.AndroidTestDir "$PhoneChainTest.kt") -Value $PhoneChainTestText -Encoding utf8NoBOM
         }
     }
     return $sandbox
@@ -252,7 +260,7 @@ foreach ($case in $cases) {
         Assert-That $case.Name $ok ("exit $($result.ExitCode) (expected $($case.Expect)); output: " + ($result.Text -replace '\s+', ' ').Trim())
     }
     finally {
-        if ($sandbox -and (Test-Path $sandbox)) { Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue }
+        if ($sandbox -and (Test-FmsFileDoPath $sandbox)) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
     }
 }
 

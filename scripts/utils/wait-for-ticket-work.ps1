@@ -57,11 +57,16 @@ param(
     [string]$MarkerPath = ''
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $tempDir = Join-Path $root 'temp'
-if (-not (Test-Path -LiteralPath $tempDir)) { New-Item -ItemType Directory -Path $tempDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $tempDir)) { New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null }
 
 # S2408: one identity chain for every coordination file, including this marker's name. The leaf
 # identity library is dot-sourced directly rather than through agent-lock.ps1 - this script takes
@@ -77,7 +82,7 @@ if ($PollSeconds -lt 15) {
     exit 4
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else {
     'pwsh'
@@ -88,7 +93,7 @@ $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
 $catalogDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'spec_catalog'
 $preflightPath = Join-Path $catalogDir 'spec-next-preflight.ps1'
 $searchPath = Join-Path $catalogDir 'search.ps1'
-if (-not (Test-Path -LiteralPath $preflightPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $preflightPath)) {
     Write-Error "wait-for-ticket-work: preflight not found at $preflightPath" -ErrorAction Continue
     exit 3
 }
@@ -124,7 +129,7 @@ function Write-WorkMarker {
         sessionId     = $sessionId
     }
     try {
-        $body | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $MarkerPath -Encoding UTF8
+        $body | ConvertTo-Json -Depth 5 | Set-FmsFileDoContent -LiteralPath $MarkerPath -Encoding UTF8
     }
     catch {
         # A marker that cannot be written must not kill the wait: the caller still re-checks the
@@ -156,7 +161,7 @@ function Invoke-Preflight {
 }
 
 function Get-DeviceBacklogCount {
-    if (-not (Test-Path -LiteralPath $searchPath)) { return 0 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $searchPath)) { return 0 }
     $split = Split-ChildOutput -Stream @(& $pwshExe -NoProfile -File $searchPath -Status BlockNeedUserTest -Format json 2>&1)
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($split.StdOut)) { return 0 }
     return @($split.StdOut | ConvertFrom-Json).Count
@@ -187,5 +192,5 @@ while ($true) {
         Write-WorkMarker -Outcome 'waiting' -Detail "poll failed: $($_.Exception.Message)"
     }
 
-    Start-Sleep -Seconds $PollSeconds
+    Wait-FmsFileDoDuration -Seconds $PollSeconds
 }

@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.tourist.helpers
 import android.content.Context
 import android.view.View
 import android.view.ViewPropertyAnimator
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ActivityTouristInfoBinding
@@ -23,14 +24,18 @@ import java.util.Locale
 class TouristHeroTileManager(
     private val binding: ActivityTouristInfoBinding,
     private val contentManager: TouristTileContentManager,
-    private val onStepsResetClicked: () -> Unit = {},
-    private val onStopwatchToggleClicked: () -> Unit = {},
-    private val onStopwatchResetClicked: () -> Unit = {},
-    private val onStopwatchOpenClicked: () -> Unit = {},
-    private val onWaypointSaveClicked: () -> Unit = {},
-    private val onWaypointListClicked: () -> Unit = {},
-    private val onSunLightsClicked: () -> Unit = {},
+    private val callbacks: Callbacks = Callbacks(),
 ) {
+
+    data class Callbacks(
+        val onStepsResetClicked: () -> Unit = {},
+        val onStopwatchToggleClicked: () -> Unit = {},
+        val onStopwatchResetClicked: () -> Unit = {},
+        val onStopwatchOpenClicked: () -> Unit = {},
+        val onWaypointListClicked: () -> Unit = {},
+        val onSunLightsClicked: () -> Unit = {},
+        val onCopyClicked: () -> Unit = {},
+    )
 
     private var arrowAnimator: ViewPropertyAnimator? = null
 
@@ -42,7 +47,14 @@ class TouristHeroTileManager(
         binding.cardHeroTile.contentDescription = content.spokenDescription
         // The trip has its own labelled button under the card; only the separate steps counter needs this one.
         binding.btnHeroReset.visibility = if (tile == TouristTileType.STEPS) View.VISIBLE else View.GONE
-        binding.btnHeroReset.setOnClickListener { onStepsResetClicked() }
+        binding.btnHeroReset.setOnClickListener { callbacks.onStepsResetClicked() }
+
+        // FMSAND-5773: disable and dim the copy button while the focused tile has no reading yet.
+        val canCopy = content.hasCopyableValue
+        binding.btnHeroCopy.isEnabled = canCopy
+        binding.btnHeroCopy.alpha = if (canCopy) ENABLED_ALPHA else DISABLED_ALPHA
+        TooltipCompat.setTooltipText(binding.btnHeroCopy, context.getString(R.string.tourist_action_copy_value))
+        binding.btnHeroCopy.setOnClickListener { callbacks.onCopyClicked() }
 
         binding.ivHeroIcon.setImageResource(content.iconRes)
         binding.tvHeroTitle.setText(content.labelRes)
@@ -77,18 +89,17 @@ class TouristHeroTileManager(
             binding.btnStopwatchToggle.setText(R.string.tourist_stopwatch_action_start)
             binding.btnStopwatchToggle.setIconResource(R.drawable.ic_play)
         }
-        binding.btnStopwatchToggle.setOnClickListener { onStopwatchToggleClicked() }
-        binding.btnStopwatchReset.setOnClickListener { onStopwatchResetClicked() }
-        binding.btnStopwatchOpen.setOnClickListener { onStopwatchOpenClicked() }
+        binding.btnStopwatchToggle.setOnClickListener { callbacks.onStopwatchToggleClicked() }
+        binding.btnStopwatchReset.setOnClickListener { callbacks.onStopwatchResetClicked() }
+        binding.btnStopwatchOpen.setOnClickListener { callbacks.onStopwatchOpenClicked() }
     }
 
-    /** FMSAND-5665: the Saved spot tile's save and list buttons, hidden for every other tile. */
+    /** FMSAND-5665: the Saved spot tile's list button, hidden for every other tile. */
     private fun bindWaypointControls(tile: TouristTileType) {
         val isWaypoints = tile == TouristTileType.WAYPOINTS
         binding.layoutHeroWaypoints.visibility = if (isWaypoints) View.VISIBLE else View.GONE
         if (!isWaypoints) return
-        binding.btnWaypointSave.setOnClickListener { onWaypointSaveClicked() }
-        binding.btnWaypointList.setOnClickListener { onWaypointListClicked() }
+        binding.btnWaypointList.setOnClickListener { callbacks.onWaypointListClicked() }
     }
 
     /** FMSAND-5667: quick Lights shortcut shown on the focused Sun Time card during low-light/night. */
@@ -96,7 +107,7 @@ class TouristHeroTileManager(
         val showLights = tile == TouristTileType.SUN_TIME && state.daylight?.showLightsShortcut == true
         binding.layoutHeroSunLights.visibility = if (showLights) View.VISIBLE else View.GONE
         if (showLights) {
-            binding.btnSunLights.setOnClickListener { onSunLightsClicked() }
+            binding.btnSunLights.setOnClickListener { callbacks.onSunLightsClicked() }
         }
     }
 
@@ -155,8 +166,8 @@ class TouristHeroTileManager(
         val lat = visual.latitude
         val lon = visual.longitude
         if (lat != null && lon != null) {
-            binding.tvHeroLat.text = String.format(Locale.US, "Lat: %.4f°", lat)
-            binding.tvHeroLon.text = String.format(Locale.US, "Lon: %.4f°", lon)
+            binding.tvHeroLat.text = String.format(Locale.US, "Lat: %.5f°", lat)
+            binding.tvHeroLon.text = String.format(Locale.US, "Lon: %.5f°", lon)
         } else {
             binding.tvHeroLat.text = "Lat: --"
             binding.tvHeroLon.text = "Lon: --"
@@ -184,5 +195,7 @@ class TouristHeroTileManager(
         const val FULL_CIRCLE = 360f
         const val HALF_CIRCLE = 180f
         const val ARROW_TURN_MS = 250L
+        const val ENABLED_ALPHA = 1f
+        const val DISABLED_ALPHA = 0.38f
     }
 }

@@ -33,6 +33,7 @@ data class TouristDashboardState(
     val sunsetMillis: Long? = null,
     val isDaylight: Boolean = true,
     val hasLocationPermission: Boolean = true,
+    val isLocationEnabled: Boolean = true,
     val hasActivityRecognitionPermission: Boolean = true,
     val temperatureCelsius: Float? = null,
     val dewPointCelsius: Float? = null,
@@ -56,7 +57,18 @@ data class TouristDashboardState(
     val visibleTiles: List<TouristTileType> = TouristTileType.entries,
     /** FMSAND-5668: count of offered tiles currently hidden by user customization. */
     val hiddenTilesCount: Int = 0,
-)
+) {
+    /**
+     * FMSAND-5917: the position is current and precise enough to be remembered. One answer for the
+     * coordinates tile and the spot save, so the tile never presents as good a fix the save refuses.
+     */
+    val hasTrustedFix: Boolean
+        get() {
+            val accuracy = navigation.gpsAccuracyMeters
+            return hasLocationPermission && isLocationEnabled && latitude != null && longitude != null &&
+                accuracy != null && accuracy <= TripMotionPolicy.TRUSTED_HORIZONTAL_ACCURACY_M
+        }
+}
 
 /**
  * FMSAND-5665: the active saved spot and the way back to it. [reading] is null while no position is

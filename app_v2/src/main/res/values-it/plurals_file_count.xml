@@ -8,4 +8,45 @@
     <plurals name="delete_n_files_confirm_plural"><item quantity="one">Eliminare %1$d file? Questa azione non può essere annullata.</item><item quantity="many">Eliminare %1$d di file? Questa azione non può essere annullata.</item><item quantity="other">Eliminare %1$d file? Questa azione non può essere annullata.</item></plurals>
     <plurals name="copied_n_files_plural"><item quantity="one">Copiato %1$d file.</item><item quantity="many">Copiati %1$d file.</item><item quantity="other">Copiati %1$d file.</item></plurals>
     <plurals name="deleted_n_files_plural"><item quantity="one">Eliminato %1$d file.</item><item quantity="many">Eliminati %1$d file.</item><item quantity="other">Eliminati %1$d file.</item></plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">%1$d file copiati in %2$s.</item>
+        <item quantity="many">%1$d file copiati in %2$s.</item>
+        <item quantity="other">%1$d file copiati in %2$s.</item>
+    </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="one">Rinominato %1$d file.</item>
+        <item quantity="many">Rinominati %1$d file.</item>
+        <item quantity="other">Rinominati %1$d file.</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="one">Eliminazione di %1$d file..</item>
+        <item quantity="many">Eliminazione di %1$d file..</item>
+        <item quantity="other">Eliminazione di %1$d file..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="one">Eliminare %1$d cartella e tutto il suo contenuto? Questa operazione non può essere annullata.</item>
+        <item quantity="many">Eliminare %1$d cartelle e tutto il loro contenuto? Questa operazione non può essere annullata.</item>
+        <item quantity="other">Eliminare %1$d cartelle e tutto il loro contenuto? Questa operazione non può essere annullata.</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="one">Eliminare %1$d file dalla rete?</item>
+        <item quantity="many">Eliminare %1$d file dalla rete?</item>
+        <item quantity="other">Eliminare %1$d file dalla rete?</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="one">Copiato %1$d di %2$d file.</item>
+        <item quantity="many">Copiati %1$d di %2$d file.</item>
+        <item quantity="other">Copiati %1$d di %2$d file.</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="one">Spostato %1$d di %2$d file.</item>
+        <item quantity="many">Spostati %1$d di %2$d file.</item>
+        <item quantity="other">Spostati %1$d di %2$d file.</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="one">Eliminato %1$d di %2$d file.</item>
+        <item quantity="many">Eliminati %1$d di %2$d file.</item>
+        <item quantity="other">Eliminati %1$d di %2$d file.</item>
+    </plurals>
 </resources>

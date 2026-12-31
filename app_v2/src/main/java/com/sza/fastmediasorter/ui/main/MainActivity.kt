@@ -129,6 +129,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     private val viewModel: MainViewModel by viewModels()
     private var forwardedBeforeContent = false
+    private var knownResourceIds: Set<Long>? = null
+    private var lastObservedResourceTab: ResourceTab? = null
+    private var lastObservedFilterKey: Any? = null
     private lateinit var resourceAdapter: ResourceAdapter
     private lateinit var tablePane: ResourceTablePaneManager
 
@@ -149,8 +152,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         MainFirstRunHintsManager(
             activity = this,
             hints = binding.mainFirstRunHints,
+            mediaTypeLegendContainer = binding.layoutMediaTypeLegend,
+            btnDismissMediaTypeLegend = binding.btnDismissMediaTypeLegend,
             onAddResource = viewModel::addResource,
             showMediaTypeLegend = { layoutChrome.updateMediaTypeLegend(it) },
+            onMediaTypeLegendVisibilityChanged = { layoutChrome.refreshMediaTypeLegendInsets() },
+            focusFallback = { binding.rvResources.takeIf { it.isVisible } ?: binding.btnAddResource },
             ioDispatcher = ioDispatcher,
             onFirstStepHintShown = {
                 val defaultHoldingFocus = currentFocus == null ||
@@ -414,6 +421,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Restore the standard window theme after Theme.FastMediaSorter.Launcher drew the cold-start brand window.
+        setTheme(R.style.Theme_FastMediaSorter)
         super.onCreate(savedInstanceState)
         if (forwardedBeforeContent) return
         VersionOverlayManager.attachIfEnabled(this)
@@ -488,7 +497,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                     context = this,
                     resourceId = AudioPlaybackService.currentResourceId,
                     initialIndex = AudioPlaybackService.currentInitialIndex,
-                    skipAvailabilityCheck = true
+                    skipAvailabilityCheck = true,
+                    initialFilePath = AudioPlaybackService.resumeFilePath
                 )
                 playerIntent.flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                 recordLastPlayedResource(AudioPlaybackService.currentResourceId)
@@ -583,6 +593,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 }
             }
         }
+        handleOpenLinkedDeviceFilesIntent(intent, binding.root::post, viewModel::openLinkedDeviceFiles)
         if (intent?.action == ACTION_RESUME_PLAYER) {
             // Notification body tap: reopen the player for the currently playing audio track.
             // The resource/index are stored in AudioPlaybackService companion by PlayerMediaLoaderManager.
@@ -642,6 +653,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             this,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
+                    if (viewModel.state.value.filterByResourceIds != null) {
+                        viewModel.clearFilters()
+                        return
+                    }
                     moveTaskToBack(true)
                 }
             }
@@ -688,6 +703,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         if (intent.action == ACTION_RESUME_PLAYER) {
             openAudioPlayerFromNotification()
         }
+        handleOpenLinkedDeviceFilesIntent(intent, binding.root::post, viewModel::openLinkedDeviceFiles)
         if (intent.action == ACTION_CAMERA_OCR_TRANSLATE) {
             lifecycleScope.launch {
                 val enabled = appSettings.first().cameraOcrTranslationEnabled
@@ -727,7 +743,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             return
         }
         // Audio playback is inherently a 2D surface - createPanelIntent makes that intent explicit at call sites. All flavors open PlayerActivity directly (immersive VR removed in S0241).
-        val playerIntent = PlayerActivity.createPanelIntent(this, resourceId, index, skipAvailabilityCheck = true)
+        val playerIntent = PlayerActivity.createPanelIntent(
+            this,
+            resourceId,
+            index,
+            skipAvailabilityCheck = true,
+            initialFilePath = AudioPlaybackService.resumeFilePath
+        )
         recordLastPlayedResource(resourceId)
         startActivity(playerIntent)
     }
@@ -894,8 +916,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         // are appended after it and sort above it on their own order.
         val programsCount = if (isProgramsPanelEnabled) 0 else populateMainWindowDropdownMenu(popup)
         val itemCount = programsCount + commandOverflowMenuManager.populate(popup)
-        popup.menu.add(0, R.id.action_help, MainProgramsMenuOrder.MENU_ORDER_HELP, R.string.help)
-            .setIcon(R.drawable.ic_help_outline)
+        // FMSAND-5774: avoid duplicating Help in the popup when the top-bar Help button is visible (tablet).
+        if (layoutChrome.isOverflowed(R.id.btnHelp) || !binding.btnHelp.isVisible) {
+            popup.menu.add(0, R.id.action_help, MainProgramsMenuOrder.MENU_ORDER_HELP, R.string.help)
+                .setIcon(R.drawable.ic_help_outline)
+        }
 
         val items = (0 until popup.menu.size()).map { popup.menu.getItem(it) }
         dropdownMenuPopupManager.show(
@@ -929,9 +954,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         if (position < 0) {
             return
         }
-        binding.rvResources.post {
-            binding.rvResources.scrollToPosition(position)
-            val holder = binding.rvResources.findViewHolderForAdapterPosition(position)
+        // Local value: a posted block must not read `binding` after onDestroy nulls it (FMSAND-6169).
+        val recycler = binding.rvResources
+        recycler.post {
+            recycler.scrollToPosition(position)
+            val holder = recycler.findViewHolderForAdapterPosition(position)
             val view = holder?.itemView
             view?.requestFocus()
         }
@@ -1191,20 +1218,21 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                     onEdit = openResourceEditor,
                 )
             },
-            onItemFocused = viewModel::selectResource
+            onItemFocused = { resource ->
+                // Focus recovery fires inside a layout pass, and the state collector reshapes this same
+                // RecyclerView synchronously - which it refuses with IllegalStateException until the pass ends.
+                if (binding.rvResources.isComputingLayout) {
+                    binding.rvResources.post { viewModel.selectResource(resource) }
+                } else {
+                    viewModel.selectResource(resource)
+                }
+            }
         )
 
         binding.rvResources.adapter = resourceAdapter
 
-        // Configure LayoutManager based on available width / orientation (Tablet + wide-portrait support)
-        if (isWideLayout()) {
-            // Tablet / Large screen: Use Grid Layout with columns from resources
-            val columnCount = resources.getInteger(R.integer.resource_grid_column_count)
-            binding.rvResources.layoutManager = androidx.recyclerview.widget.GridLayoutManager(this, columnCount)
-        } else {
-            // Phone / Small screen: Use Linear Layout
-            binding.rvResources.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this)
-        }
+        // Configure LayoutManager via layoutChrome so narrow split-screen windows obey the column cap.
+        layoutChrome.updateLayoutManagerForScreenSize()
 
         tablePane = ResourceTablePaneManager(
             activity = this,
@@ -1224,6 +1252,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
         binding.btnToggleView.setOnClickListenerDebounced {
             viewModel.cycleResourceViewMode(tablePane.isTableEligible())
+        }
+
+        binding.btnClearDeviceFilter.setOnClickListenerDebounced {
+            viewModel.clearFilters()
+        }
+        binding.tvFilterWarning.setOnClickListenerDebounced {
+            viewModel.clearListFilters()
         }
 
         // Enable item animations for add/remove/move operations
@@ -1310,7 +1345,31 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     override fun observeData() {
         collectOnLifecycle(viewModel.state) { state ->
-            resourceAdapter.submitList(state.resources)
+            val currentIds = state.resources.mapTo(HashSet()) { it.id }
+            val filterKey = Pair(
+                Triple(state.filterByType, state.filterByMediaType, state.filterByName),
+                state.filterByResourceIds,
+            )
+            val previousIds = knownResourceIds
+            val scrollToPos = if (
+                previousIds != null &&
+                lastObservedResourceTab == state.activeResourceTab &&
+                lastObservedFilterKey == filterKey
+            ) {
+                state.resources.indexOfFirst { it.id !in previousIds }
+            } else {
+                -1
+            }
+            if (state.resources.isNotEmpty() || viewModel.resourceListUiState.value !is UiState.Loading) {
+                knownResourceIds = currentIds
+                lastObservedResourceTab = state.activeResourceTab
+                lastObservedFilterKey = filterKey
+            }
+            resourceAdapter.submitList(state.resources) {
+                if (scrollToPos >= 0 && !tablePane.isShowing) {
+                    binding.rvResources.smoothScrollToPosition(scrollToPos)
+                }
+            }
             resourceAdapter.setSelectedResource(state.selectedResource?.id)
             resourceAdapter.setViewMode(state.isResourceGridMode)
 
@@ -1675,16 +1734,36 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         const val ACTION_CAMERA_OCR_TRANSLATE = "com.sza.fastmediasorter.action.CAMERA_OCR_TRANSLATE"
         const val ACTION_OPEN_FAVORITES = "com.sza.fastmediasorter.ACTION_OPEN_FAVORITES"
         const val ACTION_BROWSE_RESOURCE = "com.sza.fastmediasorter.ACTION_BROWSE_RESOURCE"
+        const val ACTION_OPEN_LINKED_DEVICE_FILES = "com.sza.fastmediasorter.ACTION_OPEN_LINKED_DEVICE_FILES"
 
         /** Sent by AudioPlaybackService notification contentIntent (tapping the notification body).
          *  Routes the user back to PlayerActivity for the currently playing audio resource. */
         const val ACTION_RESUME_PLAYER = "com.sza.fastmediasorter.ACTION_RESUME_PLAYER"
         const val EXTRA_SHORTCUT_RESOURCE_ID = "shortcut_resource_id"
+        const val EXTRA_EXCHANGE_SOURCE_KEY = "extra_exchange_source_key"
+        const val EXTRA_EXCHANGE_DEVICE_ID = "extra_exchange_device_id"
+        const val EXTRA_EXCHANGE_DEVICE_NAME = "extra_exchange_device_name"
         const val EXTRA_RETURN_TO_SETTINGS = "extra_return_to_settings"
         const val EXTRA_RETURN_TO_SETTINGS_TAB = "extra_return_to_settings_tab"
 
         /** S0289: saved-state key for the resource id last opened in PlayerActivity. */
         const val KEY_LAST_PLAYED_RESOURCE_ID = "s0289_last_played_resource_id"
+
+        /** Entry point for `my-device.<n>.open-files` (REMOTE-CONTROL WINDOW.md 0.29 section 4a). */
+        fun createOpenLinkedDeviceFilesIntent(
+            context: Context,
+            sourceKey: String,
+            deviceId: String,
+            deviceName: String? = null,
+        ): Intent = Intent(context, MainActivity::class.java).apply {
+            action = ACTION_OPEN_LINKED_DEVICE_FILES
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(EXTRA_EXCHANGE_SOURCE_KEY, sourceKey)
+            putExtra(EXTRA_EXCHANGE_DEVICE_ID, deviceId)
+            if (!deviceName.isNullOrBlank()) {
+                putExtra(EXTRA_EXCHANGE_DEVICE_NAME, deviceName)
+            }
+        }
 
         fun createReturnToSettingsIntent(context: Context, initialTab: Int? = null): Intent {
             return Intent(context, MainActivity::class.java).apply {
@@ -1697,5 +1776,23 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 }
             }
         }
+    }
+}
+
+private fun handleOpenLinkedDeviceFilesIntent(
+    intent: Intent?,
+    post: (Runnable) -> Boolean,
+    onOpen: (String, String, String?) -> Unit,
+) {
+    val active = intent?.takeIf { it.action == MainActivity.ACTION_OPEN_LINKED_DEVICE_FILES }
+    val sourceKey = active?.getStringExtra(MainActivity.EXTRA_EXCHANGE_SOURCE_KEY)?.takeIf(String::isNotBlank)
+    val deviceId = active?.getStringExtra(MainActivity.EXTRA_EXCHANGE_DEVICE_ID)?.takeIf(String::isNotBlank)
+    if (active != null && sourceKey != null && deviceId != null) {
+        val deviceName = active.getStringExtra(MainActivity.EXTRA_EXCHANGE_DEVICE_NAME)
+        active.action = null
+        active.removeExtra(MainActivity.EXTRA_EXCHANGE_SOURCE_KEY)
+        active.removeExtra(MainActivity.EXTRA_EXCHANGE_DEVICE_ID)
+        active.removeExtra(MainActivity.EXTRA_EXCHANGE_DEVICE_NAME)
+        post { onOpen(sourceKey, deviceId, deviceName) }
     }
 }

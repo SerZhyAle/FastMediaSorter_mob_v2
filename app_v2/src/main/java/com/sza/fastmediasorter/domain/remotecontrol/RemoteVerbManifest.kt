@@ -11,7 +11,7 @@ import com.google.gson.JsonObject
 object RemoteVerbManifest {
     const val SCHEMA_VERSION = 1
     const val PRODUCT = "FastMediaSorter"
-    const val CLI_VERSION = "1.2"
+    const val CLI_VERSION = "1.3"
     const val SINCE_EXCHANGE_VERBS = "1.1"
     val LOCAL_ONLY_OPTIONS: Set<String> = setOf("json", "result", "developer", "output", "output-file")
 
@@ -76,6 +76,7 @@ object RemoteVerbManifest {
     private fun arg(arg: RemoteVerbArg, lang: String?): JsonObject = JsonObject().apply {
         addProperty("name", arg.name)
         addProperty("kind", arg.kind.wire)
+        arg.items?.let { item -> add("items", JsonObject().apply { addProperty("kind", item.wire) }) }
         addProperty("required", arg.required)
         if (arg.values.isNotEmpty()) add("values", JsonArray().apply { arg.values.forEach { add(it) } })
         addProperty("description", arg.description)

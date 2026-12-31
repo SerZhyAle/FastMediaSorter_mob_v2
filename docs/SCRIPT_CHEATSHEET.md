@@ -321,22 +321,24 @@ Combined post-change runner.
 scripts/post-change.ps1
   Combined post-change runner.
   Params:
-    -File                [String]
-    -Files               [String[]]
-    -Deleted             [String[]]
-    -Target              [String]
-    -Description         [String]
-    -ChangeType          [String]  {Doc|Script|Config|Tooling|Kotlin|Xml|Mixed}
-    -Module              [String] = "app_v2"
-    -KeyPrefix           [String]
-    -SkipScan            [SwitchParameter]
-    -ScopeToFile         [SwitchParameter]
-    -RegistryAck         [String[]]
-    -ShowSkips           [SwitchParameter]
-    -ShowPasses          [SwitchParameter]
-    -NoReuse             [SwitchParameter]
-    -Tier                [String]  {Fast|Release}
-    -GatesOnly           [SwitchParameter]
+    -File                     [String]
+    -Files                    [String[]]
+    -Deleted                  [String[]]
+    -Target                   [String]
+    -Description              [String]
+    -ChangeType               [String]  {Doc|Script|Config|Tooling|Kotlin|Xml|Mixed}
+    -Module                   [String] = "app_v2"
+    -KeyPrefix                [String]
+    -SkipScan                 [SwitchParameter]
+    -ScopeToFile              [SwitchParameter]
+    -RegistryAck              [String[]]
+    -ShowSkips                [SwitchParameter]
+    -ShowPasses               [SwitchParameter]
+    -NoReuse                  [SwitchParameter]
+    -Tier                     [String]  {Fast|Release}
+    -GatesOnly                [SwitchParameter]
+    -SkipScriptSuites         [SwitchParameter]
+    -LockReason               [String] = ''
   Exit: 0 every gate that ran passed. The verdict line reads either
 ```
 
@@ -929,7 +931,7 @@ Fast per-module, per-flavor Gradle check - compile, resources, unit tests, instr
 scripts/builders/check-standard-fast.ps1
   Fast per-module, per-flavor Gradle check - compile, resources, unit tests, instrumented tests on a connected device (-Mode ConnectedAndroidTest, the only mode needing one) or assemble. Defaults to app_v2. Every module in scripts/utils/gradle-modules.ps1 is accepted, including one with no flavor dimension, whose task names carry no variant segment (:watchface:processDebugResources).
   Params:
-    -Mode                    [String] = "CodeAndResources"  {Code|Resources|CodeAndResources|Unit|AndroidTest|ConnectedAndroidTest|Assemble}
+    -Mode                    [String] = "CodeAndResources"  {Code|CodeAndUnitTests|Resources|CodeAndResources|Unit|AndroidTest|ConnectedAndroidTest|Assemble}
     -Flavor                  [String]
     -Module                  [String] = "app_v2"
     -BuildType               [String]
@@ -1106,11 +1108,9 @@ publish-libvlc-so.ps1
 scripts/builders/publish-libvlc-so.ps1
   publish-libvlc-so.ps1
   Params:
-    -Version         [String] = '3.7.8'
-    -Abi             [String] = 'arm64-v8a'
-    -Tag             [String] = 'delivery-so-v1'
-    -Rev             [String] = 'v2'
-    -WhatIf          [SwitchParameter]
+    -Version            [String] = '3.7.8'
+    -SourcesDir  (req)  [String]
+    -WhatIf             [SwitchParameter]
 ```
 
 ### publish-prebuilt-native-aar.ps1
@@ -1367,6 +1367,15 @@ scripts/devtest/android-device.ps1
   Params:
     -Verb                    [String] = 'help'
     -DeviceId                [String] = ''
+    -Avd                     [String] = ''
+    -BootTimeoutSec          [Int32] = 300
+    -WaitSec                 [Int32] = 0
+    -ReadOnly                [SwitchParameter]
+    -NoAudio                 [SwitchParameter]
+    -NoSnapshot              [SwitchParameter]
+    -NoSnapshotSave          [SwitchParameter]
+    -MemoryMb                [Int32] = 0
+    -LocalOnly               [SwitchParameter]
     -Package                 [String] = ''
     -Release                 [SwitchParameter]
     -Module                  [String] = ''
@@ -1418,8 +1427,9 @@ scripts/devtest/android-device.ps1
     -KeepRotation            [SwitchParameter]
     -NoRestore               [SwitchParameter]
     -KeepLease               [SwitchParameter]
+    -Holder                  [String] = ''
     -Help             (req)  [SwitchParameter]
-  Exit: 0 - OK; 1 - adb not found, bad arguments, or module/device mismatch; 2 - no online device (or requested DeviceId offline); 3 - device held by another session's lease or ambiguous multi-device selection; 4 - target package not installed; 5 - destructive verb refused (`clear`, missing `-Yes`, or protected device serial); 6 - `pull`: remote path does not exist; 7 - underlying adb failure or uiautomator refusal; 8 - `tap-id` / `tap-label` / `set-text`: node absent, sliver, or under soft keyboard; 9 - `clip-check`: OFF-GLASS defect; 10 - `clip-check -Strict`: CLIPPED defect in current frame; 11 - `font-scale` / `animations-off`: physical device mutation refused without `-Yes`; 12 - `rotary`: target is not a watch; 13 - `state-check` / `restore`: drift remains or `-NoRestore` found drift; 14 - `type` / `set-text`: readback verification mismatch
+  Exit: 0 - OK; 1 - adb not found, bad arguments, or module/device mismatch; 2 - no online device (or requested DeviceId offline); 3 - device held by another session's lease or ambiguous multi-device selection; 4 - target package not installed; 5 - destructive verb refused (`clear`, missing `-Yes`, protected device serial, or physical volume raise/unmute); 6 - `pull`: remote path does not exist; 7 - underlying adb failure, adb call over its time limit, uiautomator refusal, or `boot` that did not complete; 8 - `tap-id` / `tap-label` / `set-text`: node absent, sliver, or under soft keyboard; 9 - `clip-check`: OFF-GLASS defect; 10 - `clip-check -Strict`: CLIPPED defect in current frame; 11 - `font-scale` / `animations-off`: physical device mutation refused without `-Yes`; 12 - `rotary`: target is not a watch; 13 - `state-check` / `restore`: drift remains or `-NoRestore` found drift; 14 - `type` / `set-text`: readback verification mismatch
 ```
 
 ### camera-wysiwyg-selftest.ps1
@@ -1632,18 +1642,47 @@ scripts/devtest/intent-fuzz.ps1
   Exit: 0 sweep finished, no CRASH and no ANR; 1 sweep finished with at least one CRASH or ANR; 2 could not run: not an emulator, device offline, package or aapt2 missing, no cases
 ```
 
+### live-device-load.ps1
+Unified physical-device-safe load-test runner for Android emulators and dedicated test hardware.
+
+```
+scripts/devtest/live-device-load.ps1
+  Unified physical-device-safe load-test runner for Android emulators and dedicated test hardware.
+  Params:
+    -Serial                    (req)  [String]
+    -Orientation                      [String] = 'portrait'  {portrait|landscape}
+    -Package                          [String] = 'com.sza.fastmediasorter.debug'
+    -Profile                          [String] = 'standard'  {smoke|standard|soak}
+    -DurationSeconds                  [Int32] = 0
+    -SampleIntervalSeconds            [Int32] = 0
+    -MonkeyEvents                     [Int32] = 0
+    -Seed                             [Int32] = 579801
+    -GrowthLimitMbPerHour             [Double] = 60.0
+    -SlopeSigmas                      [Double] = 2.0
+    -ActivitiesPerSwitchLimit         [Double] = 0.5
+    -MinAppSwitches                   [Int32] = 8
+    -Pin                              [String] = ''
+    -OutDir                           [String]
+    -SkipLease                        [SwitchParameter]
+    -DryRun                           [SwitchParameter]
+    -Json                             [SwitchParameter]
+  Exit: 0 - PASS (dry-run succeeded, or live run completed with no crash, ANR, restart, or excess memory slope); 1 - FAIL (crash, ANR, process restart, excess PSS slope, or excess Activities growth); 2 - COULD NOT VERIFY (refused serial, adb missing, device offline, package missing, orientation error); 3 - LEASED (target device is currently leased by another session)
+```
+
 ### long-run-sample.ps1
-Sample memory and frame statistics of a long-running app session on an emulator.
+Sample memory and frame statistics of a long-running app session on an emulator or test device.
 
 ```
 scripts/devtest/long-run-sample.ps1
-  Sample memory and frame statistics of a long-running app session on an emulator.
+  Sample memory and frame statistics of a long-running app session on an emulator or test device.
   Params:
     -Verb                  (req)  [String]  {Start|Report|Stop}
     -Serial                (req)  [String]
     -Name                  (req)  [String]
     -Minutes                      [Int32] = 60
     -IntervalMinutes              [Int32] = 5
+    -DurationSeconds              [Int32] = 0
+    -IntervalSeconds              [Int32] = 0
     -GrowthLimitMbPerHour         [Int32] = 60
     -Package                      [String] = 'com.sza.fastmediasorter.debug'
     -OutDir                       [String]
@@ -1664,18 +1703,20 @@ scripts/devtest/maestro-run.ps1
 ```
 
 ### monkey-sweep.ps1
-Seeded adb monkey sweep, one app section per run, on an emulator.
+Seeded adb monkey sweep, one app section per run, on an emulator or dedicated test device.
 
 ```
 scripts/devtest/monkey-sweep.ps1
-  Seeded adb monkey sweep, one app section per run, on an emulator.
+  Seeded adb monkey sweep, one app section per run, on an emulator or dedicated test device.
   Params:
-    -Serial   (req)  [String]
-    -Section         [String[]]
-    -Seed            [Int32] = 0
-    -Events          [Int32] = 0
-    -OutDir          [String]
-  Exit: 2 could not run (not an emulator, device offline, package missing, unknown section) or a
+    -Serial           (req)  [String]
+    -Section                 [String[]]
+    -Seed                    [Int32] = 0
+    -Events                  [Int32] = 0
+    -Package                 [String]
+    -KeepOrientation         [SwitchParameter]
+    -OutDir                  [String]
+  Exit: 2 could not run (refused serial, adb missing, device offline, package missing, unknown section) or a
 ```
 
 ### prerelease-configure.ps1
@@ -1698,14 +1739,19 @@ S4249 pre-release sweep - the phone's device half on several emulators at once.
 scripts/devtest/prerelease-device-half.ps1
   S4249 pre-release sweep - the phone's device half on several emulators at once.
   Params:
-    -DeviceIds         (req)  [String[]]
-    -SelfTestDeviceId  (req)  [String]
-    -Suite                    [String] = 'all'
-    -OutDir                   [String]
-    -Stamp                    [String]
-    -SetupOnly                [SwitchParameter]
-    -SkipSetup                [SwitchParameter]
-    -Json                     [SwitchParameter]
+    -DeviceIds          (req)  [String[]]
+    -SelfTestDeviceId   (req)  [String]
+    -Suite                     [String] = 'all'
+    -OutDir                    [String]
+    -Stamp                     [String]
+    -SetupOnly                 [SwitchParameter]
+    -SkipSetup                 [SwitchParameter]
+    -Json                      [SwitchParameter]
+    -FullWalk                  [SwitchParameter]
+    -PlanOnly                  [SwitchParameter]
+    -WalkSectionsPath          [String]
+    -LastValidPassPath         [String]
+    -LastFailedPath            [String]
   Exit: 0 - every shard flow passed (advisory and flaky outcomes are the verdict's business), the
 ```
 
@@ -2615,6 +2661,15 @@ scripts/devtest/lib/target-device.ps1
   (no param block)
 ```
 
+### test-device-guard.ps1
+Fail-closed device allowlist guard backed by docs/DEVICE_FLEET.md and protected serials.
+
+```
+scripts/devtest/lib/test-device-guard.ps1
+  Fail-closed device allowlist guard backed by docs/DEVICE_FLEET.md and protected serials.
+  (no param block)
+```
+
 ### ui-sweep-device-io.ps1
 S2380 - the device I/O layer of the phone UI sweep: console notes, the timeline, the adb.ps1 child calls, and the node-tree reads.
 
@@ -2757,6 +2812,18 @@ scripts/devtest/lib/target-device.tests/Run-Tests.ps1
   Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
 
+## scripts\devtest\live-device-load.tests
+
+### Run-Tests.ps1
+Fast hermetic contract suite for live-device load-test harness and fleet device guard.
+
+```
+scripts/devtest/live-device-load.tests/Run-Tests.ps1
+  Fast hermetic contract suite for live-device load-test harness and fleet device guard.
+  (no param block)
+  Exit: 0 - every assertion passed; 1 - at least one assertion failed
+```
+
 ## scripts\devtest\maestro-run-tests.tests
 
 ### Run-Tests.ps1
@@ -2765,6 +2832,18 @@ S4249 contract suite for the Maestro runner's pure half: header markers, run ord
 ```
 scripts/devtest/maestro-run-tests.tests/Run-Tests.ps1
   S4249 contract suite for the Maestro runner's pure half: header markers, run order, shard partition, attempt records, the S4413 CLI start timings and the shard-result merge. # Subject: maestro/run-tests.ps1, maestro/lib/flow-selection.ps1, maestro/merge-shard-results.ps1
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
+```
+
+## scripts\devtest\maestro-walk-sections.tests
+
+### Run-Tests.ps1
+FMSAND-5703 contract suite for change-based Maestro walk section selection and carry-forward. # Subject: maestro/lib/walk-sections.ps1, maestro/walk-sections.json, maestro/run-tests.ps1, scripts/devtest/prerelease-device-half.ps1
+
+```
+scripts/devtest/maestro-walk-sections.tests/Run-Tests.ps1
+  FMSAND-5703 contract suite for change-based Maestro walk section selection and carry-forward. # Subject: maestro/lib/walk-sections.ps1, maestro/walk-sections.json, maestro/run-tests.ps1, scripts/devtest/prerelease-device-half.ps1
   (no param block)
   Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
@@ -3245,10 +3324,11 @@ S1495 - OSS notice generator (single source of truth renderer).
 scripts/docs/generate-oss-notices.ps1
   S1495 - OSS notice generator (single source of truth renderer).
   Params:
-    -RepoRoot         [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    -Manifest         [String]
-    -Check            [SwitchParameter]
-    -Quiet            [SwitchParameter]
+    -RepoRoot                [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    -Manifest                [String]
+    -Check                   [SwitchParameter]
+    -AppPayloadsOnly         [SwitchParameter]
+    -Quiet                   [SwitchParameter]
   Exit: 0 artifacts written, or -Check found them current; 1 -Check found drift (regenerate without -Check); 2 could not verify: parser or manifest missing, a shipping coordinate
 ```
 
@@ -3807,7 +3887,7 @@ scripts/document_registry/query.ps1
     -ListVocabulary         [SwitchParameter]
     -RepoRoot               [String] = ''
     -Help                   [SwitchParameter]
-  Exit: 2 = invalid invocation / registry unreadable.
+  Exit: 2 = invalid invocation / registry unreadable, or no record of it in either shape.
 ```
 
 ### suggest_localized_urls.ps1
@@ -5061,8 +5141,9 @@ scripts/quality/assert-help-map.ps1
     -ChangedFiles         [String[]]
     -Gate                 [SwitchParameter]
     -Quiet                [SwitchParameter]
+    -ReleaseMode          [SwitchParameter]
     -Help                 [SwitchParameter]
-  Exit: 0 - the map covers every surface and every page row is complete.; 1 - at least one finding, charged to this run.; 2 - cannot verify: the map, the baseline, the enumerator or the surface sources are missing or unreadable;
+  Exit: 0 - the map covers every surface and every page row is complete, or (between releases) the findings
 ```
 
 ### assert-hook-inventory.ps1
@@ -5221,6 +5302,21 @@ scripts/quality/assert-layout-variant-id-parity.ps1
   Params:
     -Gate          [SwitchParameter]
     -Quiet         [SwitchParameter]
+```
+
+### assert-libvlc-delivery.ps1
+Gate: the hosted libVLC carries only the disclosed GPL parts, its sources sit next to it, and no build but noLegal can reach it (FMSAND-6026).
+
+```
+scripts/quality/assert-libvlc-delivery.ps1
+  Gate: the hosted libVLC carries only the disclosed GPL parts, its sources sit next to it, and no build but noLegal can reach it (FMSAND-6026).
+  Params:
+    -AllowOffline         [SwitchParameter]
+    -SoPath               [String]
+    -ManifestPath         [String]
+    -GhPath               [String]
+    -RepoRoot             [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+  Exit: 0 - every subject agrees with the manifest, or -AllowOffline was passed and the subjects that
 ```
 
 ### assert-lint-baseline-absorption.ps1
@@ -5397,10 +5493,11 @@ The `wear` module's checked-in version must follow the same system as `app_v2`: 
 scripts/quality/assert-module-version-parity.ps1
   The `wear` module's checked-in version must follow the same system as `app_v2`: one identical versionName, and a versionCode derived from the app's by the documented rule.
   Params:
+    -AppGradle               [String] = ''
     -WatchFaceGradle         [String] = ''
     -Gate                    [SwitchParameter]
     -Quiet                   [SwitchParameter]
-  Exit: 0 - clean, both modules state one version under the documented derivation; 1 - versionName differs, the versionCode derivation is broken, or the watch face left the stamp; 2 - cannot verify: a build file is missing or states no version constants
+  Exit: 0 - clean, both modules state one version under the documented derivation; 1 - versionName differs, the versionCode derivation is broken, or the watch face or the
 ```
 
 ### assert-mutation-producer-registration.ps1
@@ -5458,6 +5555,18 @@ scripts/quality/assert-new-string-keys.ps1
     -File                 [String] = 'strings.xml'
     -Quiet                [SwitchParameter]
   Exit: 0 - no added name is unreferenced, or the strings file is not among the changed files.; 1 - under -Gate: at least one added name is unreferenced and not in the baseline.; 2 - cannot verify: no resolvable HEAD, or git grep failed. Never conflated with 0.
+```
+
+### assert-no-ignored-sources.ps1
+Gate: no file under a build input tree is hidden from git by an ignore rule unless it is allowlisted.
+
+```
+scripts/quality/assert-no-ignored-sources.ps1
+  Gate: no file under a build input tree is hidden from git by an ignore rule unless it is allowlisted.
+  Params:
+    -Gate          [SwitchParameter]
+    -Quiet         [SwitchParameter]
+  Exit: 0 nothing unlisted is ignored (or reporting only).; 1 under -Gate: at least one unlisted ignored file.; 2 cannot verify - git could not list the files, or the allowlist is missing.
 ```
 
 ### assert-no-line-budget.ps1
@@ -5815,19 +5924,27 @@ scripts/quality/assert-release-scope-gates.ps1
     -Help                 [SwitchParameter]
     -ReuseFinding         [SwitchParameter]
     -OnlyGroups           [String[]] = @()
+    -Wave                 [String] = 'All'  {All|Detectors|Heavy}
   Exit: 0 every gate passed (or reused this session's own green run under -ReuseFinding). (S4130,
 ```
 
 ### assert-release-tier-closure.ps1
-S4488: the release pre-flight half of the closure battery - every per-ticket gate, at the release tier, over everything that changed since the last release.
+S4488 / FMSAND-5701: the release pre-flight half of the closure battery - every per-ticket gate, at the release tier, over everything that changed since the last release, with per-file pass reuse.
 
 ```
 scripts/quality/assert-release-tier-closure.ps1
-  S4488: the release pre-flight half of the closure battery - every per-ticket gate, at the release tier, over everything that changed since the last release.
+  S4488 / FMSAND-5701: the release pre-flight half of the closure battery - every per-ticket gate, at the release tier, over everything that changed since the last release, with per-file pass reuse.
   Params:
-    -Gate            [SwitchParameter]
-    -Quiet           [SwitchParameter]
-    -BaseRef         [String]
+    -Gate                     [SwitchParameter]
+    -Quiet                    [SwitchParameter]
+    -BaseRef                  [String]
+    -NoCache                  [SwitchParameter]
+    -CachePath                [String]
+    -RepoRoot                 [String]
+    -PostChangeScript         [String]
+    -ChunkBudget              [Int32] = 24000  {range 256..30000}
+    -CampaignId               [String]
+  Exit: 0 every release-tier gate that applies to the set passed (or was validly cached).; 1 a gate failed in at least one chunk.; 2 could not verify (no release tag/BaseRef, no changed files, missing closure script, or a chunk could not verify).
 ```
 
 ### assert-release-tree-binding.ps1
@@ -6032,7 +6149,8 @@ S0440 Phase 04 (widened by S1313) - assert every settings-row layout is classifi
 scripts/quality/assert-settings-catalog-complete.ps1
   S0440 Phase 04 (widened by S1313) - assert every settings-row layout is classified.
   Params:
-    -RepoRoot         [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    -RepoRoot             [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    -ChangedFiles         [String[]]
   Exit: 0 - every discovered layout is classified; every exclusion entry matches a real layout.; 1 - at least one discovered layout is unclassified, or an exclusion entry is stale.; 2 - cannot verify: a required file (either catalog `.kt`, or the exclusions `.json`) is
 ```
 
@@ -6205,18 +6323,13 @@ scripts/quality/assert-splash-brand-sync.ps1
 ```
 
 ### assert-stream-asset-revisions.ps1
-Contract gate: every pinned stream-catalog asset the publisher still owns must keep being published.
+Forwarder to the gate that keeps every pinned stream-catalog asset published, which lives in stream-bank/.
 
 ```
 scripts/quality/assert-stream-asset-revisions.ps1
-  Contract gate: every pinned stream-catalog asset the publisher still owns must keep being published.
-  Params:
-    -Gate                   [SwitchParameter]
-    -Quiet                  [SwitchParameter]
-    -AllowNoCatalog         [SwitchParameter]
-    -RepoRoot               [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    -CatalogRoot            [String] = $env:FMS_CONTRACTS_ROOT
-  Exit: 0 every `default` pinned asset is still produced by the publisher; or NOT APPLICABLE
+  Forwarder to the gate that keeps every pinned stream-catalog asset published, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 passed, or not applicable under -AllowNoCatalog.; 1 a pinned asset would stop being published.; 2 could not verify.
 ```
 
 ### assert-stream-facet-values.ps1
@@ -6709,7 +6822,7 @@ scripts/quality/detekt-scoped.ps1
     -ChangedFiles         [String[]]
     -RepoRoot             [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
     -ConfigPath           [String]
-    -CacheRoot            [String] = (Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1')
+    -CacheRoot            [String] = $(if ($env:GRADLE_USER_HOME) { Join-Path $env:GRADLE_USER_HOME 'caches/modules-2/files-2.1' } else { Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1' })
     -Fix                  [SwitchParameter]
     -VerdictPath          [String]
     -ReportDir            [String]
@@ -6902,7 +7015,7 @@ scripts/quality/prune-detekt-baseline.ps1
     -BaselinePath         [String]
     -SourceRoot           [String]
     -ConfigPath           [String]
-    -CacheRoot            [String] = (Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1')
+    -CacheRoot            [String] = $(if ($env:GRADLE_USER_HOME) { Join-Path $env:GRADLE_USER_HOME 'caches/modules-2/files-2.1' } else { Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1' })
     -Json                 [String]
   Exit: 0 - reported, or pruned. No entry in the fresh scoped run is missing from the operational
 ```
@@ -7637,6 +7750,18 @@ scripts/quality/assert-invoked-tracked.tests/Run-Tests.ps1
   Exit: 0 all cases pass.; 1 at least one case failed.; 2 fixtures could not be prepared.
 ```
 
+## scripts\quality\assert-libvlc-delivery.tests
+
+### Run-Tests.ps1
+Tier: release
+
+```
+scripts/quality/assert-libvlc-delivery.tests/Run-Tests.ps1
+  Tier: release
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
+```
+
 ## scripts\quality\assert-listener-symmetry.tests
 
 ### Run-Tests.ps1
@@ -7774,6 +7899,18 @@ scripts/quality/assert-portal-pages.tests/Run-Tests.ps1
 scripts/quality/assert-positioning-consistency.tests/Run-Tests.ps1
   (no param block)
   Exit: 0 every case passed; 1 at least one case failed
+```
+
+## scripts\quality\assert-release-tier-closure.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/quality/assert-release-tier-closure.ps1 (FMSAND-5701).
+
+```
+scripts/quality/assert-release-tier-closure.tests/Run-Tests.ps1
+  Contract tests for scripts/quality/assert-release-tier-closure.ps1 (FMSAND-5701).
+  (no param block)
+  Exit: 0 every case passed.; 1 at least one case failed.
 ```
 
 ## scripts\quality\assert-release-tree-binding.tests
@@ -8236,20 +8373,20 @@ scripts/quality/lib/check-subject.ps1
 ```
 
 ### detekt-classpath.ps1
-S2112: assembling the detekt CLI classpath out of the gradle dependency cache, split out of
+Read the detekt version pin out of the root build.gradle.kts.
 
 ```
 scripts/quality/lib/detekt-classpath.ps1
-  S2112: assembling the detekt CLI classpath out of the gradle dependency cache, split out of
+  Read the detekt version pin out of the root build.gradle.kts.
   (no param block)
 ```
 
 ### detekt-report.ps1
-S1077: reading detekt's Checkstyle XML report, split out of assert-detekt.ps1 so it can be tested.
+Collect the files detekt reported NEW findings in, for the given modules.
 
 ```
 scripts/quality/lib/detekt-report.ps1
-  S1077: reading detekt's Checkstyle XML report, split out of assert-detekt.ps1 so it can be tested.
+  Collect the files detekt reported NEW findings in, for the given modules.
   (no param block)
 ```
 
@@ -8327,11 +8464,11 @@ scripts/quality/lib/gate-tier.ps1
 ```
 
 ### git-index-membership.ps1
-Split a set of paths into the ones git's index knows and the ones it does not (S2616).
+Verify that a directory is a git work tree, and return its top-level path with forward slashes.
 
 ```
 scripts/quality/lib/git-index-membership.ps1
-  Split a set of paths into the ones git's index knows and the ones it does not (S2616).
+  Verify that a directory is a git work tree, and return its top-level path with forward slashes.
   (no param block)
 ```
 
@@ -8488,6 +8625,15 @@ scripts/quality/lib/post-change-register-new-files.ps1
   (no param block)
 ```
 
+### post-change-script-suite-applicability.ps1
+post-change.ps1's script-suite applicability block, dot-sourced in place (FMSAND-5698 moved it out to keep the facade under the 2000-line ceiling of CLAUDE.md Rule 2).
+
+```
+scripts/quality/lib/post-change-script-suite-applicability.ps1
+  post-change.ps1's script-suite applicability block, dot-sourced in place (FMSAND-5698 moved it out to keep the facade under the 2000-line ceiling of CLAUDE.md Rule 2).
+  (no param block)
+```
+
 ### post-change-step-runners.ps1
 S3150: the step and gate execution surface of scripts/post-change.ps1 - run state, the protocol
 
@@ -8563,11 +8709,11 @@ scripts/quality/lib/source-matchers.ps1
 ```
 
 ### source-scan.ps1
-S1338: one walk of the source tree, many matchers.
+Describe one lexical rule for Invoke-SourceScan.
 
 ```
 scripts/quality/lib/source-scan.ps1
-  S1338: one walk of the source tree, many matchers.
+  Describe one lexical rule for Invoke-SourceScan.
   (no param block)
 ```
 
@@ -8766,6 +8912,7 @@ Refuse a foreground-service type in the standard release that the previous relea
 scripts/release/assert-fgs-types-vs-previous.ps1
   Refuse a foreground-service type in the standard release that the previous release did not ship and the registry does not allow for standard (S4413).
   Params:
+    -Artifact             [String] = 'phone'  {phone|legacy}
     -Manifest             [String]
     -Snapshot             [String]
     -ArchiveRoot          [String]
@@ -8813,7 +8960,7 @@ Refuse a release bundle that shrinks reach against the previous release: a newly
 scripts/release/assert-required-features-vs-previous.ps1
   Refuse a release bundle that shrinks reach against the previous release: a newly required device feature, a higher minSdk or a dropped native ABI (S4668, S4957, contract GOOGLE-PLAY rule 9 and section 4 rung 2).
   Params:
-    -Artifact                    [String] = 'phone'  {phone|wear|watchface}
+    -Artifact                    [String] = 'phone'  {phone|legacy|wear|watchface}
     -Bundle                      [String]
     -Previous                    [String]
     -ArchiveRoot                 [String]
@@ -8928,7 +9075,7 @@ scripts/release/confirm-fgs-snapshot.ps1
   Promote a release's pending foreground-service type snapshot to the confirmed baseline once Google Play production carries that versionCode (S4499).
   Params:
     -VersionCode         [Int64]
-    -Artifact            [String] = 'phone'  {phone|wear|watchface}
+    -Artifact            [String] = 'phone'  {phone|legacy|wear|watchface}
     -ArchiveRoot         [String]
     -Help                [SwitchParameter]
   Exit: 0 - the snapshot is confirmed: promoted now, or already confirmed (phone: fgs-types.json;
@@ -9047,6 +9194,7 @@ scripts/release/publish-play-release.ps1
     -Track                    [String] = 'production'
     -Status                   [String] = 'completed'
     -Aab                      [String]
+    -LegacyAab                [String]
     -VersionCode              [Int32]
     -VersionName              [String]
     -NotesVersionCode         [Int32]
@@ -9126,6 +9274,20 @@ scripts/release/register-play-vitals-task.ps1
   Exit: 0 - done: registered, removed, or the Status of a registered task printed; 1 - Status or Unregister found no task of that name; 2 - could not act: the ScheduledTasks module is unavailable, -At is not a time, or the scheduler refused
 ```
 
+### register-readiness-task.ps1
+Register, remove or inspect the nightly Windows scheduled task that runs the readiness pass (FMSAND-5698).
+
+```
+scripts/release/register-readiness-task.ps1
+  Register, remove or inspect the nightly Windows scheduled task that runs the readiness pass (FMSAND-5698).
+  Params:
+    -Action           [String] = 'Status'  {Register|Unregister|Status}
+    -TaskName         [String] = 'FastMediaSorter-ReadinessPass'
+    -At               [String] = '03:00'
+    -WhatIf           [SwitchParameter]
+  Exit: 0 - done: registered, removed, or the Status of a registered task printed; 1 - Status or Unregister found no task of that name; 2 - could not act: the ScheduledTasks module is unavailable, -At is not a time, or the scheduler refused
+```
+
 ### release-campaign.ps1
 Open, mark, report and close a release campaign (S4413).
 
@@ -9194,6 +9356,23 @@ scripts/release/run-ci-parity.ps1
     -PlanPath         [String]
     -RepoRoot         [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
   Exit: 0 - every selected step exited 0; 1 - at least one selected step failed (it exited non-zero other than 2); 2 - could not verify: an unknown step name, an unreadable plan, or a step that itself
+```
+
+### run-readiness-pass.ps1
+The nightly readiness pass: bring the tree to the release green between releases (FMSAND-5698).
+
+```
+scripts/release/run-readiness-pass.ps1
+  The nightly readiness pass: bring the tree to the release green between releases (FMSAND-5698).
+  Params:
+    -DryRun                          [SwitchParameter]
+    -SkipTranslate                   [SwitchParameter]
+    -Workers                         [Int32] = 4  {range 1..16}
+    -TranslateCommand                [String]
+    -TranslateModel                  [String]
+    -TranslatePermissionMode         [String] = 'bypassPermissions'
+    -RepoRoot                        [String]
+  Exit: 0 every step green, or green after the pass's own fix; -DryRun printed the plan.; 1 a step left a finding; a Draft ticket names each.; 2 a step could not run to a verdict, and no step found a defect.; 3 skipped - a release freeze is held or another readiness pass is alive.
 ```
 
 ### seed-store-shot-media.ps1
@@ -9533,6 +9712,18 @@ scripts/release/run-ci-parity.tests/Run-Tests.ps1
   Exit: 0 - every assertion passed; 1 - an assertion failed; 2 - the script under test is missing
 ```
 
+## scripts\release\run-readiness-pass.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/release/run-readiness-pass.ps1 (FMSAND-5698).
+
+```
+scripts/release/run-readiness-pass.tests/Run-Tests.ps1
+  Contract tests for scripts/release/run-readiness-pass.ps1 (FMSAND-5698).
+  (no param block)
+  Exit: 0 every case passed.; 1 at least one case failed.
+```
+
 ## scripts\release\watch-play-vitals.tests
 
 ### Run-Tests.ps1
@@ -9710,6 +9901,7 @@ scripts/spec_catalog/archive.ps1
     -AllowMissingArtefact         [SwitchParameter]
     -Reason                       [String]
     -FromShipment                 [SwitchParameter]
+    -Sync                         [SwitchParameter]
   Exit: 0 every id archived (including any archived under -AllowMissingArtefact, which is behaviour
 ```
 
@@ -9724,6 +9916,7 @@ scripts/spec_catalog/bulk-update.ps1
     -StatusNote         [String] = $null
     -BatchFile   (req)  [String]
     -BatchJson   (req)  [String]
+    -Sync               [SwitchParameter]
 ```
 
 ### check-audit-recorded.ps1
@@ -9765,7 +9958,8 @@ scripts/spec_catalog/check-capability-recorded.ps1
 ```
 scripts/spec_catalog/check-evidence-durable.ps1
   Params:
-    -Id  (req)  [String]
+    -Id               (req)  [String]
+    -AssumeRelocated         [SwitchParameter]
 ```
 
 ### check-headings-unique.ps1
@@ -9835,6 +10029,7 @@ scripts/spec_catalog/close-and-log.ps1
     -SkipFuncLog             [SwitchParameter]
     -StatusOnly              [SwitchParameter]
     -PostStatus              [SwitchParameter]
+    -Sync                    [SwitchParameter]
     -Help             (req)  [SwitchParameter]
 ```
 
@@ -9846,6 +10041,7 @@ scripts/spec_catalog/close.ps1
     -Id      (req)  [String]
     -Status  (req)  [String]  {Verified|Archived}
     -Reason         [String]
+    -Sync           [SwitchParameter]
 ```
 
 ### complete.ps1
@@ -9889,16 +10085,19 @@ Insert a new spec catalog record. Supply the spec path with -File, or with -Slug
 scripts/spec_catalog/insert.ps1
   Insert a new spec catalog record. Supply the spec path with -File, or with -Slug to auto-build PLAN/Sxxxx_<slug>.md from the freshly allocated id.
   Params:
-    -Name               [String]
-    -File               [String]
-    -Status             [String] = 'Draft'
-    -Tier               [Int32] = -1
-    -Priority           [Int32] = 50  {range 0..100}
-    -Id                 [String]
-    -Slug               [String]
-    -Source             [String] = ''
-    -StatusNote         [String] = ''
-    -Help               [SwitchParameter]
+    -Name                   [String]
+    -File                   [String]
+    -Status                 [String] = 'Draft'
+    -Tier                   [Int32] = -1
+    -Priority               [Int32] = 50  {range 0..100}
+    -Id                     [String]
+    -Slug                   [String]
+    -Source                 [String] = ''
+    -CriticalDefect         [String] = ''  {|data-loss|build-break}
+    -FollowUpKind           [String] = 'finding'  {finding|split}
+    -StatusNote             [String] = ''
+    -Sync                   [SwitchParameter]
+    -Help                   [SwitchParameter]
 ```
 
 ### list-blockneedusertest.ps1
@@ -9963,7 +10162,7 @@ scripts/spec_catalog/plan-tick.ps1
     -Json              [SwitchParameter]
     -Reconcile         [SwitchParameter]
     -Help       (req)  [SwitchParameter]
-  Exit: 0 - every listed step was rewritten.; 1 - a listed step was not found, or a file could not be written.; 2 - usage error, or neither layout holds the requested phase.; 3 - INDEX.md and the phase file disagreed before the write; nothing was written at all.; 4 - a -Checkbox fragment matched no bullet, or matched more than one.
+  Exit: 0 - every listed step was rewritten.; 1 - a listed step was not found, a step's **Check:** failed or timed out, or a file could not be written.; 2 - usage error, or neither layout holds the requested phase.; 3 - INDEX.md and the phase file disagreed before the write; nothing was written at all.; 4 - a -Checkbox fragment matched no bullet, or matched more than one.
 ```
 
 ### preview.ps1
@@ -10008,24 +10207,32 @@ operator CLI for the release plan: the queue file and the two views the ledger r
 scripts/spec_catalog/release-queue.ps1
   operator CLI for the release plan: the queue file and the two views the ledger renders.
   Params:
-    -Reconcile           [SwitchParameter]
-    -SyncLeases          [SwitchParameter]
-    -Validate            [SwitchParameter]
-    -List                [SwitchParameter]
-    -Ready               [SwitchParameter]
-    -WithLeases          [SwitchParameter]
-    -SetCurrent   (req)  [Int32]
-    -Ship         (req)  [SwitchParameter]
-    -Release      (req)  [String] = ''
-    -Version             [String] = ''
-    -Exclude             [String] = ''
-    -DryRun              [SwitchParameter]
-    -KeepCurrent         [SwitchParameter]
-    -Seed         (req)  [SwitchParameter]
-    -Show         (req)  [String]  {Ready|Done}
-    -Since               [String] = ''
-    -Apply               [SwitchParameter]
-    -Help         (req)  [SwitchParameter]
+    -Reconcile            [SwitchParameter]
+    -SyncLeases           [SwitchParameter]
+    -Validate      (req)  [SwitchParameter]
+    -Json                 [SwitchParameter]
+    -MoveTicket    (req)  [String]
+    -Delta                [Nullable`1] = $null
+    -BeforeTicket         [String] = ''
+    -AfterTicket          [String] = ''
+    -Position             [String] = ''  {|Top|Bottom}
+    -ToPackage            [String] = ''
+    -List                 [SwitchParameter]
+    -Ready                [SwitchParameter]
+    -WithLeases           [SwitchParameter]
+    -SetCurrent    (req)  [Int32]
+    -Ship          (req)  [SwitchParameter]
+    -Release       (req)  [String] = ''
+    -Version              [String] = ''
+    -Exclude              [String] = ''
+    -DryRun               [SwitchParameter]
+    -KeepCurrent          [SwitchParameter]
+    -Seed          (req)  [SwitchParameter]
+    -Show          (req)  [String]  {Ready|Done}
+    -Since                [String] = ''
+    -Apply                [SwitchParameter]
+    -Sync                 [SwitchParameter]
+    -Help          (req)  [SwitchParameter]
 ```
 
 ### run-spec-all-queue.ps1
@@ -10128,6 +10335,7 @@ scripts/spec_catalog/spec-next-preflight.ps1
     -Claim                     [SwitchParameter]
     -ClaimAs                   [String] = ''
     -Reason                    [String] = 'spec-next-preflight'
+    -Holder                    [String] = ''
     -RankProjection            [SwitchParameter]
     -AdditionalExclude         [String[]] = @()
     -Help                      [SwitchParameter]
@@ -10159,16 +10367,19 @@ One-process preamble for a ticket-bound skill: resolve the record, claim the lea
 scripts/spec_catalog/spec-preamble.ps1
   One-process preamble for a ticket-bound skill: resolve the record, claim the lease, check drift, query the document registry and print ONE block the skill reads once.
   Params:
-    -Id           (req)  [String]
-    -Reason              [String] = 'spec-preamble'
-    -ProductArea         [String]
-    -Trigger             [String]
-    -NoLease             [SwitchParameter]
-    -Handoff             [String]
-    -Drift               [SwitchParameter]
-    -NoDrift             [SwitchParameter]
-    -Json                [SwitchParameter]
-    -Help         (req)  [SwitchParameter]
+    -Id                (req)  [String]
+    -Reason                   [String] = 'spec-preamble'
+    -ProductArea              [String]
+    -Trigger                  [String]
+    -NoLease                  [SwitchParameter]
+    -Handoff                  [String]
+    -Holder                   [String] = ''
+    -Drift                    [SwitchParameter]
+    -NoDrift                  [SwitchParameter]
+    -Json                     [SwitchParameter]
+    -PrintTicket              [SwitchParameter]
+    -PrintTicketMaxKB         [Int32] = 64
+    -Help              (req)  [SwitchParameter]
   Exit: 0 record resolved and (unless -NoLease) the lease is owned by this session. Drift and the
 ```
 
@@ -10196,6 +10407,7 @@ scripts/spec_catalog/ticket-lease.ps1
     -Force                     [SwitchParameter]
     -StaleMinutes              [Int32] = 0
     -QuietMinutes              [Int32] = 0
+    -Holder                    [String] = ''
     -Help               (req)  [SwitchParameter]
   Exit: 0 - done: claimed, released, or reported.; 1 - error: unreadable store, bad argument shape, write failure.; 2 - refused to look: Clean was asked to judge liveness by a window narrower than the shared
 ```
@@ -10228,6 +10440,8 @@ scripts/spec_catalog/update.ps1
     -Title                  [String]
     -StatusNote             [String] = $null
     -ExpectedStatus         [String]
+    -Sync                   [SwitchParameter]
+    -Check                  [SwitchParameter]
     -Help                   [SwitchParameter]
 ```
 
@@ -10446,286 +10660,65 @@ scripts/spec_catalog/update.tests/Run-Tests.ps1
 ## scripts\streams
 
 ### collect-stream-candidates.ps1
-Collect, validate, maintain, and publish delivery/stream-catalog/streams.csv.
+Forwarder to the stream bank publisher, which lives in stream-bank/.
 
 ```
 scripts/streams/collect-stream-candidates.ps1
-  Collect, validate, maintain, and publish delivery/stream-catalog/streams.csv.
-  Params:
-    -Axis                             [String[]] = @('official', 'livetv', 'genres', 'geo', 'webcam')
-    -LautFmImageBudget                [Int32] = 0
-    -PerQuery                         [Int32] = 20
-    -IptvIdPattern                    [String] = ''
-    -LivenessTimeoutSec               [Int32] = 12
-    -Throttle                         [Int32] = 12
-    -SkipLiveness                     [SwitchParameter]
-    -SkipDeepSignal                   [SwitchParameter]
-    -PreviewOnly                      [SwitchParameter]
-    -CatalogOnly                      [SwitchParameter]
-    -PruneDead                        [SwitchParameter]
-    -RefreshCatalog                   [SwitchParameter]
-    -DryRun                           [SwitchParameter]
-    -NoPublish                        [SwitchParameter]
-    -NoPrune                          [SwitchParameter]
-    -SkipIptvIndex                    [SwitchParameter]
-    -SkipArtwork                      [SwitchParameter]
-    -Publish                          [SwitchParameter]
-    -PublishTag                       [String] = 'delivery-so-v1'
-    -SyncBrowserRoute                 [SwitchParameter]
-    -AllowFaviconlessPublish          [SwitchParameter]
-    -WithFavicons                     [SwitchParameter]
-    -FaviconS2Fallback                [SwitchParameter] = $true
-    -FaviconS2Only                    [SwitchParameter]
-    -AtlasPath                        [String] = 'delivery/stream-catalog/favicon-atlas.png'
-    -BuildCollections                 [SwitchParameter]
-    -CollectionsPath                  [String] = 'delivery/stream-catalog/collections.json'
-    -FaviconTimeoutSec                [Int32] = 8
-    -FaviconThrottle                  [Int32] = 16
-    -LogoCacheDir                     [String] = 'temp/stream-logo-src'
-    -RefreshLogoCache                 [SwitchParameter]
-    -DomainFallback                   [SwitchParameter]
-    -WarmArtworkCache                 [SwitchParameter]
-    -ArtworkCacheOnly                 [SwitchParameter]
-    -NormalizeTopics                  [SwitchParameter]
-    -NormalizeFacets                  [SwitchParameter]
-    -NormalizeNames                   [SwitchParameter]
-    -WithChannelPreviews              [SwitchParameter]
-    -PublishPreviewAtlas              [SwitchParameter]
-    -PreviewAtlasPath                 [String] = 'temp/channel-preview-atlas.webp'
-    -PreviewCoordsPath                [String] = 'temp/channel-preview-coords.json'
-    -PreviewFrameDir                  [String] = 'temp/channel-preview-frames'
-    -RefreshPreviewFrames             [SwitchParameter]
-    -PreviewFromCacheOnly             [SwitchParameter]
-    -SkipCaptureFirst                 [SwitchParameter]
-    -PreviewCaptureTimeoutSec         [Int32] = 20
-    -PreviewThrottle                  [Int32] = 12
-    -PreviewLimit                     [Int32] = 0
-    -WithStreamLogos                  [SwitchParameter]
-    -PublishStreamLogoAtlas           [SwitchParameter]
-    -LogoAtlasPath                    [String] = 'delivery/stream-catalog/stream-logo-atlas.webp'
-    -LogoCoordsPath                   [String] = 'delivery/stream-catalog/stream-logo-coords.json'
-    -LogoLimit                        [Int32] = 0
-    -WithTilePacks                    [SwitchParameter]
-    -PublishTilePacks                 [SwitchParameter]
-    -TilePackRev                      [String] = 'v4'
-    -SheetRev                         [String] = 'v3'
-    -CoordsRev                        [String] = 'v3'
-    -ArtworkPayload                   [String] = 'both'  {both|preview|logo}
-    -PreviewTilePackPath              [String] = 'temp/channel-preview-tiles.zip'
-    -LogoTilePackPath                 [String] = 'temp/stream-logo-tiles.zip'
-    -TilePackQuality                  [Int32] = 80
-    -MaxPreviewTilePackBytes          [Int32] = 50331648
-    -FfmpegPath                       [String] = ''
-    -MaxAtlasBytes                    [Int32] = 31457280
-    -MaxPreviewAtlasBytes             [Int32] = 50331648
-    -MaxLogoAtlasBytes                [Int32] = 50331648
-    -DeepSignal                       [SwitchParameter]
-    -Limit                            [Int32] = 0
-    -SignalBytes                      [Int32] = 16384
-    -SignalMinBytes                   [Int32] = 2048
-    -SignalTimeoutSec                 [Int32] = 8
-    -SkipUnknownRetry                 [SwitchParameter]
-    -UnknownRetryThrottle             [Int32] = 8
-    -UnknownRetryTimeoutSec           [Int32] = 18
-    -ExistingCsv                      [String] = 'delivery/stream-catalog/streams.csv'
-    -OutDir                           [String] = 'temp'
-    -CatalogLivenessReport            [String] = 'temp/stream-catalog-liveness.csv'
-    -PruneFromReport                  [String] = ''
-    -ProviderLossShare                [Double] = 0.35
-    -ProviderLossMin                  [Int32] = 50
-    -AllowProviderLoss                [SwitchParameter]
-    -PruneStatuses                    [String[]] = @('dead')
-    -GenreTags                        [String[]] = @(
-        'sports', 'hip-hop', 'rap', 'country', 'metal', 'folk', 'children', 'kids',
-        'talk', 'comedy', 'blues', 'latin', 'gospel', 'punk', 'soul', 'funk'
-    )
-    -GeoCountries                     [String[]] = @(
-        'JP', 'KR', 'BR', 'MX', 'IN', 'AR', 'TR', 'ZA', 'NG', 'PL', 'SE', 'ID', 'TH', 'EG', 'SA'
-    )
-    -GeoLanguages                     [String[]] = @(
-        'hindi', 'bengali', 'urdu', 'tamil', 'telugu', 'vietnamese', 'thai', 'indonesian',
-        'swahili', 'amharic', 'persian', 'greek', 'hebrew', 'czech', 'hungarian', 'romanian'
-    )
-    -LiveTvCategories                 [String[]] = @(
-        'news', 'documentary', 'movies', 'sports', 'kids', 'music', 'science', 'general'
-    )
+  Forwarder to the stream bank publisher, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 done.; 1 the run failed.; 2 refused invocation; nothing was written.
 ```
 
 ### export-artwork-vectors.ps1
-Generate deterministic STREAM-BANK artwork and negative-case conformance vectors.
+Forwarder to the generator of the artwork conformance vectors, which lives in stream-bank/.
 
 ```
 scripts/streams/export-artwork-vectors.ps1
-  Generate deterministic STREAM-BANK artwork and negative-case conformance vectors.
-  Params:
-    -CatalogRoot         [String] = $env:FMS_CONTRACTS_ROOT
-    -OutDir              [String]
-    -RepoRoot            [String]
-    -FfmpegPath          [String] = ''
-    -Help                [SwitchParameter]
-  Exit: 0 all vectors generated, self-verified, and written with PROVENANCE.txt.; 1 self-verification failed or producer gate refused unexpectedly.; 2 could not verify: missing catalog root, missing stream-catalog/, missing module,
+  Forwarder to the generator of the artwork conformance vectors, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 written.; 1 self-check failed.; 2 could not verify: an input is missing.
+```
+
+### export-bank-contract-vectors.ps1
+Forwarder to the generator of the bank-manifest and identity vectors, which lives in stream-bank/.
+
+```
+scripts/streams/export-bank-contract-vectors.ps1
+  Forwarder to the generator of the bank-manifest and identity vectors, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 written, or identical under -Check.; 1 self-check failed or a difference.; 2 could not verify.
 ```
 
 ### export-facet-tables.ps1
-Export the stream facet tables and vectors into the shared contracts catalog (STREAM-BANK item P.1, P.2).
+Forwarder to the generator of the facet tables, which lives in stream-bank/.
 
 ```
 scripts/streams/export-facet-tables.ps1
-  Export the stream facet tables and vectors into the shared contracts catalog (STREAM-BANK item P.1, P.2).
-  Params:
-    -CatalogRoot         [String] = $env:FMS_CONTRACTS_ROOT
-    -RepoRoot            [String]
-  Exit: 0 every file was written.; 1 the tables are inconsistent (an alias points outside the vocabulary, a line is malformed); nothing
+  Forwarder to the generator of the facet tables, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 written.; 1 the tables are inconsistent.; 2 could not verify: an input is missing.
 ```
 
 ### update-iso6392-table.ps1
-Regenerate the ISO 639-2 table of the stream facet fold from the registration authority's code list.
+Forwarder to the generator of the ISO 639-2 table, which lives in stream-bank/.
 
 ```
 scripts/streams/update-iso6392-table.ps1
-  Regenerate the ISO 639-2 table of the stream facet fold from the registration authority's code list.
-  Params:
-    -SourceFile           [String]
-    -Url                  [String] = 'https://www.loc.gov/standards/iso639-2/ISO-639-2_utf-8.txt'
-    -RepoRoot             [String]
-    -RetiredCodes         [String[]] = @('bh')
-    -Check                [SwitchParameter]
-  Exit: 0 both table files hold what the list produces (written, or unchanged; with -Check, unchanged).; 1 the list is inconsistent with the vocabulary (a vocabulary code absent from it, a duplicate or
+  Forwarder to the generator of the ISO 639-2 table, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 up to date or written.; 1 inconsistent, or different under -Check.; 2 could not verify.
 ```
 
 ## scripts\streams.tests
 
 ### Run-Tests.ps1
-S2126: entry point for the streams.tests suite - runs the folder's Pester specs.
+Forwarder to the offline tests of the stream bank, which lives in stream-bank/.
 
 ```
 scripts/streams.tests/Run-Tests.ps1
-  S2126: entry point for the streams.tests suite - runs the folder's Pester specs.
+  Forwarder to the offline tests of the stream bank, which lives in stream-bank/.
   (no param block)
-  Exit: 0 every Pester test passed.; 1 at least one Pester test failed.; 2 could not verify - missing Pester, zero executed tests, or skipped declared tests.
-```
-
-### StreamPublisher.Artwork.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Artwork.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.BrowserRoute.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.BrowserRoute.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.Collections.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Collections.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.Common.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Common.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.Delivery.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Delivery.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.Discovery.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Discovery.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.Probes.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Probes.Tests.ps1
-  (no param block)
-```
-
-## scripts\streams\modules
-
-### StreamPublisher.Artwork.ps1
-Stream publisher module: favicon download, sprite-atlas packing and artwork index for the stream catalog.
-
-```
-scripts/streams/modules/StreamPublisher.Artwork.ps1
-  Stream publisher module: favicon download, sprite-atlas packing and artwork index for the stream catalog.
-  (no param block)
-```
-
-### StreamPublisher.BrowserRoute.ps1
-Stream publisher module: the browser-readable delivery route of the stream bank (STREAM-BANK 2.16, items AG-AI).
-
-```
-scripts/streams/modules/StreamPublisher.BrowserRoute.ps1
-  Stream publisher module: the browser-readable delivery route of the stream bank (STREAM-BANK 2.16, items AG-AI).
-  (no param block)
-```
-
-### StreamPublisher.Collections.ps1
-Stream publisher module: composes curated stream collections from rules.json and overlay.json over the shipped bank.
-
-```
-scripts/streams/modules/StreamPublisher.Collections.ps1
-  Stream publisher module: composes curated stream collections from rules.json and overlay.json over the shipped bank.
-  (no param block)
-```
-
-### StreamPublisher.Common.ps1
-Stream publisher module: shared URL, name, topic, language and country normalisers used by every other module.
-
-```
-scripts/streams/modules/StreamPublisher.Common.ps1
-  Stream publisher module: shared URL, name, topic, language and country normalisers used by every other module.
-  (no param block)
-```
-
-### StreamPublisher.Delivery.ps1
-Stream publisher module: catalog maintenance, publish-time assertions and the publisher mode dispatch.
-
-```
-scripts/streams/modules/StreamPublisher.Delivery.ps1
-  Stream publisher module: catalog maintenance, publish-time assertions and the publisher mode dispatch.
-  (no param block)
-```
-
-### StreamPublisher.Discovery.ps1
-Stream publisher module: candidate discovery from Radio Browser mirrors and official IPTV sources.
-
-```
-scripts/streams/modules/StreamPublisher.Discovery.ps1
-  Stream publisher module: candidate discovery from Radio Browser mirrors and official IPTV sources.
-  (no param block)
-```
-
-### StreamPublisher.Facets.ps1
-Language and country folding for the stream catalog publisher (STREAM-BANK 2.3, amendment O).
-
-```
-scripts/streams/modules/StreamPublisher.Facets.ps1
-  Language and country folding for the stream catalog publisher (STREAM-BANK 2.3, amendment O).
-  (no param block)
-```
-
-### StreamPublisher.Probes.ps1
-Stream publisher module: liveness probes that classify each catalog row before pruning.
-
-```
-scripts/streams/modules/StreamPublisher.Probes.ps1
-  Stream publisher module: liveness probes that classify each catalog row before pruning.
-  (no param block)
+  Exit: 0 every test passed.; 1 a test failed.; 2 could not verify.
 ```
 
 ## scripts\utils
@@ -10891,11 +10884,11 @@ scripts/utils/build-research-dossier.ps1
 ```
 
 ### build-version-stamp.ps1
-Single home of the build-version derivation: one instant -> one versionName and both modules' versionCode.
+Single home of the build-version derivation: one instant -> one versionName and the versionCode of every family: phone, watch and older-device phone build.
 
 ```
 scripts/utils/build-version-stamp.ps1
-  Single home of the build-version derivation: one instant -> one versionName and both modules' versionCode.
+  Single home of the build-version derivation: one instant -> one versionName and the versionCode of every family: phone, watch and older-device phone build.
   (no param block)
 ```
 
@@ -11007,6 +11000,20 @@ scripts/utils/convert-log.ps1
     -InputFile   (req)  [String]
     -OutputFile         [String] = ""
     -AppId              [String] = "com.sza.fastmediasorter"
+```
+
+### convert-to-filedo-guard.ps1
+Rename file-service cmdlets and [IO] members in own scripts to FileDO guard calls (FMSAND-6003).
+
+```
+scripts/utils/convert-to-filedo-guard.ps1
+  Rename file-service cmdlets and [IO] members in own scripts to FileDO guard calls (FMSAND-6003).
+  Params:
+    -Path          (req)  [String[]]
+    -Operations           [String[]] = @('TestPath')
+    -IncludeLoops         [SwitchParameter]
+    -IncludeTests         [SwitchParameter]
+    -DryRun               [SwitchParameter]
 ```
 
 ### copy-to-drive.ps1
@@ -11133,7 +11140,8 @@ Release every code domain this session holds. Safe no-op if unheld or held by an
 scripts/utils/exit-code-lock.ps1
   Release every code domain this session holds. Safe no-op if unheld or held by another session.
   Params:
-    -Name         [String] = 'Code'
+    -Name           [String] = 'Code'
+    -Reason         [String] = ''
 ```
 
 ### export-anywhere-descriptor-vectors.ps1
@@ -11163,6 +11171,15 @@ scripts/utils/extract-device-logs.ps1
     -PackageName         [String] = "com.sza.fastmediasorter"
 ```
 
+### filedo-cli-steps.ps1
+Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, scheduled tasks, matched files.
+
+```
+scripts/utils/filedo-cli-steps.ps1
+  Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, scheduled tasks, matched files.
+  (no param block)
+```
+
 ### filedo-cli.ps1
 Shared FileDO CLI wrapper with capability probing, friction detection, and native fallbacks.
 
@@ -11170,6 +11187,41 @@ Shared FileDO CLI wrapper with capability probing, friction detection, and nativ
 scripts/utils/filedo-cli.ps1
   Shared FileDO CLI wrapper with capability probing, friction detection, and native fallbacks.
   (no param block)
+```
+
+### filedo-guard.ps1
+File-service checks, reads, atomic writes, directory creation and downloads answered by FileDO.
+
+```
+scripts/utils/filedo-guard.ps1
+  File-service checks, reads, atomic writes, directory creation and downloads answered by FileDO.
+  (no param block)
+```
+
+### filedo-run.ps1
+Supervised FileDO process runner with live echo, log capture, and native Tee-Object fallback.
+
+```
+scripts/utils/filedo-run.ps1
+  Supervised FileDO process runner with live echo, log capture, and native Tee-Object fallback.
+  (no param block)
+```
+
+### filedo-step-stats.ps1
+Reports what the development tools asked of FileDO and times the same steps both ways.
+
+```
+scripts/utils/filedo-step-stats.ps1
+  Reports what the development tools asked of FileDO and times the same steps both ways.
+  Params:
+    -Verb               [String] = 'Report'  {Report|Measure}
+    -Days               [Int32] = 7  {range 1..365}
+    -Top                [Int32] = 15  {range 1..500}
+    -SlowFactor         [Double] = 2
+    -SlowMs             [Double] = 50
+    -Repeat             [Int32] = 3  {range 1..25}
+    -OutFile            [String] = ''
+  Exit: 0 Report printed, or every measured step answered the same both ways.; 1 Measure found a step that answers differently through filedo.; 2 Nothing to do: no records, or filedo is absent.
 ```
 
 ### find-build-artifact.ps1
@@ -11758,6 +11810,20 @@ scripts/utils/restamp-canon.ps1
   Exit: 0 stamp written, already current, or reported under -DryRun.; 1 the write failed.; 2 could not verify: no stamp, a stamp missing a field, no plugin root, or a reader output
 ```
 
+### restore-sza-core-diagnostics.ps1
+Restores and verifies pinned com.sza.core:core-diagnostics Maven artifacts (ANDROID-CORE-ENGINE rule 18).
+
+```
+scripts/utils/restore-sza-core-diagnostics.ps1
+  Restores and verifies pinned com.sza.core:core-diagnostics Maven artifacts (ANDROID-CORE-ENGINE rule 18).
+  Params:
+    -SourceDir          [String] = ''
+    -DestDir            [String] = ''
+    -PinFile            [String] = ''
+    -VerifyOnly         [SwitchParameter]
+  Exit: 0 all pinned artifacts verified (and restored when missing); 1 missing artifact, SHA-256 mismatch, or tampered existing destination file; 2 invalid arguments, unreadable/malformed pin file, path traversal, or zero pin entries
+```
+
 ### review-locale-identical-allowlist.ps1
 S3305: dumps the locale-identical allow-list with the evidence needed to judge each entry, and rewrites it from a reviewed keep-list.
 
@@ -11840,6 +11906,7 @@ scripts/utils/run-spec-queue.ps1
     -RepoRoot                      [String] = ''
     -AgentJson                     [String] = ''
     -ExitOnLimit                   [SwitchParameter]
+    -Compact                       [SwitchParameter]
     -Help                          [SwitchParameter]
   Exit: 2 = invalid invocation - the Claude CLI or the preflight script could not be found or
 ```
@@ -12067,6 +12134,16 @@ scripts/utils/test-agent-lock-queue.ps1
   Exit: 0 - every assertion ran and passed; the sandbox is deleted.; 1 - at least one assertion failed; the sandbox is kept for inspection and its path is printed.; 2 - the sandbox could not be prepared, or its isolation could not be confirmed (some paths.*
 ```
 
+### test-filedo-cli-steps.ps1
+Self-test of scripts/utils/filedo-cli-steps.ps1 through filedo.exe and through the native fallback.
+
+```
+scripts/utils/test-filedo-cli-steps.ps1
+  Self-test of scripts/utils/filedo-cli-steps.ps1 through filedo.exe and through the native fallback.
+  (no param block)
+  Exit: 0 All assertions passed.; 1 One or more assertions failed.
+```
+
 ### test-filedo-cli.ps1
 Self-test suite for scripts/utils/filedo-cli.ps1 in both live FileDO CLI and fallback modes.
 
@@ -12160,8 +12237,9 @@ Withdraw this session's own place in a lock queue, in one domain or across a who
 scripts/utils/withdraw-lock-ticket.ps1
   Withdraw this session's own place in a lock queue, in one domain or across a whole type.
   Params:
-    -Name  (req)  [String]
-  Exit: 0 - withdrawal judged: this session's tickets, if any, are gone. Zero removed is a normal
+    -Name    (req)  [String]
+    -Reason         [String] = ''
+  Exit: 0 - withdrawal judged: this session's tickets, if any, are gone. Zero removed is a normal; 2 - the name is not an accepted queue.; 3 - no -Reason while the session's tickets name several reasons; nothing was withdrawn.
 ```
 
 ### write-codex-handoff.ps1
@@ -12298,6 +12376,30 @@ scripts/utils/devlog-mutex.tests/Run-Tests.ps1
   S3022 - contract suite for scripts/utils/devlog-mutex.ps1.
   (no param block)
   Exit: 0 all cases pass.; 1 at least one case failed.; 2 could not verify - the canon harness is not installed, so case A has nothing to compare
+```
+
+## scripts\utils\filedo-guard.tests
+
+### Run-Tests.ps1
+Test-FmsFileDoPath answers as Test-Path does, through FileDO and natively (FMSAND-6003).
+
+```
+scripts/utils/filedo-guard.tests/Run-Tests.ps1
+  Test-FmsFileDoPath answers as Test-Path does, through FileDO and natively (FMSAND-6003).
+  Params:
+    -Library         [String] = (Join-Path $PSScriptRoot '..\filedo-guard.ps1')
+```
+
+## scripts\utils\filedo-run.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/utils/filedo-run.ps1 (Invoke-FmsFileDoRunLogged).
+
+```
+scripts/utils/filedo-run.tests/Run-Tests.ps1
+  Contract tests for scripts/utils/filedo-run.ps1 (Invoke-FmsFileDoRunLogged).
+  (no param block)
+  Exit: 0 All tests passed; 1 One or more tests failed
 ```
 
 ## scripts\utils\format-kotlin-imports.tests

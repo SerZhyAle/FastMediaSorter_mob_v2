@@ -6,6 +6,8 @@ import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.cloud.NetworkCredentialsResolver
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.data.transfer.TransferStrategy
+import com.sza.fastmediasorter.domain.transfer.DateNotPreservedReason
+import com.sza.fastmediasorter.domain.transfer.TransferDateCaveatCollector
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +15,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.coroutineContext
 
 @Singleton
 class LocalToSftpStrategy @Inject constructor(
@@ -35,11 +38,11 @@ class LocalToSftpStrategy @Inject constructor(
             Timber.e("LocalToSftpStrategy.copy: No credentials for destination $destination")
             return@withContext false
         }
-        
+
         val destRemotePath = extractRemotePath(destination, destCredentials.server, destCredentials.port)
-        
-        // Get source input stream and file size
-        val (inputStream, fileSize) = try {
+
+        // Get source input stream, file size, and modified time
+        val (inputStream, fileSize, lastModifiedMs) = try {
             when (source.scheme) {
                 "file", null -> {
                     val sourceFile = java.io.File(source.path ?: source.toString())
@@ -47,22 +50,13 @@ class LocalToSftpStrategy @Inject constructor(
                         Timber.e("LocalToSftpStrategy.copy: Source file does not exist")
                         return@withContext false
                     }
-                    sourceFile.inputStream() to sourceFile.length()
+                    Triple(sourceFile.inputStream(), sourceFile.length(), sourceFile.lastModified())
                 }
                 "content" -> {
                     val stream = context.contentResolver.openInputStream(source)
                         ?: throw IllegalStateException("Cannot open content:// for reading")
-                    val size = try {
-                        context.contentResolver.query(source, null, null, null, null)?.use { cursor ->
-                            val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
-                            if (cursor.moveToFirst() && sizeIndex >= 0) {
-                                cursor.getLong(sizeIndex)
-                            } else 0L
-                        } ?: 0L
-                    } catch (e: Exception) {
-                        0L
-                    }
-                    stream to size
+                    val (size, modifiedMs) = contentMetadata(source)
+                    Triple(stream, size, modifiedMs)
                 }
                 else -> {
                     Timber.e("LocalToSftpStrategy.copy: Unsupported source scheme ${source.scheme}")
@@ -73,7 +67,7 @@ class LocalToSftpStrategy @Inject constructor(
             Timber.e(e, "LocalToSftpStrategy.copy: Failed to open source")
             return@withContext false
         }
-        
+
         // Upload to SFTP
         val connectionInfo = SftpClient.SftpConnectionInfo(
             host = destCredentials.server,
@@ -82,7 +76,8 @@ class LocalToSftpStrategy @Inject constructor(
             password = destCredentials.password,
             privateKey = destCredentials.privateKey
         )
-        
+        val dateCaveats = coroutineContext[TransferDateCaveatCollector]
+
         return@withContext try {
             inputStream.use { input ->
                 (overwrite || isRemoteNameFree(connectionInfo, destRemotePath)) &&
@@ -91,7 +86,11 @@ class LocalToSftpStrategy @Inject constructor(
                         remotePath = destRemotePath,
                         inputStream = input,
                         fileSize = fileSize,
-                        progressCallback = progressCallback
+                        progressCallback = progressCallback,
+                        modifiedTimeMs = lastModifiedMs.takeIf { it > 0L },
+                        onDateNotPreserved = {
+                            dateCaveats?.record(DateNotPreservedReason.REMOTE_SERVER_IGNORED)
+                        }
                     ).isSuccess
             }
         } catch (e: Exception) {
@@ -119,6 +118,25 @@ class LocalToSftpStrategy @Inject constructor(
         }
     )
 
+    private fun contentMetadata(source: Uri): Pair<Long, Long> = try {
+        context.contentResolver.query(source, null, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use 0L to 0L
+            val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+            val docModIndex = cursor.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+            val mediaModIndex = cursor.getColumnIndex(android.provider.MediaStore.MediaColumns.DATE_MODIFIED)
+            val size = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else 0L
+            val modifiedMs = when {
+                docModIndex >= 0 && !cursor.isNull(docModIndex) -> cursor.getLong(docModIndex)
+                mediaModIndex >= 0 && !cursor.isNull(mediaModIndex) ->
+                    cursor.getLong(mediaModIndex) * MILLIS_PER_SECOND
+                else -> 0L
+            }
+            size to modifiedMs
+        } ?: (0L to 0L)
+    } catch (_: Exception) {
+        0L to 0L
+    }
+
     /**
      * Extract remote path from SFTP URI
      * Example: sftp://server:22/path/to/file.txt -> /path/to/file.txt
@@ -127,5 +145,9 @@ class LocalToSftpStrategy @Inject constructor(
         val full = uri.toString()
         val prefix = "sftp://$host:$port"
         return full.removePrefix(prefix).ifBlank { "/" }
+    }
+
+    private companion object {
+        const val MILLIS_PER_SECOND = 1_000L
     }
 }

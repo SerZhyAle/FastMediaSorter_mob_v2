@@ -4,6 +4,7 @@ import android.content.Context
 import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -54,7 +55,7 @@ class TicketRowAdapter(
         if (canRetry) {
             holder.binding.btnTicketRowRetry.text = row.retryLabel
             holder.binding.btnTicketRowRetry.contentDescription = row.retryLabel
-            holder.binding.btnTicketRowRetry.tooltipText = row.retryLabel
+            TooltipCompat.setTooltipText(holder.binding.btnTicketRowRetry, row.retryLabel)
             holder.binding.btnTicketRowRetry.setOnClickListener { retryAction?.invoke(row) }
         } else {
             holder.binding.btnTicketRowRetry.setOnClickListener(null)
@@ -64,7 +65,7 @@ class TicketRowAdapter(
         holder.binding.ticketRowContent.apply {
             isClickable = canRestore
             isFocusable = canRestore
-            tooltipText = if (canRestore) row.restoreLabel else null
+            TooltipCompat.setTooltipText(this, if (canRestore) row.restoreLabel else null)
             contentDescription = if (canRestore) {
                 listOfNotNull(row.title, row.subtitle, row.restoreLabel).joinToString(", ")
             } else {

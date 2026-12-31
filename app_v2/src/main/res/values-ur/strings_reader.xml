@@ -48,7 +48,7 @@
     <string name="epub_reader_font_size">فونٹ کا سائز</string>
     <string name="epub_reader_line_height">لائن کی اونچائی</string>
     <string name="epub_reader_margin">افقی مارجن</string>
-    <string name="epub_reader_settings">کتاب کی ترتیبات</string>
+    <string name="epub_reader_settings">کتاب کی ظاہری شکل</string>
     <string name="epub_reader_theme">تھیم</string>
     <string name="epub_search_all_chapters">تمام ابواب تلاش کریں۔</string>
     <string name="epub_search_hint">متن تلاش کریں..</string>
@@ -106,4 +106,10 @@
     <string name="text_editor_checklist_state_plain">آئٹم %1$s، عام۔ تیار کے طور پر نشان زد کرنے کے لیے ٹیپ کریں۔</string>
     <string name="text_editor_checklist_state_ready">آئٹم %1$s، تیار۔ مکمل کے طور پر نشان زد کرنے کے لیے ٹیپ کریں۔</string>
     <string name="text_editor_checklist_state_done">آئٹم %1$s، مکمل۔ عام پر واپس لانے کے لیے ٹیپ کریں۔</string>
+    <string name="epub_chapter_title_fallback">باب %1$d</string>
+    <string name="epub_read_aloud_status">بلند آواز میں پڑھا جا رہا ہے</string>
+    <string name="epub_read_aloud_paused">پڑھنا رکا ہوا ہے</string>
+    <string name="epub_read_aloud_pause">پڑھنا روکیں</string>
+    <string name="epub_read_aloud_resume">پڑھنا دوبارہ شروع کریں</string>
+    <string name="epub_read_aloud_stop">پڑھنا بند کریں</string>
 </resources>

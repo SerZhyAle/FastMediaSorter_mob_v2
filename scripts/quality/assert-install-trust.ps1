@@ -65,8 +65,13 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -77,7 +82,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $Root) { $Root = $repoRoot }
 if (-not $Declaration) { $Declaration = Join-Path $PSScriptRoot 'install-trust.psd1' }
 
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) {
     Write-Host "assert-install-trust: COULD NOT VERIFY - root not found: $Root" -ForegroundColor Yellow
     exit 2
 }
@@ -103,8 +108,8 @@ function Add-Finding([string]$kind, [string]$message) {
 
 function Read-RootFile([string]$relative) {
     $full = Join-Path $Root $relative
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return $null }
-    return Get-Content -LiteralPath $full -Raw -Encoding utf8
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) { return $null }
+    return Get-FmsFileDoContent -LiteralPath $full -Raw -Encoding utf8
 }
 
 function Get-PlainText([string]$text) {
@@ -185,10 +190,10 @@ foreach ($surface in $decl.Surfaces) {
 $exempt = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($entry in $decl.Exempt) { [void]$exempt.Add($entry.Prefix) }
 $candidates = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
-foreach ($item in Get-ChildItem -LiteralPath $Root -Force) {
+foreach ($item in Get-FmsFileDoChildItem -LiteralPath $Root -Force) {
     if ($exempt.Contains($item.Name)) { continue }
     if ($item.PSIsContainer) {
-        foreach ($file in Get-ChildItem -LiteralPath $item.FullName -Recurse -File -Include '*.md', '*.html' -ErrorAction SilentlyContinue) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $item.FullName -Recurse -File -Include '*.md', '*.html' -ErrorAction SilentlyContinue) {
             if ($file.FullName -notmatch '[\\/]node_modules[\\/]') { $candidates.Add($file) }
         }
     }
@@ -201,7 +206,7 @@ foreach ($file in $candidates) {
     $relative = [IO.Path]::GetRelativePath($Root, $file.FullName) -replace '\\', '/'
     if ($declared.Contains($relative)) { continue }
     $scanned++
-    $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8
     if ([string]::IsNullOrEmpty($text)) { continue }
     $marker = $decl.Markers | Where-Object { $text.Contains($_) } | Select-Object -First 1
     if ($marker) {
@@ -212,11 +217,11 @@ foreach ($file in $candidates) {
 # CODE - the manifest and the dependency set agree with the "never does" claims.
 $manifestDir = Join-Path $Root (Split-Path -Parent (Split-Path -Parent $decl.ManifestGlob))
 $manifests = @()
-if (Test-Path -LiteralPath $manifestDir) {
-    $manifests = @(Get-ChildItem -Path (Join-Path $Root $decl.ManifestGlob) -File -ErrorAction SilentlyContinue)
+if (Test-FmsFileDoPath -LiteralPath $manifestDir) {
+    $manifests = @(Get-FmsFileDoMatchedFile -Pattern (Join-Path $Root $decl.ManifestGlob))
 }
 foreach ($manifest in $manifests) {
-    $text = Get-Content -LiteralPath $manifest.FullName -Raw -Encoding utf8
+    $text = Get-FmsFileDoContent -LiteralPath $manifest.FullName -Raw -Encoding utf8
     $relative = [IO.Path]::GetRelativePath($Root, $manifest.FullName) -replace '\\', '/'
     foreach ($element in [regex]::Matches($text, '(?s)<uses-permission[^>]*>')) {
         foreach ($permission in $decl.ForbiddenPermissions) {

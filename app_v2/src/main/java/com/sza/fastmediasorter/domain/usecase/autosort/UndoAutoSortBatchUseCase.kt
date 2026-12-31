@@ -29,13 +29,13 @@ class UndoAutoSortBatchUseCase @Inject constructor(
             try {
                 when (record.action) {
                     AutoSortAction.MOVE -> {
-                        val parentDir = record.sourcePath.substringBeforeLast('/')
-                        val desiredName = record.sourcePath.substringAfterLast('/')
-                        val safeName = transferGateway.findFreeName(parentDir, desiredName)
-                            .getOrDefault(desiredName)
-                        val restorePath = "${parentDir.trimEnd('/')}/$safeName"
-                        transferGateway.moveFileToPath(record.destPath, restorePath).getOrThrow()
                         val srcRes = resourceRepository.getResourceById(record.sourceResourceId)
+                        val parentDir = restoreDirectoryOf(record.sourcePath, srcRes?.path)
+                        val safeName = transferGateway.findFreeName(parentDir, record.sourceName)
+                            .getOrDefault(record.sourceName)
+                        val restorePath = "${parentDir.trimEnd('/')}/$safeName"
+                        val restoredPath =
+                            transferGateway.moveFileToPath(record.destPath, restorePath).getOrThrow()
                         val dstRes = resourceRepository.getResourceById(record.targetResourceId)
                         if (srcRes != null && dstRes != null) {
                             mutationRecorder.recordMove(
@@ -44,7 +44,7 @@ class UndoAutoSortBatchUseCase @Inject constructor(
                                 srcRawPath = record.destPath,
                                 dstResourceId = srcRes.id,
                                 dstResourceType = srcRes.type,
-                                dstRawPath = restorePath,
+                                dstRawPath = restoredPath,
                             )
                         }
                     }

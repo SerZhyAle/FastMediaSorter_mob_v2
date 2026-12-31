@@ -21,18 +21,23 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $grammarPs1 = Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1'
 $grammarPy = Join-Path $repoRoot 'scripts/utils/ticket_id_grammar.py'
-if (-not (Test-Path -LiteralPath $grammarPs1) -or -not (Test-Path -LiteralPath $grammarPy)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $grammarPs1) -or -not (Test-FmsFileDoPath -LiteralPath $grammarPy)) {
     Write-Error 'ticket-id-grammar.tests: missing grammar helper script(s).' -ErrorAction Continue
     exit 2
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -60,7 +65,7 @@ function Assert-That([string]$Name, [bool]$Condition, [string]$Detail = '') {
 $sandbox = Join-Path $repoRoot ("temp/scratch/ticket-id-grammar-tests-{0}" -f [guid]::NewGuid().ToString('N'))
 $priorSzaRoot = $env:SZA_PROJECT_ROOT
 try {
-    New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $sandbox | Out-Null
 
     # 1. Live repository profile (^S\d{4}$).
     $livePatterns = @(Get-TicketIdPatterns -RepoRoot $repoRoot)
@@ -89,7 +94,7 @@ try {
             ownLineRegex = '^(timber\.log\.)?Timber\.d\(.*\)$'
         }
     } | ConvertTo-Json -Depth 6
-    [IO.File]::WriteAllText((Join-Path $sandbox '.sza-profile.json'), $migratedProfile, [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $sandbox '.sza-profile.json')) ($migratedProfile) ([Text.UTF8Encoding]::new($false)))
 
     Assert-That '2a. migrated sandbox accepts FMSAND-9001' (Test-TicketId -Id 'FMSAND-9001' -RepoRoot $sandbox) 'FMSAND-9001 rejected'
     Assert-That '2b. migrated sandbox accepts legacy S9001' (Test-TicketId -Id 'S9001' -RepoRoot $sandbox) 'S9001 rejected'
@@ -103,22 +108,24 @@ try {
 
     # 3. assert-no-ticket-logs.ps1 in migrated sandbox.
     foreach ($dir in @('PLAN', 'scripts/quality/lib', 'scripts/utils', 'app_v2/src/main/java/p', 'wear/src/main/java/p', 'temp/metrics')) {
-        New-Item -ItemType Directory -Force -Path (Join-Path $sandbox $dir) | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox $dir) | Out-Null
     }
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-no-ticket-logs.ps1') -Destination (Join-Path $sandbox 'scripts/quality')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-no-release-probes.ps1') -Destination (Join-Path $sandbox 'scripts/quality')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/absent-input.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/changed-files.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/blockneedusertest-probes.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib')
-    Copy-Item -LiteralPath $grammarPs1 -Destination (Join-Path $sandbox 'scripts/utils')
-    [IO.File]::WriteAllText((Join-Path $sandbox 'scripts/quality/blockneedusertest-probe-baseline.txt'), '', [Text.UTF8Encoding]::new($false))
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/assert-no-ticket-logs.ps1') -Destination (Join-Path $sandbox 'scripts/quality') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/assert-no-release-probes.ps1') -Destination (Join-Path $sandbox 'scripts/quality') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/absent-input.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/changed-files.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/blockneedusertest-probes.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib') -Replace -Permanent
+    Copy-FmsFileDoItem -Source $grammarPs1 -Destination (Join-Path $sandbox 'scripts/utils') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli-steps.ps1') -Destination (Join-Path $sandbox 'scripts/utils') -Replace -Permanent
+    (Write-FmsFileDoText ((Join-Path $sandbox 'scripts/quality/blockneedusertest-probe-baseline.txt')) ('') ([Text.UTF8Encoding]::new($false)))
     $catRows = @(
         '{"id":"FMSAND-9001","name":"allowed","status":"BlockNeedUserTest","priority":50,"tier":2,"file":"PLAN/FMSAND-9001_allowed.md"}'
         '{"id":"FMSAND-9002","name":"info-log","status":"In Progress","priority":50,"tier":2,"file":"PLAN/FMSAND-9002_info-log.md"}'
         '{"id":"FMSAND-9003","name":"stale","status":"Implemented","priority":50,"tier":2,"file":"PLAN/FMSAND-9003_stale.md"}'
         '{"id":"S9004","name":"legacy-allowed","status":"BlockNeedUserTest","priority":50,"tier":2,"file":"PLAN/S9004_legacy-allowed.md"}'
     ) -join "`n"
-    [IO.File]::WriteAllText((Join-Path $sandbox 'PLAN/spec-catalog.jsonl'), $catRows + "`n", [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $sandbox 'PLAN/spec-catalog.jsonl')) ($catRows + "`n") ([Text.UTF8Encoding]::new($false)))
     $ktPhone = @(
         'package p'
         'import timber.log.Timber'
@@ -129,7 +136,7 @@ try {
         '    Timber.d("S9004: legacy allowed probe")'
         '}'
     ) -join "`n"
-    [IO.File]::WriteAllText((Join-Path $sandbox 'app_v2/src/main/java/p/Sample.kt'), $ktPhone + "`n", [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $sandbox 'app_v2/src/main/java/p/Sample.kt')) ($ktPhone + "`n") ([Text.UTF8Encoding]::new($false)))
 
     $logGateOut = & $pwshExe -NoProfile -File (Join-Path $sandbox 'scripts/quality/assert-no-ticket-logs.ps1') -Gate 2>&1 | Out-String
     $logGateCode = $LASTEXITCODE
@@ -143,13 +150,13 @@ try {
 
     # 4. assert-no-release-probes.ps1 in migrated sandbox (wear).
     $ktWear = "package p`nimport timber.log.Timber`nfun w() {`n    Timber.d(`"FMSAND-9001: wear probe`")`n}`n"
-    [IO.File]::WriteAllText((Join-Path $sandbox 'wear/src/main/java/p/WearProbe.kt'), $ktWear, [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $sandbox 'wear/src/main/java/p/WearProbe.kt')) ($ktWear) ([Text.UTF8Encoding]::new($false)))
     $relProbeOut = & $pwshExe -NoProfile -File (Join-Path $sandbox 'scripts/quality/assert-no-release-probes.ps1') -Module wear 2>&1 | Out-String
     $relProbeCode = $LASTEXITCODE
     Assert-That '4. assert-no-release-probes detects FMSAND-9001 in wear' ($relProbeCode -eq 1 -and $relProbeOut -match '\[FMSAND-9001\]') "exit=$relProbeCode`n$relProbeOut"
 
     # 5. post-change-closure-ledger.ps1 accepts FMSAND-9001.
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/post-change-closure-ledger.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/post-change-closure-ledger.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib') -Replace -Permanent
     $sandboxLedger = (Join-Path $sandbox 'scripts/quality/lib/post-change-closure-ledger.ps1')
     $ledgerCheck = & $pwshExe -NoProfile -Command @"
         `$env:SZA_PROJECT_ROOT = '$($sandbox.Replace("'", "''"))'
@@ -173,7 +180,7 @@ try {
         $detLog = Join-Path $repoRoot $Matches[1]
         $detDone = [System.IO.Path]::ChangeExtension($detLog, '.done')
         $detDeadline = (Get-Date).AddSeconds(10)
-        while ((Get-Date) -lt $detDeadline -and -not (Test-Path -LiteralPath $detDone)) { Start-Sleep -Milliseconds 150 }
+        while ((Get-Date) -lt $detDeadline -and -not (Test-FmsFileDoPath -LiteralPath $detDone)) { Start-Sleep -Milliseconds 150 }
     }
     Assert-That '7. start-detached accepts -Ticket FMSAND-9001' ($detCode -eq 0 -and $detOut -match 'log=') "exit=$detCode`n$detOut"
 
@@ -189,7 +196,7 @@ try {
 
     # 10. Python helper + ticket_cost.py + play_publishing.py against migrated sandbox.
     $planSpec = Join-Path $sandbox 'PLAN/FMSAND-9001_release.md'
-    [IO.File]::WriteAllText($planSpec, "# Spec`n", [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($planSpec) ("# Spec`n") ([Text.UTF8Encoding]::new($false)))
     $pyUtils = (Join-Path $repoRoot 'scripts/utils') -replace '\\', '/'
     $pyMetrics = (Join-Path $repoRoot 'scripts/metrics') -replace '\\', '/'
     $pyRelease = (Join-Path $repoRoot 'scripts/release') -replace '\\', '/'
@@ -217,14 +224,17 @@ files = pp.go_files('FMSAND-9001')
 assert len(files) == 1 and files[0].name == 'FMSAND-9001_release.md', f'bad go_files: {files}'
 print('PY_OK')
 "@
-    $pyOut = & $pythonExe -c $pyCode 2>&1 | Out-String
+    # A file, not -c: where python is a .cmd shim, cmd.exe cuts a multi-line argument at its first line break.
+    $pyFile = Join-Path $sandbox 'temp/grammar-check.py'
+    (Write-FmsFileDoText ($pyFile) ($pyCode) ([Text.UTF8Encoding]::new($false)))
+    $pyOut = & $pythonExe $pyFile 2>&1 | Out-String
     $pyExit = $LASTEXITCODE
     Assert-That '10. Python grammar, ticket_cost, and play_publishing work with FMSAND-9001' ($pyExit -eq 0 -and $pyOut -match 'PY_OK') "exit=$pyExit`n$pyOut"
 }
 finally {
     if ($null -eq $priorSzaRoot) { Remove-Item Env:SZA_PROJECT_ROOT -ErrorAction SilentlyContinue }
     else { $env:SZA_PROJECT_ROOT = $priorSzaRoot }
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ("ticket-id-grammar.tests: run={0} skipped=0 failed={1}" -f $script:run, $script:fail)

@@ -20,10 +20,15 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'measure-process-throughput.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
     exit 1
 }
@@ -41,18 +46,18 @@ function New-FixtureRoot {
         [switch] $NoQueueDir
     )
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('throughput-tests-' + [guid]::NewGuid().ToString('n').Substring(0, 8))
-    New-Item -ItemType Directory -Path (Join-Path $root 'temp/metrics') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $root 'temp/AGENT-CHAT/progress') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $root 'temp/LOCK-HANDOFF') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $root 'docs') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'temp/metrics') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'temp/AGENT-CHAT/progress') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'temp/LOCK-HANDOFF') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'docs') -Force | Out-Null
     if (-not $NoQueueDir) {
-        New-Item -ItemType Directory -Path (Join-Path $root 'temp/spec-queue') -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $root 'temp/spec-queue/runs-a.jsonl') -Value $RunRows -Encoding UTF8
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'temp/spec-queue') -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'temp/spec-queue/runs-a.jsonl') -Value $RunRows -Encoding UTF8
     }
     if ($Instances -or $null -ne $HoldSecondsMax) {
         $profileDoc = [ordered]@{ runner = [ordered]@{ instances = ($(if ($Instances) { $Instances } else { @{} })) } }
         if ($null -ne $HoldSecondsMax) { $profileDoc['concurrency'] = [ordered]@{ holdSecondsMax = $HoldSecondsMax } }
-        Set-Content -LiteralPath (Join-Path $root '.sza-profile.json') -Value ($profileDoc | ConvertTo-Json -Depth 6) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root '.sza-profile.json') -Value ($profileDoc | ConvertTo-Json -Depth 6) -Encoding UTF8
     }
     $index = 0
     foreach ($event in $LockEvents) {
@@ -67,10 +72,10 @@ function New-FixtureRoot {
             note    = "$($event.Verb) $($event.Domain)"
         }
         $name = '{0:D4}_lock_{1}.json' -f $index, $event.Agent
-        Set-Content -LiteralPath (Join-Path $root "temp/AGENT-CHAT/progress/$name") -Value ($record | ConvertTo-Json -Depth 5) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root "temp/AGENT-CHAT/progress/$name") -Value ($record | ConvertTo-Json -Depth 5) -Encoding UTF8
     }
-    Set-Content -LiteralPath (Join-Path $root 'temp/metrics/gate-executions.jsonl') -Value $GateRows -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $root 'docs/BUILD_TEST_FAST_PATH.md') -Value @(
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'temp/metrics/gate-executions.jsonl') -Value $GateRows -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'docs/BUILD_TEST_FAST_PATH.md') -Value @(
         '| target | measured | window |',
         '|---|---|---|',
         '| `a.ps1 fk` | 14.1 s | foreground |'
@@ -228,8 +233,8 @@ try {
             '{"id":"S0012","model":"opus","policy":"shape","statusBefore":"Draft","moved":true,"minutes":20,"finishedAt":"2026-06-01T14:00:00"}'
         )
         $script:roots += $root
-        New-Item -ItemType Directory -Path (Join-Path $root 'PLAN') -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $root 'PLAN/spec-catalog.jsonl') -Encoding UTF8 -Value @(
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'PLAN') -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'PLAN/spec-catalog.jsonl') -Encoding UTF8 -Value @(
             '{"id":"S0010","tier":2}', '{"id":"S0011","tier":2}'
         )
         $json = (Invoke-Summary @('-Root', $root, '-Since', '2026-05-01', '-Until', '2026-07-01', '-Json')).Text | ConvertFrom-Json
@@ -254,7 +259,7 @@ try {
             @{ Name = 'check_fast_app_v2_Code_20260601_105000.log'; Header = 'Queued: 2026-06-01 10:50:00'; Domain = 'Build.Phone' }
         )
         foreach ($log in $logs) {
-            Set-Content -LiteralPath (Join-Path $root "temp/$($log.Name)") -Encoding UTF8 -Value @(
+            Set-FmsFileDoContent -LiteralPath (Join-Path $root "temp/$($log.Name)") -Encoding UTF8 -Value @(
                 '=== Fast Check Log ===', $log.Header, "Build Domains: $($log.Domain)"
             )
         }
@@ -277,9 +282,7 @@ try {
     }
 }
 finally {
-    foreach ($root in $roots) {
-        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-    }
+    Remove-FmsFileDoItem -Path $roots -Permanent -IgnoreErrors
 }
 
 if ($failures -gt 0) {

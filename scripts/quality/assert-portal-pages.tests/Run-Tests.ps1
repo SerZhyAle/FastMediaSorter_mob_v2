@@ -24,9 +24,14 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path $RepoRoot 'scripts/quality/assert-portal-pages.ps1'
-if (-not (Test-Path -LiteralPath $gate)) { Write-Error "missing: $gate" -ErrorAction Continue; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $gate)) { Write-Error "missing: $gate" -ErrorAction Continue; exit 2 }
 . (Join-Path $RepoRoot 'scripts/docs/lib/portal-fingerprint.ps1')
 
 $script:failures = 0
@@ -42,8 +47,8 @@ function Invoke-Gate([string]$Root, [string]$Dimension = 'all', [string[]]$Extra
 
 function Write-Text([string]$Root, [string]$Relative, [string]$Text) {
     $path = Join-Path $Root $Relative
-    $null = New-Item -ItemType Directory -Force (Split-Path -Parent $path)
-    [IO.File]::WriteAllText($path, $Text, [Text.UTF8Encoding]::new($false))
+    $null = New-FmsFileDoItem -ItemType Directory -Force (Split-Path -Parent $path)
+    (Write-FmsFileDoText ($path) ($Text) ([Text.UTF8Encoding]::new($false)))
 }
 
 function Write-Manifest([string]$Root, [string]$Sections) {
@@ -59,7 +64,7 @@ function Write-Renderer([string]$Root, [int]$Code) {
 
 function New-Portal {
     $root = Join-Path ([IO.Path]::GetTempPath()) ("portal-pages-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    $null = New-Item -ItemType Directory -Force $root
+    $null = New-FmsFileDoItem -ItemType Directory -Force $root
     # English comes first: each translation records the fingerprint of the English body it was rebuilt from.
     foreach ($lang in 'en', 'ru', 'uk') {
         $suffix = if ($lang -eq 'en') { '' } else { "-$lang" }
@@ -90,7 +95,7 @@ try {
 
     Write-Host 'case: a translation behind its English page'
     $site = New-Portal; $sites.Add($site)
-    Add-Content -LiteralPath (Join-Path $site 'docs/portal/index.md') -Value 'A new sentence.'
+    Add-FmsFileDoContent -LiteralPath (Join-Path $site 'docs/portal/index.md') -Value 'A new sentence.'
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 3 -and $r.Output -match 'freshness: index-ru\.md') 'a stale translation is an advisory per change'
     $r = Invoke-Gate $site 'freshness' @('-Strict')
@@ -116,13 +121,13 @@ try {
 
     Write-Host 'case: a missing language variant'
     $site = New-Portal; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'docs/portal/windows-servers-uk.md')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'docs/portal/windows-servers-uk.md') -Permanent
     $r = Invoke-Gate $site 'variants'
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "section 'windows-servers' lacks its uk variant") 'the gate refuses a section published in two languages'
 
     Write-Host 'case: a picture in two languages'
     $site = New-Portal; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'docs/portal/diagrams/three-ways-ru.svg')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'docs/portal/diagrams/three-ways-ru.svg') -Permanent
     $r = Invoke-Gate $site 'variants'
     Assert-That ($r.Exit -eq 1 -and $r.Output -match 'diagrams/three-ways-ru\.svg is missing') 'the gate refuses a picture missing one language'
 
@@ -158,11 +163,11 @@ try {
 
     Write-Host 'case: the manifest is missing'
     $site = New-Portal; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'scripts/docs/portal-sections.json')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'scripts/docs/portal-sections.json') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY') 'the gate exits 2 when the manifest is missing'
 } finally {
-    foreach ($s in $sites) { Remove-Item -LiteralPath $s -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $sites -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) { Write-Host "assert-portal-pages tests: FAIL ($script:failures)" -ForegroundColor Red; exit 1 }

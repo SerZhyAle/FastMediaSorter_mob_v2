@@ -228,7 +228,6 @@
     <string name="touch_zone_previous">PRECEDENTE</string>
     <string name="touch_zone_rename">RINOMINARE</string>
     <string name="touch_zone_slideshow">PRESENTAZIONE DI DIAPOSITIVE</string>
-    <string name="touch_zones_help">Guida: mostra le zone touch</string>
     <string name="touch_zones_legend_title">Legenda delle zone di contatto:</string>
     <string name="touch_zones_overlay_zoneBack_text">INDIETRO</string>
     <string name="touch_zones_overlay_zoneCommandPanel_text">PANNELLO DI COMANDO</string>

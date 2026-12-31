@@ -13,33 +13,35 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingEnd="@dimen/token_spacing_8">
+        android:orientation="vertical">
 
+        <!-- The button lives inside the toolbar so one primary background spans the whole row. -->
         <com.sza.fastmediasorter.ui.common.widget.StandardToolbar
             android:id="@+id/toolbar"
             style="@style/Widget.FastMediaSorter.Toolbar.Primary"
-            android:layout_width="@dimen/match_constraint"
+            android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:layout_weight="1"
             app:navigationIcon="@drawable/ic_arrow_back"
-            app:title="@string/compare_screen_title" />
+            app:title="@string/compare_screen_title">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSyncZoom"
-            style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checkable="true"
-            android:checked="true"
-            android:clickable="true"
-            android:contentDescription="@string/compare_sync_zoom"
-            android:focusable="true"
-            android:foreground="@drawable/focus_button_background"
-            android:nextFocusDown="@id/paneFirst"
-            android:text="@string/compare_sync_zoom"
-            app:icon="@drawable/ic_sync" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSyncZoom"
+                style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="@dimen/token_spacing_8"
+                android:checkable="true"
+                android:checked="true"
+                android:clickable="true"
+                android:contentDescription="@string/compare_sync_zoom"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:nextFocusDown="@id/paneFirst"
+                android:text="@string/compare_sync_zoom"
+                app:icon="@drawable/ic_sync" />
+
+        </com.sza.fastmediasorter.ui.common.widget.StandardToolbar>
 
     </LinearLayout>
 

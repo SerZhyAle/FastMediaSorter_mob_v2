@@ -12,33 +12,43 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <LinearLayout
+    <com.sza.fastmediasorter.ui.common.widget.WordSafeTitleRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
         android:layout_marginBottom="12dp">
 
         <TextView
             android:id="@+id/tvPlaybackControlTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/control"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <include layout="@layout/view_dialog_help_button" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnClosePlaybackControl"
-            style="@style/Widget.Material3.Button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:focusable="true"
-            android:focusableInTouchMode="false"
-            android:text="@string/playback_control_done" />
-    </LinearLayout>
+            android:paddingEnd="@dimen/token_spacing_4"
+            android:ellipsize="end"
+            android:hyphenationFrequency="none"
+            android:maxLines="2"
+            android:text="@string/control"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <include layout="@layout/view_dialog_help_button" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnClosePlaybackControl"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:focusable="true"
+                android:focusableInTouchMode="false"
+                android:minWidth="0dp"
+                android:paddingHorizontal="@dimen/padding_normal"
+                android:text="@string/playback_control_done" />
+        </LinearLayout>
+    </com.sza.fastmediasorter.ui.common.widget.WordSafeTitleRow>
 
     <com.sza.fastmediasorter.ui.common.widget.MaxHeightLinearLayout
         android:id="@+id/playbackResizableArea"
@@ -58,7 +68,7 @@
 
             <com.google.android.material.button.MaterialButtonToggleGroup
                 android:id="@+id/groupPlaybackSections"
-                android:layout_width="96dp"
+                android:layout_width="112dp"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 app:selectionRequired="true"
@@ -72,8 +82,11 @@
                     android:ellipsize="end"
                     android:focusable="true"
                     android:focusableInTouchMode="false"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:minHeight="56dp"
+                    android:minWidth="0dp"
+                    android:paddingEnd="@dimen/token_spacing_4"
+                    android:paddingStart="@dimen/token_spacing_4"
                     android:text="@string/playback_control_tab_volume"
                     android:textAllCaps="false"
                     android:textSize="11sp"
@@ -89,8 +102,11 @@
                     android:ellipsize="end"
                     android:focusable="true"
                     android:focusableInTouchMode="false"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:minHeight="@dimen/playback_section_tab_min_height"
+                    android:minWidth="0dp"
+                    android:paddingEnd="@dimen/token_spacing_4"
+                    android:paddingStart="@dimen/token_spacing_4"
                     android:text="@string/playback_control_tab_balance"
                     android:textAllCaps="false"
                     android:textSize="@dimen/text_size_11sp"
@@ -106,8 +122,11 @@
                     android:ellipsize="end"
                     android:focusable="true"
                     android:focusableInTouchMode="false"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:minHeight="56dp"
+                    android:minWidth="0dp"
+                    android:paddingEnd="@dimen/token_spacing_4"
+                    android:paddingStart="@dimen/token_spacing_4"
                     android:text="@string/playback_control_tab_audio"
                     android:textAllCaps="false"
                     android:textSize="11sp"
@@ -123,8 +142,11 @@
                     android:ellipsize="end"
                     android:focusable="true"
                     android:focusableInTouchMode="false"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:minHeight="56dp"
+                    android:minWidth="0dp"
+                    android:paddingEnd="@dimen/token_spacing_4"
+                    android:paddingStart="@dimen/token_spacing_4"
                     android:text="@string/playback_control_tab_subtitles"
                     android:textAllCaps="false"
                     android:textSize="11sp"
@@ -140,8 +162,11 @@
                     android:ellipsize="end"
                     android:focusable="true"
                     android:focusableInTouchMode="false"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:minHeight="56dp"
+                    android:minWidth="0dp"
+                    android:paddingEnd="@dimen/token_spacing_4"
+                    android:paddingStart="@dimen/token_spacing_4"
                     android:text="@string/playback_settings_3d_tab"
                     android:textAllCaps="false"
                     android:textSize="11sp"
@@ -157,12 +182,15 @@
                     android:ellipsize="end"
                     android:focusable="true"
                     android:focusableInTouchMode="false"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:minHeight="56dp"
+                    android:minWidth="0dp"
+                    android:paddingEnd="@dimen/token_spacing_4"
+                    android:paddingStart="@dimen/token_spacing_4"
                     android:text="@string/playback_control_tab_hue"
                     android:textAllCaps="false"
                     android:textSize="11sp"
-                    app:icon="@drawable/ic_settings"
+                    app:icon="@drawable/ic_color_palette"
                     app:iconGravity="top"
                     app:iconPadding="2dp" />
 
@@ -174,12 +202,15 @@
                     android:ellipsize="end"
                     android:focusable="true"
                     android:focusableInTouchMode="false"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:minHeight="56dp"
+                    android:minWidth="0dp"
+                    android:paddingEnd="@dimen/token_spacing_4"
+                    android:paddingStart="@dimen/token_spacing_4"
                     android:text="@string/playback_control_tab_brightness"
                     android:textAllCaps="false"
                     android:textSize="11sp"
-                    app:icon="@drawable/ic_night_mode"
+                    app:icon="@drawable/ic_gesture_action_brightness_high"
                     app:iconGravity="top"
                     app:iconPadding="2dp" />
 
@@ -191,8 +222,11 @@
                     android:ellipsize="end"
                     android:focusable="true"
                     android:focusableInTouchMode="false"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:minHeight="56dp"
+                    android:minWidth="0dp"
+                    android:paddingEnd="@dimen/token_spacing_4"
+                    android:paddingStart="@dimen/token_spacing_4"
                     android:text="@string/playback_control_tab_speed"
                     android:textAllCaps="false"
                     android:textSize="11sp"
@@ -416,7 +450,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:orientation="vertical"
-                            android:paddingEnd="8dp">
+                            android:paddingEnd="@dimen/playback_control_row_padding">
 
                             <TextView
                                 android:id="@+id/tvStereoFlatLabel"
@@ -477,7 +511,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:orientation="vertical"
-                            android:paddingStart="8dp">
+                            android:paddingStart="@dimen/playback_control_row_padding">
 
                             <TextView
                                 android:id="@+id/tvStereoSphericalLabel"
@@ -587,6 +621,8 @@
                                 android:layout_height="wrap_content"
                                 android:focusable="true"
                                 android:focusableInTouchMode="false"
+                                android:paddingStart="@dimen/playback_control_row_padding"
+                                android:paddingEnd="@dimen/playback_control_row_padding"
                                 android:text="@string/reset" />
                         </LinearLayout>
 
@@ -636,6 +672,8 @@
                                 android:layout_height="wrap_content"
                                 android:focusable="true"
                                 android:focusableInTouchMode="false"
+                                android:paddingStart="@dimen/playback_control_row_padding"
+                                android:paddingEnd="@dimen/playback_control_row_padding"
                                 android:text="@string/reset" />
                         </LinearLayout>
 
@@ -716,6 +754,8 @@
                                 android:layout_marginTop="6dp"
                                 android:focusable="true"
                                 android:focusableInTouchMode="false"
+                                android:paddingStart="@dimen/playback_control_row_padding"
+                                android:paddingEnd="@dimen/playback_control_row_padding"
                                 android:text="@string/reset" />
                         </LinearLayout>
 

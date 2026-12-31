@@ -20,7 +20,7 @@
     Which module to lint: app_v2 or wear.
 
 .PARAMETER Flavor
-    Standard (default) or Legacy - app_v2 only. Legacy lints against minSdk 23 for NewApi (S3891).
+    Standard (default) or Legacy - app_v2 only. Legacy lints against minSdk 24 for NewApi (S3891).
 
 .PARAMETER Regenerate
     Delete the module's lint-baseline.xml first, so the run rewrites it from the current tree.
@@ -52,7 +52,7 @@ param(
     [ValidateSet('app_v2', 'wear')]
     [string]$Module,
 
-    # S3891: NewApi is judged against each flavor's own minSdk, and legacy (23) sits below the
+    # S3891: NewApi is judged against each flavor's own minSdk, and legacy (24) sits below the
     # standard floor (26), so a standard-only lint run never sees an API 24-25 call that crashes legacy.
     [ValidateSet('Standard', 'Legacy')]
     [string]$Flavor = 'Standard',
@@ -61,6 +61,9 @@ param(
     [string]$Reason,
     [switch]$Quiet
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
 
 $ErrorActionPreference = "Stop"
 
@@ -73,6 +76,7 @@ if ($Regenerate -and -not $Reason) {
 $domain = if ($Module -eq 'wear') { 'Build.Wear' } else { 'Build.Phone' }
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\quality\lib\check-subject.ps1"
 Enter-BuildLockOrExit -Reason "check-lint.ps1 -Module $Module" -Domain $domain
 try {
@@ -82,8 +86,8 @@ try {
 
     $baseline = Join-Path $projectRoot "$Module\lint-baseline.xml"
     if ($Regenerate) {
-        if (Test-Path -LiteralPath $baseline) {
-            Remove-Item -LiteralPath $baseline -Force
+        if (Test-FmsFileDoPath -LiteralPath $baseline) {
+            Remove-FmsFileDoItem -Path $baseline -Permanent
             Write-Host "Deleted $Module\lint-baseline.xml - this run rewrites it." -ForegroundColor Yellow
         }
         else {
@@ -129,7 +133,7 @@ try {
     # freshly recorded finding for a passing check. The file existing is the verdict that matters
     # here, so only a regeneration that produced nothing is a failure.
     if ($Regenerate) {
-        if (Test-Path -LiteralPath $baseline) {
+        if (Test-FmsFileDoPath -LiteralPath $baseline) {
             Write-Host "`nBaseline regenerated: $Module\lint-baseline.xml" -ForegroundColor Green
             $absorption = Join-Path $projectRoot 'scripts\quality\assert-lint-baseline-absorption.ps1'
             & pwsh -NoProfile -File $absorption -Module $Module -Update -Reason $Reason
@@ -146,7 +150,7 @@ try {
 
     if ($gradleExit -ne 0) {
         Write-Host "`nLint FAILED for $Module (gradle exit $gradleExit)." -ForegroundColor Red
-        if (Test-Path -LiteralPath $xmlReport) {
+        if (Test-FmsFileDoPath -LiteralPath $xmlReport) {
             Write-Host "Report: $Module\build\reports\lint-results.xml" -ForegroundColor Gray
         }
         # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
@@ -154,7 +158,7 @@ try {
         exit 2
     }
 
-    if (-not (Test-Path -LiteralPath $xmlReport)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $xmlReport)) {
         Write-Error "No lint XML report at $xmlReport - lint reported success without producing one." -ErrorAction Continue
         exit 2
     }

@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.remote.sftp.anywhere
 
+import com.sza.fastmediasorter.core.network.isExpectedOfflineIo
 import timber.log.Timber
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -29,15 +30,27 @@ internal enum class ControlStreamEnd(val label: String) {
     OTHER("other i/o failure"),
     ;
 
-    /** One line per end, keeping the `control stream lost` prefix; [failure] adds its stack when there was one. */
+    /** One line per end, keeping the `control stream lost` prefix; [failure] adds its stack when unexpected. */
     fun report(failure: IOException?, sessionAgeMs: Long, silentMs: Long) {
-        Timber.i(
-            failure,
-            "SftpServerTunnelManager: control stream lost (%s, session %d s, silent %d s)",
-            label,
-            sessionAgeMs / MILLIS_PER_SECOND,
-            silentMs / MILLIS_PER_SECOND,
-        )
+        val expectedWithoutStack = this == DETACHED || this == KEEPALIVE_MISSED || failure.isExpectedOfflineIo()
+        if (failure == null || expectedWithoutStack) {
+            val detail = if (failure == null) "" else ", ${failure.javaClass.simpleName}: ${failure.message}"
+            Timber.i(
+                "SftpServerTunnelManager: control stream lost (%s, session %d s, silent %d s%s)",
+                label,
+                sessionAgeMs / MILLIS_PER_SECOND,
+                silentMs / MILLIS_PER_SECOND,
+                detail,
+            )
+        } else {
+            Timber.i(
+                failure,
+                "SftpServerTunnelManager: control stream lost (%s, session %d s, silent %d s)",
+                label,
+                sessionAgeMs / MILLIS_PER_SECOND,
+                silentMs / MILLIS_PER_SECOND,
+            )
+        }
     }
 
     companion object {

@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.BrowseViewModel
 import com.sza.fastmediasorter.ui.browse.MediaFileAdapter
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
+import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -45,6 +46,9 @@ class BrowseObserverManager(
     private val setShowPdfThumbnails: (Boolean) -> Unit
 ) {
 
+    internal var onRetryUnreachable: () -> Unit = {}
+    internal var onDriveSignIn: () -> Unit = {}
+
     // S0293: ticker that re-fires the `fileOpsInOverflowMenu` observer when the host Activity
     // enters or leaves a multi-window / DeX container. The runtime capability is not a Flow,
     // so we bump this counter from `notifyMultiWindowModeChanged()` to force `combine` to
@@ -52,6 +56,17 @@ class BrowseObserverManager(
     private val multiWindowTick = MutableStateFlow(0)
 
     private val mediaAccess = BrowseMediaAccessManager(activity) { viewModel.reloadFiles() }
+
+    private val driveScopeBanner = BrowseDriveScopeBannerManager(activity, binding, viewModel)
+
+    private val unreachableBanner = BrowseUnreachableBannerManager(
+        context = activity,
+        binding = binding,
+        onRetry = { onRetryUnreachable() },
+        onDismissAlert = viewModel::dismissUnreachableAlert,
+        onExpandAlert = viewModel::expandUnreachableAlert,
+        onDriveSignIn = { onDriveSignIn() },
+    )
 
     fun startAll() {
         lifecycleOwner.lifecycle.addObserver(mediaAccess)
@@ -139,8 +154,12 @@ class BrowseObserverManager(
     private fun observeFileListUiState() {
         val ctx = binding.root.context
         lifecycleOwner.collectOnLifecycle(
-            combine(viewModel.fileListUiState, viewModel.state) { uiState, state -> uiState to state }
-        ) { (uiState, state) ->
+            combine(
+                viewModel.fileListUiState,
+                viewModel.state,
+                viewModel.isDriveScopeNoticeDue
+            ) { uiState, state, isDriveNoticeDue -> Triple(uiState, state, isDriveNoticeDue) }
+        ) { (uiState, state, isDriveNoticeDue) ->
             val isLoading = uiState == UiState.Loading ||
                 (uiState is UiState.Content && uiState.isRefreshing)
             binding.layoutProgress.isVisible = isLoading
@@ -148,16 +167,7 @@ class BrowseObserverManager(
 
             if (!isLoading) binding.swipeRefreshLayout.isRefreshing = false
 
-            val progressMessage = when {
-                state.isSorting -> binding.root.context.getString(R.string.sorting_in_progress)
-                state.resource?.type == ResourceType.SMB && state.loadingProgress > 0 -> {
-                    val estimatedCount = state.totalFileCount?.takeIf { it > state.loadingProgress }
-                    val scanCounter = estimatedCount?.let { "${state.loadingProgress} / ~$it" }
-                        ?: state.loadingProgress.toString()
-                    binding.root.context.getString(R.string.scanning_progress, scanCounter)
-                }
-                else -> binding.root.context.getString(R.string.loading)
-            }
+            val progressMessage = formatProgressMessage(state)
             binding.tvProgressMessage.text = progressMessage
             binding.tvProgressMessage.contentDescription = progressMessage
             binding.layoutProgress.contentDescription = progressMessage
@@ -167,15 +177,21 @@ class BrowseObserverManager(
                 (adapter.itemCount == 0 || state.mediaFiles.isEmpty())
             binding.errorStateView.isVisible = shouldShowError
 
+            unreachableBanner.render(
+                unreachableState = state.unreachableState,
+                hasVisibleList = state.mediaFiles.isNotEmpty() && !shouldShowError,
+            )
+
             val shouldShowEmpty = shouldShowEmptyState(uiState, state)
             binding.emptyStateView.isVisible = shouldShowEmpty
 
-            if (shouldShowEmpty) {
+            // The Drive notice explains the empty list on its own; the ordinary reasons would only repeat it.
+            if (shouldShowEmpty && !driveScopeBanner.render(isDriveNoticeDue)) {
                 renderEmptyState(ctx, state)
             }
 
             if (shouldShowError && uiState is UiState.Error) {
-                binding.tvErrorMessage.text = uiState.message
+                binding.tvErrorMessage.text = state.unreachableState?.message ?: uiState.message
             }
 
             if (!isLoading) {
@@ -186,6 +202,22 @@ class BrowseObserverManager(
                         "(itemCount=$actualItemCount, filesStillPending=$filesStillPending)"
                 )
             }
+        }
+    }
+
+    private fun formatProgressMessage(state: BrowseState): String {
+        val ctx = binding.root.context
+        val resource = state.resource
+        return when {
+            state.isSorting -> ctx.getString(R.string.sorting_in_progress)
+            resource?.type == ResourceType.SMB && state.loadingProgress > 0 -> {
+                val priorCount = resource.fileCount.takeIf { resource.lastBrowseDate != null && it > 0 }
+                val estimatedCount = (state.totalFileCount ?: priorCount)?.takeIf { it > state.loadingProgress }
+                val scanCounter = estimatedCount?.let { "${state.loadingProgress} / ~$it" }
+                    ?: state.loadingProgress.toString()
+                ctx.getString(R.string.scanning_progress, scanCounter)
+            }
+            else -> ctx.getString(R.string.loading)
         }
     }
 
@@ -200,6 +232,8 @@ class BrowseObserverManager(
         binding.tvEmptyStateHint.isFocusable = false
         binding.tvEmptyStateHint.setOnClickListener(null)
         binding.btnEmptyStateGrantAccess.isVisible = false
+        binding.btnEmptyStateEnableSubfolders.isVisible = false
+        binding.btnEmptyStateEnableSubfolders.setOnClickListener(null)
 
         val resource = state.resource
         val isFavorites = resource?.id == -100L
@@ -212,6 +246,7 @@ class BrowseObserverManager(
 
         when (resolveBrowseEmptyStateReason(state, mediaAccess.isAccessMissing(resource))) {
             BrowseEmptyStateReason.NO_MEDIA_ACCESS -> renderNoMediaAccess(ctx)
+            BrowseEmptyStateReason.WATCH_EMPTY -> renderWatchEmpty(ctx)
             BrowseEmptyStateReason.SEARCH_NO_MATCH -> {
                 val searchQuery = state.filter?.nameContains.orEmpty()
                 binding.tvEmptyStateMessage.text = ctx.getString(R.string.browse_empty_search_no_match, searchQuery)
@@ -237,12 +272,23 @@ class BrowseObserverManager(
             }
             BrowseEmptyStateReason.EMPTY -> {
                 binding.tvEmptyStateMessage.text = ctx.getString(R.string.no_files_found)
-                if (resource != null && !resource.scanSubdirectories) {
+                if (VirtualPathUtils.isAllDocsPath(resource?.path)) {
+                    // A MediaStore-wide list has no root folder, so the subfolder advice would mislead.
+                    binding.tvEmptyStateHint.isVisible = true
+                    binding.tvEmptyStateHint.text = ctx.getString(R.string.browse_empty_all_docs_hint)
+                } else if (resource != null && !resource.scanSubdirectories &&
+                    // The watch answers with one flat list, so there is no subfolder to switch on.
+                    resource.type != ResourceType.WEAR_WATCH
+                ) {
                     binding.tvEmptyStateHint.isVisible = true
                     binding.tvEmptyStateHint.text = if (resource.subfolderCount > 0) {
                         ctx.getString(R.string.empty_folder_with_subfolders, resource.subfolderCount)
                     } else {
                         ctx.getString(R.string.empty_folder_hint_subdirectories)
+                    }
+                    binding.btnEmptyStateEnableSubfolders.isVisible = true
+                    binding.btnEmptyStateEnableSubfolders.setOnClickListener {
+                        viewModel.enableScanSubdirectoriesAndReload()
                     }
                 } else {
                     binding.tvEmptyStateHint.isVisible = false
@@ -251,8 +297,14 @@ class BrowseObserverManager(
         }
     }
 
+    private fun renderWatchEmpty(ctx: android.content.Context) {
+        binding.tvEmptyStateMessage.text = ctx.getString(R.string.watch_files_empty_title)
+        binding.tvEmptyStateHint.isVisible = true
+        binding.tvEmptyStateHint.text = ctx.getString(R.string.watch_files_empty_hint)
+    }
+
     private fun renderNoMediaAccess(ctx: android.content.Context) {
-        binding.tvEmptyStateMessage.text = ctx.getString(R.string.browse_empty_no_access_title)
+        binding.tvEmptyStateMessage.text = ctx.getString(mediaAccess.noAccessTitleRes())
         binding.tvEmptyStateHint.isVisible = true
         binding.tvEmptyStateHint.text = ctx.getString(R.string.browse_empty_no_access_hint)
         binding.btnEmptyStateGrantAccess.isVisible = true
@@ -286,18 +338,20 @@ class BrowseObserverManager(
                 (iconSizeChanged || compactChanged)
             ) {
                 lastIconSize = settings.defaultIconSize
-                Timber.d("Grid layout update: iconSize=${settings.defaultIconSize} compact=${settings.useCompactElements}")
+                Timber.d(
+                    "Grid layout update: iconSize=${settings.defaultIconSize} compact=${settings.useCompactElements}"
+                )
                 onUpdateDisplayMode(DisplayMode.GRID)
             } else if (currentResource != null) {
                 lastIconSize = settings.defaultIconSize
             }
         }
     }
-
 }
 
 internal enum class BrowseEmptyStateReason {
     NO_MEDIA_ACCESS,
+    WATCH_EMPTY,
     SEARCH_NO_MATCH,
     SIZE_FILTERED,
     TYPE_GATED,
@@ -325,6 +379,7 @@ internal fun resolveBrowseEmptyStateReason(
         state.filteredOutCount > 0 -> BrowseEmptyStateReason.SIZE_FILTERED
         state.typeGatedOutCount > 0 -> BrowseEmptyStateReason.TYPE_GATED
         hasSearchQuery -> BrowseEmptyStateReason.SEARCH_NO_MATCH
+        state.resource?.type == ResourceType.WEAR_WATCH -> BrowseEmptyStateReason.WATCH_EMPTY
         else -> BrowseEmptyStateReason.EMPTY
     }
 }

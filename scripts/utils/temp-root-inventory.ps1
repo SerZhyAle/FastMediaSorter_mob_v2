@@ -139,7 +139,10 @@ function Get-TempRootInventory {
         'agent-cost'                       # metrics/ticket-cost.ps1 - the per-ticket cost journal ticket-cost.jsonl.
         'sza-forwarders-backup'            # utils/install-sza-forwarders.ps1 - pre-install copy of the replaced local scripts.
         'detekt-scoped'                    # quality/detekt-scoped.ps1.
+        'detekt-scoped-tests'              # quality/detekt-scoped.tests/Run-Tests.ps1 - suite sandbox; left behind when a run is interrupted.
+        'prune-detekt-baseline-tests'      # quality/prune-detekt-baseline.tests/Run-Tests.ps1 - suite sandbox; left behind when a run is interrupted.
         'selftest'                         # devtest/run-device-selftest.ps1 - one <timestamp>/ run dir per `.\a.ps1 fst`.
+        'readiness'                        # release/run-readiness-pass.ps1 - one <timestamp>/ run dir per nightly pass, last.json, and the single-instance pass.lock.
         'deobfuscation'                    # release/fetch-deobfuscation.ps1 (-Destination default) - one <versionCode>/<variant>/ mapping and symbols per fetch, reused to decode later crash reports.
         'site-audit'                       # the canon sza:site-audit skill - one <date>/ run folder per audit; the next run compares against the previous one, so the folders are its history, not scratch.
         'docs-pdf'                         # docs/build-docs-pdf.ps1 (-WorkDir default) - book HTML and a throwaway browser profile.
@@ -149,13 +152,6 @@ function Get-TempRootInventory {
         'store-shot-media'                 # release/seed-store-shot-media.ps1.
         'play-shots'                       # release/capture-play-screenshots.ps1.
         'play-shots-tablet'                # release/capture-play-screenshots.ps1 -Tablet.
-        'channel-preview-frames'           # streams/collect-stream-candidates.ps1 (-PreviewFrameDir default).
-        'channel-preview-publish'          # protected before S3030; stream-catalog publish staging.
-        'stream-logo-src'                  # protected before S3030; stream-catalog logo source.
-        'stream-logo-publish'              # protected before S3030; stream-catalog logo staging.
-        'tile-pack-publish'                # protected before S3030; tile-pack staging.
-        'tile-pack-channel-preview-tiles'  # protected before S3030; tile-pack staging.
-        'tile-pack-stream-logo-tiles'      # protected before S3030; tile-pack staging.
     ))
 
     $fixedFiles = [System.Collections.Generic.List[string]]::new()
@@ -179,10 +175,6 @@ function Get-TempRootInventory {
         'RELEASE-FREEZE-WEAR-ENDED.json'      # utils/release-freeze.ps1 -Scope wear - what the last watch freeze ended as (S4249).
         'RELEASE-FREEZE-FINGERPRINTS-WEAR.json' # quality/release-scope-fingerprint.ps1 -Scope wear - the watch sweep's content half (S4249).
         'STOP-AGENT-WATCHDOG'                 # operator-created stop flag, read by utils/agent-watchdog.ps1. No script writes it.
-        'stream-catalog-liveness.csv'         # streams/collect-stream-candidates.ps1 (-CatalogLivenessReport default).
-        'stream-catalog.zip'                  # streams/modules/StreamPublisher.Delivery.ps1.
-        'stream-candidates.csv'               # streams/collect-stream-candidates.ps1 (-OutDir default is temp).
-        'stream-candidates-report.csv'        # same writer, same default.
     ))
 
     $retained = [System.Collections.Generic.List[string]]::new()
@@ -216,13 +208,9 @@ function Get-TempRootInventory {
         # the declaration was missing, and a per-run artifact nobody can account for is exactly the
         # reading this file exists to prevent.
         '*.log.err'
+        'active-child.*.json'                 # canon harness batch/run-spec-queue.ps1 - the child each pq instance is running now; rewritten per launch and removed after it.
         'spec-next-session.*.json'            # one per session by design; the writer globs its own siblings to see cross-session state.
         'plan-tick-last-*.json'               # one per agent session; the Rule 29 hook guard-plan-tick-batching.ps1 writes it on a Done tick and reads it on the next one, which is the only way a PreToolUse hook can see two consecutive calls.
-        'streams.csv.*.bak'                   # streams/modules/StreamPublisher.Delivery.ps1, -OutDir default temp.
-        'stream-catalog-liveness.*.csv'       # timestamped variants of the canonical report above.
-        'replacement-char-dropped.*.csv'      # same writer - per-run row-drop reports.
-        'name-normalization-moves.*.csv'      # same writer.
-        'identity-duplicates-dropped.*.csv'   # same writer.
     ))
 
     # A live sink, not a per-run artifact: the log tooling APPENDS to whichever of these is current,

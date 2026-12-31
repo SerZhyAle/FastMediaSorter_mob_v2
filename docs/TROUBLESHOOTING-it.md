@@ -12,7 +12,7 @@ permalink: /docs/TROUBLESHOOTING-it.html
 
 # Guida alla risoluzione dei problemi
 
-Guida attuale alla risoluzione dei problemi per Fast Media Sorter & Organizer. Usa la matrice canonica delle versioni in [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) quando il problema dipende dal percorso di build selezionato (Standard, Lite, Photos, Legacy o XR / noLegal).
+Guida attuale alla risoluzione dei problemi per Fast Media Sorter & Organizer. Usa la matrice canonica delle versioni in [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) quando il problema dipende dal percorso di build selezionato (Standard, Lite, Photos, Legacy o XR / noLegal).
 
 ---
 
@@ -345,7 +345,7 @@ I metadati ICY richiedono uno stream Icecast/Shoutcast che invii l'header `Icy-M
 
 - ⚠️ **Nessun supporto per foto RAW** (CR2, NEF, ARW)
 - ⚠️ **Annullamento non disponibile in rete** (i file vengono eliminati definitivamente)
-- ⚠️ **L'archiviazione cloud è integrata in tutte le versioni tranne Lite**; quali provider offre una determinata build può comunque dipendere dalla piattaforma del dispositivo, e [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) è la griglia per versione
+- ⚠️ **L'archiviazione cloud è integrata in tutte le versioni tranne Lite**; quali provider offre una determinata build può comunque dipendere dalla piattaforma del dispositivo, e [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) è la griglia per versione
 - ⚠️ **Nessuna sincronizzazione multi-dispositivo** (i preferiti sono locali)
 
 ---

@@ -466,10 +466,17 @@ class DeliverableInventoryImpl @Inject constructor(
 
     private fun DownloadProgress.toExtensionStatus(): ExtensionStatus = when (this) {
         DownloadProgress.Queued -> ExtensionStatus.Downloading(0)
+        DownloadProgress.WaitingForNetwork -> ExtensionStatus.Downloading(0, waitingForNetwork = true)
         is DownloadProgress.Running -> ExtensionStatus.Downloading(percent)
         DownloadProgress.Verifying -> ExtensionStatus.Downloading(99)
         DownloadProgress.Installed -> ExtensionStatus.Installed
-        is DownloadProgress.Failed -> ExtensionStatus.Failed(reason)
+        is DownloadProgress.Failed -> ExtensionStatus.Failed(
+            if (reason == DownloadProgress.Failed.REASON_NO_SPACE) {
+                appContext.getString(R.string.delivery_state_no_space)
+            } else {
+                reason
+            }
+        )
     }
 
     // S2652: `minSize` is the truncation guard, not a size. For a pinned payload the two coincide -
@@ -507,11 +514,12 @@ class DeliverableInventoryImpl @Inject constructor(
     // hit this). Render < 1 MB in KB so no deliverable ever shows "0 MB"; whole MB for pinned modules.
     private fun formatBytes(bytes: Long): String {
         val megabytes = bytes / BYTES_PER_MB
-        return if (megabytes < 1) {
-            String.format(Locale.US, "%.0f KB", bytes / BYTES_PER_KB)
+        val (value, unitRes) = if (megabytes < 1) {
+            bytes / BYTES_PER_KB to R.string.unit_size_kb
         } else {
-            String.format(Locale.US, "%.0f MB", megabytes)
+            megabytes to R.string.unit_size_mb
         }
+        return appContext.getString(unitRes, String.format(Locale.getDefault(), "%.0f", value))
     }
 
     private fun moduleKey(set: DeliverableSet): String = "set_${set.name.lowercase(Locale.ROOT)}"

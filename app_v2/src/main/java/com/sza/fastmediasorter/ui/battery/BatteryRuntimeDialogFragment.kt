@@ -50,6 +50,8 @@ class BatteryRuntimeDialogFragment : DialogFragment() {
         dialog?.let { shown ->
             // Full width only while the window is narrow; on a tablet two short cards would float in empty space.
             DialogWindowSizer.applyTo(shown, wide = true)
+            // The platform dialog window is square; the cards and buttons inside are rounded.
+            shown.window?.setBackgroundDrawableResource(R.drawable.bg_rename_dialog)
             shown.applyDialogInsets()
         }
     }
@@ -159,16 +161,20 @@ class BatteryRuntimeDialogFragment : DialogFragment() {
             when (freshness) {
                 WatchReportFreshness.JUST_NOW -> getString(R.string.battery_runtime_updated_just_now)
                 WatchReportFreshness.RECENT_MINUTES, WatchReportFreshness.STALE ->
-                    getString(
-                        R.string.battery_runtime_updated_minutes_ago,
-                        BatteryRuntimeFormatter.ageMinutes(report.timestampMs, nowMs).toInt()
-                    )
+                    renderAge(BatteryRuntimeFormatter.ageMinutes(report.timestampMs, nowMs).toInt())
                 WatchReportFreshness.MISSING -> getString(R.string.battery_runtime_value_unavailable)
             }
         binding.tvWatchHint.isVisible = freshness == WatchReportFreshness.STALE
         if (freshness == WatchReportFreshness.STALE) {
             binding.tvWatchHint.setText(R.string.battery_runtime_watch_stale_hint)
         }
+    }
+
+    private fun renderAge(minutes: Int): String = when {
+        minutes < MINUTES_PER_HOUR -> getString(R.string.battery_runtime_updated_minutes_ago, minutes)
+        minutes < MINUTES_PER_DAY ->
+            getString(R.string.battery_runtime_updated_hours_ago, minutes / MINUTES_PER_HOUR)
+        else -> getString(R.string.battery_runtime_updated_days_ago, minutes / MINUTES_PER_DAY)
     }
 
     private fun renderEstimate(
@@ -238,6 +244,8 @@ class BatteryRuntimeDialogFragment : DialogFragment() {
 
     companion object {
         private const val MAX_PERCENT = 100
+        private const val MINUTES_PER_HOUR = 60
+        private const val MINUTES_PER_DAY = 1440
         private const val METRIC_SEPARATOR = " | "
         private const val TAG = "BatteryRuntimeDialog"
 

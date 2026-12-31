@@ -8,18 +8,23 @@ param(
     [switch]$SkipWarmRun
 )
 
+$fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+$fmsCli = "$PSScriptRoot/../scripts/utils/filedo-cli.ps1"
+if ((Test-FmsFileDoPath -LiteralPath ($fmsCli) -PathType Leaf)) { . $fmsCli } else { Set-Alias -Name Wait-FmsFileDoDuration -Value Start-Sleep }
+
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $flowPath = Join-Path $projectRoot "maestro\scan_benchmark.yml"
 $tempDir = Join-Path $projectRoot "temp"
 
-if (-not (Test-Path $flowPath)) {
+if (-not (Test-FmsFileDoPath $flowPath)) {
     throw "Flow not found: $flowPath"
 }
 
-if (-not (Test-Path $tempDir)) {
-    New-Item -Path $tempDir -ItemType Directory -Force | Out-Null
+if (-not (Test-FmsFileDoPath $tempDir)) {
+    New-FmsFileDoItem -Path $tempDir -ItemType Directory -Force | Out-Null
 }
 
 function Get-CommandOrThrow {
@@ -28,7 +33,7 @@ function Get-CommandOrThrow {
         [string]$Name
     )
 
-    $cmd = Get-Command $Name -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram $Name -ErrorAction SilentlyContinue
     if (-not $cmd) {
         throw "Required command not found: $Name"
     }
@@ -85,7 +90,7 @@ function Measure-ScanRun {
         }
     }
 
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
 
     $logLines = & $AdbPath logcat -d -v time
 
@@ -139,9 +144,9 @@ function Measure-ScanRun {
     }
 }
 
-$maestroPath = (Get-Command "maestro" -ErrorAction SilentlyContinue)?.Source
+$maestroPath = (Find-FmsFileDoProgram "maestro" -ErrorAction SilentlyContinue)?.Source
 if (-not $maestroPath) {
-    $maestroPath = (Get-Command "maestro-cli" -ErrorAction SilentlyContinue)?.Source
+    $maestroPath = (Find-FmsFileDoProgram "maestro-cli" -ErrorAction SilentlyContinue)?.Source
 }
 if (-not $maestroPath) {
     throw "Required command not found: maestro (or maestro-cli)"
@@ -161,7 +166,7 @@ $runs = @($coldRun)
 
 if (-not $SkipWarmRun) {
     Write-Host "Waiting $WarmDelaySeconds seconds before warm run..." -ForegroundColor Yellow
-    Start-Sleep -Seconds $WarmDelaySeconds
+    Wait-FmsFileDoDuration -Seconds $WarmDelaySeconds
     $warmRun = Measure-ScanRun -RunLabel "warm" -MaestroPath $maestroPath -AdbPath $adbPath -FlowPath $flowPath -ResourceName $CloudResourceName
     $runs += $warmRun
 }
@@ -174,7 +179,7 @@ $summary = [ordered]@{
     results = $runs
 }
 
-$summary | ConvertTo-Json -Depth 6 | Set-Content -Path $outputFile -Encoding UTF8
+$summary | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -Path $outputFile -Encoding UTF8
 
 Write-Host "Benchmark JSON saved: $outputFile" -ForegroundColor Green
 

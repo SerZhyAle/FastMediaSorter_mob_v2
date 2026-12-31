@@ -14,26 +14,46 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <TextView
-        android:id="@+id/tvQrHint"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:id="@+id/layoutQrHint"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/resource_margin_16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingHorizontal="@dimen/padding_large"
-        android:fitsSystemWindows="true"
-        android:text="@string/companion_qr_scan_hint"
-        android:textColor="@android:color/white"
-        android:textSize="@dimen/resource_card_title_text_size"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/tvQrHint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/companion_qr_scan_hint"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/resource_card_title_text_size" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDismissQrHint"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:contentDescription="@string/close"
+            android:focusable="true"
+            app:icon="@drawable/ic_clear"
+            app:iconTint="@color/white" />
+    </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/layoutQrControls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center"
-        android:fitsSystemWindows="true"
+        android:paddingHorizontal="@dimen/padding_large"
         android:paddingVertical="@dimen/padding_large"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -42,17 +62,28 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQrTorch"
             style="@style/Widget.FastMediaSorter.Button.Filled"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
             android:layout_marginEnd="@dimen/resource_margin_16dp"
             android:contentDescription="@string/companion_qr_scan_torch"
-            app:icon="@drawable/ic_camera_flash_off" />
+            android:focusable="true"
+            android:insetLeft="@dimen/dimension_zero"
+            android:insetRight="@dimen/dimension_zero"
+            android:nextFocusForward="@id/btnQrCancel"
+            android:nextFocusRight="@id/btnQrCancel"
+            android:paddingStart="@dimen/dimension_zero"
+            android:paddingEnd="@dimen/dimension_zero"
+            app:icon="@drawable/ic_camera_flash_off"
+            app:iconGravity="textStart"
+            app:iconPadding="@dimen/dimension_zero" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQrCancel"
-            style="@style/Widget.FastMediaSorter.Button.Filled"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:focusable="true"
+            android:nextFocusLeft="@id/btnQrTorch"
             android:text="@string/cancel" />
 
     </LinearLayout>

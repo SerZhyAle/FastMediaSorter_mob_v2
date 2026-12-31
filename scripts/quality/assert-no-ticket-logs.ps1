@@ -62,8 +62,13 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 # Repo root = two levels up from scripts/quality/
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -73,7 +78,7 @@ $catalog = Join-Path $repoRoot 'PLAN/spec-catalog.jsonl'
 . (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
 . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
-if (-not (Test-Path $catalog)) {
+if (-not (Test-FmsFileDoPath $catalog)) {
     # S3075: PLAN/ is gitignored, so a fresh clone, a release worktree and a CI runner all lack the
     # journal legitimately. That is "cannot verify", never "violation" - see lib/absent-input.ps1.
     Exit-InputAbsent -Gate 'assert-no-ticket-logs' -Path 'PLAN/spec-catalog.jsonl' `
@@ -82,7 +87,7 @@ if (-not (Test-Path $catalog)) {
 
 # Build the set of tickets currently in BlockNeedUserTest (allowed-probe owners).
 $blockNeedUserTest = [System.Collections.Generic.HashSet[string]]::new()
-foreach ($line in Get-Content -LiteralPath $catalog) {
+foreach ($line in Get-FmsFileDoContent -LiteralPath $catalog) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     try { $rec = $line | ConvertFrom-Json } catch { continue }
     if ($rec.status -eq 'BlockNeedUserTest') { [void]$blockNeedUserTest.Add($rec.id) }
@@ -91,7 +96,7 @@ foreach ($line in Get-Content -LiteralPath $catalog) {
 $scanRoots = @(
     (Join-Path $repoRoot 'app_v2'),
     (Join-Path $repoRoot 'wear')
-) | Where-Object { Test-Path $_ }
+) | Where-Object { Test-FmsFileDoPath $_ }
 
 # S2324: the probe form, the multi-line call reconstruction and the baseline parse moved to
 # scripts/quality/lib/blockneedusertest-probes.ps1 so that check-probe-present.ps1 - which
@@ -134,10 +139,10 @@ $findings = [System.Collections.Generic.List[object]]::new()
 $probeIds = [System.Collections.Generic.HashSet[string]]::new()
 
 foreach ($root in $scanRoots) {
-    $files = Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue |
+    $files = Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch '[\\/](build|\.gradle|\.kotlin)[\\/]' }
     foreach ($file in $files) {
-        $content = Get-Content -LiteralPath $file.FullName -Raw
+        $content = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         if ([string]::IsNullOrEmpty($content)) { continue }
 
         foreach ($m in $openerRx.Matches($content)) {

@@ -66,8 +66,13 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -77,7 +82,7 @@ $baselineFile = Join-Path $PSScriptRoot 'tactical-step-form-baseline.txt'
 
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
-if (-not (Test-Path -LiteralPath $planRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $planRoot)) {
     # S3075: PLAN/ is gitignored, so its absence is a property of the checkout, not a finding.
     Exit-InputAbsent -Gate 'assert-tactical-step-form' -Path 'PLAN/' `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
@@ -123,20 +128,20 @@ function Get-OffendingSteps {
     return , $offenders
 }
 
-$phaseFiles = @(Get-ChildItem -LiteralPath $planRoot -Directory -ErrorAction SilentlyContinue |
-    ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter 'PHASE_*.md' -File -ErrorAction SilentlyContinue })
+$phaseFiles = @(Get-FmsFileDoChildItem -LiteralPath $planRoot -Directory -ErrorAction SilentlyContinue |
+    ForEach-Object { Get-FmsFileDoChildItem -LiteralPath $_.FullName -Filter 'PHASE_*.md' -File -ErrorAction SilentlyContinue })
 
 $offenders = [System.Collections.Generic.List[string]]::new()
 foreach ($file in $phaseFiles) {
     $rel = 'PLAN/' + $file.Directory.Name + '/' + $file.Name
-    foreach ($o in (Get-OffendingSteps -Lines (Get-Content -LiteralPath $file.FullName) -RelPath $rel)) {
+    foreach ($o in (Get-OffendingSteps -Lines (Get-FmsFileDoContent -LiteralPath $file.FullName) -RelPath $rel)) {
         $offenders.Add($o)
     }
 }
 $actual = $offenders.Count
 
 if ($UpdateBaseline) {
-    $previous = if (Test-Path -LiteralPath $baselineFile) { (Get-Content -LiteralPath $baselineFile -Raw).Trim() } else { 'absent' }
+    $previous = if (Test-FmsFileDoPath -LiteralPath $baselineFile) { (Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim() } else { 'absent' }
     $previousCount = 0
     if ([int]::TryParse($previous, [ref]$previousCount) -and $actual -gt $previousCount) {
         Write-Host "assert-tactical-step-form: -UpdateBaseline would RAISE the baseline $previousCount -> $actual. Why-less steps now:"
@@ -150,19 +155,19 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-tactical-step-form.ps1 -UpdateBaseline'
-        Set-Content -LiteralPath $baselineFile -Value $actual -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $baselineFile -Value $actual -Encoding utf8NoBOM
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Host "assert-tactical-step-form: baseline $previous -> $actual."
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
     Write-Error "baseline file not found at $baselineFile - run with -UpdateBaseline to seed it" -ErrorAction Continue
     Write-Host 'assert-tactical-step-form: COULD NOT VERIFY (see the error above)'
     exit 2
 }
-$raw = (Get-Content -LiteralPath $baselineFile -Raw).Trim()
+$raw = (Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim()
 $baseline = 0
 if (-not [int]::TryParse($raw, [ref]$baseline)) {
     Write-Error "baseline file is not a single integer: $baselineFile" -ErrorAction Continue

@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.data.remote.sftp.server
 import android.os.Build
 import androidx.annotation.RequiresApi
 import timber.log.Timber
-import java.io.IOException
 import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.channels.SeekableByteChannel
@@ -60,13 +59,24 @@ class SftpSafFileSystemProvider(
         vararg attrs: FileAttribute<*>,
     ): SeekableByteChannel {
         val write = StandardOpenOption.WRITE in options || StandardOpenOption.APPEND in options
+        val mutating = write ||
+            StandardOpenOption.TRUNCATE_EXISTING in options ||
+            StandardOpenOption.DELETE_ON_CLOSE in options
         val node = when (val target = resolve(path)) {
             SafPathResolver.Target.VirtualRoot -> throw FileSystemException(path.toString(), null, IS_A_DIRECTORY)
             is SafPathResolver.Target.Existing -> {
                 if (StandardOpenOption.CREATE_NEW in options) throw FileAlreadyExistsException(path.toString())
+                if (mutating && resolver.isReadOnly(target)) {
+                    throw AccessDeniedException(path.toString(), null, READ_ONLY_ENTRY)
+                }
                 target.node
             }
-            is SafPathResolver.Target.Absent -> createForWrite(path, target, write, options)
+            is SafPathResolver.Target.Absent -> {
+                if (write && resolver.isReadOnly(target)) {
+                    throw AccessDeniedException(path.toString(), null, READ_ONLY_ENTRY)
+                }
+                createForWrite(path, target, write, options)
+            }
         }
         if (node.isDirectory) throw FileSystemException(path.toString(), null, IS_A_DIRECTORY)
         return node.openChannel(channelMode(write, options))
@@ -90,14 +100,19 @@ class SftpSafFileSystemProvider(
 
     override fun createDirectory(dir: Path, vararg attrs: FileAttribute<*>) {
         when (val target = resolve(dir)) {
-            is SafPathResolver.Target.Absent -> target.parent.createDirectory(target.name)
-                ?: throw AccessDeniedException(dir.toString(), null, PROVIDER_REFUSED)
+            is SafPathResolver.Target.Absent -> {
+                if (resolver.isReadOnly(target)) {
+                    throw AccessDeniedException(dir.toString(), null, READ_ONLY_ENTRY)
+                }
+                target.parent.createDirectory(target.name)
+                    ?: throw AccessDeniedException(dir.toString(), null, PROVIDER_REFUSED)
+            }
             else -> throw FileAlreadyExistsException(dir.toString())
         }
     }
 
     override fun delete(path: Path) {
-        val node = existingContent(path)
+        val node = existingWritableContent(path)
         if (node.isDirectory && node.listChildren().isNotEmpty()) {
             // SAF deletes a directory recursively; SFTP rmdir must not.
             throw DirectoryNotEmptyException(path.toString())
@@ -114,7 +129,7 @@ class SftpSafFileSystemProvider(
     }
 
     override fun move(source: Path, target: Path, vararg options: CopyOption) {
-        val node = existingContent(source)
+        val node = existingWritableContent(source)
         replacing(target, options) { destination ->
             val sourceParent = parentPath(source)
             val sameParent = sourceParent == parentPath(target)
@@ -156,8 +171,13 @@ class SftpSafFileSystemProvider(
         type: Class<V>,
         vararg options: LinkOption,
     ): V? {
-        if (!type.isAssignableFrom(ReadOnlyAttributeView::class.java)) return null
-        return type.cast(ReadOnlyAttributeView { attributesOf(path) })
+        if (!type.isAssignableFrom(SafBasicAttributeView::class.java)) return null
+        return type.cast(
+            SafBasicAttributeView(
+                read = { attributesOf(path) },
+                applyModifiedTime = { time -> applyLastModifiedTime(path, time) },
+            ),
+        )
     }
 
     override fun <A : BasicFileAttributes?> readAttributes(
@@ -182,24 +202,52 @@ class SftpSafFileSystemProvider(
     }
 
     override fun setAttribute(path: Path, attribute: String, value: Any?, vararg options: LinkOption) {
-        throw UnsupportedOperationException("SAF entries accept no attribute changes")
+        val attrName = attribute.substringAfter(':', attribute)
+        if (attrName != ATTR_LAST_MODIFIED_TIME) {
+            throw UnsupportedOperationException("Attribute $attribute is not supported")
+        }
+        val fileTime = value as? FileTime
+            ?: throw IllegalArgumentException("Expected FileTime for $attribute")
+        applyLastModifiedTime(path, fileTime)
+    }
+
+    private fun applyLastModifiedTime(path: Path, lastModifiedTime: FileTime) {
+        val node = existingWritableContent(path)
+        // Not UnsupportedOperationException: the SFTP subsystem swallows it and answers the client with success.
+        if (!node.setLastModified(lastModifiedTime.toMillis())) {
+            throw FileSystemException(path.toString(), null, TIMESTAMPS_UNSUPPORTED)
+        }
     }
 
     private fun resolve(path: Path): SafPathResolver.Target = resolver.resolve(path.toAbsolutePath().toString())
 
     private fun attributesOf(path: Path): SafFileAttributes {
-        (path as? SftpSafPath)?.cachedNode?.let { return SafFileAttributes.of(it) }
+        (path as? SftpSafPath)?.cachedNode?.let { node ->
+            return SafFileAttributes.of(node, forceReadOnly = resolver.isNodeReadOnly(node))
+        }
         return when (val target = resolve(path)) {
             SafPathResolver.Target.VirtualRoot -> SafFileAttributes.VIRTUAL_ROOT
-            is SafPathResolver.Target.Existing -> SafFileAttributes.of(target.node)
+            is SafPathResolver.Target.Existing ->
+                SafFileAttributes.of(target.node, forceReadOnly = resolver.isNodeReadOnly(target.node))
             is SafPathResolver.Target.Absent -> throw NoSuchFileException(path.toString())
         }
     }
 
-    /** An entry the client may delete, rename or copy: anything below a mount root. */
+    /** An entry the client may read or copy from: anything below a mount root. */
     private fun existingContent(path: Path): SftpServerNode = when (val target = resolve(path)) {
         is SafPathResolver.Target.Existing -> {
             if (target.isMountRoot) throw AccessDeniedException(path.toString(), null, STRUCTURE_ENTRY)
+            target.node
+        }
+        SafPathResolver.Target.VirtualRoot -> throw AccessDeniedException(path.toString(), null, STRUCTURE_ENTRY)
+        is SafPathResolver.Target.Absent -> throw NoSuchFileException(path.toString())
+    }
+
+    /** An entry the client may delete or move: anything writable below a mount root. */
+    private fun existingWritableContent(path: Path): SftpServerNode = when (val target = resolve(path)) {
+        is SafPathResolver.Target.Existing -> {
+            if (target.isMountRoot) throw AccessDeniedException(path.toString(), null, STRUCTURE_ENTRY)
+            if (resolver.isReadOnly(target)) throw AccessDeniedException(path.toString(), null, READ_ONLY_ENTRY)
             target.node
         }
         SafPathResolver.Target.VirtualRoot -> throw AccessDeniedException(path.toString(), null, STRUCTURE_ENTRY)
@@ -217,6 +265,9 @@ class SftpSafFileSystemProvider(
         transfer: (SafPathResolver.Target.Absent) -> Unit,
     ) {
         val resolved = resolve(target)
+        if (resolver.isReadOnly(resolved)) {
+            throw AccessDeniedException(target.toString(), null, READ_ONLY_ENTRY)
+        }
         if (resolved is SafPathResolver.Target.Absent) return transfer(resolved)
         val replaced = replaceableEntry(resolved, target, options)
         val name = replaced.name
@@ -278,6 +329,9 @@ class SftpSafFileSystemProvider(
         var complete = false
         try {
             writeContent(node, created)
+            if (node.lastModified > 0L) {
+                runCatching { created.setLastModified(node.lastModified) }
+            }
             complete = true
         } finally {
             // A partial copy must not stay behind looking like a finished file.
@@ -320,24 +374,30 @@ class SftpSafFileSystemProvider(
         override fun close() = Unit
     }
 
-    /** Timestamps and permissions do not exist on SAF, so every setter is refused. */
-    private class ReadOnlyAttributeView(
+    /** Applies modified time where the backing node supports it; other timestamps remain read-only. */
+    private class SafBasicAttributeView(
         private val read: () -> SafFileAttributes,
+        private val applyModifiedTime: (FileTime) -> Unit,
     ) : BasicFileAttributeView {
         override fun name(): String = SftpSafFileSystem.VIEW_BASIC
 
         override fun readAttributes(): BasicFileAttributes = read()
 
         override fun setTimes(lastModifiedTime: FileTime?, lastAccessTime: FileTime?, createTime: FileTime?) {
-            throw IOException("SAF entries keep their own timestamps")
+            if (lastModifiedTime != null) {
+                applyModifiedTime(lastModifiedTime)
+            }
         }
     }
 
     companion object {
         const val SCHEME = "fms-saf"
+        private const val ATTR_LAST_MODIFIED_TIME = "lastModifiedTime"
+        private const val TIMESTAMPS_UNSUPPORTED = "this shared folder does not support changing file dates"
         private const val IS_A_DIRECTORY = "is a directory"
         private const val PROVIDER_REFUSED = "the storage provider refused the operation"
         private const val STRUCTURE_ENTRY = "the server root and its shared folders cannot be changed"
+        private const val READ_ONLY_ENTRY = "the offered folder or storage is read-only"
         private const val COPY_BUFFER_BYTES = 64 * 1024
         private const val REPLACE_BACKUP_SUFFIX = ".fms-replacing"
     }

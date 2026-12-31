@@ -89,7 +89,7 @@
     "spec": {
       "$comment": "Provenance: source spec ticket id, or null when not spec-tracked.",
       "anyOf": [
-        { "type": "string", "pattern": "^S\\d{4}$" },
+        { "type": "string", "pattern": "^(?:FMSAND-|S)\\d{4}$" },
         { "type": "null" }
       ]
     },

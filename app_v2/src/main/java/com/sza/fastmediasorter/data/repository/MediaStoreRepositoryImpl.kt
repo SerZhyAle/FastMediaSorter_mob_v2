@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -92,6 +93,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getFoldersWithMedia(allowedTypes: Set<MediaType>): List<MediaStoreRepository.FolderInfo> = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasStoragePermission(context)) return@withContext emptyList()
         val folderMap = mutableMapOf<String, FolderBuilder>()
         
         val uri = MediaStore.Files.getContentUri("external")
@@ -125,6 +127,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     if (isTrashPath(path)) continue
                     val name = cursor.getString(nameColumn) ?: ""
                     val mimeType = cursor.getString(mimeColumn)
+                    if (isMediaStoreDirectoryRow(path, mimeType)) continue
                     val mediaTypeInt = cursor.getInt(mediaTypeColumn)
                     
                     // Determine Type
@@ -166,6 +169,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
         limit: Int,
         allowedTypes: Set<MediaType>
     ): List<com.sza.fastmediasorter.domain.model.MediaFile> = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasStoragePermission(context)) return@withContext emptyList()
         val queryLimit = limit.coerceAtLeast(1)
         val selection = buildSelectionForAllowedTypes(allowedTypes) ?: return@withContext emptyList()
         val recentFiles = mutableListOf<com.sza.fastmediasorter.domain.model.MediaFile>()
@@ -232,6 +236,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     if (isTrashPath(path)) continue
                     val name = c.getString(nameCol) ?: File(path).name
                     val mime = c.getString(mimeCol)
+                    if (isMediaStoreDirectoryRow(path, mime)) continue
                     val mediaTypeInt = c.getInt(typeCol)
                     val type = resolveType(
                         name,
@@ -285,6 +290,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
         limit: Int,
         showHiddenFiles: Boolean
     ): List<com.sza.fastmediasorter.domain.model.MediaFile> = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasStoragePermission(context)) return@withContext emptyList()
         val queryLimit = limit.coerceAtLeast(1)
         val selection = buildSelectionForAllowedTypes(allowedTypes) ?: return@withContext emptyList()
         Timber.d("getAllFilesByTypes: types=$allowedTypes selection=$selection")
@@ -345,6 +351,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     val name = c.getString(nameCol) ?: File(path).name
                     if (!showHiddenFiles && name.startsWith(".")) continue
                     val mime = c.getString(mimeCol)
+                    if (isMediaStoreDirectoryRow(path, mime)) continue
                     val mediaTypeInt = c.getInt(typeCol)
                     val type = resolveType(
                         name,
@@ -398,6 +405,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
         showHiddenFiles: Boolean,
         sizeFilter: SizeFilter?
     ): Int = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasStoragePermission(context)) return@withContext 0
         val queryLimit = limit.coerceAtLeast(1)
         val selection = buildSelectionForAllowedTypes(allowedTypes) ?: return@withContext 0
         val uri = MediaStore.Files.getContentUri("external")
@@ -443,6 +451,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     if (!showHiddenFiles && name.startsWith(".")) continue
 
                     val mime = resultCursor.getString(mimeCol)
+                    if (isMediaStoreDirectoryRow(path, mime)) continue
                     val mediaTypeInt = resultCursor.getInt(typeCol)
                     val type = resolveType(
                         name,
@@ -483,6 +492,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
     override suspend fun getFileByMediaStoreId(
         id: Long
     ): com.sza.fastmediasorter.domain.model.MediaFile? = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasStoragePermission(context)) return@withContext null
         queryMediaStoreItemById(
             resolver = context.contentResolver,
             id = id,
@@ -498,6 +508,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
         recursive: Boolean,
         showHiddenFiles: Boolean
     ): List<com.sza.fastmediasorter.domain.model.MediaFile> = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasStoragePermission(context)) return@withContext emptyList()
         val files = mutableListOf<com.sza.fastmediasorter.domain.model.MediaFile>()
         val uri = MediaStore.Files.getContentUri("external")
         
@@ -564,6 +575,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     
                     val name = cursor.getString(nameCol) ?: File(path).name
                     val mime = cursor.getString(mimeCol)
+                    if (isMediaStoreDirectoryRow(path, mime)) continue
                     val mediaTypeInt = cursor.getInt(typeCol)
                     val type = resolveType(
                         name,
@@ -614,6 +626,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getStandardFolders(): List<MediaStoreRepository.FolderInfo> = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasStoragePermission(context)) return@withContext emptyList()
         val folders = mutableListOf<MediaStoreRepository.FolderInfo>()
         val standardPaths = listOf(
             android.os.Environment.DIRECTORY_DOWNLOADS to "Downloads",
@@ -663,6 +676,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
     }
 
     override suspend fun findCameraFolderPath(): String? = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasStoragePermission(context)) return@withContext "/storage/emulated/0/DCIM/Camera"
         findCameraFolderPathInternal(context.contentResolver)
     }
 }

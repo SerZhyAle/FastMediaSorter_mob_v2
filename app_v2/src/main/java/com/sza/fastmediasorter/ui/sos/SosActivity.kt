@@ -14,6 +14,8 @@ import com.sza.fastmediasorter.databinding.ActivitySosBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.sos.SosMode
 import com.sza.fastmediasorter.ui.common.help.HelpOverlayEntryManager
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -36,6 +38,7 @@ import javax.inject.Inject
 class SosActivity : BaseActivity<ActivitySosBinding>() {
 
     private val viewModel: SosViewModel by viewModels()
+    private val hintManager by lazy { OneTimeHintManager(this) }
     private var helpEntry: HelpOverlayEntryManager? = null
 
     @Inject
@@ -85,6 +88,12 @@ class SosActivity : BaseActivity<ActivitySosBinding>() {
         helpEntry = HelpOverlayEntryManager(this, binding.sosRoot, javaClass.simpleName, null)
         binding.btnSosStartStop.setOnClickListener { onStartStopPressed() }
         binding.groupSosMode.addOnButtonCheckedListener(modeCheckedListener)
+        hintManager.bind(
+            hintId = OneTimeHintIds.SOS_OVERVIEW,
+            container = binding.layoutSosHint,
+            closeButton = binding.btnDismissSosHint,
+            focusFallback = { binding.btnSosStartStop },
+        )
         viewModel.refreshTorchAvailability(this)
         val requested = intent?.getStringExtra(EXTRA_MODE)?.let(SosMode::fromNameOrDefault)
         // S5141 ADR-2: a mode in the intent is a start already made on the watch, so it needs no press here.

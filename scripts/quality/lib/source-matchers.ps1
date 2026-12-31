@@ -23,6 +23,11 @@
                     $rules = Get-SourceRules
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'source-scan.ps1')
 . (Join-Path $PSScriptRoot 'recycled-checked-listener.ps1')
 . (Join-Path $PSScriptRoot 'caption-value-split.ps1')
@@ -444,14 +449,11 @@ function Get-SuspendFunNames {
     if ($null -ne $script:SuspendFunNames) { return $script:SuspendFunNames }
     $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $root = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-    foreach ($module in @('app_v2/src', 'wear/src')) {
-        $dir = Join-Path $root $module
-        if (-not (Test-Path -LiteralPath $dir)) { continue }
-        foreach ($file in [System.IO.Directory]::EnumerateFiles($dir, '*.kt', [System.IO.SearchOption]::AllDirectories)) {
-            $text = [System.IO.File]::ReadAllText($file)
-            if (-not $text.Contains('suspend')) { continue }
-            foreach ($m in $script:SuspendFunDeclNameRx.Matches($text)) { [void]$set.Add($m.Groups[1].Value) }
-        }
+    $moduleRoots = @('app_v2/src', 'wear/src' | ForEach-Object { Join-Path $root $_ })
+    foreach ($file in (Get-FmsFileDoFilePath -Path $moduleRoots -Filter '*.kt')) {
+        $text = (Read-FmsFileDoText ($file))
+        if (-not $text.Contains('suspend')) { continue }
+        foreach ($m in $script:SuspendFunDeclNameRx.Matches($text)) { [void]$set.Add($m.Groups[1].Value) }
     }
     foreach ($name in $script:AmbiguousSuspendNames) { [void]$set.Remove($name) }
     $script:SuspendFunNames = $set
@@ -873,7 +875,8 @@ function Get-SourceRules {
             CountInText = {
                 param($t)
                 $n = 0
-                foreach ($ln in ($t -split "`r?`n")) { if (Test-TrivialCommentLine $ln) { $n++ } }
+                # A line without '//' cannot match the leading-comment pattern, so skip the function call for it.
+                foreach ($ln in ($t -split "`r?`n")) { if ($ln.Contains('//') -and (Test-TrivialCommentLine $ln)) { $n++ } }
                 $n
             }
             FailMessage = 'new trivial comment introduced. Explain WHY, or delete the comment (CLAUDE.md Rule 9).'
@@ -1678,11 +1681,11 @@ function Get-SourceRules {
                 $implFile = Join-Path $repoRoot 'app_v2/src/main/java/com/sza/fastmediasorter/data/repository/SettingsRepositoryImpl.kt'
                 
                 $storeTexts = @()
-                if (Test-Path $storesDir) {
-                    $storeTexts += Get-ChildItem $storesDir -Filter *.kt | ForEach-Object { Get-Content $_.FullName -Raw }
+                if (Test-FmsFileDoPath $storesDir) {
+                    $storeTexts += Get-FmsFileDoChildItem $storesDir -Filter *.kt -File | ForEach-Object { Get-FmsFileDoContent $_.FullName -Raw }
                 }
-                if (Test-Path $implFile) {
-                    $storeTexts += Get-Content $implFile -Raw
+                if (Test-FmsFileDoPath $implFile) {
+                    $storeTexts += Get-FmsFileDoContent $implFile -Raw
                 }
                 $combinedText = $storeTexts -join "`n"
                 
@@ -1892,7 +1895,7 @@ function Get-SourceRules {
                 $portrait = ($path -replace '/res/layout-land/', '/res/layout/')
                 if ($portrait -eq $path) { return 0 }
                 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
-                if (Test-Path -LiteralPath (Join-Path $repoRoot $portrait)) { return 0 }
+                if (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $portrait)) { return 0 }
                 return 1
             }
             FailMessage  = 'a landscape layout with no portrait counterpart (S3255). Delete the orphan or restore the original - docs/ui/PHONE_UI_COMPONENT_PATTERNS.md section 5.1 prefers no counterpart to a stale one, and a counterpart that lost its original is the stale case by definition.'
@@ -1918,9 +1921,9 @@ function Get-SourceRules {
                 if ($landPath -eq $path) { return 0 }
                 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
                 $landFile = Join-Path $repoRoot $landPath
-                if (-not (Test-Path -LiteralPath $landFile)) { return 0 }
+                if (-not (Test-FmsFileDoPath -LiteralPath $landFile)) { return 0 }
                 $landText = ''
-                try { $landText = Get-Content -LiteralPath $landFile -Raw -ErrorAction Stop } catch { return 0 }
+                try { $landText = Get-FmsFileDoContent -LiteralPath $landFile -Raw -ErrorAction Stop } catch { return 0 }
                 $landAttrs = @($focusRx.Matches($landText) | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
                 return @($portraitAttrs | Where-Object { $_ -notin $landAttrs }).Count
             }

@@ -26,7 +26,9 @@ import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveGifFirstFrameUseCase
 import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
 import com.sza.fastmediasorter.ui.dialog.RenameDialog
+import com.sza.fastmediasorter.ui.player.helpers.SleepTimerManager
 import com.sza.fastmediasorter.ui.player.helpers.TextViewerManager
+import com.sza.fastmediasorter.utils.SafHelper
 import dagger.Lazy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -179,7 +181,7 @@ class PlayerDialogHelper(
         fun onGifEditComplete()
         fun onBeforeRenameDialog(oldPath: String)
         fun onRenameRequested(oldPath: String, newName: String)
-        fun onRenameComplete(oldPath: String, newPath: String)
+        fun onRenameComplete(oldPath: String, newPath: String, newName: String)
     }
 
     /**
@@ -333,12 +335,13 @@ class PlayerDialogHelper(
         }
         val resource = viewModel.state.value.resource
 
-        // Create File object - for network/cloud paths, preserve the scheme
-        val file = if (currentFile.path.startsWith("smb://") ||
-            currentFile.path.startsWith("sftp://") ||
-            currentFile.path.startsWith("ftp://") ||
-            currentFile.path.startsWith("cloud://")
-        ) {
+        // A document URI keeps its `/` percent-encoded, so only the listing knows the file name.
+        val isDocument = SafHelper.isContentUri(currentFile.path)
+
+        // Create File object - for network, cloud and document paths, preserve the scheme
+        val keepsAddress = isDocument ||
+            listOf("smb://", "sftp://", "ftp://", "cloud://").any { currentFile.path.startsWith(it) }
+        val file = if (keepsAddress) {
             object : File(currentFile.path) {
                 override fun getAbsolutePath(): String = currentFile.path
                 override fun getPath(): String = currentFile.path
@@ -349,15 +352,24 @@ class PlayerDialogHelper(
             File(currentFile.path)
         }
 
+        // A document's new URI is known only from the provider's answer, so the dialog renames it itself
+        // (reporting a refusal there) instead of handing the name to the queue.
+        val queuedRename: (String, String) -> Unit = { oldPath, newName ->
+            dialogCallback.onRenameRequested(oldPath, newName)
+        }
+        val beforeQueuedRename: (String) -> Unit = { oldPath -> dialogCallback.onBeforeRenameDialog(oldPath) }
+
         RenameDialog(
             context = activity,
             lifecycleOwner = activity,
             files = listOf(file),
             sourceFolderName = resource?.name ?: activity.getString(R.string.current_path),
             fileOperationUseCase = viewModel.fileOperationUseCase,
-            onNameChosen = { oldPath, newName -> dialogCallback.onRenameRequested(oldPath, newName) },
-            onComplete = { oldPath, newFile -> dialogCallback.onRenameComplete(oldPath, newFile.path) },
-            onBeforeRename = { oldPath -> dialogCallback.onBeforeRenameDialog(oldPath) },
+            onNameChosen = queuedRename.takeUnless { isDocument },
+            onComplete = { oldPath, newFile ->
+                dialogCallback.onRenameComplete(oldPath, newFile.path, newFile.name)
+            },
+            onBeforeRename = beforeQueuedRename.takeUnless { isDocument },
         ).show().also { trackDialog(it) }
     }
 
@@ -405,9 +417,17 @@ class PlayerDialogHelper(
             },
             onCopySaved = dialogCallback::onImageCopySaved,
             initialPlan = initialPlan,
+            writeConsentManager = (activity as? com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost)
+                ?.imageWriteConsentManager,
         )
         imageEditDialog = currentFile.path to dialog
         safeShow(dialog)
+    }
+
+    /** Dismisses the active image edit dialog after an external write-consent flow finishes. */
+    fun dismissImageEditDialog() {
+        imageEditDialog?.second?.takeIf { it.isShowing }?.dismiss()
+        imageEditDialog = null
     }
 
     /** Path and unsaved edits of the image editor while it is on screen, else null. */
@@ -518,14 +538,8 @@ class PlayerDialogHelper(
 
     fun showSleepTimerDialog() {
         val manager = sleepTimerManagerProvider?.invoke() ?: return
-        val options = com.sza.fastmediasorter.ui.player.helpers.SleepTimerManager.SLEEP_TIMER_OPTIONS
-        val labels = options.map { minutes ->
-            if (minutes >= 60) {
-                activity.getString(R.string.sleep_timer_hours, minutes / 60, minutes % 60)
-            } else {
-                activity.getString(R.string.sleep_timer_minutes, minutes)
-            }
-        }.toTypedArray()
+        val options = SleepTimerManager.SLEEP_TIMER_OPTIONS
+        val labels = options.map { SleepTimerManager.formatDuration(activity, it) }.toTypedArray()
         val items = if (manager.isSleepTimerActive) {
             arrayOf(activity.getString(R.string.sleep_timer_off)) + labels
         } else {

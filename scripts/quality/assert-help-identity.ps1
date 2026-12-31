@@ -34,7 +34,12 @@
 param(
     [switch]$Quiet
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
@@ -47,10 +52,10 @@ $findings = [System.Collections.Generic.List[string]]::new()
 $pages = 0
 foreach ($root in $roots) {
     $dir = Join-Path $repoRoot $root.Path
-    if (-not (Test-Path $dir)) { continue }
-    foreach ($file in Get-ChildItem -Path $dir -Filter '*.html' -Recurse) {
+    if (-not (Test-FmsFileDoPath $dir)) { continue }
+    foreach ($file in Get-FmsFileDoChildItem -Path $dir -Filter '*.html' -Recurse -File) {
         $pages++
-        $html = [System.IO.File]::ReadAllText($file.FullName)
+        $html = (Read-FmsFileDoText ($file.FullName))
         $rel = [System.IO.Path]::GetRelativePath($repoRoot, $file.FullName).Replace('\', '/')
         if ($html -notmatch '<img class="product-mark" src="[^"]*product-mark\.png"') { $findings.Add("HEAD       $rel") }
         if ($html -notmatch '<source media="\(prefers-color-scheme: dark\)" srcset="[^"]*product-mark-dark\.png"') {

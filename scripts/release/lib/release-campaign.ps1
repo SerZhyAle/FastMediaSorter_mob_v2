@@ -21,6 +21,11 @@
     Exit codes: none - this is a library; it returns values and throws, the CLI maps them to codes.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }if (-not (Get-Command Move-FmsFileDoItem -ErrorAction SilentlyContinue)) {
+    . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+}
+
 function Get-ReleaseCampaignRoot {
     if ($env:FMS_RELEASE_CAMPAIGN_ROOT) { return $env:FMS_RELEASE_CAMPAIGN_ROOT }
     $repo = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -39,8 +44,8 @@ function ConvertTo-ReleaseCampaignUnixMs([datetime] $Value) {
 # exists but does not parse - the CLI must tell "no campaign" from "a campaign it cannot read".
 function Read-ReleaseCampaignRecord {
     $path = Get-ReleaseCampaignRecordPath
-    if (-not (Test-Path -LiteralPath $path)) { return $null }
-    $text = [System.IO.File]::ReadAllText($path)
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $null }
+    $text = (Read-FmsFileDoText ($path))
     if ([string]::IsNullOrWhiteSpace($text)) { return $null }
     return ($text | ConvertFrom-Json -DateKind String)
 }
@@ -48,10 +53,10 @@ function Read-ReleaseCampaignRecord {
 function Write-ReleaseCampaignRecord($Record) {
     $path = Get-ReleaseCampaignRecordPath
     $dir = Split-Path -Parent $path
-    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
     $tmp = "$path.tmp"
-    [System.IO.File]::WriteAllText($tmp, ($Record | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
-    Move-Item -LiteralPath $tmp -Destination $path -Force
+    (Write-FmsFileDoText ($tmp) (($Record | ConvertTo-Json -Depth 4)) ([System.Text.UTF8Encoding]::new($false)))
+    Move-FmsFileDoItem -Source $tmp -Destination $path -Replace -Permanent
 }
 
 function Get-ActiveReleaseCampaign {
@@ -129,8 +134,8 @@ function Add-ReleaseCampaignPhase {
     try {
         $path = Get-ReleaseCampaignJournalPath
         $dir = Split-Path -Parent $path
-        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-        [System.IO.File]::AppendAllText($path, (($line | ConvertTo-Json -Compress -Depth 4) + "`n"), [System.Text.UTF8Encoding]::new($false))
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+        Add-FmsFileDoText -Path $path -Text (($line | ConvertTo-Json -Compress -Depth 4) + "`n")
     }
     catch {
         Write-Warning "release-campaign: phase '$Name' $State not journalled - $($_.Exception.Message)"
@@ -140,8 +145,8 @@ function Add-ReleaseCampaignPhase {
 function Get-ReleaseCampaignPhases {
     param([Parameter(Mandatory)][string] $CampaignId)
     $path = Get-ReleaseCampaignJournalPath
-    if (-not (Test-Path -LiteralPath $path)) { return @() }
-    $rows = foreach ($text in [System.IO.File]::ReadAllLines($path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return @() }
+    $rows = foreach ($text in @(Read-FmsFileDoLines ($path))) {
         if ([string]::IsNullOrWhiteSpace($text)) { continue }
         $row = $null
         try { $row = $text | ConvertFrom-Json -DateKind String }

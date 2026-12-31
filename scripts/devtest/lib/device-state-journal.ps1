@@ -33,6 +33,9 @@
     Exit codes: none of its own. Dot-sourcing defines the functions and returns.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 function ConvertFrom-WmOverrideOutput {
     <#
     .SYNOPSIS
@@ -175,8 +178,8 @@ function Read-DeviceStateJournal {
     param(
         [Parameter(Mandatory)][string]$Path
     )
-    if (-not (Test-Path -LiteralPath $Path)) { return $null }
-    $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $null }
+    $raw = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding UTF8
     return ($raw | ConvertFrom-Json -AsHashtable)
 }
 
@@ -187,8 +190,8 @@ function Write-DeviceStateJournal {
         [Parameter(Mandatory)][System.Collections.IDictionary]$Journal
     )
     $dir = Split-Path -Parent $Path
-    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    $Journal | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding UTF8
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+    $Journal | ConvertTo-Json -Depth 8 | Set-FmsFileDoContent -LiteralPath $Path -Encoding UTF8
 }
 
 function Add-DeviceStateOriginal {

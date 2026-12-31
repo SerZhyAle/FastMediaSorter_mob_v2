@@ -36,11 +36,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $preflight = Join-Path $repoRoot 'scripts/spec_catalog/spec-next-preflight.ps1'
 
 $script:pass = 0
@@ -69,8 +74,8 @@ function Invoke-Preflight([string[]]$Arguments) {
 
 function Get-LeaseFile([string]$TicketId) {
     $path = Join-Path $sandbox "temp/SPEC-TICKET.LEASES/$TicketId.json"
-    if (-not (Test-Path -LiteralPath $path)) { return $null }
-    return (Get-Content -LiteralPath $path -Raw | ConvertFrom-Json)
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $null }
+    return (Get-FmsFileDoContent -LiteralPath $path -Raw | ConvertFrom-Json)
 }
 
 function Get-SelectedLease($Payload) {
@@ -88,7 +93,7 @@ try {
     Write-Host "spec-next-preflight tests: the harness could not be resolved - $_" -ForegroundColor Red
     exit 2
 }
-$hasClaim = (Test-Path -LiteralPath $harnessPreflight) -and
+$hasClaim = (Test-FmsFileDoPath -LiteralPath $harnessPreflight) -and
     (Select-String -LiteralPath $harnessPreflight -Pattern '\[string\]\$ClaimAs' -Quiet)
 if (-not $hasClaim) {
     Write-Host '  SKIP pick-and-claim (whole suite) - the resolved harness predates spec-next-preflight.ps1 -Claim.' -ForegroundColor DarkGray
@@ -105,7 +110,7 @@ $saved = @{
     FMS_AGENT_ID          = $env:FMS_AGENT_ID
 }
 try {
-    New-Item -ItemType Directory -Path (Join-Path $sandbox 'temp') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'temp') -Force | Out-Null
     $env:FMS_TICKET_LEASE_ROOT = $sandbox
     $env:FMS_AGENT_CHAT_ROOT = Join-Path $sandbox 'AGENT-CHAT'
     Remove-Item Env:FMS_AGENT_ID -ErrorAction SilentlyContinue
@@ -119,7 +124,7 @@ try {
     Write-Host 'Read-only by default'
     $plain = Invoke-Preflight @()
     $leaseDir = Join-Path $sandbox 'temp/SPEC-TICKET.LEASES'
-    $leaseCount = @(Get-ChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue).Count
+    $leaseCount = @(Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File).Count
     Assert-That 'a plain call exits 0 with a JSON payload' ($plain.Exit -eq 0 -and $null -ne $plain.Payload) $plain.Text
     Assert-That 'a plain call writes no lease and attaches none' `
         ($leaseCount -eq 0 -and $null -eq (Get-SelectedLease $plain.Payload) -and -not $plain.Payload.claimed) `
@@ -145,7 +150,7 @@ try {
             ($null -ne $fileA -and [string]$fileA.sessionId -eq $idA -and [string]$fileA.reason -eq 'preflight-tests-a') `
             "expected: owner $idA, reason preflight-tests-a | actual: $(if ($fileA) { "$($fileA.sessionId) / $($fileA.reason)" } else { 'no lease file' })"
         Assert-That 'the claim reports a handoff path that exists' `
-            ($null -ne $leaseA -and $leaseA.handoff_path -and (Test-Path -LiteralPath ([string]$leaseA.handoff_path))) `
+            ($null -ne $leaseA -and $leaseA.handoff_path -and (Test-FmsFileDoPath -LiteralPath ([string]$leaseA.handoff_path))) `
             "actual: $(if ($leaseA) { $leaseA.handoff_path } else { 'no lease' })"
         Assert-That 'the lease of an identity with no transcript yet records none' `
             ($null -ne $fileA -and [string]::IsNullOrWhiteSpace([string]$fileA.transcriptPath)) `
@@ -176,8 +181,8 @@ try {
         # directly: the forwarder would resolve the plugin cache under the same, now fake, home.
         $fakeHome = Join-Path $sandbox 'home'
         $fakeTranscript = Join-Path $fakeHome ".claude/projects/sandbox-project/$idA.jsonl"
-        New-Item -ItemType Directory -Path (Split-Path $fakeTranscript) -Force | Out-Null
-        Set-Content -LiteralPath $fakeTranscript -Value '{}' -Encoding utf8NoBOM
+        New-FmsFileDoItem -ItemType Directory -Path (Split-Path $fakeTranscript) -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath $fakeTranscript -Value '{}' -Encoding utf8NoBOM
         $savedHome = $env:USERPROFILE
         $savedRoot = $env:SZA_PROJECT_ROOT
         try {
@@ -197,7 +202,7 @@ try {
 
         Write-Host 'Three pickers at once'
         $raceDir = Join-Path $sandbox 'race'
-        New-Item -ItemType Directory -Path $raceDir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $raceDir -Force | Out-Null
         $runs = foreach ($n in 1..3) {
             $who = [guid]::NewGuid().ToString()
             $outFile = Join-Path $raceDir "out-$n.json"
@@ -210,7 +215,7 @@ try {
         $owned = $true
         $ownedDetail = @()
         foreach ($run in $runs) {
-            $payload = Get-JsonPayload ((Get-Content -LiteralPath $run.Out -Raw -ErrorAction SilentlyContinue) + '')
+            $payload = Get-JsonPayload ((Get-FmsFileDoContent -LiteralPath $run.Out -Raw -ErrorAction SilentlyContinue) + '')
             if ($null -eq $payload -or $null -eq $payload.selected) { continue }
             $id = [string]$payload.selected.id
             $picks += $id
@@ -246,7 +251,7 @@ if ($script:fail -gt 0) {
     Write-Host "spec-next-preflight tests: FAIL (run=$($script:pass + $script:fail) skipped=$script:skipped)" -ForegroundColor Red
     exit 1
 }
-Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 if ($couldNotVerify) {
     Write-Host "spec-next-preflight tests: COULD NOT VERIFY (run=$($script:pass + $script:fail) skipped=$script:skipped; no claimable ticket)" -ForegroundColor Yellow
     exit 2

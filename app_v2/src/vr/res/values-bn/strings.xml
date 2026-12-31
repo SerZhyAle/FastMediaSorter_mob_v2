@@ -21,7 +21,6 @@
     <string name="settings_stereo_vr_default_projection_label">ডিফল্ট প্রজেকশন</string>
     <string name="settings_stereo_vr_auto_immersive_title">স্বয়ংক্রিয়ভাবে ইমারসিভ মোডে প্রবেশ করুন</string>
     <string name="settings_stereo_vr_auto_immersive_summary">অতিরিক্ত ট্যাপ ছাড়াই হেডসেট ভিউতে 3D/VR মিডিয়া খুলুন</string>
-    <string name="settings_stereo_vr_render_mode_label">রেন্ডার মোড</string>
     <string name="settings_stereo_vr_show_fps_title">এফপিএস ওভারলে দেখান</string>
     <string name="settings_stereo_vr_show_fps_summary">ইমারসিভ ভিউতে একটি ফ্রেম-রেট কাউন্টার প্রদর্শন করুন।</string>
     <string-array name="settings_stereo_vr_layout_entries">
@@ -32,11 +31,6 @@
     <string-array name="settings_stereo_vr_projection_entries">
         <item>ফ্ল্যাট</item>
         <item>সিলিন্ডার</item>
-    </string-array>
-    <string-array name="settings_stereo_vr_render_mode_entries">
-        <item>সিনেমা</item>
-        <item>সম্পূর্ণ পাশাপাশি</item>
-        <item>সম্পূর্ণ ওভার-আন্ডার</item>
     </string-array>
     <string name="vr_hud_audio_label">অডিও</string>
     <string name="vr_hud_subs_label">সাবস</string>

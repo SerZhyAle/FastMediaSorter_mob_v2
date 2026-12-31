@@ -5,40 +5,50 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Contract 7.3 presence: the keepalive window, the clamp and the reconnect backoff. */
 class WearExchangeKeepaliveTest {
 
     @Test
-    fun `a stream is dead only after three silent intervals`() {
-        assertFalse(WearExchangeKeepalive.isDead(silentForMs = 90_000, intervalMs = 30_000))
-        assertTrue(WearExchangeKeepalive.isDead(silentForMs = 90_001, intervalMs = 30_000))
+    fun `stabilityWindowMs uses min of 30s and keepaliveSeconds`() {
+        assertEquals(30_000L, WearExchangeKeepalive.stabilityWindowMs(null))
+        assertEquals(30_000L, WearExchangeKeepalive.stabilityWindowMs(120))
+        assertEquals(15_000L, WearExchangeKeepalive.stabilityWindowMs(15))
     }
 
     @Test
-    fun `the echoed interval is clamped to 10 to 120 seconds`() {
-        assertEquals(30_000L, WearExchangeKeepalive.intervalMs(null))
-        assertEquals(10_000L, WearExchangeKeepalive.intervalMs(2))
-        assertEquals(120_000L, WearExchangeKeepalive.intervalMs(600))
-        assertEquals(45_000L, WearExchangeKeepalive.intervalMs(45))
+    fun `onSessionReplaced switches to slow backoff 60s 120s 300s capped`() {
+        val backoff = WearExchangeReconnectBackoff { 1.0 }
+
+        assertEquals(60_000L, backoff.onSessionReplaced())
+        assertTrue(backoff.isSlowMode)
+        assertEquals(120_000L, backoff.onSessionReplaced())
+        assertEquals(300_000L, backoff.onSessionReplaced())
+        assertEquals(300_000L, backoff.onSessionReplaced())
     }
 
     @Test
-    fun `the backoff doubles up to two minutes`() {
-        assertEquals(4_000L, WearExchangeKeepalive.nextBackoffMs(2_000))
-        assertEquals(120_000L, WearExchangeKeepalive.nextBackoffMs(90_000))
-        assertEquals(120_000L, WearExchangeKeepalive.nextBackoffMs(120_000))
+    fun `short drops escalate to slow backoff after 5 consecutive drops`() {
+        val backoff = WearExchangeReconnectBackoff { 1.0 }
+
+        assertEquals(1_000L, backoff.onDisconnect(livedMs = 2_000L, keepaliveSeconds = 30))
+        assertEquals(2_000L, backoff.onDisconnect(livedMs = 2_000L, keepaliveSeconds = 30))
+        assertEquals(4_000L, backoff.onDisconnect(livedMs = 2_000L, keepaliveSeconds = 30))
+        assertEquals(8_000L, backoff.onDisconnect(livedMs = 2_000L, keepaliveSeconds = 30))
+        assertFalse(backoff.isSlowMode)
+
+        assertEquals(60_000L, backoff.onDisconnect(livedMs = 2_000L, keepaliveSeconds = 30))
+        assertTrue(backoff.isSlowMode)
+        assertEquals(5, backoff.consecutiveShortDrops)
     }
 
     @Test
-    fun `only a dead token or a revoked device stops the retries`() {
-        assertTrue("device-revoked" in WearExchangeKeepalive.PERMANENT_REFUSALS)
-        assertTrue("bad-credentials" in WearExchangeKeepalive.PERMANENT_REFUSALS)
-        assertFalse("capacity" in WearExchangeKeepalive.PERMANENT_REFUSALS)
-    }
+    fun `stable session resets slow backoff`() {
+        val backoff = WearExchangeReconnectBackoff { 1.0 }
+        backoff.onSessionReplaced()
+        assertTrue(backoff.isSlowMode)
 
-    @Test
-    fun `a stream is stable only after the minimum lifetime`() {
-        assertFalse(WearExchangeKeepalive.isStableSession(WearExchangeKeepalive.STABLE_SESSION_MS - 1))
-        assertTrue(WearExchangeKeepalive.isStableSession(WearExchangeKeepalive.STABLE_SESSION_MS))
+        val nextDelay = backoff.onDisconnect(livedMs = 30_000L, keepaliveSeconds = 30)
+        assertFalse(backoff.isSlowMode)
+        assertEquals(0, backoff.consecutiveShortDrops)
+        assertEquals(1_000L, nextDelay)
     }
 }

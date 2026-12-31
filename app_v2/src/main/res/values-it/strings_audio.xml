@@ -35,7 +35,7 @@
     <string name="audio_replaygain_track_label">ReplayGain (traccia): %1$.2f dB</string>
     <string name="audio_sample_rate_label">Frequenza di campionamento: %1$d Hz</string>
     <string name="audio_size_limit">Limite di dimensione dei file audio</string>
-    <string name="audio_size_limits">Limiti di dimensione dei file audio (KB)</string>
+    <string name="audio_size_limits">Limiti di dimensione dell\'audio (MB)</string>
     <string name="audio_title_label">Titolo: %1$s</string>
     <string name="audio_track">Traccia audio</string>
 </resources>

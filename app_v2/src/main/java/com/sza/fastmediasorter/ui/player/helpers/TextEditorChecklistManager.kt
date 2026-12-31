@@ -28,6 +28,9 @@ internal class TextEditorChecklistManager(
         private set
 
     private var currentDocument = NoteChecklistDocument(items = emptyList())
+
+    /** Buffer the current list mode was opened from; null outside list mode. */
+    private var listSource: String? = null
     private var editingItemId: Long? = null
     private var nextItemId: Long = 1L
     private var fontSizeSp: Float = DEFAULT_FONT_SIZE_SP
@@ -53,6 +56,11 @@ internal class TextEditorChecklistManager(
         isChecklistMode = active
         editingItemId = null
         adapter.clearActiveEditor()
+        // A re-inflate re-enters with the buffer this list mode produced; the original source must survive it.
+        val keptSource = listSource?.takeIf {
+            initialText == it || initialText == NoteChecklistCodec.serialize(currentDocument)
+        }
+        listSource = if (active) keptSource ?: initialText else null
         if (active) {
             currentDocument = NoteChecklistCodec.fromText(initialText) { allocateId() }
             renderListSurface()
@@ -66,7 +74,8 @@ internal class TextEditorChecklistManager(
     fun toggleMode() {
         commitPendingInlineEdit()
         if (isChecklistMode) {
-            val plainText = NoteChecklistCodec.toPlainText(currentDocument)
+            val plainText = NoteChecklistCodec.restoreText(listSource.orEmpty(), currentDocument)
+            listSource = null
             isChecklistMode = false
             editingItemId = null
             adapter.clearActiveEditor()
@@ -77,6 +86,7 @@ internal class TextEditorChecklistManager(
             refreshTextCursorPos()
         } else {
             val rawText = safeViews.etTextContent.text?.toString().orEmpty()
+            listSource = rawText
             currentDocument = NoteChecklistCodec.fromText(rawText) { allocateId() }
             isChecklistMode = true
             editingItemId = null
@@ -135,6 +145,7 @@ internal class TextEditorChecklistManager(
 
     fun onExitEditMode() {
         isChecklistMode = false
+        listSource = null
         editingItemId = null
         adapter.clearActiveEditor()
         currentDocument = NoteChecklistDocument(items = emptyList())

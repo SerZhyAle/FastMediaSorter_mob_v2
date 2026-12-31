@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player
 
 import android.app.Dialog
 import android.content.DialogInterface
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -23,7 +24,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
-@android.annotation.SuppressLint("SetTextI18n")
 class SlideshowSettingsDialogFragment : DialogFragment() {
 
     private var _binding: DialogSlideshowSettingsBinding? = null
@@ -39,6 +39,9 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
     private var shownMusicResourceId: Long? = null
     private var musicLabelResolved = false
 
+    private var inflatedOrientation = Configuration.ORIENTATION_UNDEFINED
+    private var isSourcePickerOpen = false
+
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -51,7 +54,25 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
         savedInstanceState: Bundle?
     ): View {
         _binding = DialogSlideshowSettingsBinding.inflate(inflater, container, false)
+        inflatedOrientation = resources.configuration.orientation
         return binding.root
+    }
+
+    // The player absorbs rotation without a recreate, so this dialog would keep the layout variant
+    // of the old orientation and could leave its Close button off screen.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!isSourcePickerOpen) reopenIfRotated(newConfig.orientation)
+    }
+
+    private fun reopenIfRotated(orientation: Int) {
+        val isStale = _binding != null && orientation != inflatedOrientation
+        if (isStale && !parentFragmentManager.isStateSaved) {
+            val manager = parentFragmentManager
+            val shownTag = tag
+            dismiss()
+            SlideshowSettingsDialogFragment().show(manager, shownTag)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -68,7 +89,7 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
 
         binding.sliderInterval.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
-                binding.tvIntervalValue.text = "${value.toInt()}s"
+                binding.tvIntervalValue.text = getString(R.string.slideshow_interval_seconds_value, value.toInt())
             }
         }
 
@@ -84,20 +105,39 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
             viewModel.setPlayToEndInSlideshow(isChecked)
         }
 
+        binding.rowDialogSkipVideos.isVisible = mediaCapabilities.supportsVideo
+        binding.rowDialogSkipVideos.setOnCheckedChangeListener { isChecked ->
+            viewModel.setSkipVideosInSlideshow(isChecked)
+        }
+
         binding.rowDialogSlideshowMusic.isVisible = mediaCapabilities.supportsAudio
         binding.rowDialogSlideshowMusic.setOnCheckedChangeListener { isChecked ->
             viewModel.setSlideshowMusicEnabled(isChecked)
         }
         binding.rowDialogMusicSource.setOnRowClickListener {
-            ResourcePickerDialog(
+            val picker = ResourcePickerDialog(
                 context = requireContext(),
                 lifecycleOwner = viewLifecycleOwner,
                 getResourcesUseCase = viewModel.getResourcesUseCase,
                 currentSelection = viewModel.state.value.slideshowMusicResourceId,
                 title = getString(R.string.select_music_source),
                 allowClear = true,
+                filter = { it.supportsAudio() },
                 onResourceSelected = { resource -> viewModel.setSlideshowMusicResourceId(resource?.id) }
-            ).show()
+            )
+            // Hide this dialog surface while the picker is open so stacked edges never peek behind it.
+            val parentDecor = dialog?.window?.decorView
+            parentDecor?.isVisible = false
+            picker.setOnDismissListener {
+                isSourcePickerOpen = false
+                if (isAdded) {
+                    parentDecor?.isVisible = true
+                    // A rotation made under the picker is applied only now, so the picker is not orphaned.
+                    reopenIfRotated(resources.configuration.orientation)
+                }
+            }
+            isSourcePickerOpen = true
+            picker.show()
         }
     }
 
@@ -105,9 +145,10 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
         collectOnLifecycle(viewModel.state) { state ->
             val intervalSec = (state.slideShowInterval / 1000L).toFloat()
             binding.sliderInterval.value = intervalSec.coerceIn(1f, 60f)
-            binding.tvIntervalValue.text = "${intervalSec.toInt()}s"
+            binding.tvIntervalValue.text = getString(R.string.slideshow_interval_seconds_value, intervalSec.toInt())
 
             binding.cbPlayToEnd.isChecked = state.playToEndInSlideshow
+            binding.rowDialogSkipVideos.setCheckedSilently(state.skipVideosInSlideshow)
 
             binding.rowDialogSlideshowMusic.setCheckedSilently(state.enableSlideshowBackgroundMusic)
             binding.rowDialogMusicSource.isVisible =
@@ -140,10 +181,9 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
+        dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        val width = (resources.displayMetrics.widthPixels * DIALOG_WIDTH_RATIO).toInt()
+        dialog?.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
         // Settings panel: all controls apply immediately, so there is no positive action - no-op
         // confirm keeps Esc-dismiss and focus traversal without a false Enter-confirm.
         DialogKeyboardDelegate.applyToDialogFragment(dialog, onConfirm = {})
@@ -155,5 +195,9 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
     override fun onDismiss(dialog: DialogInterface) {
         (activity as? PlayerActivity)?.photoSlideshowControlManager?.resumeAfterDialog()
         super.onDismiss(dialog)
+    }
+
+    private companion object {
+        const val DIALOG_WIDTH_RATIO = 0.85f
     }
 }

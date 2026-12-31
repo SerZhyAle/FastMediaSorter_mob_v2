@@ -21,8 +21,17 @@ class CollapsibleSectionsManager(
     private val store: CollapsibleSectionStore,
 ) {
 
+    private data class RegisteredSection(
+        val container: View,
+        val key: String,
+        val persistState: Boolean,
+        val onExpandedChanged: ((Boolean) -> Unit)?,
+    )
+
     /** S1967: container view id -> its header, so a row's ancestors can name the section to expand. */
     private val headersByContainerId = mutableMapOf<Int, CollapsibleSectionHeader>()
+
+    private val sectionsByHeader = mutableMapOf<CollapsibleSectionHeader, RegisteredSection>()
 
     /**
      * S4394: every header handed to [register], in registration order - the collapse-all affordance
@@ -75,6 +84,7 @@ class CollapsibleSectionsManager(
             headersByContainerId[container.id] = header
         }
         registeredHeaders.add(header)
+        sectionsByHeader[header] = RegisteredSection(container, key, persistState, onExpandedChanged)
         val expanded = if (persistState) store.isExpanded(key, defaultExpanded) else defaultExpanded
         onExpandedChanged?.invoke(expanded)
         // Restore must not animate (avoids flicker on screen entry); only user toggles animate.
@@ -152,9 +162,25 @@ class CollapsibleSectionsManager(
      */
     fun expandSectionContaining(ancestorIds: List<Int>): Boolean {
         val header = ancestorIds.firstNotNullOfOrNull { headersByContainerId[it] } ?: return false
-        // Already-expanded is a no-op inside the header itself, so this neither re-animates nor
-        // re-persists a section the user had open.
-        header.setExpanded(true)
+        // Expand without a body transition so a search jump can measure and scroll to the target
+        // immediately rather than having the 150 ms transition clamp scrollY.
+        return header.isExpanded() || expandImmediately(header)
+    }
+
+    /**
+     * Expands a registered section immediately without a body transition animation, so a deep link
+     * entering the screen can measure and scroll to the section before a transition clamps scrollY.
+     */
+    fun expandImmediately(header: CollapsibleSectionHeader): Boolean {
+        val entry = sectionsByHeader[header] ?: return false
+        entry.onExpandedChanged?.invoke(true)
+        header.setExpanded(true, notify = false)
+        entry.container.isVisible = true
+        if (entry.persistState) {
+            store.setExpanded(entry.key, true)
+        }
+        onAnyExpandedChanged?.invoke(hasExpandedSection())
+        onAnyCollapsedChanged?.invoke(hasCollapsedSection())
         return true
     }
 
@@ -166,6 +192,7 @@ class CollapsibleSectionsManager(
     fun clear() {
         headersByContainerId.clear()
         registeredHeaders.clear()
+        sectionsByHeader.clear()
     }
 
     private fun buildBodyTransition(): AutoTransition =

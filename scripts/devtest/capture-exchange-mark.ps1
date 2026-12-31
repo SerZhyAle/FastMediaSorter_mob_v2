@@ -12,9 +12,9 @@
     contract tests). Device state touched (night mode, app locale, rotation lock, animation scales) is
     read once before the first capture and restored in `finally`.
 
-    State-dependent places (server-card, server-admin, failure-panel) depend on a signed-in exchange
-    account or an active connection failure. When absent on a clean device they are recorded as
-    `state-dependent` in manifest.json instead of failing a clean-device sweep; pass
+    State-dependent places (server-card, server-admin, failure-panel, stream-marks-accounts) depend on a
+    signed-in exchange account or an active connection failure. When absent on a clean device they are
+    recorded as `state-dependent` in manifest.json instead of failing a clean-device sweep; pass
     -StrictStateDependent to fail (exit 1) unless every place was captured.
 
 .PARAMETER DeviceId
@@ -81,8 +81,13 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -102,7 +107,7 @@ function Write-Fail([string]$Message) {
 
 function Get-DeclaredExchangePlaces([string]$DocPath) {
     $ids = [System.Collections.Generic.List[string]]::new()
-    foreach ($line in @(Get-Content -LiteralPath $DocPath -Encoding UTF8)) {
+    foreach ($line in @(Get-FmsFileDoContent -LiteralPath $DocPath -Encoding UTF8)) {
         if ($line -match '^\s*-\s+`([a-z0-9-]+)`\s+-') {
             $id = $Matches[1]
             if (-not $ids.Contains($id)) { $ids.Add($id) }
@@ -115,6 +120,7 @@ $recipes = @{
     'settings-rows'         = @{ Kind = 'settings-rows'; StateDependent = $false }
     'my-devices-header'     = @{ Kind = 'my-devices-header'; StateDependent = $false }
     'my-devices-dialog'     = @{ Kind = 'my-devices-dialog'; StateDependent = $false }
+    'stream-marks-accounts' = @{ Kind = 'stream-marks-accounts'; StateDependent = $true }
     'server-card'           = @{ Kind = 'server-card'; StateDependent = $true }
     'server-admin'          = @{ Kind = 'server-admin'; StateDependent = $true }
     'failure-panel'         = @{ Kind = 'failure-panel'; StateDependent = $true }
@@ -123,8 +129,8 @@ $recipes = @{
     'help-settings-general' = @{ Kind = 'help-settings-general'; StateDependent = $false }
 }
 
-if (-not (Test-Path -LiteralPath $AdbWrapper -PathType Leaf)) { Write-Fail "adb wrapper not found: $AdbWrapper"; exit 2 }
-if (-not (Test-Path -LiteralPath $PlacesDoc -PathType Leaf)) { Write-Fail "places doc not found: $PlacesDoc"; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $AdbWrapper -PathType Leaf)) { Write-Fail "adb wrapper not found: $AdbWrapper"; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $PlacesDoc -PathType Leaf)) { Write-Fail "places doc not found: $PlacesDoc"; exit 2 }
 
 $Themes = @($Themes | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ } | Select-Object -Unique)
 $badThemes = @($Themes | Where-Object { $_ -notin @('light', 'dark') })
@@ -149,7 +155,7 @@ if (-not [string]::IsNullOrWhiteSpace($Places)) {
     $targetPlaces = $wanted
 }
 
-New-Item -ItemType Directory -Force -Path $OutDir, $workDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir, $workDir | Out-Null
 
 function Invoke-AdbVerb {
     param([Parameter(Mandatory)][string]$Verb, [hashtable]$VerbParams = @{}, [switch]$AllowFail)
@@ -186,7 +192,7 @@ function Find-IdScrolling([string]$ViewId) {
     for ($i = 0; $i -lt 25; $i++) {
         if (@(Get-FrameNodes | Where-Object { $_.resIdShort -eq $ViewId }).Count -gt 0) { return $true }
         Invoke-DeviceShell 'input swipe 540 1800 540 700 300' | Out-Null
-        if ($SettleSeconds -gt 0) { Start-Sleep -Milliseconds 400 }
+        if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Milliseconds 400 }
     }
     return $false
 }
@@ -194,13 +200,13 @@ function Find-IdScrolling([string]$ViewId) {
 function Open-SettingsExchangeSection {
     Invoke-AdbVerb -Verb 'stop' -AllowFail | Out-Null
     Invoke-DeviceShell "am start -n $Package/com.sza.fastmediasorter.ui.settings.SettingsActivity --ei extra_initial_tab 0" | Out-Null
-    if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+    if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
     if (-not (Find-IdScrolling 'headerSftpExchange')) {
         throw 'headerSftpExchange never scrolled into view on SettingsActivity tab 0'
     }
     if (@(Get-FrameNodes | Where-Object { $_.resIdShort -eq 'rowSftpExchangeEnabled' }).Count -eq 0) {
         Invoke-AdbVerb -Verb 'tap-id' -VerbParams @{ ResourceId = 'headerSftpExchange'; Exact = $true } | Out-Null
-        if ($SettleSeconds -gt 0) { Start-Sleep -Seconds 1 }
+        if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds 1 }
     }
 }
 
@@ -210,7 +216,7 @@ function Open-MyDevicesScreen {
         throw 'btnSftpExchangeMyDevices not visible under headerSftpExchange'
     }
     Invoke-AdbVerb -Verb 'tap-id' -VerbParams @{ ResourceId = 'btnSftpExchangeMyDevices'; Exact = $true } | Out-Null
-    if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+    if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
     $top = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
     if ($top -notmatch 'MyDevicesActivity') {
         throw "expected MyDevicesActivity in foreground, found: $top"
@@ -220,12 +226,12 @@ function Open-MyDevicesScreen {
 function Save-PlaceShot([string]$Place, [string]$Theme) {
     $shot = Invoke-AdbVerb -Verb 'shot'
     $raw = if ($shot -and $shot.data -and $shot.data.file) { [string]$shot.data.file } else { '' }
-    if (-not $raw -or -not (Test-Path -LiteralPath $raw -PathType Leaf)) {
+    if (-not $raw -or -not (Test-FmsFileDoPath -LiteralPath $raw -PathType Leaf)) {
         throw "screenshot file not produced for $Place ($Theme)"
     }
     $dest = Join-Path $OutDir "$Place-$Theme.png"
-    Copy-Item -LiteralPath $raw -Destination $dest -Force
-    $sha = (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash.ToLowerInvariant()
+    Copy-FmsFileDoItem -Source $raw -Destination $dest -Replace -Permanent
+    $sha = (Get-FmsFileDoHash -Path $dest -Algorithm SHA256)
     return [pscustomobject]@{ File = "$Place-$Theme.png"; Sha256 = $sha }
 }
 
@@ -281,10 +287,24 @@ try {
                         Open-MyDevicesScreen
                         if (-not (Find-IdScrolling 'btnExchangeAddServer')) { throw 'btnExchangeAddServer not found' }
                         Invoke-AdbVerb -Verb 'tap-id' -VerbParams @{ ResourceId = 'btnExchangeAddServer'; Exact = $true } | Out-Null
-                        if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                        if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
                         $cap = Save-PlaceShot -Place $place -Theme $theme
                         $results.Add([ordered]@{ place = $place; theme = $theme; status = 'captured'; file = $cap.File; sha256 = $cap.Sha256; detail = '' })
                         $capturedCount++
+                    }
+                    'stream-marks-accounts' {
+                        Invoke-AdbVerb -Verb 'stop' -AllowFail | Out-Null
+                        Invoke-DeviceShell "am start -n $Package/com.sza.fastmediasorter.ui.settings.SettingsActivity --ei extra_initial_tab 1 --es extra_expand_section streams" | Out-Null
+                        if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
+                        $hasGroup = Find-IdScrolling 'groupStreamMarks'
+                        if ($hasGroup) {
+                            $cap = Save-PlaceShot -Place $place -Theme $theme
+                            $results.Add([ordered]@{ place = $place; theme = $theme; status = 'captured'; file = $cap.File; sha256 = $cap.Sha256; detail = '' })
+                            $capturedCount++
+                        } else {
+                            $results.Add([ordered]@{ place = $place; theme = $theme; status = 'state-dependent'; file = ''; sha256 = ''; detail = 'no signed-in exchange account or stream marks group hidden on clean device' })
+                            $stateDepCount++
+                        }
                     }
                     'server-card' {
                         Open-MyDevicesScreen
@@ -325,7 +345,7 @@ try {
                         Open-SettingsExchangeSection
                         if (-not (Find-IdScrolling 'btnOpenExternalControl')) { throw 'btnOpenExternalControl not found' }
                         Invoke-AdbVerb -Verb 'tap-id' -VerbParams @{ ResourceId = 'btnOpenExternalControl'; Exact = $true } | Out-Null
-                        if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                        if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
                         $top = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
                         if ($top -notmatch 'ExternalControlActivity') { throw "expected ExternalControlActivity, found: $top" }
                         $cap = Save-PlaceShot -Place $place -Theme $theme
@@ -335,7 +355,7 @@ try {
                     'help-my-devices' {
                         Open-MyDevicesScreen
                         Invoke-DeviceShell 'input keyevent 131' | Out-Null
-                        if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                        if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
                         $top = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
                         if ($top -notmatch 'HelpPageActivity') { throw "expected HelpPageActivity from MyDevicesActivity, found: $top" }
                         $cap = Save-PlaceShot -Place $place -Theme $theme
@@ -345,7 +365,7 @@ try {
                     'help-settings-general' {
                         Open-SettingsExchangeSection
                         Invoke-DeviceShell 'input keyevent 131' | Out-Null
-                        if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                        if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
                         $top = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
                         if ($top -notmatch 'HelpPageActivity') { throw "expected HelpPageActivity from SettingsActivity, found: $top" }
                         $cap = Save-PlaceShot -Place $place -Theme $theme
@@ -387,7 +407,7 @@ $manifest = [ordered]@{
     entries       = @($results)
 }
 $manifestText = ($manifest | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n"
-[System.IO.File]::WriteAllText((Join-Path $OutDir 'manifest.json'), $manifestText, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ((Join-Path $OutDir 'manifest.json')) ($manifestText) ([System.Text.UTF8Encoding]::new($false)))
 
 $md = [System.Collections.Generic.List[string]]::new()
 $md.Add('# EXCHANGE-MARK 0.7 rung 3 captures')
@@ -402,7 +422,7 @@ $md.Add('| --- | --- | --- | --- | --- |')
 foreach ($r in $results) {
     $md.Add("| $($r.place) | $($r.theme) | $($r.status) | $($r.file) | $($r.detail) |")
 }
-[System.IO.File]::WriteAllText((Join-Path $OutDir 'report.md'), (($md -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ((Join-Path $OutDir 'report.md')) ((($md -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
 
 Write-Output "capture-exchange-mark: captured=$capturedCount state-dependent=$stateDepCount failed=$failedCount out=$OutDir"
 if ($failedCount -gt 0 -or ($StrictStateDependent -and $stateDepCount -gt 0)) { exit 1 }

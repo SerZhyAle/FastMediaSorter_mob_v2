@@ -228,6 +228,32 @@ class SlideshowMusicSessionTest {
         assertFalse(SlideshowMusicRules.maySound(paused = true, slideType = MediaType.IMAGE))
     }
 
+    @Test
+    fun `user pause silences playback while keeping track label visible and resumes on toggle or skip`() {
+        backend.source = listOf(track("a"), track("b"))
+        play()
+        val initialTrack = backend.shownName
+        assertTrue(backend.soundOn)
+        assertFalse(session.isUserPaused)
+
+        assertTrue(session.toggleUserPause())
+        assertTrue(session.isUserPaused)
+        assertFalse(backend.soundOn)
+        assertEquals(initialTrack, backend.shownName)
+
+        assertFalse(session.toggleUserPause())
+        assertFalse(session.isUserPaused)
+        assertTrue(backend.soundOn)
+        assertEquals(initialTrack, backend.shownName)
+
+        assertTrue(session.toggleUserPause())
+        assertFalse(backend.soundOn)
+        session.skip()
+        assertFalse(session.isUserPaused)
+        assertTrue(backend.soundOn)
+        assertNotEquals(initialTrack, backend.shownName)
+    }
+
     private companion object {
         const val SEED = 3
         const val SOURCE_ID = 1L

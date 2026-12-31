@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player
 
 import com.bumptech.glide.load.engine.GlideException
 import com.sza.fastmediasorter.BuildConfig
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
 /**
@@ -16,23 +17,13 @@ object ImageLoadingDiagnostics {
     /**
      * True when [exception] originates from network image loading (NetworkFileDataFetcher /
      * smb/sftp/ftp paths) AND the root cause is a benign decode failure (corrupted data,
-     * cancelled request, decode/HEIC/HEIF/AVIF). These are common transient failures during
-     * fast scrolling and shouldn't be surfaced as errors.
+     * cancelled request, decode/HEIC/HEIF/AVIF). Retained for slideshow availability checks so
+     * one unreadable picture does not abort a slideshow as an offline server.
      */
     fun isNonCriticalNetworkImageError(exception: GlideException?): Boolean {
         if (exception == null) return false
 
-        val messages = buildList {
-            add(exception.message ?: "")
-            exception.rootCauses.forEach { rootCause ->
-                add(rootCause.message ?: "")
-                var cause = rootCause.cause
-                while (cause != null) {
-                    add(cause.message ?: "")
-                    cause = cause.cause
-                }
-            }
-        }
+        val messages = collectMessages(exception)
 
         val hasNetworkContext = messages.any { msg ->
             msg.contains("NetworkFileDataFetcher", ignoreCase = true) ||
@@ -55,6 +46,47 @@ object ImageLoadingDiagnostics {
                 msg.contains("HEIF", ignoreCase = true) ||
                 msg.contains("AVIF", ignoreCase = true) ||
                 msg.contains("JXL", ignoreCase = true)
+        }
+    }
+
+    /**
+     * True when [exception] represents a cancelled image request (fast scroll / lifecycle cancel).
+     */
+    fun isCancelledImageLoad(exception: GlideException?): Boolean =
+        exception != null && (
+            exception.rootCauses.any { rootCause ->
+                generateSequence<Throwable>(rootCause) { it.cause }.any { it is CancellationException }
+            } || collectMessages(exception).any { msg ->
+                msg.contains("Request cancelled", ignoreCase = true)
+            }
+            )
+
+    /**
+     * True when [exception] indicates invalid, corrupted, or undecodable image data rather than
+     * a cancelled request or an unreachable server.
+     */
+    fun isDecodeOrCorruptImageError(exception: GlideException?): Boolean {
+        if (exception == null || isCancelledImageLoad(exception)) return false
+        return collectMessages(exception).any { msg ->
+            msg.contains("Invalid/corrupted image data", ignoreCase = true) ||
+                msg.contains("Corrupted image data:", ignoreCase = true) ||
+                msg.contains("Failed to decode", ignoreCase = true) ||
+                msg.contains("DecodeException", ignoreCase = true) ||
+                msg.contains("ImageDecoder", ignoreCase = true) ||
+                msg.contains("BitmapFactory", ignoreCase = true) ||
+                msg.contains("Unable to decode", ignoreCase = true)
+        }
+    }
+
+    private fun collectMessages(exception: GlideException): List<String> = buildList {
+        add(exception.message ?: "")
+        exception.rootCauses.forEach { rootCause ->
+            add(rootCause.message ?: "")
+            var cause = rootCause.cause
+            while (cause != null) {
+                add(cause.message ?: "")
+                cause = cause.cause
+            }
         }
     }
 
@@ -82,7 +114,7 @@ object ImageLoadingDiagnostics {
 
             Timber.i(
                 "MEMORY_DEBUG [$context] | " +
-                    "Heap: ${usedMemory}MB/${maxMemory}MB (${percentUsed}%) | " +
+                    "Heap: ${usedMemory}MB/${maxMemory}MB ($percentUsed%) | " +
                     "Native: ${nativeHeapAllocated}MB/${nativeHeapSize}MB (free: ${nativeHeapFree}MB) | " +
                     "Preload Jobs: $activePreloadJobs"
             )

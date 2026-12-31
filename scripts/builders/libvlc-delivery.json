@@ -1,0 +1,201 @@
+{
+  "comment": "FMSAND-6026: the libVLC revisions hosted on the delivery release, the sources they were built from and the GPL parts compiled into them. Read by package-libvlc-sources.sh, publish-libvlc-so.ps1 and assert-libvlc-delivery.ps1.",
+  "tag": "delivery-so-v1",
+  "abi": "arm64-v8a",
+  "artifact": "org.videolan.android:libvlc-all",
+  "spdx": "GPL-3.0-or-later",
+  "currentRev": "v2",
+  "gplLibraries": [
+    {
+      "name": "x264",
+      "marker": "x264 - core"
+    },
+    {
+      "name": "libpostproc",
+      "marker": "modules/video_filter/postproc.c"
+    },
+    {
+      "name": "libdvdnav",
+      "marker": "libdvdnav"
+    },
+    {
+      "name": "libdvdread",
+      "marker": "libdvdread"
+    },
+    {
+      "name": "libdvdcss",
+      "marker": "libdvdcss"
+    }
+  ],
+  "undisclosedGplMarkers": [
+    {
+      "name": "x265",
+      "marker": "modules/codec/x265.c"
+    },
+    {
+      "name": "libmpeg2",
+      "marker": "modules/codec/libmpeg2.c"
+    },
+    {
+      "name": "faad2",
+      "marker": "modules/codec/faad.c"
+    },
+    {
+      "name": "liba52",
+      "marker": "modules/codec/a52.c"
+    },
+    {
+      "name": "libdca",
+      "marker": "modules/codec/dca.c"
+    },
+    {
+      "name": "libsamplerate",
+      "marker": "modules/audio_filter/resampler/src.c"
+    },
+    {
+      "name": "libsidplay2",
+      "marker": "modules/demux/sid.cpp"
+    },
+    {
+      "name": "libvncclient",
+      "marker": "modules/access/vnc.c"
+    },
+    {
+      "name": "goom",
+      "marker": "modules/visualization/goom.c"
+    }
+  ],
+  "revisions": [
+    {
+      "rev": "v1",
+      "version": "3.7.5",
+      "libvlcjniCommit": "81bb02ba48dcad32550e0626139a387b3c30af04",
+      "vlcCommit": "ac6c2a405d652b5576128ceb9fec2c342f0e83ec",
+      "files": [
+        {
+          "name": "libvlc.so",
+          "asset": "arm64-v8a-libvlc-v1.so",
+          "size": 46087168,
+          "sha256": "5ab99a7cb793a0df95d60551f04f254c6d8314dc26d4b0ef5b4feac5a2f3615f"
+        },
+        {
+          "name": "libvlcjni.so",
+          "asset": "arm64-v8a-libvlcjni-v1.so",
+          "size": 94440,
+          "sha256": "b2137913ed5ec1dd2a2cc07565534c854ec4d32445b1d28f2544d0de252116f2"
+        }
+      ],
+      "sources": {
+        "asset": "libvlc-3.7.5-sources-v1.tar",
+        "size": 617267200,
+        "sha256": "9391789f36c9c45675d9d80d48e963102827fc82f2759fe6d163e7bee6bf638b"
+      },
+      "buildConfig": {
+        "asset": "libvlc-3.7.5-build-config-v1.txt",
+        "size": 13744,
+        "sha256": "320d34326843bd39868baab9291bf56b1f933050cf3a942eada46a748e9b1ac6"
+      },
+      "gplModules": [
+        "modules/access/rtsp/access.c",
+        "modules/access/rtsp/real.c",
+        "modules/access/rtsp/real_rmff.c",
+        "modules/access/rtsp/real_sdpplin.c",
+        "modules/access/rtsp/rtsp.c",
+        "modules/audio_filter/channel_mixer/headphone.c",
+        "modules/audio_filter/channel_mixer/mono.c",
+        "modules/codec/x264.c",
+        "modules/control/dummy.c",
+        "modules/control/motionlib.c",
+        "modules/logger/file.c",
+        "modules/logger/syslog.c",
+        "modules/lua/demux.c",
+        "modules/lua/extension.c",
+        "modules/lua/extension_thread.c",
+        "modules/lua/intf.c",
+        "modules/lua/libs/configuration.c",
+        "modules/lua/libs/dialog.c",
+        "modules/lua/libs/httpd.c",
+        "modules/lua/libs/input.c",
+        "modules/lua/libs/io.c",
+        "modules/lua/libs/messages.c",
+        "modules/lua/libs/net.c",
+        "modules/lua/libs/playlist.c",
+        "modules/lua/libs/sd.c",
+        "modules/lua/libs/stream.c",
+        "modules/lua/libs/strings.c",
+        "modules/lua/libs/variables.c",
+        "modules/lua/libs/video.c",
+        "modules/lua/meta.c",
+        "modules/lua/services_discovery.c",
+        "modules/lua/vlc.c",
+        "modules/lua/vlc.h",
+        "modules/misc/rtsp.c",
+        "modules/stream_out/rtp.c",
+        "modules/video_filter/rotate.c"
+      ]
+    },
+    {
+      "rev": "v2",
+      "version": "3.7.8",
+      "libvlcjniCommit": "0c32e70aff29b01a67f5c734f9f7fd72070bbe7b",
+      "vlcCommit": "84177b2273abc5c4300234e6e18b55a4d2dd5a03",
+      "files": [
+        {
+          "name": "libvlc.so",
+          "asset": "arm64-v8a-libvlc-v2.so",
+          "size": 45875392,
+          "sha256": "ff467e3014a794bd97e59bf0088180588014b76bad8e40cc08aa32df22fe9d45"
+        },
+        {
+          "name": "libvlcjni.so",
+          "asset": "arm64-v8a-libvlcjni-v2.so",
+          "size": 101104,
+          "sha256": "956cc34ec81f798accb84fce707267d0247821a29af64ab20e129ff320f90c4c"
+        }
+      ],
+      "sources": {
+        "asset": "libvlc-3.7.8-sources-v2.tar",
+        "size": 482959360,
+        "sha256": "35d03ed642f2354a396325059c84dd7a4583892189d2a646f1b233fccdc8d13d"
+      },
+      "buildConfig": {
+        "asset": "libvlc-3.7.8-build-config-v2.txt",
+        "size": 13523,
+        "sha256": "42bfca745aa46cfc789d50d3b26a11db8ecebd78ed1acbb4b6c403ea3158e783"
+      },
+      "gplModules": [
+        "modules/audio_filter/channel_mixer/headphone.c",
+        "modules/audio_filter/channel_mixer/mono.c",
+        "modules/codec/x264.c",
+        "modules/control/dummy.c",
+        "modules/control/motionlib.c",
+        "modules/logger/file.c",
+        "modules/logger/syslog.c",
+        "modules/lua/demux.c",
+        "modules/lua/extension.c",
+        "modules/lua/extension_thread.c",
+        "modules/lua/intf.c",
+        "modules/lua/libs/configuration.c",
+        "modules/lua/libs/dialog.c",
+        "modules/lua/libs/httpd.c",
+        "modules/lua/libs/input.c",
+        "modules/lua/libs/io.c",
+        "modules/lua/libs/messages.c",
+        "modules/lua/libs/net.c",
+        "modules/lua/libs/playlist.c",
+        "modules/lua/libs/sd.c",
+        "modules/lua/libs/stream.c",
+        "modules/lua/libs/strings.c",
+        "modules/lua/libs/variables.c",
+        "modules/lua/libs/video.c",
+        "modules/lua/meta.c",
+        "modules/lua/services_discovery.c",
+        "modules/lua/vlc.c",
+        "modules/lua/vlc.h",
+        "modules/misc/rtsp.c",
+        "modules/stream_out/rtp.c",
+        "modules/video_filter/rotate.c"
+      ]
+    }
+  ]
+}

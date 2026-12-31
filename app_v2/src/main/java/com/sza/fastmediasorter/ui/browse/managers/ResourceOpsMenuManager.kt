@@ -2,9 +2,7 @@ package com.sza.fastmediasorter.ui.browse.managers
 
 import android.content.Context
 import android.content.Intent
-import android.text.Editable
 import android.text.InputType
-import android.text.TextWatcher
 import android.view.Gravity
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -17,8 +15,6 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.core.text.HtmlCompat
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.security.SourcePinProofHost
 import com.sza.fastmediasorter.core.security.SourcePinProofs
@@ -29,6 +25,7 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.ui.browse.BrowseActivity
 import com.sza.fastmediasorter.ui.browse.BrowseViewModel
+import com.sza.fastmediasorter.ui.common.dialog.showFolderNameDialog
 import com.sza.fastmediasorter.ui.duplicates.DuplicatesActivity
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.CaptureFileNamer
@@ -89,7 +86,12 @@ class ResourceOpsMenuManager @Inject constructor(
         }
         popup.menu.findItem(R.id.action_overflow_play)?.isVisible = isOverflowed(R.id.btnPlay)
         popup.menu.findItem(R.id.action_overflow_play_random)?.isVisible = isOverflowed(R.id.btnPlayRandom)
-        popup.menu.findItem(R.id.action_overflow_mic)?.isVisible = isOverflowed(R.id.btnMicRecord)
+        val canRecordMic = resource != null &&
+            resource.allowsWriteOperations() &&
+            !VirtualPathUtils.isVirtualPath(resource.path) &&
+            (resource.allFiles || MediaType.AUDIO in resource.supportedMediaTypes)
+        popup.menu.findItem(R.id.action_overflow_mic)?.isVisible =
+            canRecordMic && isOverflowed(R.id.btnMicRecord)
 
         // Hide "Create folder" if the resource doesn't support subfolder navigation, does not accept
         // writes, or is a virtual resource (e.g. "All Video", "Recent") with no real path to write to.
@@ -145,6 +147,15 @@ class ResourceOpsMenuManager @Inject constructor(
 
         popup.menu.findItem(R.id.action_camera_capture)?.isVisible = isCameraVisible && onCameraCapture != null
         popup.menu.findItem(R.id.action_video_capture)?.isVisible = isVideoVisible && onVideoCapture != null
+        val hasAnyCreateAction = listOf(
+            R.id.action_create_folder,
+            R.id.action_create_text_file,
+            R.id.action_create_drawing,
+            R.id.action_overflow_mic,
+            R.id.action_camera_capture,
+            R.id.action_video_capture,
+        ).any { popup.menu.findItem(it)?.isVisible == true }
+        popup.menu.findItem(R.id.action_create_group)?.isVisible = hasAnyCreateAction
         popup.menu.findItem(R.id.action_open_in_separate_window)?.isVisible =
             allowSeparateWindow && resource != null && openBrowseInNewWindow != null
 
@@ -407,69 +418,7 @@ class ResourceOpsMenuManager @Inject constructor(
 
     fun showCreateFolderDialog(viewModel: BrowseViewModel) {
         val activity = context as? BrowseActivity ?: return
-
-        val forbiddenChars = setOf('/', '\\', ':', '*', '?', '"', '<', '>', '|')
-
-        val tilWrapper = TextInputLayout(activity, null,
-            com.google.android.material.R.attr.textInputOutlinedStyle
-        ).apply {
-            hint = activity.getString(R.string.create_folder_hint)
-            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-            val dp16 = (16 * activity.resources.displayMetrics.density).toInt()
-            val dp24 = (24 * activity.resources.displayMetrics.density).toInt()
-            setPadding(dp24, dp16, dp24, dp16)
-        }
-        val inputEdit = TextInputEditText(tilWrapper.context).apply {
-            inputType = InputType.TYPE_CLASS_TEXT
-            // Suppress system autofill prompts (e.g. "Sign in with Google" on devices without an account).
-            // This is a file-name field - credential autofill is meaningless here.
-            if (android.os.Build.VERSION.SDK_INT >= 26) {
-                importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
-            }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        tilWrapper.addView(inputEdit)
-
-        val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.create_folder_title)
-            .setView(tilWrapper)
-            .setPositiveButton(R.string.ok) { _, _ ->
-                val folderName = inputEdit.text.toString().trim()
-                if (folderName.isNotEmpty()) {
-                    viewModel.createFolder(folderName)
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .showBoundToHost(activity)
-
-        // Disable OK button initially and enable live validation
-        val okButton = dialog?.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-        okButton?.isEnabled = false
-
-        inputEdit.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) {
-                val text = s?.toString()?.trim() ?: ""
-                when {
-                    text.isEmpty() -> {
-                        tilWrapper.error = null
-                        okButton?.isEnabled = false
-                    }
-                    text.any { it in forbiddenChars } -> {
-                        tilWrapper.error = activity.getString(R.string.error_invalid_folder_name)
-                        okButton?.isEnabled = false
-                    }
-                    else -> {
-                        tilWrapper.error = null
-                        okButton?.isEnabled = true
-                    }
-                }
-            }
-        })
+        showFolderNameDialog(activity) { name -> viewModel.createFolder(name) }
     }
 
     // -------------------------------------------------------------------------

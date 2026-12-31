@@ -16,6 +16,10 @@
 .PARAMETER Aab
     Single-track bundle. Defaults to the standard phone AAB in DOWNLOADS.
 
+.PARAMETER LegacyAab
+    The Android 7 bundle a phone track carries beside the standard one. Defaults to the legacy AAB in
+    DOWNLOADS; required together with a custom -Aab on a phone track, refused anywhere else.
+
 .PARAMETER VersionCode
     Required with a custom AAB in single-track mode.
 
@@ -65,6 +69,7 @@ param(
     [string] $Track = 'production',
     [string] $Status = 'completed',
     [string] $Aab,
+    [string] $LegacyAab,
     [int] $VersionCode,
     [string] $VersionName,
     [int] $NotesVersionCode,
@@ -76,18 +81,21 @@ param(
     [string] $Go
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $venvPython = Join-Path $repoRoot '.venv\Scripts\python.exe'
 $pyScript = Join-Path $PSScriptRoot 'publish-play-release.py'
 
-if (-not (Test-Path -LiteralPath $venvPython)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $venvPython)) {
     Write-Warning "Virtual environment not found at $venvPython. Configure the project virtual environment first."
     exit 2
 }
 
 if ($Batch) {
-    $singleParameters = 'Track', 'Status', 'Aab', 'VersionCode', 'VersionName', 'NotesVersionCode', 'Package', 'NotesFile', 'ListingRoot'
+    $singleParameters = 'Track', 'Status', 'Aab', 'LegacyAab', 'VersionCode', 'VersionName', 'NotesVersionCode', 'Package', 'NotesFile', 'ListingRoot'
     foreach ($parameter in $singleParameters) {
         if ($PSBoundParameters.ContainsKey($parameter)) {
             throw "-Batch supplies the release inputs. Remove -$parameter."
@@ -97,6 +105,7 @@ if ($Batch) {
 } else {
     $uploaderArgs = @($Track, $Status)
     if ($Aab) { $uploaderArgs += @('--aab', $Aab) }
+    if ($LegacyAab) { $uploaderArgs += @('--legacy-aab', $LegacyAab) }
     if ($VersionCode) { $uploaderArgs += @('--version-code', "$VersionCode") }
     if ($VersionName) { $uploaderArgs += @('--version-name', $VersionName) }
     if ($NotesVersionCode) { $uploaderArgs += @('--notes-code', "$NotesVersionCode") }
@@ -139,8 +148,10 @@ if ($WhatIfPreference) {
 $phonePackage = 'com.sza.fastmediasorter'
 $ledgerScript = Join-Path $PSScriptRoot '..\utils\log-release-ledger-publish.ps1'
 foreach ($commit in $commits) {
+    # The release's two phone bundles are one ledger row: the legacy bundle (an 8-digit code) follows the
+    # standard one in the same track and would only file the same version twice.
     $ledgerKey = switch ("$($commit.Package)/$($commit.Track)") {
-        "$phonePackage/production" { 'play' }
+        "$phonePackage/production" { if ($commit.VersionCode -ge 100000000) { 'play' } }
         "${phonePackage}/wear:production" { 'play-wear' }
         "${phonePackage}.watchface/wear:production" { 'play-watchface' }
         "${phonePackage}.watchface/production" { 'play-watchface' }
@@ -154,7 +165,7 @@ foreach ($commit in $commits) {
 
     # S4952: only a production commit makes its snapshot the next release's baseline.
     $snapshotArtifact = switch ("$($commit.Package)/$($commit.Track)") {
-        "$phonePackage/production" { 'phone' }
+        "$phonePackage/production" { if ($commit.VersionCode -ge 100000000) { 'phone' } else { 'legacy' } }
         "${phonePackage}/wear:production" { 'wear' }
         "${phonePackage}.watchface/wear:production" { 'watchface' }
         "${phonePackage}.watchface/production" { 'watchface' }

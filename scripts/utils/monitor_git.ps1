@@ -1,4 +1,6 @@
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 Write-Host "Starting Git Update Monitor..."
 while ($true) {
     $timestamp = Get-Date -Format "HH:mm:ss"
@@ -18,5 +20,5 @@ while ($true) {
         Write-Host " Error checking git status." -ForegroundColor Red
     }
     
-    Start-Sleep -Seconds 30
+    Wait-FmsFileDoDuration -Seconds 30
 }

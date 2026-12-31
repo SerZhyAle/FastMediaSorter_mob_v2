@@ -29,6 +29,7 @@ import com.sza.fastmediasorter.databinding.DialogFolderSelectionBinding
 import com.sza.fastmediasorter.domain.model.PermissionTask
 import com.sza.fastmediasorter.domain.model.StorageVolumeInfo
 import com.sza.fastmediasorter.ui.addresource.helpers.SafFolderPickerInitialUriResolver
+import com.sza.fastmediasorter.ui.common.StorageVolumeLabels
 import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
@@ -76,7 +77,6 @@ internal class AddResourceScanManager(
         try {
             folderPickerLauncher.launch(initialUri)
         } catch (e: ActivityNotFoundException) {
-            Timber.d("FMSAND-5595: folder picker ActivityNotFoundException")
             Timber.w(e, "AddResourceScanManager: system folder picker unavailable")
             Toast.makeText(activity, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
         }
@@ -296,11 +296,12 @@ internal class AddResourceScanManager(
         // an unreadable primary-colored label, while the XML-styled buttons of this dialog render right.
         val button = activity.layoutInflater.inflate(R.layout.item_removable_volume_button, container, false)
             as com.google.android.material.button.MaterialButton
+        val volumeLabel = StorageVolumeLabels.resolve(activity, volume)
         return button.apply {
-            text = activity.getString(R.string.removable_volume_button_label, volume.displayName, freeSpace)
+            text = activity.getString(R.string.removable_volume_button_label, volumeLabel, freeSpace)
             contentDescription = activity.getString(
                 R.string.removable_volume_button_description,
-                volume.displayName,
+                volumeLabel,
                 freeSpace
             )
             // Same input contract as the quick-folder buttons next to it: reachable by keyboard and
@@ -333,8 +334,9 @@ internal class AddResourceScanManager(
     }
 
     private fun showRemovableVolumeAccessRequest(volume: StorageVolumeInfo, dialog: Dialog) {
+        val volumeLabel = StorageVolumeLabels.resolve(activity, volume)
         MaterialAlertDialogBuilder(activity)
-            .setMessage(activity.getString(R.string.removable_volume_access_request, volume.displayName))
+            .setMessage(activity.getString(R.string.removable_volume_access_request, volumeLabel))
             .setPositiveButton(R.string.ok) { _, _ ->
                 dialog.dismiss()
                 launchFolderPicker(targetVolume = volume)

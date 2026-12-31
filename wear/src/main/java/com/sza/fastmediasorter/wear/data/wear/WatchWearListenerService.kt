@@ -19,7 +19,6 @@ import com.google.gson.JsonSyntaxException
 import com.sza.fastmediasorter.wear.MainActivity
 import com.sza.fastmediasorter.wear.core.notification.WearUploadOutcomeNotifier
 import com.sza.fastmediasorter.wear.data.repository.PhoneCompanionRepositoryImpl.Companion.PHONE_COMPANION_CAPABILITY
-import com.sza.fastmediasorter.wear.data.repository.WearPhonePinsRepository
 import com.sza.fastmediasorter.wear.data.repository.WearSendToReceiversRepository
 import com.sza.fastmediasorter.wear.data.tourist.WearTouristSpotsReceiver
 import com.sza.fastmediasorter.wear.data.tourist.WearTouristTilesReceiver
@@ -57,6 +56,7 @@ import com.sza.fastmediasorter.wear.domain.repository.PhoneCompanionRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearCastRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearFileReceiverRepository
 import com.sza.fastmediasorter.wear.domain.sos.SosSyncBus
+import com.sza.fastmediasorter.wear.domain.usecase.ApplyPhoneStreamMarksUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.CaptureAndSendWearScreenshotUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.DrainPendingVoiceNotesUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ImportNetworkSourcesUseCase
@@ -188,12 +188,8 @@ class WatchWearListenerService : WearableListenerService() {
     private val phoneCameraSessionHolder: PhoneCameraSessionHolder
         get() = lazyPhoneCameraSessionHolder.get()
 
-    // S2149: the phone's pinned-stream set. Kept apart from the watch's own favourites so the star
-    // still means "I marked this here" and the phone can withdraw only what the phone sent.
-    @Inject lateinit var lazyWearPhonePinsRepository: dagger.Lazy<WearPhonePinsRepository>
-
-    private val wearPhonePinsRepository: WearPhonePinsRepository
-        get() = lazyWearPhonePinsRepository.get()
+    // S2149: the phone's pins and stars; the apply withdraws only what the phone itself had sent.
+    @Inject lateinit var applyPhoneStreamMarks: dagger.Lazy<ApplyPhoneStreamMarksUseCase>
 
     // S2142: the phone's «Send to..» list. Its own store rather than a watch setting - it is a
     // derivative of the owner's settings, and the settings mirrors are gated on parity of six files.
@@ -247,6 +243,9 @@ class WatchWearListenerService : WearableListenerService() {
 
     // S4248: Lazy for S2626's reason - only a scheduled message needs the notifier and the picture cache.
     @Inject lateinit var scheduledMessageReceiver: dagger.Lazy<ScheduledMessageReceiver>
+
+    // Lazy for S2626's reason - only a question about the watch's files needs the media library.
+    @Inject lateinit var watchFilesRequestHandler: dagger.Lazy<WatchFilesRequestHandler>
 
     // S2915: every handler below launches on the application-owned scope. The platform destroys this
     // service shortly after the callback returns, and the service-owned scope this used to cancel in
@@ -422,10 +421,13 @@ class WatchWearListenerService : WearableListenerService() {
                 sosSyncBus.requestStop()
             }
 
-            // S4158: joins this tail because the dispatch above sits at detekt's complexity ceiling; launched
-            // inline, as the receiver is what a handler function would delegate to anyway.
-            WearDataLayerPaths.EXCHANGE_HANDOVER ->
-                applicationScope.launch { exchangeHandoverReceiver.get().handle(event.sourceNodeId, event.data) }
+            // S4158 + FMSAND-6069: joins this tail because the dispatch above sits at detekt's complexity ceiling;
+            // launched inline, as the receiver is what a handler function would delegate to anyway.
+            WearDataLayerPaths.EXCHANGE_HANDOVER,
+            WearDataLayerPaths.EXCHANGE_CIRCLE_JOIN ->
+                applicationScope.launch {
+                    exchangeHandoverReceiver.get().handleMessage(event.sourceNodeId, event.path, event.data)
+                }
 
             // S4228: the PIN of a protected exchange folder, launched inline for the hand-over's reason above.
             WearDataLayerPaths.RESOURCE_PASS ->
@@ -441,6 +443,13 @@ class WatchWearListenerService : WearableListenerService() {
             // S5265: phone opened battery dialog and asked for a fresh watch telemetry snapshot.
             WearDataLayerPaths.WATCH_BATTERY_REQUEST ->
                 applicationScope.launch { watchBatteryReportSender.get().pushNow() }
+
+            // The phone listing or fetching this watch's files; joins this tail for the hand-over's reason above.
+            WearDataLayerPaths.WATCH_FILES_BROWSE_REQUEST,
+            WearDataLayerPaths.WATCH_FILES_OPEN_REQUEST ->
+                applicationScope.launch {
+                    watchFilesRequestHandler.get().handle(event.sourceNodeId, event.path, event.data)
+                }
 
             else -> Timber.d("WatchWearListenerService: unhandled message path ${event.path}")
         }
@@ -728,7 +737,7 @@ class WatchWearListenerService : WearableListenerService() {
             try {
                 val envelope = envelopeCodec.decode(payloadBytes)
                 val payload = gson.fromJson(envelope.data.decodeToString(), WearStreamPinsPayload::class.java)
-                wearPhonePinsRepository.replaceAll(payload.identities)
+                applyPhoneStreamMarks.get()(payload)
             } catch (e: CancellationException) {
                 // The service scope was torn down; swallowing this would leave the coroutine machinery
                 // believing the job is still live (S1363/S1889/S1910).

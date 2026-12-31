@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S3442 - render the watch icon legend: every glyph the watch draws, beside its ICON-SET name.
@@ -38,22 +38,26 @@ param(
     [string] $CatalogRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
+. (Join-Path $PSScriptRoot '../utils/filedo-cli.ps1')
 . (Join-Path $PSScriptRoot 'lib/vectordrawable-svg.ps1')
 
 if (-not $CatalogRoot) { $CatalogRoot = $env:FMS_CONTRACTS_ROOT }
 if (-not $CatalogRoot) { $CatalogRoot = [Environment]::GetEnvironmentVariable('FMS_CONTRACTS_ROOT', 'User') }
 $vocabPath = if ($CatalogRoot) { Join-Path $CatalogRoot 'iconography/vocabulary.jsonl' } else { '' }
 $declPath = Join-Path $RepoRoot 'docs/icons/icon-contract-map.json'
-if (-not $vocabPath -or -not (Test-Path -LiteralPath $vocabPath)) {
+if (-not $vocabPath -or -not (Test-FmsFileDoPath -LiteralPath $vocabPath)) {
     Write-Host "render-wear-icon-legend: no vocabulary (pass -CatalogRoot or set FMS_CONTRACTS_ROOT)"
     exit 2
 }
-if (-not (Test-Path -LiteralPath $declPath)) { Write-Host "render-wear-icon-legend: no $declPath"; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $declPath)) { Write-Host "render-wear-icon-legend: no $declPath"; exit 2 }
 try {
-    $vocab = @(Get-Content -LiteralPath $vocabPath -Encoding utf8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
-    $decl = Get-Content -LiteralPath $declPath -Raw -Encoding utf8 | ConvertFrom-Json
+    $vocab = @(Get-FmsFileDoContent -LiteralPath $vocabPath -Encoding utf8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
+    $decl = Get-FmsFileDoContent -LiteralPath $declPath -Raw -Encoding utf8 | ConvertFrom-Json
 }
 catch {
     Write-Host "render-wear-icon-legend: unreadable input - $($_.Exception.Message)"
@@ -96,8 +100,8 @@ if ($decl.PSObject.Properties['private']) { $private = @($decl.private | ForEach
 # ---- what the watch references ----------------------------------------------------------------
 $refRx = [regex]'(?:R\.drawable\.|@drawable/)(ic_[a-z0-9_]+)'
 $referenced = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
-foreach ($f in Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'wear/src') -Recurse -File -Include '*.kt', '*.xml') {
-    foreach ($m in $refRx.Matches([IO.File]::ReadAllText($f.FullName))) { [void]$referenced.Add($m.Groups[1].Value) }
+foreach ($f in Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'wear/src') -Recurse -File -Include '*.kt', '*.xml') {
+    foreach ($m in $refRx.Matches((Read-FmsFileDoText ($f.FullName)))) { [void]$referenced.Add($m.Groups[1].Value) }
 }
 $drawableDir = Join-Path $RepoRoot 'wear/src/main/res/drawable'
 $rows = [System.Collections.Generic.List[object]]::new()
@@ -107,7 +111,7 @@ foreach ($name in $referenced) {
     if (@($private | Where-Object { $name -like $_ }).Count -gt 0) { continue }
     if (-not $glyphIndex.ContainsKey($name)) { continue }
     $src = Join-Path $drawableDir ($name + '.xml')
-    if (-not (Test-Path -LiteralPath $src)) { $problems.Add("$name - no source at wear/src/main/res/drawable"); continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $src)) { $problems.Add("$name - no source at wear/src/main/res/drawable"); continue }
     $conv = Convert-VectorToSvg $src
     if ($conv.Skip) { $problems.Add("$name - $($conv.Skip)"); continue }
     $svgs[$name] = $conv.Svg
@@ -174,14 +178,14 @@ $utf8 = [System.Text.UTF8Encoding]::new($false)
 $codeScope = $null
 try {
     $codeScope = Enter-CodeLockOrExit -Path @($svgDir, (Join-Path $outDir 'ICON_LEGEND.md')) -Reason 'render-wear-icon-legend.ps1 (docs/wear legend + svg)'
-    $null = New-Item -ItemType Directory -Force -Path $svgDir
-    foreach ($name in $svgs.Keys) { [IO.File]::WriteAllText((Join-Path $svgDir ($name + '.svg')), $svgs[$name], $utf8) }
+    $null = New-FmsFileDoItem -ItemType Directory -Force -Path $svgDir
+    foreach ($name in $svgs.Keys) { (Write-FmsFileDoText ((Join-Path $svgDir ($name + '.svg'))) ($svgs[$name]) ($utf8)) }
     $pruned = 0
-    Get-ChildItem -LiteralPath $svgDir -File | Where-Object { -not $svgs.ContainsKey($_.BaseName) -or $_.Extension -ne '.svg' } | ForEach-Object {
-        Remove-Item -LiteralPath $_.FullName -Force
+    Get-FmsFileDoChildItem -LiteralPath $svgDir -File | Where-Object { -not $svgs.ContainsKey($_.BaseName) -or $_.Extension -ne '.svg' } | ForEach-Object {
+        Remove-FmsFileDoItem -Path $_.FullName -Permanent
         $pruned++
     }
-    foreach ($loc in 'en', 'ru', 'uk') { [IO.File]::WriteAllText((Join-Path $outDir $fileName[$loc]), $pages[$loc], $utf8) }
+    foreach ($loc in 'en', 'ru', 'uk') { (Write-FmsFileDoText ((Join-Path $outDir $fileName[$loc])) ($pages[$loc]) ($utf8)) }
 }
 finally { Exit-CodeLockScope -Scope $codeScope }
 

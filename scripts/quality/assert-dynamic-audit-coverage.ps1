@@ -107,8 +107,13 @@ param(
     [switch]$Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $GateName = 'assert-dynamic-audit-coverage'
 $AuditRel = 'dev/dynamic-audit/audit'
@@ -155,12 +160,12 @@ function Get-RelPath([string]$Path) {
 function Get-LfSha256([string]$Path) {
     # Latin-1 maps every byte to one char and back, so the fold touches CR LF pairs and nothing else.
     $latin = [System.Text.Encoding]::Latin1
-    $text = $latin.GetString([System.IO.File]::ReadAllBytes($Path)).Replace("`r`n", "`n")
+    $text = $latin.GetString((Get-FmsFileDoBytes $Path)).Replace("`r`n", "`n")
     return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($latin.GetBytes($text))).ToLowerInvariant()
 }
 
 function Get-RawSha256([string]$Path) {
-    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.IO.File]::ReadAllBytes($Path))).ToLowerInvariant()
+    return (Get-FmsFileDoHash -Path $Path -Algorithm SHA256)
 }
 
 function Test-ShaMatch([string]$Expected, [string]$Actual) {
@@ -218,12 +223,12 @@ function Test-Filled($Value) {
 }
 
 function Read-AuditJson([string]$Path, [string]$Label, [switch]$Optional) {
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) {
         if (-not $Optional) { Add-Blocker "source unreadable: $Label is absent ($(Get-RelPath $Path))" }
         return $null
     }
     try {
-        $data = Get-Content -LiteralPath $Path -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable -Depth 100
+        $data = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable -Depth 100
     } catch {
         $msg = $_.Exception.Message
         if ($msg.Length -gt 160) { $msg = $msg.Substring(0, 160) + '..' }
@@ -257,7 +262,7 @@ function Get-List($Data, [string]$Key, [string]$Label, [switch]$Required) {
 }
 
 function Read-Ledger([string]$Path, [string]$Label, [string]$Source) {
-    $lines = @([System.IO.File]::ReadAllLines($Path) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $lines = @(@(Read-FmsFileDoLines ($Path)) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
     $records = $null
     try {
         # One parse for the whole file; only a failure pays the per-line pass that names the line.
@@ -310,21 +315,21 @@ function Invoke-CoverageValidation {
     $stats = [ordered]@{}
 
     # 1. Restore and backup state of the stand: a pending or failed restore forbids any verdict.
-    if (Test-Path -LiteralPath $StateRoot -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath $StateRoot -PathType Container) {
         $pending = Join-Path $StateRoot 'restore-pending.json'
-        if (Test-Path -LiteralPath $pending) {
+        if (Test-FmsFileDoPath -LiteralPath $pending) {
             $state = 'pending'
             try {
-                $p = Get-Content -LiteralPath $pending -Raw | ConvertFrom-Json -AsHashtable
+                $p = Get-FmsFileDoContent -LiteralPath $pending -Raw | ConvertFrom-Json -AsHashtable
                 if ($p -is [System.Collections.IDictionary] -and (Test-Filled $p['state'])) { $state = [string]$p['state'] }
             } catch { $state = 'unreadable checkpoint' }
             Add-Blocker "restore pending: $(Get-RelPath $pending) is present (state: $state); finish the restore before any verdict"
         }
-        foreach ($f in @(Get-ChildItem -LiteralPath $StateRoot -Recurse -Depth 3 -File -Filter '*.json')) {
+        foreach ($f in @(Get-FmsFileDoChildItem -LiteralPath $StateRoot -Recurse -Depth 3 -File -Filter '*.json')) {
             if ($f.Name -eq 'restore-pending.json') { continue }
             $named = $f.Name -match 'manifest'
             $j = $null
-            try { $j = Get-Content -LiteralPath $f.FullName -Raw | ConvertFrom-Json -AsHashtable } catch {
+            try { $j = Get-FmsFileDoContent -LiteralPath $f.FullName -Raw | ConvertFrom-Json -AsHashtable } catch {
                 if ($named) { Add-Blocker "backup unverified: $(Get-RelPath $f.FullName) does not parse" }
                 continue
             }
@@ -349,10 +354,10 @@ function Invoke-CoverageValidation {
     $profileValues = @{}
     $publicRel = $null
     $privateRel = $null
-    if (-not (Test-Path -LiteralPath $claudePath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $claudePath -PathType Leaf)) {
         Add-Blocker 'source unreadable: CLAUDE.md is absent at the repository root'
     } else {
-        $claudeText = (Get-Content -LiteralPath $claudePath -Raw -Encoding utf8) -replace "`r`n", "`n"
+        $claudeText = (Get-FmsFileDoContent -LiteralPath $claudePath -Raw -Encoding utf8) -replace "`r`n", "`n"
         foreach ($m in [regex]::Matches($claudeText, '`([^`\s]+)`')) { $claudeTokens[$m.Groups[1].Value] = $true }
         $section = [regex]::Match($claudeText, '(?ms)^## 11\.[^\n]*\n(.*?)(?=^## |\z)')
         if (-not $section.Success) {
@@ -363,10 +368,10 @@ function Invoke-CoverageValidation {
         }
     }
     $profileData = $null
-    if (-not (Test-Path -LiteralPath $profilePath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $profilePath -PathType Leaf)) {
         Add-Blocker 'source unreadable: .sza-profile.json is absent at the repository root'
     } else {
-        try { $profileData = Get-Content -LiteralPath $profilePath -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable -Depth 64 } catch {
+        try { $profileData = Get-FmsFileDoContent -LiteralPath $profilePath -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable -Depth 64 } catch {
             Add-Blocker 'source unreadable: .sza-profile.json does not parse as JSON'
         }
     }
@@ -399,7 +404,7 @@ function Invoke-CoverageValidation {
     $publicRecords = 0; $publicActive = 0; $privateActive = 0; $privateRecords = 0
     if ($publicRel -and -not (Get-RefProblem $publicRel)) {
         $pp = Join-Path $RepoRoot $publicRel
-        if (-not (Test-Path -LiteralPath $pp -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $pp -PathType Leaf)) {
             Add-Blocker "inventory unreadable: the public ledger '$publicRel' is absent"
         } else {
             $publicPresent = $true
@@ -412,7 +417,7 @@ function Invoke-CoverageValidation {
     }
     if ($privateRel -and -not (Get-RefProblem $privateRel)) {
         $vp = Join-Path $RepoRoot $privateRel
-        if (Test-Path -LiteralPath $vp -PathType Leaf) {
+        if (Test-FmsFileDoPath -LiteralPath $vp -PathType Leaf) {
             $privatePresent = $true
             $priv = Read-Ledger $vp $privateRel 'private'
             if ($null -ne $priv) {
@@ -460,9 +465,9 @@ function Invoke-CoverageValidation {
             } else {
                 $fromProblem = Get-RefProblem $fromFile
                 $fromPath = if ($fromProblem) { $null } else { Resolve-InsideRepo $fromFile }
-                if (-not $fromPath -or -not (Test-Path -LiteralPath $fromPath -PathType Leaf)) {
+                if (-not $fromPath -or -not (Test-FmsFileDoPath -LiteralPath $fromPath -PathType Leaf)) {
                     Add-Blocker "pointer removed: pointer origin $(Format-Ref $from) cannot be read"
-                } elseif (-not (Get-Content -LiteralPath $fromPath -Raw).Contains($tok)) {
+                } elseif (-not (Get-FmsFileDoContent -LiteralPath $fromPath -Raw).Contains($tok)) {
                     Add-Blocker "pointer removed: '$fromFile' no longer names '$tok'"
                 }
             }
@@ -482,7 +487,7 @@ function Invoke-CoverageValidation {
             $problem = Get-RefProblem $rel
             $full = if ($problem) { $null } else { Resolve-InsideRepo $rel }
             if (-not $full) { Add-Blocker "source unreadable: manifest source $(Format-Ref $rel) is not a safe repo-relative path"; continue }
-            if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
                 if ($s['required'] -eq $true) { Add-Blocker "source unreadable: required source '$rel' is absent" }
                 continue
             }
@@ -715,7 +720,7 @@ function Invoke-CoverageValidation {
                             $pm = [regex]::Match($src, '^((?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_\-][A-Za-z0-9_.\-]*\.(?:md|json|jsonl|kts|kt|xml|txt|ps1|yml|yaml|csv))(?=$|[#:\s,;)])')
                             if ($pm.Success) {
                                 $sp = Resolve-InsideRepo $pm.Groups[1].Value
-                                if (-not $sp -or -not (Test-Path -LiteralPath $sp -PathType Leaf)) { Add-Defect 'na-wrong' "$kind '$key' cites source '$($pm.Groups[1].Value)', which does not exist" }
+                                if (-not $sp -or -not (Test-FmsFileDoPath -LiteralPath $sp -PathType Leaf)) { Add-Defect 'na-wrong' "$kind '$key' cites source '$($pm.Groups[1].Value)', which does not exist" }
                             }
                         }
                     }
@@ -747,7 +752,7 @@ function Invoke-CoverageValidation {
                                 } elseif (-not $full) {
                                     Add-Defect 'evidence-unsafe' "evidence $(Format-Ref $eid) uri $(Format-Ref $uri) is refused ($(if ($problem) { $problem } else { 'outside the repository' })); not followed"
                                     $evidenceVerdict[$eid] = $false
-                                } elseif (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+                                } elseif (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
                                     Add-Defect 'measured-without-evidence' "evidence $(Format-Ref $eid) file '$uri' is absent"
                                     $evidenceVerdict[$eid] = $false
                                 } else {
@@ -843,11 +848,11 @@ function Invoke-SelfTestMode {
     function Write-FixtureText([string]$Root, [string]$Rel, [string]$Text) {
         $path = Join-Path $Root $Rel
         $dir = Split-Path -Parent $path
-        if (-not (Test-Path -LiteralPath $dir)) { $null = New-Item -ItemType Directory -Path $dir -Force }
-        [System.IO.File]::WriteAllText($path, $Text, $utf8)
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { $null = New-FmsFileDoItem -ItemType Directory -Path $dir -Force }
+        (Write-FmsFileDoText ($path) ($Text) ($utf8))
     }
     function Write-FixtureJson([string]$Root, [string]$Rel, $Data) { Write-FixtureText $Root $Rel (($Data | ConvertTo-Json -Depth 32) + "`n") }
-    function Read-FixtureJson([string]$Root, [string]$Rel) { return Get-Content -LiteralPath (Join-Path $Root $Rel) -Raw | ConvertFrom-Json -AsHashtable -Depth 32 }
+    function Read-FixtureJson([string]$Root, [string]$Rel) { return Get-FmsFileDoContent -LiteralPath (Join-Path $Root $Rel) -Raw | ConvertFrom-Json -AsHashtable -Depth 32 }
     function Get-AuditRel([string]$Name) { return "$AuditRel/$Name" }
 
     function Get-FixtureClaude([string]$Where) {
@@ -874,7 +879,7 @@ function Invoke-SelfTestMode {
             $sources += [ordered]@{ path = $rel; sha256 = (Get-LfSha256 (Join-Path $Root $rel)); required = $true }
         }
         $m['sources'] = $sources
-        $lines = @([System.IO.File]::ReadAllLines((Join-Path $Root $ledgerRel)) | Where-Object { $_ })
+        $lines = @(@(Read-FmsFileDoLines ((Join-Path $Root $ledgerRel))) | Where-Object { $_ })
         $active = @($lines | Where-Object { $_ -notmatch '"status":"removed"' }).Count
         $m['counts'] = [ordered]@{ publicRecords = $lines.Count; publicActive = $active; privateActive = 0; active = $active; excluded = 2 }
         Write-FixtureJson $Root (Get-AuditRel 'manifest.json') $m
@@ -890,7 +895,7 @@ function Invoke-SelfTestMode {
 
     function New-CoverageFixture([string]$Id) {
         $root = Join-Path $base $Id
-        $null = New-Item -ItemType Directory -Path $root -Force
+        $null = New-FmsFileDoItem -ItemType Directory -Path $root -Force
         Write-FixtureText $root 'CLAUDE.md' (Get-FixtureClaude '11')
         Write-FixtureJson $root '.sza-profile.json' ([ordered]@{ paths = [ordered]@{ allFeatures = $ledgerRel; allFeaturesPrivate = $privateLedgerRel; allFeaturesSchema = $schemaRel } })
         Write-FixtureText $root $ledgerRel (((Get-LedgerLines) -join "`n") + "`n")
@@ -987,7 +992,7 @@ function Invoke-SelfTestMode {
         @{ Id = 'F16'; Title = 'path traversal evidence uri'; Expect = 1; Contains = @('evidence-unsafe', 'path traversal', 'not followed'); Mutate = {
                 param($r)
                 $outside = Join-Path (Split-Path -Parent $r) ('outside-' + (Split-Path -Leaf $r) + '.txt')
-                [System.IO.File]::WriteAllText($outside, "fixture evidence`n", $utf8)
+                (Write-FmsFileDoText ($outside) ("fixture evidence`n") ($utf8))
                 $sha = Get-RawSha256 $outside
                 Edit-Audit $r 'evidence.json' { param($d) $d['evidence'][0]['uri'] = 'temp/../../' + (Split-Path -Leaf $outside); $d['evidence'][0]['sha256'] = $sha } } },
         @{ Id = 'F17'; Title = 'drive-letter evidence uri'; Expect = 1; Contains = @('evidence-unsafe', 'drive letter', 'not followed'); Mutate = {
@@ -995,7 +1000,7 @@ function Invoke-SelfTestMode {
         @{ Id = 'X01'; Title = 'damaged source: matrix.json not JSON'; Expect = 2; Contains = @('does not parse'); Mutate = {
                 param($r) Write-FixtureText $r (Get-AuditRel 'matrix.json') '{ "schemaVersion": 1, "cells": [ ' } },
         @{ Id = 'X02'; Title = 'absent source: capabilities.json'; Expect = 2; Contains = @('capabilities.json is absent'); Mutate = {
-                param($r) Remove-Item -LiteralPath (Join-Path $r (Get-AuditRel 'capabilities.json')) } },
+                param($r) Remove-FmsFileDoItem -Path (Join-Path $r (Get-AuditRel 'capabilities.json')) -Permanent } },
         @{ Id = 'X03'; Title = 'damaged inventory line'; Expect = 2; Contains = @('inventory unreadable'); Mutate = {
                 param($r) Write-FixtureText $r $ledgerRel (((Get-LedgerLines) + '{"id":"broken.line",' -join "`n") + "`n") } },
         @{ Id = 'X04'; Title = 'unsupported schema version'; Expect = 2; Contains = @('unsupported schema'); Mutate = {
@@ -1023,7 +1028,7 @@ function Invoke-SelfTestMode {
     $matched = 0
     $mismatched = 0
     try {
-        $null = New-Item -ItemType Directory -Path $base -Force
+        $null = New-FmsFileDoItem -ItemType Directory -Path $base -Force
         foreach ($case in $cases) {
             $root = New-CoverageFixture $case.Id
             if ($case.Mutate) { & $case.Mutate $root }
@@ -1042,7 +1047,7 @@ function Invoke-SelfTestMode {
             }
         }
     } finally {
-        Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $base -Permanent -IgnoreErrors
     }
 
     if ($mismatched -gt 0) {

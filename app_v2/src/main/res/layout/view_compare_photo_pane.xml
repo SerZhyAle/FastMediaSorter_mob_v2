@@ -112,7 +112,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFavorite"
-                style="@style/Widget.FastMediaSorter.Button.Text"
+                style="@style/Widget.FastMediaSorter.Button.Icon"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:clickable="true"
@@ -127,7 +127,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMove"
-                style="@style/Widget.FastMediaSorter.Button.Text"
+                style="@style/Widget.FastMediaSorter.Button.Icon"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:clickable="true"
@@ -142,7 +142,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDelete"
-                style="@style/Widget.FastMediaSorter.Button.Text"
+                style="@style/Widget.FastMediaSorter.Button.Icon"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:clickable="true"

@@ -541,7 +541,7 @@ class NetworkFileDataFetcher(
                 port = port,
                 username = credentials.username,
                 password = credentials.password,
-                privateKey = credentials.sshPrivateKey
+                privateKey = credentials.decryptedSshPrivateKey
             )
 
             val timeoutMs = if (data.loadFullImage) REMOTE_FULL_IMAGE_TIMEOUT_MS else REMOTE_THUMBNAIL_TIMEOUT_MS

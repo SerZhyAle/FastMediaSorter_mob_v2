@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:background="@color/black"
     android:clickable="false"
-    android:elevation="@dimen/elevation_player_overlay"
+    android:elevation="@dimen/elevation_player_error_overlay"
     android:focusable="false"
     android:visibility="gone"
     tools:visibility="visible">
@@ -64,8 +64,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_large"
+                android:divider="@drawable/divider_player_error_actions"
                 android:gravity="center"
-                android:orientation="horizontal">
+                android:orientation="@integer/player_video_error_actions_orientation"
+                android:showDividers="middle">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnVideoErrorOpenExternal"
@@ -76,23 +78,38 @@
                     android:foreground="@drawable/focus_button_background"
                     android:minHeight="@dimen/touch_target_min_height"
                     android:nextFocusRight="@id/btnVideoErrorNext"
-                    android:text="@string/open_in_external_player" />
+                    android:text="@string/player_video_error_open_external" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnVideoErrorNext"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/margin_medium"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="@drawable/focus_button_background"
                     android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusDown="@id/btnVideoErrorDetails"
                     android:nextFocusLeft="@id/btnVideoErrorOpenExternal"
                     android:text="@string/next_file"
                     android:textColor="@color/white"
                     app:strokeColor="@color/white_50_alpha" />
             </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVideoErrorDetails"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:minHeight="@dimen/touch_target_min_height"
+                android:nextFocusUp="@id/btnVideoErrorNext"
+                android:text="@string/show_details"
+                android:textColor="@color/white"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
 </FrameLayout>

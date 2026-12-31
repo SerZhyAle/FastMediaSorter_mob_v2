@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.databinding.ActivityDuplicatesBinding
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
+import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -53,6 +54,9 @@ class DuplicatesActivity : BaseActivity<ActivityDuplicatesBinding>() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setUpNavigation(this)
+        // In landscape a three-button bar stands at a side, over the back arrow or the help action.
+        // The app bar itself keeps clear of the status bar.
+        binding.toolbar.applySystemBarInsetPadding(applyTop = false, applyBottom = false)
     }
 
     override fun observeData() {}

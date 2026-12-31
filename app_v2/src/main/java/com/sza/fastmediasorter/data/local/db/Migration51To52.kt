@@ -2,7 +2,7 @@ package com.sza.fastmediasorter.data.local.db
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
+import com.sza.streams.catalog.StreamChannelIdentity
 
 /**
  * Migration from schema version 51 to 52.

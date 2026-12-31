@@ -38,6 +38,9 @@ param(
     [switch]$List
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -48,7 +51,7 @@ $outDir   = Join-Path $repoRoot 'temp/play-shots'
 $pkg      = 'com.sza.fastmediasorter.debug'
 $activity = 'com.sza.fastmediasorter.ui.main.MainActivity'
 
-$slotIds = (Get-Content $captions -Raw | ConvertFrom-Json).slots.id
+$slotIds = (Get-FmsFileDoContent $captions -Raw | ConvertFrom-Json).slots.id
 
 if ($List) { $slotIds; exit 0 }
 
@@ -57,7 +60,7 @@ $devArgs = @(); if ($DeviceId) { $devArgs = @('-DeviceId', $DeviceId) }
 if ($SetAppLocale) {
     if (-not $Locale) { throw "-SetAppLocale requires -Locale <tag>." }
     & pwsh -NoProfile -File $adb @devArgs shell -Cmd "cmd locale set-app-locales $pkg --locales $Locale" | Out-Null
-    Start-Sleep -Seconds 2  # the override recreates the app config before the next launch
+    Wait-FmsFileDoDuration -Seconds 2  # the override recreates the app config before the next launch
     Write-Host "APP LOCALE -> $Locale"
 }
 
@@ -66,7 +69,7 @@ if ($Locale) { $outDir = Join-Path $outDir $Locale }
 
 if ($Launch) {
     & pwsh -NoProfile -File $adb @devArgs shell -Cmd "am start -n $pkg/$activity" | Out-Null
-    Start-Sleep -Seconds 2  # let the launched activity settle before the first snap
+    Wait-FmsFileDoDuration -Seconds 2  # let the launched activity settle before the first snap
 }
 
 if (-not $Slot) {
@@ -76,7 +79,7 @@ if ($slotIds -notcontains $Slot) {
     throw "Unknown slot '$Slot'. Known: $($slotIds -join ', ')."
 }
 
-New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $outDir | Out-Null
 
 $shotOut = & pwsh -NoProfile -File $adb @devArgs shot 2>&1
 $line = $shotOut | Where-Object { $_ -match '^SHOT ' } | Select-Object -First 1
@@ -86,6 +89,6 @@ if (-not $line) {
 }
 $src  = ($line -replace '^SHOT ', '').Trim()
 $dest = Join-Path $outDir "$Slot.png"
-Move-FileDoItem -Source $src -Destination $dest -Replace -Permanent
+Move-FmsFileDoItem -Source $src -Destination $dest -Replace -Permanent
 
 Write-Host "CAPTURED $Slot -> $dest"

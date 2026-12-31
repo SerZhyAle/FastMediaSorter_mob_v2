@@ -355,8 +355,19 @@ class BroadcastHttpServerTest {
         ending.join(AWAIT_GUARD_MS)
         assertFalse("end() did not return", ending.isAlive)
         assertFalse("the port is still served after end()", srv.isAlive)
-        val refused = runCatching { Socket(TEST_SERVER_ADDRESS, port).close() }.isFailure
-        assertTrue("a reconnect after the end must be refused", refused)
+        assertTrue("a reconnect after the end must be refused", refusesConnections(port))
+    }
+
+    // On Linux a listening socket closed while its accept thread is blocked is released only when that thread
+    // returns, so the port can take one more connection right after the end.
+    private fun refusesConnections(port: Int): Boolean {
+        val deadline = System.currentTimeMillis() + AWAIT_GUARD_MS
+        var refused = false
+        while (!refused && System.currentTimeMillis() < deadline) {
+            refused = runCatching { Socket(TEST_SERVER_ADDRESS, port).close() }.isFailure
+            if (!refused) Thread.sleep(REFUSAL_POLL_MS)
+        }
+        return refused
     }
 
     /** Returns as soon as the zero-length chunk has arrived, never waiting for the server to close the socket. */
@@ -379,6 +390,40 @@ class BroadcastHttpServerTest {
         assertEquals(expected, srv.listenerCount.value)
     }
 
+    @Test
+    fun `HEAD request returns ICY headers and empty body without registering listener`() {
+        val port = findFreePort()
+        val config = BroadcastSessionConfig(
+            streamTitle = "Head Broadcast",
+            bitRateBps = 128_000,
+            port = port,
+            sampleRateHz = 44_100,
+            channelCount = 1,
+            sourceDeviceId = "device-head",
+        )
+        val srv = createServer(config)
+        server = srv
+        assertEquals(port, srv.start())
+
+        val url = URL(requireNotNull(srv.getBroadcastUrl()))
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "HEAD"
+            connectTimeout = 2000
+            readTimeout = 2000
+        }
+        try {
+            assertEquals(200, connection.responseCode)
+            assertEquals("audio/aac", connection.getHeaderField("Content-Type"))
+            assertEquals("Head Broadcast", connection.getHeaderField("icy-name"))
+            assertEquals("128", connection.getHeaderField("icy-br"))
+            assertEquals("none", connection.getHeaderField("Accept-Ranges"))
+            assertEquals(0, connection.inputStream.use { it.readBytes() }.size)
+            assertEquals(0, srv.listenerCount.value)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     companion object {
         private const val TEST_SERVER_ADDRESS = "127.0.0.1"
         private const val CHUNKED_END = "0\r\n\r\n"
@@ -394,5 +439,6 @@ class BroadcastHttpServerTest {
         private const val STALL_FRAME_BYTES = 1024
         private const val STALL_BUDGET_MS = 5000L
         private const val READ_WAIT_MS = 3000L
+        private const val REFUSAL_POLL_MS = 10L
     }
 }

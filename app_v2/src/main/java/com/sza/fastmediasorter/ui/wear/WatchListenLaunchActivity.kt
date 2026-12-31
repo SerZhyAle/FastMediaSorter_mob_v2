@@ -3,7 +3,9 @@ package com.sza.fastmediasorter.ui.wear
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.core.ui.ProgramScreenGuardManager
 import com.sza.fastmediasorter.core.util.LocaleHelper
@@ -48,9 +50,20 @@ class WatchListenLaunchActivity : AppCompatActivity() {
         }
         // S4544: only a start waits for the companion's switch, so a running session can always be stopped.
         programScreenGuard.admit(this, InternalRouteCatalog.KEY_WATCH_LISTEN) {
-            sessionManager.start(record = record)
+            sessionManager.start(record = record, announce = true)
+            showSessionCaption()
             finish()
         }
+    }
+
+    /** This screen draws nothing, so a toast is the only sign that the request left the phone. */
+    private fun showSessionCaption() {
+        val caption = when (sessionManager.listenState.value) {
+            WearListenState.Awaiting -> R.string.wear_listen_caption_waiting
+            is WearListenState.Listening -> R.string.wear_listen_caption_listening
+            is WearListenState.Idle -> return
+        }
+        Toast.makeText(this, caption, Toast.LENGTH_LONG).show()
     }
 
     companion object {

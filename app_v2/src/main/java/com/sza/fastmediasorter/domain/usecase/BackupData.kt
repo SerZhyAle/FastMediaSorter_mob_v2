@@ -146,6 +146,7 @@ data class BackupSettings(
     val slideshowInterval: Int = 10,
     val enableSlideshowBackgroundMusic: Boolean = false,
     val playToEndInSlideshow: Boolean = true,
+    val skipVideosInSlideshow: Boolean = false,
     val allowRename: Boolean = true,
     val allowDelete: Boolean = true,
     // S2631: deleting straight through is the shipped default; restoring a backup must not silently
@@ -165,7 +166,7 @@ data class BackupSettings(
     val showDetailedErrors: Boolean = false,
     val showPlayerHintOnFirstRun: Boolean = true,
     val alwaysShowTouchZonesOverlay: Boolean = false,
-    val nineZoneGridEnabled: Boolean = true,
+    val nineZoneGridEnabled: Boolean = false,
     val showVideoThumbnails: Boolean = true,
     val enablePlayerWarmup: Boolean = false,
     val rendererMigrationEnabled: Boolean = false,
@@ -196,7 +197,7 @@ data class BackupSettings(
     val defaultRememberFileList: Boolean = false,
     // Dynamic background
     val dynamicBackgroundExtension: Boolean = false,
-    val letterboxHaloEnabled: Boolean = false,
+    val letterboxHaloEnabled: Boolean = true,
     val letterboxHaloGrowth: Boolean = true,
     val letterboxHaloSpeed: String = LetterboxFillMath.SPEED_MEDIUM,
     // X.11: Background thumbnail pre-generation
@@ -219,7 +220,6 @@ data class BackupSettings(
     val linkDownloadAudioOnly: Boolean? = null,
     val linkDownloadLoginWallHeuristicEnabled: Boolean? = null,
     // VR settings (spec §5.7 / Phase 8)
-    val vrRenderingMode: String = "CINEMA",
     // Auto-enter immersive on stereo content; nullable for forward-compat with older backup files
     val vrAutoImmersive: Boolean? = null,
     // Global VR kill-switch (spec §3.0.2); nullable for forward-compat with older backup files
@@ -625,6 +625,7 @@ data class BackupResource(
     val altAccessPaths: List<BackupHostPort>? = null,
     val exchangeAccount: String? = null,
     val exchangeResourceId: String? = null,
+    val exchangeDeviceName: String? = null,
     // S5115: true on a PIN-protected resource, so a payload without the PIN restores it locked.
     val pinRequired: Boolean? = null
 )

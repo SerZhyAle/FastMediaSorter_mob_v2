@@ -24,12 +24,17 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-gson-persistence-contract.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -66,15 +71,15 @@ function New-Fixture {
         # package says it lives stays readable when a failing case leaves its root behind.
         $package = ([regex]::Match($text, '(?m)^package\s+([\w.]+)')).Groups[1].Value
         $packageDir = Join-Path $root ('app_v2/src/main/java/' + ($package -replace '\.', '/'))
-        New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
-        Set-Content -Path (Join-Path $packageDir $name) -Value $text -Encoding utf8
+        New-FmsFileDoItem -ItemType Directory -Path $packageDir -Force | Out-Null
+        Set-FmsFileDoContent -Path (Join-Path $packageDir $name) -Value $text -Encoding utf8
     }
     # A keep rule is the second form of pinning the gate accepts, so a case about keep-rule matching needs
     # the fixture root to carry its own rules file - the gate reads the module's, never the repository's.
     if ($Proguard) {
         $modulePath = Join-Path $root 'app_v2'
-        New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
-        Set-Content -Path (Join-Path $modulePath 'proguard-rules.pro') -Value $Proguard -Encoding utf8
+        New-FmsFileDoItem -ItemType Directory -Path $modulePath -Force | Out-Null
+        Set-FmsFileDoContent -Path (Join-Path $modulePath 'proguard-rules.pro') -Value $Proguard -Encoding utf8
     }
     $script:roots.Add($root)
     return $root
@@ -557,15 +562,74 @@ class Journal(private val gson: Gson, private val context: Context) {
     Assert-That 'the model the lambda returns is judged and its missing annotations reported' `
     ($result.text -match 'annotated-none\s+com\.fixture\.s0484\.JournalEntry') "expected an annotated-none line for JournalEntry: $($result.text)"
 
+    # FMSAND-5706: companion object members and `by lazy` properties are never serialized by Gson.
+    $companionAndLazy = @'
+package com.fixture.fmsand5706
+
+import android.content.Context
+import com.google.gson.Gson
+import com.google.gson.annotations.SerializedName
+
+data class RecordWithNonFields(
+    @SerializedName("id") val id: String
+) {
+    val cachedUpper: String by lazy { id.uppercase() }
+    val wrappedLazy: Int
+        by lazy(LazyThreadSafetyMode.NONE) { id.length }
+
+    companion object {
+        const val SCHEMA_VERSION: Int = 1
+        val DEFAULT_ID: String = "none"
+    }
+}
+
+class RecordStore(private val gson: Gson, private val context: Context) {
+    fun store(record: RecordWithNonFields) {
+        val prefs = context.getSharedPreferences("fixture", Context.MODE_PRIVATE)
+        prefs.edit().putString("record", gson.toJson(record)).apply()
+    }
+}
+'@
+    $result = Invoke-Gate -Root (New-Fixture -Suffix 'companion-and-lazy' -Source $companionAndLazy)
+    Assert-That 'companion object members and by lazy properties do not fail a pinned model' `
+    ($result.code -eq 0) "expected exit 0, got $($result.code): $($result.text)"
+
+    $backedBesideNonFields = @'
+package com.fixture.fmsand5706
+
+import android.content.Context
+import com.google.gson.Gson
+import com.google.gson.annotations.SerializedName
+
+data class PartialWithNonFields(
+    @SerializedName("id") val id: String,
+    val unpinnedField: Int
+) {
+    val derived: String by lazy { "$id:$unpinnedField" }
+
+    companion object {
+        val TAG: String = "PartialWithNonFields"
+    }
+}
+
+class PartialStore(private val gson: Gson, private val context: Context) {
+    fun store(record: PartialWithNonFields) {
+        val prefs = context.getSharedPreferences("fixture", Context.MODE_PRIVATE)
+        prefs.edit().putString("partial", gson.toJson(record)).apply()
+    }
+}
+'@
+    $result = Invoke-Gate -Root (New-Fixture -Suffix 'backed-beside-non-fields' -Source $backedBesideNonFields)
+    Assert-That 'an unannotated backed property beside companion and by lazy still fails' `
+    ($result.code -eq 1 -and $result.text -match 'unannotated:\s*unpinnedField') "expected exit 1 naming unpinnedField, got $($result.code): $($result.text)"
+    Assert-That 'companion and by lazy members are not named among unannotated fields' `
+    ($result.text -notmatch 'unannotated:[^\r\n]*\b(derived|TAG)\b') "non-serialized member was reported: $($result.text)"
+
     Write-Host ''
     Write-Host "assert-gson-persistence-contract.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 }
 finally {
-    foreach ($root in $script:roots) {
-        if (Test-Path -LiteralPath $root) {
-            Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-        }
-    }
+    Remove-FmsFileDoItem -Path $script:roots -Permanent -IgnoreErrors
 }
 
 if ($script:fail -gt 0) { exit 1 }

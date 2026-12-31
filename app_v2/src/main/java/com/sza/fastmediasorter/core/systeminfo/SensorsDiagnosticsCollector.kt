@@ -27,6 +27,8 @@ class SensorsDiagnosticsCollector @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
 
+    private val unknown: String get() = context.getString(R.string.sysinfo_value_unknown)
+
     fun collectSection(): SystemInfoSection {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         val allSensors = runCatching { sm?.getSensorList(Sensor.TYPE_ALL).orEmpty() }
@@ -38,15 +40,15 @@ class SensorsDiagnosticsCollector @Inject constructor(
         fields += label(R.string.sysinfo_field_sensors_count) to allSensors.size.toString()
         fields += label(R.string.sysinfo_field_sensors_key) to keySensorsSummary(sm)
         fields += label(R.string.sysinfo_field_env_light) to
-            sampleEnvironmentSensor(sm, Sensor.TYPE_LIGHT) { String.format(Locale.US, "%.0f lx", it) }
+            sampleEnvironmentSensor(sm, Sensor.TYPE_LIGHT) { String.format(Locale.getDefault(), "%.0f lx", it) }
         fields += label(R.string.sysinfo_field_env_pressure) to
-            sampleEnvironmentSensor(sm, Sensor.TYPE_PRESSURE) { String.format(Locale.US, "%.1f hPa", it) }
+            sampleEnvironmentSensor(sm, Sensor.TYPE_PRESSURE) { String.format(Locale.getDefault(), "%.1f hPa", it) }
         fields += label(R.string.sysinfo_field_env_magnetic) to
             sampleEnvironmentSensorArray(sm, Sensor.TYPE_MAGNETIC_FIELD) { values ->
                 val magnitude = kotlin.math.sqrt(
                     (values[0] * values[0] + values[1] * values[1] + values[2] * values[2]).toDouble()
                 )
-                String.format(Locale.US, "%.1f uT", magnitude)
+                String.format(Locale.getDefault(), "%.1f uT", magnitude)
             }
         if (allSensors.isNotEmpty()) {
             fields += label(R.string.sysinfo_field_sensors_list) to formatSensorList(allSensors)
@@ -59,24 +61,24 @@ class SensorsDiagnosticsCollector @Inject constructor(
     }
 
     private fun keySensorsSummary(sm: SensorManager?): String {
-        if (sm == null) return UNKNOWN
+        if (sm == null) return unknown
         val checks = listOf(
-            "Accelerometer" to Sensor.TYPE_ACCELEROMETER,
-            "Gyroscope" to Sensor.TYPE_GYROSCOPE,
-            "Magnetometer" to Sensor.TYPE_MAGNETIC_FIELD,
-            "Barometer" to Sensor.TYPE_PRESSURE,
-            "Light" to Sensor.TYPE_LIGHT,
-            "Proximity" to Sensor.TYPE_PROXIMITY,
-            "Gravity" to Sensor.TYPE_GRAVITY,
-            "Rotation vector" to Sensor.TYPE_ROTATION_VECTOR,
-            "Hinge angle" to SENSOR_TYPE_HINGE_ANGLE,
+            label(R.string.sysinfo_value_sensor_accelerometer) to Sensor.TYPE_ACCELEROMETER,
+            label(R.string.sysinfo_value_sensor_gyroscope) to Sensor.TYPE_GYROSCOPE,
+            label(R.string.sysinfo_value_sensor_magnetometer) to Sensor.TYPE_MAGNETIC_FIELD,
+            label(R.string.sysinfo_value_sensor_barometer) to Sensor.TYPE_PRESSURE,
+            label(R.string.sysinfo_value_sensor_light) to Sensor.TYPE_LIGHT,
+            label(R.string.sysinfo_value_sensor_proximity) to Sensor.TYPE_PROXIMITY,
+            label(R.string.sysinfo_value_sensor_gravity) to Sensor.TYPE_GRAVITY,
+            label(R.string.sysinfo_value_sensor_rotation_vector) to Sensor.TYPE_ROTATION_VECTOR,
+            label(R.string.sysinfo_value_sensor_hinge_angle) to SENSOR_TYPE_HINGE_ANGLE,
             // Presence only: getDefaultSensor neither samples the counter nor needs its runtime permission.
-            "Step counter" to Sensor.TYPE_STEP_COUNTER,
+            label(R.string.sysinfo_value_sensor_step_counter) to Sensor.TYPE_STEP_COUNTER,
         )
         val present = checks.mapNotNull { (name, type) ->
             name.takeIf { runCatching { sm.getDefaultSensor(type) != null }.getOrDefault(false) }
         }
-        return if (present.isEmpty()) "none" else present.joinToString(", ")
+        return if (present.isEmpty()) label(R.string.sysinfo_value_none) else present.joinToString(", ")
     }
 
     private fun sampleEnvironmentSensor(
@@ -93,7 +95,9 @@ class SensorsDiagnosticsCollector @Inject constructor(
         sensorType: Int,
         formatter: (FloatArray) -> String,
     ): String {
-        val sensor = runCatching { sm?.getDefaultSensor(sensorType) }.getOrNull() ?: return "unsupported"
+        val sensor = runCatching {
+            sm?.getDefaultSensor(sensorType)
+        }.getOrNull() ?: return label(R.string.sysinfo_value_unsupported)
         var captured: FloatArray? = null
         val latch = CountDownLatch(1)
         val thread = HandlerThread("sysinfo-sensor-$sensorType").apply { start() }
@@ -118,10 +122,10 @@ class SensorsDiagnosticsCollector @Inject constructor(
             if (registered) {
                 latch.await(SAMPLE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             }
-            captured?.let(formatter) ?: "supported (${sensor.name})"
+            captured?.let(formatter) ?: context.getString(R.string.sysinfo_value_supported_named, sensor.name)
         } catch (e: Exception) {
             Timber.w(e, "System info: sensor sample failed for type %d", sensorType)
-            "supported (${sensor.name})"
+            context.getString(R.string.sysinfo_value_supported_named, sensor.name)
         } finally {
             runCatching { sm?.unregisterListener(listener) }
             runCatching { thread.quitSafely() }
@@ -130,7 +134,7 @@ class SensorsDiagnosticsCollector @Inject constructor(
 
     private fun formatSensorList(sensors: List<Sensor>): String {
         val shown = sensors.take(MAX_LISTED_SENSORS).map { sensor ->
-            String.format(Locale.US, "%s (%s, %.2f mA)", sensor.name, sensor.vendor, sensor.power)
+            String.format(Locale.getDefault(), "%s (%s, %.2f mA)", sensor.name, sensor.vendor, sensor.power)
         }
         val suffix = if (sensors.size > MAX_LISTED_SENSORS) {
             ", .. (+${sensors.size - MAX_LISTED_SENSORS})"
@@ -143,7 +147,6 @@ class SensorsDiagnosticsCollector @Inject constructor(
     private fun label(@StringRes resId: Int): String = context.getString(resId)
 
     private companion object {
-        const val UNKNOWN = "unknown"
         const val SAMPLE_TIMEOUT_MS = 80L
         const val MAX_LISTED_SENSORS = 15
         const val SENSOR_TYPE_HINGE_ANGLE = 36

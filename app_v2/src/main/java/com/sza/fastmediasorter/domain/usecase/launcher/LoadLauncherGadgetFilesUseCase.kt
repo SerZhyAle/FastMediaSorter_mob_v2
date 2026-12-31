@@ -2,12 +2,16 @@ package com.sza.fastmediasorter.domain.usecase.launcher
 
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
+import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.repository.CachedFileListRepository
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.SortMode
+import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.GetMediaFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
+import com.sza.fastmediasorter.domain.usecase.ResolveScanFilterUseCase
+import com.sza.fastmediasorter.domain.usecase.ScanFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -42,6 +46,8 @@ class LoadLauncherGadgetFilesUseCase @Inject constructor(
     private val getResources: GetResourcesUseCase,
     private val getMediaFiles: GetMediaFilesUseCase,
     private val cachedFileListRepository: CachedFileListRepository,
+    private val settingsRepository: SettingsRepository,
+    private val resolveScanFilter: ResolveScanFilterUseCase,
 ) {
 
     sealed interface Result {
@@ -64,15 +70,28 @@ class LoadLauncherGadgetFilesUseCase @Inject constructor(
     ): Result = withContext(Dispatchers.IO) {
         val resource = getResources.getById(resourceId) ?: return@withContext Result.Unavailable
         if (resource.isPinProtected) return@withContext Result.Locked
+        val settings = runCatching { settingsRepository.getSettings().first() }
+            .onFailure {
+                it.warnUnlessCancellation("Launcher gadget: settings unreadable for %d", resourceId)
+            }
+            .getOrNull()
+        val scanFilter = settings?.let { resolveScanFilter(resource, it) }
+        val showHiddenFiles = (settings?.showHiddenFiles == true) || resource.showHiddenFiles
         val files = cachedFiles(resourceId)
-            ?: if (resource.type.isNetworkResource) null else localFiles(resource)
-        val usable = files.orEmpty().filterNot { it.isDirectory }
+            ?: if (resource.type.isNetworkResource) null else localFiles(resource, scanFilter, showHiddenFiles)
+        val usable = files.orEmpty()
+            .filterNot { it.isDirectory }
+            .filter { file -> scanFilter == null || matchesScanFilter(file, scanFilter) }
         if (usable.isEmpty()) {
             Result.Unavailable
         } else {
             Result.Files(resource.name, order(usable, sortMode ?: resource.sortMode).take(limit))
         }
     }
+
+    private fun matchesScanFilter(file: MediaFile, scanFilter: ScanFilter): Boolean =
+        file.type in scanFilter.mediaTypes &&
+            (file.size <= 0L || MediaTypeUtils.isFileSizeInRange(file.size, file.type, scanFilter.sizeFilter))
 
     private suspend fun cachedFiles(resourceId: Long): List<MediaFile>? =
         MediaFilesCacheManager.getCachedList(resourceId)
@@ -87,8 +106,23 @@ class LoadLauncherGadgetFilesUseCase @Inject constructor(
      * `first()` takes the single complete emission - the progressive/chunked early-emit paths need
      * flags this call never passes, so there is no partial list to guard against.
      */
-    private suspend fun localFiles(resource: MediaResource): List<MediaFile>? = runCatching {
-        getMediaFiles(resource = resource).first()
+    private suspend fun localFiles(
+        resource: MediaResource,
+        scanFilter: ScanFilter?,
+        showHiddenFiles: Boolean,
+    ): List<MediaFile>? = runCatching {
+        val resourceForScan = if (
+            scanFilter != null && scanFilter.mediaTypes != resource.supportedMediaTypes
+        ) {
+            resource.copy(supportedMediaTypes = scanFilter.mediaTypes)
+        } else {
+            resource
+        }
+        getMediaFiles(
+            resource = resourceForScan,
+            sizeFilter = scanFilter?.sizeFilter,
+            showHiddenFiles = showHiddenFiles,
+        ).first()
     }.onFailure { it.warnUnlessCancellation("Launcher gadget: local scan failed for %s", resource.name) }
         .getOrNull()
 

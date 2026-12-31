@@ -15,7 +15,9 @@ import com.sza.fastmediasorter.ui.browse.undo.BrowseUndoManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -157,12 +159,18 @@ class BrowseLifecycleSetupManager(
 
     private fun observeUndoChanges() {
         scope.launch(ioDispatcher + exceptionHandler) {
-            dependencies.stateDependencies.undoManager.undoState.collect { undoState ->
+            dependencies.stateDependencies.undoManager.undoState.collectLatest { undoState ->
                 dependencies.stateDependencies.updateState { state ->
                     state.copy(
                         lastOperation = undoState.lastOperation,
                         undoOperationTimestamp = undoState.undoOperationTimestamp
                     )
+                }
+                val timestamp = undoState.undoOperationTimestamp
+                if (undoState.lastOperation != null && timestamp != null) {
+                    val remainingMs = (timestamp + BrowseUndoManager.UNDO_EXPIRY_MS) - System.currentTimeMillis()
+                    delay(remainingMs.coerceAtLeast(1L))
+                    dependencies.stateDependencies.undoManager.clearIfExpired()
                 }
             }
         }

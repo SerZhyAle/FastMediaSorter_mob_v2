@@ -119,7 +119,8 @@ class StatusRemoteVerb @Inject constructor(
         JsonObject().apply {
             addProperty("ready", true)
             addProperty("version", BuildConfig.VERSION_NAME)
-            addProperty("listening", repository.listening.first())
+            // Rule 32 (P9): the rule 8 listening switch reads as on while in personal mode.
+            addProperty("listening", repository.listening.first() || repository.isPersonalMode())
         },
     )
 

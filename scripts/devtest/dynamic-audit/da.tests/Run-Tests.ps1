@@ -53,7 +53,12 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $daSuiteRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('da-suite-' + [guid]::NewGuid().ToString('N'))
 $daStandDir = Split-Path -Parent $PSScriptRoot
 $daFacade = Join-Path $daStandDir 'da.ps1'
@@ -114,7 +119,7 @@ function New-TestTar {
 $daSavedState = $env:DA_STATE_DIR
 $daSavedAudit = $env:DA_AUDIT_DIR
 try {
-    New-Item -ItemType Directory -Path $daSuiteRoot -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $daSuiteRoot -Force | Out-Null
 
     # 1. exit-code names and monotonic clock
     $codes = Get-DaExitCode
@@ -124,13 +129,13 @@ try {
 
     # 2. local tree hash is deterministic and order independent, Unicode names included
     $tree = Join-Path $daSuiteRoot 'tree'
-    New-Item -ItemType Directory -Path (Join-Path $tree 'sub') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $tree 'sub') -Force | Out-Null
     $cyr = -join ([char]0x0444, [char]0x043E, [char]0x0442, [char]0x043E)
     $heb = -join ([char]0x05EA, [char]0x05DE, [char]0x05D5)
     $utf8 = [System.Text.UTF8Encoding]::new($false)
-    [System.IO.File]::WriteAllText((Join-Path $tree 'a.txt'), "alpha`n", $utf8)
-    [System.IO.File]::WriteAllText((Join-Path $tree "$cyr.txt"), "cyr`n", $utf8)
-    [System.IO.File]::WriteAllText((Join-Path $tree "sub/$heb.txt"), "heb`n", $utf8)
+    (Write-FmsFileDoText ((Join-Path $tree 'a.txt')) ("alpha`n") ($utf8))
+    (Write-FmsFileDoText ((Join-Path $tree "$cyr.txt")) ("cyr`n") ($utf8))
+    (Write-FmsFileDoText ((Join-Path $tree "sub/$heb.txt")) ("heb`n") ($utf8))
     $h1 = Get-DaLocalTreeHash -Path $tree
     $h2 = Get-DaLocalTreeHash -Path $tree
     Assert-Case 'tree hash deterministic' ($h1.TreeSha256 -eq $h2.TreeSha256 -and $h1.Count -eq 3)
@@ -141,9 +146,9 @@ try {
     # 3. diff reports added, removed and changed
     $same = Compare-DaTreeHash -Reference $h1 -Difference $h2
     Assert-Case 'identical trees have 0 differences' ($same.Count -eq 0)
-    [System.IO.File]::WriteAllText((Join-Path $tree 'a.txt'), "alpha changed`n", $utf8)
-    Remove-Item -LiteralPath (Join-Path $tree "$cyr.txt")
-    [System.IO.File]::WriteAllText((Join-Path $tree 'new.txt'), "new`n", $utf8)
+    (Write-FmsFileDoText ((Join-Path $tree 'a.txt')) ("alpha changed`n") ($utf8))
+    Remove-FmsFileDoItem -Path (Join-Path $tree "$cyr.txt") -Permanent
+    (Write-FmsFileDoText ((Join-Path $tree 'new.txt')) ("new`n") ($utf8))
     $h3 = Get-DaLocalTreeHash -Path $tree
     $d = Compare-DaTreeHash -Reference $h1 -Difference $h3
     Assert-Case 'diff counts' ($d.Count -eq 3 -and $d.Added -contains 'new.txt' -and $d.Removed -contains "$cyr.txt" -and $d.Changed -contains 'a.txt') $d.Summary
@@ -173,11 +178,11 @@ try {
     $evil = Join-Path $daSuiteRoot 'evil.tar'
     New-TestTar -Path $evil -Entries @([pscustomobject]@{ name = '../escape.txt'; content = 'nope' })
     $ex = Expand-DaTar -TarPath $evil -Destination (Join-Path $daSuiteRoot 'trial-evil')
-    Assert-Case 'tar reader refuses parent-relative names' ($ex.Errors.Count -eq 1 -and -not (Test-Path -LiteralPath (Join-Path $daSuiteRoot 'escape.txt')))
+    Assert-Case 'tar reader refuses parent-relative names' ($ex.Errors.Count -eq 1 -and -not (Test-FmsFileDoPath -LiteralPath (Join-Path $daSuiteRoot 'escape.txt')))
 
     # 6. archive encryption round trip; a flipped byte is refused
     $plain = Join-Path $daSuiteRoot 'plain.bin'
-    [System.IO.File]::WriteAllBytes($plain, [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(200000))
+    (Write-FmsFileDoBytes ($plain) ([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(200000)))
     $enc = Join-Path $daSuiteRoot 'plain.bin.enc'
     $key = Join-Path $daSuiteRoot 'key.dpapi'
     Protect-DaArchive -InFile $plain -OutFile $enc -KeyFile $key
@@ -185,7 +190,7 @@ try {
     Unprotect-DaArchive -InFile $enc -OutFile $back -KeyFile $key
     Assert-Case 'encryption round trip' ((Get-DaFileSha256 -Path $plain) -eq (Get-DaFileSha256 -Path $back))
     Assert-Case 'ciphertext differs from plain' ((Get-DaFileSha256 -Path $plain) -ne (Get-DaFileSha256 -Path $enc))
-    $bytes = [System.IO.File]::ReadAllBytes($enc); $bytes[100] = $bytes[100] -bxor 0xFF; [System.IO.File]::WriteAllBytes($enc, $bytes)
+    $bytes = [System.IO.File]::ReadAllBytes($enc); $bytes[100] = $bytes[100] -bxor 0xFF; (Write-FmsFileDoBytes ($enc) ($bytes))
     $tamperRefused = $false
     try { Unprotect-DaArchive -InFile $enc -OutFile $back -KeyFile $key } catch { $tamperRefused = $_.Exception.Message -match 'authentication tag' }
     Assert-Case 'tampered archive refused' $tamperRefused
@@ -224,7 +229,7 @@ try {
 
     # 10. refusal path through the DA_STATE_DIR override and DA_AUDIT_DIR override
     $env:DA_STATE_DIR = Join-Path $daSuiteRoot 'state'
-    New-Item -ItemType Directory -Path $env:DA_STATE_DIR -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $env:DA_STATE_DIR -Force | Out-Null
     Assert-Case 'state dir override honoured' ((Get-DaPaths).State -eq $env:DA_STATE_DIR)
     $env:DA_AUDIT_DIR = $null
     $defaultPaths = Get-DaPaths
@@ -236,7 +241,7 @@ try {
     $g = Assert-DaBackupVerified
     Assert-Case 'no backup -> refused' ($g.Code -eq 2 -and $g.Reason -match 'no backup') $g.Reason
     $runDir = Join-Path $daSuiteRoot 'backup-r1'
-    New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
     $arch = Join-Path $runDir 'private.tar.enc'
     Protect-DaArchive -InFile $tarPath -OutFile $arch -KeyFile (Join-Path $runDir 'key.dpapi')
     $manifest.components[0].archive = [ordered]@{ file = 'private.tar.enc'; encryptedSha256 = Get-DaFileSha256 -Path $arch; plainSha256 = Get-DaFileSha256 -Path $tarPath }
@@ -255,8 +260,8 @@ try {
     Write-DaJson -Path (Get-DaRestorePendingPath) -InputObject ([ordered]@{ schemaVersion = 1; runId = 'r2'; reason = 'suite'; manifestPath = $manifestPath }) -Durable
     $g = Assert-DaBackupVerified -Package 'com.example.debug' -Avd 'Pixel_9'
     Assert-Case 'pending restore -> refused' ($g.Code -eq 2 -and $g.Reason -match 'pending') $g.Reason
-    Remove-Item -LiteralPath (Get-DaRestorePendingPath)
-    $bytes = [System.IO.File]::ReadAllBytes($arch); $bytes[60] = $bytes[60] -bxor 1; [System.IO.File]::WriteAllBytes($arch, $bytes)
+    Remove-FmsFileDoItem -Path (Get-DaRestorePendingPath) -Permanent
+    $bytes = [System.IO.File]::ReadAllBytes($arch); $bytes[60] = $bytes[60] -bxor 1; (Write-FmsFileDoBytes ($arch) ($bytes))
     $g = Assert-DaBackupVerified -Package 'com.example.debug' -Avd 'Pixel_9'
     Assert-Case 'archive changed after verification -> refused' ($g.Code -eq 2 -and $g.Reason -match 'changed') $g.Reason
 
@@ -523,7 +528,7 @@ try {
     Assert-Case 'size filter hides small images and videos only' ((@($vis.Visible) -join ',') -eq 'b.jpg,d.mp4,e.txt' -and $vis.Hidden.Count -eq 2)
     $tinyPath = Join-Path $daSuiteRoot 'tiny.jpg'
     New-DaFixtureJpeg -Path $tinyPath -Width 16 -Height 16 -Random ([System.Random]::new(5)) -Shapes 2
-    $tinyBefore = (Get-Item -LiteralPath $tinyPath).Length
+    $tinyBefore = (Get-FmsFileDoItemFact -LiteralPath $tinyPath).Length
     Add-DaJpegComment -Path $tinyPath
     $tinyBytes = [System.IO.File]::ReadAllBytes($tinyPath)
     $decodes = $false
@@ -532,7 +537,7 @@ try {
 
     # 29. cycle runner with stubs: cold start, setup, warm-up and measured rows with index and point, warm start, no forced GC
     $cycDir = Join-Path $daSuiteRoot 'cycle-run'
-    [void][System.IO.Directory]::CreateDirectory($cycDir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($cycDir))
     $cctx = @{
         Serial = 'emulator-5554'; Package = 'p'; Scene = 'T99'; RunId = 'c1'; RunDir = $cycDir; Watch = $false; CorrelationId = 'x'
         CyclePlan = @{ Cycles = 5; WarmupCycles = 2; IdleSec = 1; HeapSnapshot = $false }
@@ -550,14 +555,14 @@ try {
         function Wait-DaQuiescence { param($Ctx, $Point, $QuietMs) $script:cycleCalls.Add("quiet-$Point"); [ordered]@{ point = $Point; reached = $true; quietMs = $QuietMs; alive = $true; pid = 42; startTicks = 7; sample = [ordered]@{ hostMonoMs = 1000 * $script:cycleCalls.Count; threads = 40; meminfo = [ordered]@{ totalPssKb = 50000 } } } }
         Invoke-DaCycleScene -Ctx $cctx
     }
-    $crow = @([System.IO.File]::ReadAllLines((Join-Path $cycDir 'cycles.jsonl')) | ForEach-Object { $_ | ConvertFrom-Json })
+    $crow = @(@(Read-FmsFileDoLines ((Join-Path $cycDir 'cycles.jsonl'))) | ForEach-Object { $_ | ConvertFrom-Json })
     $cyRows = @($crow | Where-Object { $_.type -eq 'cycle' })
     Assert-Case 'cycle runner order: cold start, setup, cycles each closed at quiescence, warm start' (($script:cycleCalls -join ',') -eq 'start-cold,setup,cycle1,quiet-main,cycle2,quiet-main,cycle3,quiet-main,cycle4,quiet-main,cycle5,quiet-main,start-warm') ($script:cycleCalls -join ',')
     Assert-Case 'cycle rows carry index, phase and the point; warm-up excluded by phase' ($cyRows.Count -eq 5 -and (@($cyRows.index) -join ',') -eq '1,2,3,4,5' -and (@($cyRows.phase) -join ',') -eq 'warm-up,warm-up,measured,measured,measured' -and @($cyRows | Where-Object { -not $_.point -or $null -eq $_.pointMonoMs }).Count -eq 0)
     Assert-Case 'cold and warm starts are separate rows and no cycle forces a GC' ((@($crow | Where-Object { $_.type -eq 'start' } | ForEach-Object { $_.phase }) -join ',') -eq 'cold,warm' -and -not @($cyRows | Where-Object { $_.forcedGc }).Count)
     Assert-Case 'one process through every cycle is recorded as an invariant' (@($cctx.Invariants | Where-Object { $_.id -eq 'process-survives-every-cycle' -and $_.holds }).Count -eq 1)
     $wDir = Join-Path $daSuiteRoot 'cycle-run-watch'
-    [void][System.IO.Directory]::CreateDirectory($wDir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($wDir))
     $wctx = @{
         Serial = 'emulator-5556'; Package = 'p'; Scene = 'T99'; RunId = 'c2'; RunDir = $wDir; Watch = $true; CorrelationId = 'y'
         CyclePlan = @{ Cycles = 2; WarmupCycles = 0; IdleSec = 1; HeapSnapshot = $false }
@@ -589,7 +594,7 @@ try {
     Assert-Case 'two points are insufficient' ((Get-DaGrowthDecision -Y ([double[]](1, 2)) -Cycle ([double[]](1, 2))).decision -eq 'insufficient')
     $mkRun = {
         param($dir, [scriptblock]$pss, [bool]$valid)
-        [void][System.IO.Directory]::CreateDirectory($dir)
+        [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($dir))
         Write-DaJson -Path (Join-Path $dir 'scene.json') -InputObject ([ordered]@{ runId = (Split-Path -Leaf $dir); scene = 'C05'; variant = 'standard'; valid = $valid; invalidReason = if ($valid) { $null } else { 'sampler gaps' }; cyclePlan = @{ Cycles = 20; WarmupCycles = 3 } })
         $r2 = [System.Random]::new(11)
         $lines = @([ordered]@{ type = 'start'; phase = 'cold'; index = 0; start = @{ outcome = 'ok'; totalTimeMs = 900 } } | ConvertTo-Json -Compress -Depth 8)
@@ -598,7 +603,7 @@ try {
             $pt = [ordered]@{ hostMonoMs = 60000 * $i; vmRssKb = 120000 + $r2.Next(-30, 31); threads = 40 + $r2.Next(-1, 2); fdCount = $null; meminfo = [ordered]@{ totalPssKb = (& $pss $i $r2); views = 300 } }
             $lines += ([ordered]@{ type = 'cycle'; index = $i; phase = $phase; segment = 'main'; pointMonoMs = 60000 * $i; point = $pt; forcedGc = $false; result = [ordered]@{ ok = $true; timings = [ordered]@{ openMs = 1000 + $i } } } | ConvertTo-Json -Compress -Depth 8)
         }
-        [System.IO.File]::WriteAllLines((Join-Path $dir 'cycles.jsonl'), [string[]]$lines)
+        (Write-FmsFileDoLines ((Join-Path $dir 'cycles.jsonl')) ([string[]]$lines))
     }
     $runFlat = Join-Path $daSuiteRoot 'run-flat'
     & $mkRun $runFlat { param($i, $r) if ($i -le 3) { 30000 + 5000 * $i } else { 50000 + $r.Next(-40, 41) } } $true
@@ -606,7 +611,7 @@ try {
     $pssOut = $an.Analysis.segments['main'].metrics['totalPssKb']
     Assert-Case 'warm-up rise excluded: plateau, 17 measured points, code 0' ($an.Code -eq 0 -and $pssOut.decision -eq 'plateau' -and $pssOut.n -eq 17 -and $an.Analysis.warmupExcluded -eq 3) "$($an.Code) $($pssOut.decision) n=$($pssOut.n) $($an.Reason)"
     Assert-Case 'an unobserved metric is open, never zero' (@($an.Analysis.open | Where-Object { $_.metric -eq 'fdCount' }).Count -eq 1 -and $an.Analysis.segments['main'].metrics['fdCount'].state -eq 'open')
-    Assert-Case 'analysis records seed, units, budgets and timing distributions' ($an.Analysis.bootstrap.seed -eq 4166 -and $pssOut.unit -eq 'KiB' -and $pssOut.slopePerCycle.blockLength -ge 1 -and $an.Analysis.segments['main'].timings['openMs'].distribution.count -eq 17 -and (Test-Path -LiteralPath (Join-Path $runFlat 'analysis.json')))
+    Assert-Case 'analysis records seed, units, budgets and timing distributions' ($an.Analysis.bootstrap.seed -eq 4166 -and $pssOut.unit -eq 'KiB' -and $pssOut.slopePerCycle.blockLength -ge 1 -and $an.Analysis.segments['main'].timings['openMs'].distribution.count -eq 17 -and (Test-FmsFileDoPath -LiteralPath (Join-Path $runFlat 'analysis.json')))
     $runGrow = Join-Path $daSuiteRoot 'run-grow'
     & $mkRun $runGrow { param($i, $r) 50000 + 700 * $i + $r.Next(-40, 41) } $true
     $an = Invoke-DaRunAnalysis -RunDir $runGrow
@@ -629,7 +634,7 @@ try {
     $repRoot = Join-Path $daSuiteRoot 'report-repo'
     $repRuns = Join-Path $repRoot 'runs'
     $repAudit = Join-Path $repRoot 'dev/dynamic-audit/audit'
-    [void][System.IO.Directory]::CreateDirectory($repAudit)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($repAudit))
     $mkScene = {
         param($id, [bool]$valid, [bool]$holds, $findings)
         $d = Join-Path $repRuns $id
@@ -670,7 +675,7 @@ try {
     Assert-Case 'report: a scene-wide finding without id or atomic gets a distinct card, its steps and its actual text' ($wideCards[0].id -ne $wideCards[1].id -and $wideCards[0].id -like 'FC-*-f01' -and $wideCards[0].actual -eq 'percent-encoded path' -and @($wideCards[0].actions)[0] -eq 'see messages[]' -and $wideCards[0].cell -like 'C12||standard|') "$($wideCards[0].id) $($wideCards[0].cell)"
     $exp = Export-DaAggregate -AuditRoot $repAudit -RepoRoot $repRoot -Update $upd -Who 'suite'
     $md = Format-DaReport -Update $upd -Counts (Get-DaCoverageCounts -Matrix $upd.Matrix) -ValidatorLines @('-Validate exit 1 - assert-dynamic-audit-coverage: FAIL')
-    $exported = (@(Get-ChildItem -LiteralPath (Join-Path $repRoot 'dev') -Recurse -File | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join "`n") + "`n" + $md
+    $exported = (@(Get-FmsFileDoChildItem -LiteralPath (Join-Path $repRoot 'dev') -Recurse -File | ForEach-Object { (Read-FmsFileDoText ($_.FullName)) }) -join "`n") + "`n" + $md
     $tells = @($canaries[0], $canaries[1], ('Hunter' + '2' + 'Xy'), ('canary.user' + '@'), 'CanaryOwner', ('tok' + 'en=abc'))
     $leaks = @($tells | Where-Object { $exported.Contains($_) })
     Assert-Case 'report: no canary secret survives into the export or the report' ($leaks.Count -eq 0 -and $exported.Contains('<redacted>')) "leaked: $($leaks.Count)"
@@ -700,7 +705,7 @@ catch {
 finally {
     $env:DA_STATE_DIR = $daSavedState
     $env:DA_AUDIT_DIR = $daSavedAudit
-    if (Test-Path -LiteralPath $daSuiteRoot) { Remove-Item -LiteralPath $daSuiteRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-FmsFileDoPath -LiteralPath $daSuiteRoot) { Remove-FmsFileDoItem -Path $daSuiteRoot -Permanent -IgnoreErrors }
 }
 
 if ($script:daFailed.Count) {

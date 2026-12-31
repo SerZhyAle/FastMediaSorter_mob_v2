@@ -92,6 +92,9 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -119,8 +122,8 @@ $closingGateHeadingRx = '^##\s+Closing gates\b'
 
 function Read-RepoFile([string] $relative) {
     $full = Join-Path $repoRoot $relative
-    if (-not (Test-Path -LiteralPath $full)) { return $null }
-    return [System.IO.File]::ReadAllText($full)
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) { return $null }
+    return (Read-FmsFileDoText ($full))
 }
 
 function Get-AuthorityRuleNumbers([string] $text) {
@@ -179,7 +182,7 @@ $failures = New-Object System.Collections.Generic.List[string]
 # S3075: the closing-gate detail file this gate reads lives under .claude/, which is gitignored
 # whole - so on a fresh clone, a release worktree or a CI runner it is absent by design and the
 # exit-2 branch below would report a published absence as a broken checkout.
-if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.claude'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot '.claude'))) {
     Exit-InputAbsent -Gate 'assert-rule-digest-sync' -Path '.claude/' `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
 }

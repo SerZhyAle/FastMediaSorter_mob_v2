@@ -4,6 +4,7 @@ import androidx.annotation.VisibleForTesting
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
+import com.sza.fastmediasorter.domain.usecase.discardCopies
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -188,7 +189,15 @@ class PlayerFileOperationQueue(
 
                 when (result) {
                     is FileOperationResult.Success -> {
-                        _events.emit(PlayerFileOperationEvent.Succeeded(op, result.processedCount, result.skippedCount))
+                        _events.emit(
+                            PlayerFileOperationEvent.Succeeded(
+                                op,
+                                result.processedCount,
+                                result.skippedCount,
+                                result.copiedFilePaths.firstOrNull(),
+                                inSystemTrash = result.systemTrashPaths.isNotEmpty(),
+                            ),
+                        )
                         return
                     }
 
@@ -233,6 +242,7 @@ class PlayerFileOperationQueue(
                         )
                         val granted = gate.await()
                         if (!granted) {
+                            fileOperationUseCase.discardCopies(result.copies)
                             _events.emit(
                                 PlayerFileOperationEvent.Failed(
                                     op = op,
@@ -246,7 +256,9 @@ class PlayerFileOperationQueue(
                         // the use case would fail with "local file does not exist". A grant-only
                         // consent removed nothing, so fall through to the next loop pass.
                         if (!result.grantOnly) {
-                            _events.emit(PlayerFileOperationEvent.Succeeded(op, 1))
+                            _events.emit(
+                                PlayerFileOperationEvent.Succeeded(op, 1, inSystemTrash = result.toSystemTrash),
+                            )
                             return
                         }
                     }

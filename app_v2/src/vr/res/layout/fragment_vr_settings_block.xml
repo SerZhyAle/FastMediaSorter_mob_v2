@@ -176,29 +176,6 @@
         app:str_title="@string/settings_stereo_vr_auto_immersive_title"
         app:str_subtitle="@string/settings_stereo_vr_auto_immersive_summary" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingTop="@dimen/settings_padding_vertical"
-        android:paddingBottom="@dimen/settings_padding_vertical">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/margin_small"
-            android:text="@string/settings_stereo_vr_render_mode_label"
-            android:textSize="@dimen/toggler_title_text_size" />
-
-        <androidx.appcompat.widget.AppCompatSpinner
-            android:id="@+id/renderModeSpinner"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:entries="@array/settings_stereo_vr_render_mode_entries"
-            android:minWidth="@dimen/settings_spinner_min_width" />
-    </LinearLayout>
-
     <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
         android:id="@+id/vrShowFpsRow"
         android:layout_width="match_parent"

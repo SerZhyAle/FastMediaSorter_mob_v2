@@ -11,7 +11,11 @@
     Queries and fragments are removed, and the root is written '/'. URLs of sibling GitHub Pages
     sites retain their full address.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script:HeldGitHubOrigin = 'https://serzhyale.github.io'
 $script:HeldSiteBases = @($script:SiteBaseUrl, $script:LegacySiteBaseUrl)
@@ -40,11 +44,10 @@ function Resolve-HolderFiles {
             if ($segments[$i]) { $prefix.Add($segments[$i]) }
         }
         $startDir = if ($prefix.Count -gt 0) { Join-Path $root ($prefix -join '/') } else { $root }
-        if (-not (Test-Path -LiteralPath $startDir -PathType Container)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $startDir -PathType Container)) { continue }
         $regex = [regex]::new((ConvertTo-GlobRegex -Glob $normalized))
         $deep = $normalized.Contains('**') -or ($segments.Count - 1 - $prefix.Count) -gt 0
-        $option = if ($deep) { [IO.SearchOption]::AllDirectories } else { [IO.SearchOption]::TopDirectoryOnly }
-        foreach ($path in [IO.Directory]::EnumerateFiles($startDir, '*', $option)) {
+        foreach ($path in (Get-FmsFileDoFilePath -Path $startDir -TopOnly:(-not $deep))) {
             $rel = $path.Substring($root.Length + 1).Replace('\', '/')
             if ($regex.IsMatch($rel)) { [void]$found.Add($rel) }
         }
@@ -73,7 +76,7 @@ function Get-HeldAddressLiterals {
     $site = @{}
     $sibling = @{}
     foreach ($rel in $Files) {
-        $text = [IO.File]::ReadAllText((Join-Path $root $rel))
+        $text = (Read-FmsFileDoText ((Join-Path $root $rel)))
         if (-not ($text.Contains($script:HeldGitHubOrigin) -or $text.Contains($script:SiteBaseUrl))) { continue }
         $consts = @{}
         foreach ($m in [regex]::Matches($text, ('(?m)\bval\s+(\w+)\s*=\s*"(' + $script:HeldUrlPattern + ')"'))) {
@@ -109,7 +112,7 @@ function Get-HeldAddressLiterals {
 # What the help-link resolver declares: the (page_id, slug) pairs it builds and its translated languages.
 function Get-ResolverFacts {
     param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$HolderPath)
-    $text = [IO.File]::ReadAllText((Join-Path $RepoRoot $HolderPath))
+    $text = (Read-FmsFileDoText ((Join-Path $RepoRoot $HolderPath)))
     $pages = [System.Collections.Generic.List[object]]::new()
     foreach ($m in [regex]::Matches($text, 'page\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)')) {
         $pages.Add([pscustomobject]@{ PageId = $m.Groups[1].Value; Slug = $m.Groups[2].Value })

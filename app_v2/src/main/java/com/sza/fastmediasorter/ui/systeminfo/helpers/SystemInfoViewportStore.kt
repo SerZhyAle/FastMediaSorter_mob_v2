@@ -2,8 +2,14 @@ package com.sza.fastmediasorter.ui.systeminfo.helpers
 
 import android.content.Context
 import androidx.core.content.edit
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.ui.systeminfo.model.SystemInfoListItem
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** Where the report was scrolled to: the stable id of the first visible item and its offset from the list's top. */
@@ -40,17 +46,26 @@ private const val FIELD_PREFIX = "f:"
  * Remembers the report's viewport as an anchor plus an offset across launches (COLLAPSIBLE-GROUP section 4 rule 7).
  * Restoring it is not an edit and writes nothing.
  */
-class SystemInfoViewportStore @Inject constructor(@ApplicationContext context: Context) {
+class SystemInfoViewportStore @Inject constructor(
+    @ApplicationContext private val appContext: Context,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) {
 
-    private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    // Defer SharedPreferences open until an IO call so Hilt construction on main never hits disk.
+    private val preferences by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    }
+    private val ioScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
-    fun load(): SystemInfoViewportAnchor? {
-        val key = preferences.getString(KEY_ANCHOR, null) ?: return null
-        return SystemInfoViewportAnchor(key, preferences.getInt(KEY_OFFSET, 0))
+    suspend fun load(): SystemInfoViewportAnchor? = withContext(ioDispatcher) {
+        val key = preferences.getString(KEY_ANCHOR, null) ?: return@withContext null
+        SystemInfoViewportAnchor(key, preferences.getInt(KEY_OFFSET, 0))
     }
 
     fun save(anchor: SystemInfoViewportAnchor) {
-        preferences.edit { putString(KEY_ANCHOR, anchor.key).putInt(KEY_OFFSET, anchor.offsetPx) }
+        ioScope.launch {
+            preferences.edit { putString(KEY_ANCHOR, anchor.key).putInt(KEY_OFFSET, anchor.offsetPx) }
+        }
     }
 
     private companion object {

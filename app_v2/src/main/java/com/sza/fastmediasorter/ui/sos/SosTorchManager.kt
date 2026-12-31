@@ -2,7 +2,7 @@ package com.sza.fastmediasorter.ui.sos
 
 import android.content.Context
 import com.sza.fastmediasorter.core.screencapture.gesture.DeviceActionHandler
-import com.sza.fastmediasorter.domain.model.sos.SosMorseCadence
+import com.sza.sos.signal.SosMorseCadence
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

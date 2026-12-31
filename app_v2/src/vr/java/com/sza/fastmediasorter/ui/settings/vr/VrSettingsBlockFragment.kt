@@ -81,7 +81,6 @@ class VrSettingsBlockFragment : BaseSettingsFragment() {
         StereoMode.EQUIRECT_360_MONO,
         StereoMode.CYLINDER_180,
     )
-    private val renderModes = listOf("CINEMA", "FULL_SBS", "FULL_OU")
 
     private lateinit var immersiveLauncher: ActivityResultLauncher<VrLaunchInput>
 
@@ -117,7 +116,6 @@ class VrSettingsBlockFragment : BaseSettingsFragment() {
         val layoutSpinner = view.findViewById<AppCompatSpinner>(R.id.defaultLayoutSpinner)
         val projectionSpinner = view.findViewById<AppCompatSpinner>(R.id.defaultProjectionSpinner)
         val autoImmersiveRow = view.findViewById<SettingsToggleRow>(R.id.vrAutoImmersiveRow)
-        val renderModeSpinner = view.findViewById<AppCompatSpinner>(R.id.renderModeSpinner)
         val showFpsRow = view.findViewById<SettingsToggleRow>(R.id.vrShowFpsRow)
 
         // Compact layout so the "Test Immersive" button sits next to the master toggle,
@@ -154,9 +152,6 @@ class VrSettingsBlockFragment : BaseSettingsFragment() {
         bindSpinner(projectionSpinner) { pos ->
             writeSettings { it.copy(stereoDefaultProjection = projectionModes.getOrElse(pos) { StereoMode.MONO }) }
         }
-        bindSpinner(renderModeSpinner) { pos ->
-            writeSettings { it.copy(vrRenderingMode = renderModes.getOrElse(pos) { "CINEMA" }) }
-        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -185,7 +180,6 @@ class VrSettingsBlockFragment : BaseSettingsFragment() {
                             projectionSpinner,
                             projectionModes.indexOf(s.stereoDefaultProjection).coerceAtLeast(0)
                         )
-                        setSpinnerSelection(renderModeSpinner, renderModes.indexOf(s.vrRenderingMode).coerceAtLeast(0))
                     }
                 }
             }

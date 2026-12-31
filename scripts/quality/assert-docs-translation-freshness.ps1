@@ -28,7 +28,12 @@ param(
     [string]$BaselinePath = (Join-Path $PSScriptRoot 'docs-translation-baseline.txt')
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'docs-translation-freshness'; files = 'docs/content/recipes/*.md,docs/content/recipes-ru/*.md,docs/content/recipes-uk/*.md,documentation/**/*-ru.html,documentation/**/*-uk.html' })
 
@@ -38,16 +43,18 @@ $ruRoot = Join-Path $repoRoot $RuDir
 $ukRoot = Join-Path $repoRoot $UkDir
 $docRoot = Join-Path $repoRoot $DocDir
 
-foreach ($dir in @($enRoot, $ruRoot, $ukRoot, $docRoot)) {
-    if (-not (Test-Path $dir)) {
-        Write-Host "assert-docs-translation-freshness: FAIL - directory not found: $dir" -ForegroundColor Red
+$dirList = @($enRoot, $ruRoot, $ukRoot, $docRoot)
+$dirExists = @(Test-FmsFileDoPath -LiteralPath $dirList)
+for ($i = 0; $i -lt $dirList.Count; $i++) {
+    if (-not $dirExists[$i]) {
+        Write-Host "assert-docs-translation-freshness: FAIL - directory not found: $($dirList[$i])" -ForegroundColor Red
         exit 1
     }
 }
 
-$enFiles = Get-ChildItem -Path $enRoot -Filter *.md | Sort-Object Name
-$ruFiles = Get-ChildItem -Path $ruRoot -Filter *.md | Sort-Object Name
-$ukFiles = Get-ChildItem -Path $ukRoot -Filter *.md | Sort-Object Name
+$enFiles = Get-FmsFileDoChildItem -Path $enRoot -Filter *.md -File | Sort-Object Name
+$ruFiles = Get-FmsFileDoChildItem -Path $ruRoot -Filter *.md -File | Sort-Object Name
+$ukFiles = Get-FmsFileDoChildItem -Path $ukRoot -Filter *.md -File | Sort-Object Name
 
 Write-Host "=== Documentation Translation Freshness & Parity Gate ===" -ForegroundColor Cyan
 Write-Host "Found $($enFiles.Count) English, $($ruFiles.Count) Russian, and $($ukFiles.Count) Ukrainian recipe(s)."
@@ -71,7 +78,7 @@ foreach ($ef in $enFiles) {
 # recipe must match the English source's skeleton.  Catches misplaced blocks such
 # as an image_bookmark or callout sitting under the wrong step (S3559).
 function Get-KeySkeleton([string]$filePath) {
-    $lines = Get-Content $filePath -Encoding utf8
+    $lines = Get-FmsFileDoContent $filePath -Encoding utf8
     $inFront = $false
     $skeleton = [System.Collections.Generic.List[string]]::new()
     $blockIndent = -1
@@ -99,17 +106,27 @@ function Get-KeySkeleton([string]$filePath) {
     return ($skeleton -join "`n")
 }
 
+$locPairPaths = [System.Collections.Generic.List[string]]::new()
+foreach ($ef in $enFiles) {
+    $locPairPaths.Add((Join-Path $ruRoot $ef.Name))
+    $locPairPaths.Add((Join-Path $ukRoot $ef.Name))
+}
+$locPairExists = @{}
+if ($locPairPaths.Count -gt 0) {
+    $locPairVerdicts = @(Test-FmsFileDoPath -LiteralPath $locPairPaths.ToArray())
+    for ($i = 0; $i -lt $locPairPaths.Count; $i++) { $locPairExists[$locPairPaths[$i]] = $locPairVerdicts[$i] }
+}
 foreach ($ef in $enFiles) {
     $enSkel = Get-KeySkeleton $ef.FullName
     $ruPath = Join-Path $ruRoot $ef.Name
-    if (Test-Path $ruPath) {
+    if ($locPairExists[$ruPath]) {
         $ruSkel = Get-KeySkeleton $ruPath
         if ($enSkel -ne $ruSkel) {
             $errors.Add("YAML key-sequence drift in RU: $($ef.Name) - translated recipe structure differs from EN source (S3559)")
         }
     }
     $ukPath = Join-Path $ukRoot $ef.Name
-    if (Test-Path $ukPath) {
+    if ($locPairExists[$ukPath]) {
         $ukSkel = Get-KeySkeleton $ukPath
         if ($enSkel -ne $ukSkel) {
             $errors.Add("YAML key-sequence drift in UK: $($ef.Name) - translated recipe structure differs from EN source (S3559)")
@@ -117,50 +134,61 @@ foreach ($ef in $enFiles) {
     }
 }
 
-# 2. Structure and compiled page of each Russian recipe.
+# 2 & 3. Structure and compiled page of each Russian and Ukrainian recipe (batched existence checks).
+function Get-RecipeCanonicalChecks($recipeFiles, [string]$suffix) {
+    $checks = [System.Collections.Generic.List[object]]::new()
+    foreach ($rf in $recipeFiles) {
+        $content = Get-FmsFileDoContent $rf.FullName -Raw -Encoding utf8
+        if ($content -notmatch '^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$') {
+            $errors.Add("Malformed YAML frontmatter in $($rf.Name)$suffix")
+            continue
+        }
+        $yaml = $Matches[1]
+        if ($yaml -notmatch 'page_id:\s*([^\r\n]+)') { $errors.Add("Missing page_id in $($rf.Name)$suffix") }
+        if ($yaml -notmatch 'canonical_url:\s*([^\r\n]+)') {
+            $errors.Add("Missing canonical_url in $($rf.Name)$suffix")
+        }
+        else {
+            $canon = $Matches[1].Trim()
+            $checks.Add([pscustomobject]@{ Name = $rf.Name; Suffix = $suffix; Canon = $canon; Full = (Join-Path $repoRoot $canon) })
+        }
+    }
+    return , $checks
+}
+$ruChecks = Get-RecipeCanonicalChecks $ruFiles ''
+$ukChecks = Get-RecipeCanonicalChecks $ukFiles " ($UkDir)"
+$allCanonPaths = @(@($ruChecks.Full) + @($ukChecks.Full))
+$canonExistsMap = @{}
+if ($allCanonPaths.Count -gt 0) {
+    $canonVerdicts = @(Test-FmsFileDoPath -LiteralPath $allCanonPaths)
+    for ($i = 0; $i -lt $allCanonPaths.Count; $i++) { $canonExistsMap[$allCanonPaths[$i]] = $canonVerdicts[$i] }
+}
 $compiledRuCount = 0
-foreach ($rf in $ruFiles) {
-    $content = Get-Content $rf.FullName -Raw -Encoding utf8
-    if ($content -notmatch '^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$') {
-        $errors.Add("Malformed YAML frontmatter in $($rf.Name)")
-        continue
-    }
-    $yaml = $Matches[1]
-    if ($yaml -notmatch 'page_id:\s*([^\r\n]+)') { $errors.Add("Missing page_id in $($rf.Name)") }
-    if ($yaml -notmatch 'canonical_url:\s*([^\r\n]+)') {
-        $errors.Add("Missing canonical_url in $($rf.Name)")
-    }
-    elseif (-not (Test-Path (Join-Path $repoRoot $Matches[1].Trim()))) {
-        $errors.Add("Compiled HTML page missing: $($Matches[1].Trim()) for $($rf.Name)")
-    }
+foreach ($c in $ruChecks) {
+    if (-not $canonExistsMap[$c.Full]) { $errors.Add("Compiled HTML page missing: $($c.Canon) for $($c.Name)") }
     else { $compiledRuCount++ }
 }
-
-# 3. Structure and compiled page of each Ukrainian recipe.
 $compiledUkCount = 0
-foreach ($uf in $ukFiles) {
-    $content = Get-Content $uf.FullName -Raw -Encoding utf8
-    if ($content -notmatch '^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$') {
-        $errors.Add("Malformed YAML frontmatter in $($uf.Name) ($UkDir)")
-        continue
-    }
-    $yaml = $Matches[1]
-    if ($yaml -notmatch 'page_id:\s*([^\r\n]+)') { $errors.Add("Missing page_id in $($uf.Name) ($UkDir)") }
-    if ($yaml -notmatch 'canonical_url:\s*([^\r\n]+)') {
-        $errors.Add("Missing canonical_url in $($uf.Name) ($UkDir)")
-    }
-    elseif (-not (Test-Path (Join-Path $repoRoot $Matches[1].Trim()))) {
-        $errors.Add("Compiled HTML page missing: $($Matches[1].Trim()) for $($uf.Name) ($UkDir)")
-    }
+foreach ($c in $ukChecks) {
+    if (-not $canonExistsMap[$c.Full]) { $errors.Add("Compiled HTML page missing: $($c.Canon) for $($c.Name)$($c.Suffix)") }
     else { $compiledUkCount++ }
 }
 
 # 4. Core Russian and Ukrainian portal pages.
-foreach ($cp in @('index-ru.html', 'overview-ru.html', 'general/glossary-ru.html', 'subject-index-ru.html')) {
-    if (-not (Test-Path (Join-Path $docRoot $cp))) { $errors.Add("Core Russian portal page missing: $DocDir/$cp") }
-}
-foreach ($cp in @('index-uk.html', 'overview-uk.html', 'general/glossary-uk.html', 'subject-index-uk.html')) {
-    if (-not (Test-Path (Join-Path $docRoot $cp))) { $errors.Add("Core Ukrainian portal page missing: $DocDir/$cp") }
+$portalCore = @(
+    @{ Lang = 'Russian'; Page = 'index-ru.html' }
+    @{ Lang = 'Russian'; Page = 'overview-ru.html' }
+    @{ Lang = 'Russian'; Page = 'general/glossary-ru.html' }
+    @{ Lang = 'Russian'; Page = 'subject-index-ru.html' }
+    @{ Lang = 'Ukrainian'; Page = 'index-uk.html' }
+    @{ Lang = 'Ukrainian'; Page = 'overview-uk.html' }
+    @{ Lang = 'Ukrainian'; Page = 'general/glossary-uk.html' }
+    @{ Lang = 'Ukrainian'; Page = 'subject-index-uk.html' }
+)
+$portalCorePaths = @($portalCore | ForEach-Object { Join-Path $docRoot $_.Page })
+$portalCoreExists = @(Test-FmsFileDoPath -LiteralPath $portalCorePaths)
+for ($i = 0; $i -lt $portalCore.Count; $i++) {
+    if (-not $portalCoreExists[$i]) { $errors.Add("Core $($portalCore[$i].Lang) portal page missing: $DocDir/$($portalCore[$i].Page)") }
 }
 
 # 5. Language check with baseline.
@@ -176,19 +204,19 @@ function Get-CyrillicShare([string]$html) {
 }
 
 $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-if (Test-Path $BaselinePath) {
-    foreach ($line in Get-Content $BaselinePath) {
+if (Test-FmsFileDoPath $BaselinePath) {
+    foreach ($line in Get-FmsFileDoContent $BaselinePath) {
         $entry = ($line -replace '#.*$', '').Trim()
         if ($entry) { [void]$baseline.Add($entry.Replace('\', '/')) }
     }
 }
 
-$locPages = Get-ChildItem -Path $docRoot -Recurse -File | Where-Object { $_.Name -like '*-ru.html' -or $_.Name -like '*-uk.html' } | Sort-Object FullName
+$locPages = Get-FmsFileDoChildItem -Path $docRoot -Recurse -File | Where-Object { $_.Name -like '*-ru.html' -or $_.Name -like '*-uk.html' } | Sort-Object FullName
 $untranslated = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $newUntranslated = [System.Collections.Generic.List[string]]::new()
 foreach ($page in $locPages) {
     $rel = $page.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
-    $share = Get-CyrillicShare ([System.IO.File]::ReadAllText($page.FullName))
+    $share = Get-CyrillicShare ((Read-FmsFileDoText ($page.FullName)))
     if ($share -ge $MinCyrillicShare) { continue }
     [void]$untranslated.Add($rel)
     if (-not $baseline.Contains($rel)) { $newUntranslated.Add(('{0} (Cyrillic share {1:0.00})' -f $rel, $share)) }

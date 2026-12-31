@@ -13,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +40,20 @@ class LocalOperationStrategyTest {
     @Before
     fun setUp() {
         strategy = LocalOperationStrategy(context = mockk(relaxed = true), stagingRegistry = stagingRegistry)
+    }
+
+    @Test
+    fun `moveFile removes its copy when the source cannot be deleted`() = runBlocking {
+        // Only Windows refuses to rename or delete a file that is open; elsewhere the move just succeeds.
+        assumeTrue(File.separatorChar == '\\')
+        val src = tempFolder.newFile("held.txt").apply { writeText("payload") }
+        val dest = File(tempFolder.root, "moved.txt")
+
+        val result = src.inputStream().use { strategy.moveFile(src.absolutePath, dest.absolutePath) }
+
+        assertTrue(result.isFailure)
+        assertTrue(src.exists())
+        assertFalse(dest.exists())
     }
 
     @Test

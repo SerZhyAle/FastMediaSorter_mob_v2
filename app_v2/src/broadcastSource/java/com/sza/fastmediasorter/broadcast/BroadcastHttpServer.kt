@@ -2,22 +2,16 @@ package com.sza.fastmediasorter.broadcast
 
 import android.content.Context
 import com.sza.fastmediasorter.core.network.LanAddressResolver
+import com.sza.fastmediasorter.core.network.http.ChunkedWriter
+import com.sza.fastmediasorter.core.network.http.LocalHttpRequest
+import com.sza.fastmediasorter.core.network.http.LocalHttpResponse
+import com.sza.fastmediasorter.core.network.http.LocalHttpServer
+import com.sza.fastmediasorter.core.network.http.writeChunk
 import com.sza.fastmediasorter.data.broadcast.auth.BroadcastCredentialPair
 import com.sza.fastmediasorter.data.broadcast.auth.BroadcastDigest
-import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
-import java.io.Closeable
-import java.io.FilterInputStream
 import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import java.io.PipedInputStream
-import java.io.PipedOutputStream
-import java.net.InetAddress
-import java.net.Socket
-import java.net.SocketException
-import java.net.SocketTimeoutException
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
@@ -38,7 +32,9 @@ class BroadcastHttpServer(
 
     companion object {
         const val ENDPOINT = "/live-audio.aac"
-        private const val BUFFER_SIZE_BYTES = 65536
+        private const val LEGACY_ENDPOINT = "/live-audio"
+        private const val CONTENT_TYPE_AAC = "audio/aac"
+        private const val BITS_PER_KILOBIT = 1000
 
         /**
          * Frames a single listener may fall behind by before the oldest one is dropped. One ADTS frame
@@ -51,7 +47,7 @@ class BroadcastHttpServer(
         private const val END_POLL_MS = 10L
     }
 
-    private var server: InternalServer? = null
+    private var server: LocalHttpServer? = null
     private val nonce = BroadcastDigest.newNonce()
     private var activePort: Int = config.port
 
@@ -61,7 +57,7 @@ class BroadcastHttpServer(
     @Volatile
     private var ending = false
 
-    // Live responses whose body NanoHTTPD has not closed yet; it closes the body after the terminating chunk.
+    // Live responses whose chunked body has not finished yet (closes after the terminating chunk).
     private val openResponses = AtomicInteger(0)
 
     private val _listenerCount = kotlinx.coroutines.flow.MutableStateFlow(0)
@@ -75,17 +71,20 @@ class BroadcastHttpServer(
      * Binds the single configured port. Returns the port on success or -1 when the port is occupied,
      * so the caller can report a typed failure instead of silently trying another port.
      */
-    @Suppress("TooGenericExceptionCaught")
     fun start(): Int {
         ending = false
         return try {
-            val srv = InternalServer(config.port)
+            val srv = LocalHttpServer(
+                port = config.port,
+                threadNamePrefix = "fms-broadcast-http",
+                handler = ::handleRequest,
+            )
             srv.start()
             server = srv
             activePort = config.port
             Timber.d("BroadcastHttpServer: started on port ${config.port}")
             config.port
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             Timber.w("BroadcastHttpServer: port ${config.port} unavailable - ${e.message}")
             -1
         }
@@ -93,7 +92,7 @@ class BroadcastHttpServer(
 
     /**
      * Hands the frame to every listener without ever blocking the caller. The caller is the capture
-     * thread, and writing straight into a listener's pipe used to park it whenever that listener
+     * thread, and writing straight into a listener's socket used to park it whenever that listener
      * stopped reading - a paused player on one device then stalled the encoder, the microphone and
      * every other listener (S3218).
      *
@@ -145,45 +144,75 @@ class BroadcastHttpServer(
 
     val isAlive: Boolean get() = server?.isAlive == true
 
-    private fun createClientStream(): InputStream {
-        val client = ClientSink(CLIENT_QUEUE_FRAMES, BUFFER_SIZE_BYTES)
+    private fun handleRequest(request: LocalHttpRequest): LocalHttpResponse {
+        if (ending || (request.path != ENDPOINT && request.path != LEGACY_ENDPOINT)) {
+            return LocalHttpResponse.text(LocalHttpResponse.STATUS_NOT_FOUND, "404 Not Found")
+        }
+        return unauthorized(request) ?: liveAudio(request.method)
+    }
+
+    private fun liveAudio(method: String): LocalHttpResponse {
+        val headers = listOf(
+            "icy-name" to config.streamTitle,
+            "icy-genre" to "Live Audio",
+            "icy-pub" to "1",
+            "icy-br" to (config.bitRateBps / BITS_PER_KILOBIT).toString(),
+            "Accept-Ranges" to "none",
+        )
+        if (method == LocalHttpServer.METHOD_HEAD) {
+            return LocalHttpResponse.empty(
+                LocalHttpResponse.STATUS_OK,
+                contentType = CONTENT_TYPE_AAC,
+                headers = headers,
+            )
+        }
+        val client = ClientSink(CLIENT_QUEUE_FRAMES)
         // Counted before the listener becomes visible: a caller that saw the listener and ran [end] at once would
         // otherwise read zero open responses and close the port ahead of this body's terminating chunk.
         openResponses.incrementAndGet()
         clients.add(client)
         _listenerCount.value = clients.size
-        return CountedBody(client.input)
+        val open = AtomicBoolean(true)
+        return LocalHttpResponse.chunked(
+            LocalHttpResponse.STATUS_OK,
+            contentType = CONTENT_TYPE_AAC,
+            headers = headers,
+            onStream = { writer -> client.drainTo(writer) },
+            onClose = {
+                if (open.getAndSet(false)) {
+                    openResponses.decrementAndGet()
+                }
+            },
+        )
     }
 
-    /** A listener's body, counted among [openResponses] until NanoHTTPD closes it after the last chunk. */
-    private inner class CountedBody(input: InputStream) : FilterInputStream(input) {
-        private val open = AtomicBoolean(true)
-
-        override fun close() {
-            try {
-                super.close()
-            } finally {
-                if (open.getAndSet(false)) openResponses.decrementAndGet()
+    // LIVE-BROADCAST item M: a missing or wrong pair gets the challenge and nothing finer. Tunnelled listeners
+    // arrive from loopback too, so no address is exempt.
+    private fun unauthorized(request: LocalHttpRequest): LocalHttpResponse? {
+        val allowed = credentials() ?: return null
+        val answer = request.header("authorization")
+        val accepted = BroadcastDigest.verify(answer, request.method, allowed) { it == nonce } != null
+        return if (accepted) {
+            null
+        } else {
+            val challengeHeaders = BroadcastDigest.httpChallenges(nonce).map {
+                BroadcastDigest.HEADER_CHALLENGE to it
             }
+            LocalHttpResponse.empty(LocalHttpResponse.STATUS_UNAUTHORIZED, headers = challengeHeaders)
         }
     }
 
     /**
-     * One listener: a bounded frame queue, the pipe NanoHTTPD reads from, and the single thread that
-     * moves frames between them. Only that thread may block on the pipe.
+     * One listener: a bounded frame queue drained directly to the HTTP chunked writer on the
+     * connection's worker thread.
      */
-    private class ClientSink(queueFrames: Int, pipeBufferBytes: Int) {
-
-        private val output = PipedOutputStream()
-        val input: PipedInputStream = PipedInputStream(output, pipeBufferBytes)
+    private class ClientSink(queueFrames: Int) {
 
         private val frames = ArrayBlockingQueue<ByteArray>(queueFrames)
         private val alive = AtomicBoolean(true)
 
-        private val writer = Thread({ drain() }, "broadcast-client-writer").apply {
-            isDaemon = true
-            start()
-        }
+        @Volatile
+        private var writerThread: Thread? = null
 
         /**
          * Returns false once the listener is gone, so the server can drop it. A full queue loses its
@@ -203,121 +232,27 @@ class BroadcastHttpServer(
 
         fun close() {
             alive.set(false)
-            writer.interrupt()
-            closeOutput()
+            writerThread?.interrupt()
         }
 
-        @Suppress("TooGenericExceptionCaught")
-        private fun drain() {
+        fun drainTo(writer: ChunkedWriter) {
+            writerThread = Thread.currentThread()
             try {
                 while (alive.get()) {
                     val frame = frames.take()
-                    output.write(frame)
-                    output.flush()
+                    writer.writeChunk(frame)
                 }
             } catch (e: InterruptedException) {
                 Timber.d("BroadcastHttpServer: client writer stopped - ${e.message}")
-            } catch (e: Exception) {
-                Timber.d(e, "BroadcastHttpServer: client disconnected")
-            } finally {
+            } catch (e: IOException) {
                 alive.set(false)
-                closeOutput()
-            }
-        }
-
-        @Suppress("TooGenericExceptionCaught")
-        private fun closeOutput() {
-            try {
-                output.close()
-            } catch (e: Exception) {
-                Timber.d("BroadcastHttpServer: client pipe already closed - ${e.message}")
-            }
-        }
-    }
-
-    private inner class InternalServer(port: Int) : NanoHTTPD("0.0.0.0", port) {
-
-        override fun createClientHandler(finalAccept: Socket, inputStream: InputStream): ClientHandler =
-            NoLookupClientHandler(finalAccept, inputStream)
-
-        /**
-         * The library's handler builds its session from the socket's address, whose host name NanoHTTPD 2.3.1
-         * resolves by a reverse DNS query for every non-loopback peer before reading the request. A LAN whose
-         * resolver does not answer that query stalled each listener past its timeout with no status line, while
-         * the loopback relay uploader was served at once (S4491). Presetting the numeric host skips the query.
-         */
-        private inner class NoLookupClientHandler(
-            private val socket: Socket,
-            private val input: InputStream,
-        ) : ClientHandler(input, socket) {
-
-            @Suppress("TooGenericExceptionCaught")
-            override fun run() {
-                var output: OutputStream? = null
-                try {
-                    output = socket.getOutputStream()
-                    val peer = socket.inetAddress.let { InetAddress.getByAddress(it.hostAddress, it.address) }
-                    val session = HTTPSession(tempFileManagerFactory.create(), input, output, peer)
-                    while (!socket.isClosed) session.execute()
-                } catch (e: SocketException) {
-                    Timber.v("BroadcastHttpServer: client connection closed - ${e.message}")
-                } catch (e: SocketTimeoutException) {
-                    Timber.v("BroadcastHttpServer: client idle timeout - ${e.message}")
-                } catch (e: Exception) {
-                    Timber.w(e, "BroadcastHttpServer: client handler failed")
-                } finally {
-                    closeQuietly(output)
-                    closeQuietly(input)
-                    closeQuietly(socket)
-                    asyncRunner.closed(this)
-                }
-            }
-
-            private fun closeQuietly(closeable: Closeable?) {
-                try {
-                    closeable?.close()
-                } catch (e: IOException) {
-                    Timber.v("BroadcastHttpServer: client stream already closed - ${e.message}")
-                }
-            }
-        }
-
-        override fun serve(session: IHTTPSession): Response {
-            if (ending || (session.uri != ENDPOINT && session.uri != "/live-audio")) {
-                return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "404 Not Found")
-            }
-
-            return unauthorized(session) ?: liveAudio()
-        }
-
-        private fun liveAudio(): Response {
-            val clientStream = createClientStream()
-            val response = newChunkedResponse(Response.Status.OK, "audio/aac", clientStream)
-            response.addHeader("icy-name", config.streamTitle)
-            response.addHeader("icy-genre", "Live Audio")
-            response.addHeader("icy-pub", "1")
-            response.addHeader("icy-br", (config.bitRateBps / 1000).toString())
-            response.addHeader("Accept-Ranges", "none")
-            return response
-        }
-
-        // LIVE-BROADCAST item M: a missing or wrong pair gets the challenge and nothing finer. Tunnelled listeners
-        // arrive from loopback too, so no address is exempt.
-        private fun unauthorized(session: IHTTPSession): Response? {
-            val allowed = credentials() ?: return null
-            val answer = session.headers["authorization"]
-            val accepted = BroadcastDigest.verify(answer, session.method.name, allowed) { it == nonce } != null
-            return if (accepted) {
-                null
-            } else {
-                newFixedLengthResponse(Response.Status.UNAUTHORIZED, MIME_PLAINTEXT, "").apply {
-                    // NanoHTTPD keeps one value per header name and writes it verbatim, so the second challenge
-                    // rides in the first value behind its own field line; a second map key would print in hash
-                    // order and could put MD5 ahead of SHA-256.
-                    val fieldBreak = "\r\n${BroadcastDigest.HEADER_CHALLENGE}: "
-                    val fields = BroadcastDigest.httpChallenges(nonce).joinToString(fieldBreak)
-                    addHeader(BroadcastDigest.HEADER_CHALLENGE, fields)
-                }
+                Timber.d(e, "BroadcastHttpServer: client disconnected")
+                throw e
+            } finally {
+                writerThread = null
+                // Clear interrupt flag so LocalHttpServer can flush the terminating chunk cleanly on end().
+                Thread.interrupted()
+                alive.set(false)
             }
         }
     }

@@ -92,6 +92,9 @@ param(
     [string] $HtmlPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 
 $measuredUtc = [DateTime]::UtcNow.ToString('yyyy-MM-dd')
@@ -99,12 +102,12 @@ $sourceUrl = "https://play.google.com/store/apps/details?id=$Package&hl=en&gl=US
 $userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 
 if ($HtmlPath) {
-    if (-not (Test-Path -LiteralPath $HtmlPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $HtmlPath -PathType Leaf)) {
         Write-Error "read-play-public-serve: saved page not found - $HtmlPath" -ErrorAction Continue
         exit 2
     }
     $sourceUrl = $HtmlPath
-    $html = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $HtmlPath).Path)
+    $html = (Read-FmsFileDoText ((Resolve-Path -LiteralPath $HtmlPath).Path))
 } else {
     try {
         $response = Invoke-WebRequest -Uri $sourceUrl -UserAgent $userAgent -TimeoutSec 45 -MaximumRedirection 5

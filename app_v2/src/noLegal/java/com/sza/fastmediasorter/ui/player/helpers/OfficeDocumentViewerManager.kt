@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.core.capability.CapabilityAvailabilityAccessor
 import com.sza.fastmediasorter.data.common.OfficeDocumentFamily
 import com.sza.fastmediasorter.data.common.OfficeDocumentFamilyCatalog
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.util.createWebViewOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -117,7 +118,7 @@ class OfficeDocumentViewerManager(
                 showExplicitFallbackDialog(session.mediaFile)
                 return@launch
             }
-            renderHtml(html)
+            if (!renderHtml(html)) showExplicitFallbackDialog(session.mediaFile)
         }
         return true
     }
@@ -139,17 +140,18 @@ class OfficeDocumentViewerManager(
         callback.onRequireExternalFallback(mediaFile)
     }
 
-    private fun renderHtml(html: String) {
-        val view = webView ?: createWebView().also { webView = it }
+    private fun renderHtml(html: String): Boolean {
+        val view = webView ?: createWebView()?.also { webView = it } ?: return false
         renderedPlainText = Jsoup.parse(html).text().trim().takeIf { it.isNotBlank() }
         selectionBridge.lastSelectedText = ""
         container.isVisible = true
         view.isVisible = true
         view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+        return true
     }
 
-    private fun createWebView(): WebView {
-        val view = WebView(container.context)
+    private fun createWebView(): WebView? {
+        val view = container.context.createWebViewOrNull("Office viewer") ?: return null
         view.settings.apply {
             // Required only for app-generated selection capture; external/local content remains blocked.
             javaScriptEnabled = true

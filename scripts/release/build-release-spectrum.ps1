@@ -11,9 +11,12 @@
     S1873: nothing is written into either build.gradle.kts - a build never mutates the tree.
 
     Flavors built (release only):
-      standard, lite, photos, legacy, vr   (pass 1, Chaquopy disabled)
+      standard, lite, photos, vr            (pass 1, Chaquopy disabled)
       wear (:wear:assembleStandardRelease + :wear:bundleStandardRelease)  (pass 1)
       noLegal                               (pass 2, Chaquopy enabled)
+
+    legacy is not here on purpose: it ships only as the second phone bundle of the Google Play
+    listing, which `a.ps1 r` always builds beside standard. It has no APK of its own to publish.
 
     Out of scope (kept in the existing per-flavor builders / build-and-push-all):
       debug variants, git operations, Google Drive + tc-folder mirrors.
@@ -33,7 +36,7 @@
 
 .PARAMETER Flavors
     Subset of the spectrum to build. Accepts any of:
-      standard, lite, photos, legacy, vr, wear, noLegal
+      standard, lite, photos, vr, wear, noLegal
     plus the alias 'all' (== 'full' == 'spectrum') for every flavor.
     Case-insensitive; order-independent; de-duplicated. Omitted / empty =>
     the full spectrum (backward-compatible default for direct invocation).
@@ -57,14 +60,19 @@ param(
     [string]   $WearFlavor = 'standard'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 # ----------------------------------------------------------------------
 # Resolve the requested flavor subset against the canonical spectrum.
 # Canonical order doubles as build order: pass 1 (Chaquopy off) covers the
 # app flavors + wear; pass 2 (Chaquopy on) covers noLegal.
 # ----------------------------------------------------------------------
-$allFlavors = @('standard', 'lite', 'photos', 'legacy', 'vr', 'wear', 'noLegal')
+$allFlavors = @('standard', 'lite', 'photos', 'vr', 'wear', 'noLegal')
 
 if (-not $Flavors -or $Flavors.Count -eq 0) {
     $selected = $allFlavors
@@ -77,6 +85,9 @@ if (-not $Flavors -or $Flavors.Count -eq 0) {
             if ($t -in @('all', 'full', 'spectrum')) { $picked = $allFlavors; break }
             $canon = $allFlavors | Where-Object { $_ -ieq $t }
             if (-not $canon) {
+                if ($t -ieq 'legacy') {
+                    throw "legacy has no APK to publish: it ships as the second phone bundle of the Google Play listing, built by 'a.ps1 r' beside standard."
+                }
                 throw "Unknown flavor '$t'. Valid: $($allFlavors -join ', '), or 'all'."
             }
             $picked += $canon
@@ -233,7 +244,6 @@ $apkRoots = [ordered]@{
     vr       = "app_v2\build\outputs\apk\vr\release"
     lite     = "app_v2\build\outputs\apk\lite\release"
     photos   = "app_v2\build\outputs\apk\photos\release"
-    legacy   = "app_v2\build\outputs\apk\legacy\release"
     noLegal  = "app_v2\build\outputs\apk\noLegal\release"
     wear     = "wear\build\outputs\apk\$WearFlavor\release"
 }
@@ -265,10 +275,10 @@ foreach ($flavor in $apkRoots.Keys) {
 # by write time - guessing when the choice is real is what S1972 removed from the builders.
 if ($buildWear) {
     $bundleDir = Join-Path $projectRoot "wear\build\outputs\bundle\${WearFlavor}Release"
-    if (-not (Test-Path $bundleDir)) {
+    if (-not (Test-FmsFileDoPath $bundleDir)) {
         $bundleDir = Join-Path $projectRoot "wear\build\outputs\bundle\$WearFlavor\release"
     }
-    $wearAabs  = @(Get-ChildItem -Path $bundleDir -Filter *.aab -File -ErrorAction SilentlyContinue)
+    $wearAabs  = @(Get-FmsFileDoChildItem -Path $bundleDir -Filter *.aab -File -ErrorAction SilentlyContinue)
     if ($wearAabs.Count -eq 1) {
         Write-Host "  wear (aab) : $($wearAabs[0].FullName)" -ForegroundColor Green
     } elseif ($wearAabs.Count -eq 0) {
@@ -311,7 +321,7 @@ if ($buildWear) {
 # Scope follows $selected rather than a hardcoded list, so the set of channels
 # can change without editing this code.
 #
-# 'standard' is deliberately excluded: `a.ps1 r` already retained it straight out
+# 'standard' and 'legacy' are deliberately excluded: `a.ps1 r` already retained them straight out
 # of the bundle, which is stronger provenance than the loose mapping this script
 # could offer, and re-storing it here would only downgrade the record.
 #
@@ -330,14 +340,14 @@ function Resolve-NativeSymbolsDir {
     param([Parameter(Mandatory)] [string] $Variant)
 
     $variantRoot = Join-Path $projectRoot "app_v2\build\intermediates\native_debug_metadata\$Variant"
-    if (-not (Test-Path -LiteralPath $variantRoot)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $variantRoot)) { return $null }
 
     # The task-name segment (extract<Variant>NativeDebugMetadata) is resolved by
     # wildcard rather than reconstructed, so a change in AGP's naming does not
     # silently strip the symbols out of the archive.
-    $out = Get-ChildItem -LiteralPath $variantRoot -Directory -ErrorAction SilentlyContinue |
+    $out = Get-FmsFileDoChildItem -LiteralPath $variantRoot -Directory -ErrorAction SilentlyContinue |
         ForEach-Object { Join-Path $_.FullName 'out' } |
-        Where-Object { Test-Path -LiteralPath $_ } |
+        Where-Object { Test-FmsFileDoPath -LiteralPath $_ } |
         Select-Object -First 1
 
     return $out
@@ -347,20 +357,19 @@ $mappingRoots = [ordered]@{
     vr      = 'app_v2\build\outputs\mapping\vrRelease\mapping.txt'
     lite    = 'app_v2\build\outputs\mapping\liteRelease\mapping.txt'
     photos  = 'app_v2\build\outputs\mapping\photosRelease\mapping.txt'
-    legacy  = 'app_v2\build\outputs\mapping\legacyRelease\mapping.txt'
     noLegal = 'app_v2\build\outputs\mapping\noLegalRelease\mapping.txt'
     # S2090: AGP names a mapping directory after the full variant, camel-cased - the phone rows above
     # read `vrRelease`, so the watch reads `standardRelease` / `noLegalRelease`, not a bare `release`.
     wear    = "wear\build\outputs\mapping\${WearFlavor}Release\mapping.txt"
 }
 
-if (Test-Path -LiteralPath $retainScript) {
+if (Test-FmsFileDoPath -LiteralPath $retainScript) {
     Write-Host "`nRetaining deobfuscation artifacts:" -ForegroundColor Cyan
     foreach ($flavor in $mappingRoots.Keys) {
         if ($flavor -notin $selected) { continue }
 
         $mappingPath = Join-Path $projectRoot $mappingRoots[$flavor]
-        if (-not (Test-Path -LiteralPath $mappingPath)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $mappingPath)) {
             Write-Host "  $flavor : no mapping at $mappingPath - not retained" -ForegroundColor Yellow
             continue
         }

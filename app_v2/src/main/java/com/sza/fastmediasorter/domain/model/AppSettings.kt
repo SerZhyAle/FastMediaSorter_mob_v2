@@ -194,6 +194,7 @@ data class AppSettings(
     val enableSlideshowBackgroundMusic: Boolean = false, // Enable background music during image/GIF slideshows
     val slideshowMusicResourceId: Long? = null, // ID of resource containing music files for slideshow background
     val playToEndInSlideshow: Boolean = true,
+    val skipVideosInSlideshow: Boolean = false,
     val allowRename: Boolean = true,
     val allowDelete: Boolean = true,
     val useTrash: Boolean = false, // Move deleted files to trash instead of permanent delete
@@ -221,7 +222,8 @@ data class AppSettings(
     val showDetailedErrors: Boolean = false,
     val showPlayerHintOnFirstRun: Boolean = true, // Show touch zones hint overlay on first PlayerActivity launch
     val alwaysShowTouchZonesOverlay: Boolean = false, // Always show semi-transparent touch zones overlay in fullscreen mode
-    val nineZoneGridEnabled: Boolean = true, // When false, the fullscreen player uses the simpler 3-zone tap layout instead of the 9-zone grid (S0620)
+    // When false (default), fullscreen uses the safe 3-zone layout (center toggles controls); 9-zone stays in Settings.
+    val nineZoneGridEnabled: Boolean = false,
     val showVideoThumbnails: Boolean = true, // Extract and show first frame for video thumbnails (may be slow for network files)
     val enablePlayerWarmup: Boolean = false, // Optional Browse-side player infrastructure warm-up (no media preload)
     val rendererMigrationEnabled: Boolean = false, // Migration boundary flag for the static image renderer pipeline
@@ -363,7 +365,6 @@ data class AppSettings(
     val linkDownloadLoginWallHeuristicEnabled: Boolean = true,
 
     // VR settings (spec §5.7/§8 - visible only when SUPPORT_VR_PLAYER == true).
-    val vrRenderingMode: String = "CINEMA", // Cinema (flat screen in VR) / FULL_SBS / FULL_OU
     val vrAutoImmersive: Boolean = true, // Auto-enter immersive on stereo content; off → stay in Cinema/2D, manual entry only
     val vrPlayerEntryPromptDismissed: Boolean = false, // One-time player prompt for XR-capable devices with master toggle OFF
     // Global VR kill-switch: when true, bypasses all 3D/VR classification; all content plays as plain 2D

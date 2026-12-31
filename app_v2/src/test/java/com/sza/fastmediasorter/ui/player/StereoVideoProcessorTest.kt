@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.ui.player
 import com.sza.fastmediasorter.domain.model.StereoMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -18,7 +17,6 @@ import org.junit.Test
  * 4. setStereoMode precondition - rejects AUTO and UNKNOWN
  * 5. No-op on same-mode set (idempotency)
  * 6. release() resets state to MONO
- * 7. GL effect contract - S0264: buildGlEffect returns null for every mode (crop moved to TextureView)
  */
 class StereoVideoProcessorTest {
 
@@ -184,73 +182,5 @@ class StereoVideoProcessorTest {
         processor.release()
         processor.setStereoMode(StereoMode.SBS_FULL)
         assertEquals(StereoMode.SBS_FULL, processor.getCurrentMode())
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // 7. GL effect contract
-    // ──────────────────────────────────────────────────────────────────────────
-
-    // S0264: buildGlEffect returns null for every mode - the single-eye crop moved to a
-    // TextureView matrix in PanelStereoCropApplier because Media3 1.2.1 Crop does not render
-    // under surface_type=texture_view. These cases pin the no-GL-effect contract per mode.
-
-    @Test
-    fun `buildGlEffect returns null for SBS_FULL`() {
-        assertNull(processor.buildGlEffect(StereoMode.SBS_FULL))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for SBS_HALF`() {
-        assertNull(processor.buildGlEffect(StereoMode.SBS_HALF))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for OU`() {
-        assertNull(processor.buildGlEffect(StereoMode.OU))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for MONO`() {
-        assertNull(processor.buildGlEffect(StereoMode.MONO))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for AUTO`() {
-        assertNull(processor.buildGlEffect(StereoMode.AUTO))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for UNKNOWN`() {
-        assertNull(processor.buildGlEffect(StereoMode.UNKNOWN))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for EQUIRECT_360_SBS`() {
-        assertNull(processor.buildGlEffect(StereoMode.EQUIRECT_360_SBS))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for EQUIRECT_180_SBS`() {
-        assertNull(processor.buildGlEffect(StereoMode.EQUIRECT_180_SBS))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for VR180_FISHEYE_SBS`() {
-        assertNull(processor.buildGlEffect(StereoMode.VR180_FISHEYE_SBS))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for EQUIRECT_360_OU`() {
-        assertNull(processor.buildGlEffect(StereoMode.EQUIRECT_360_OU))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for EQUIRECT_360_MONO`() {
-        assertNull(processor.buildGlEffect(StereoMode.EQUIRECT_360_MONO))
-    }
-
-    @Test
-    fun `buildGlEffect returns null for EQUIRECT_180_MONO`() {
-        assertNull(processor.buildGlEffect(StereoMode.EQUIRECT_180_MONO))
     }
 }

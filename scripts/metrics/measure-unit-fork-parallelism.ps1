@@ -53,7 +53,12 @@ param(
     [string]$CsvPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $forkValues = @($Forks -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object {
         $parsed = 0
@@ -70,7 +75,7 @@ if ($forkValues.Count -eq 0) {
 
 $projectRoot = Resolve-Path "$PSScriptRoot\..\.."
 $checkScript = Join-Path $projectRoot "scripts\builders\check-standard-fast.ps1"
-if (-not (Test-Path -Path $checkScript)) {
+if (-not (Test-FmsFileDoPath -Path $checkScript)) {
     Write-Error "measure-unit-fork-parallelism: check-standard-fast.ps1 not found at $checkScript - nothing can be measured." -ErrorAction Continue
     exit 2
 }
@@ -79,8 +84,8 @@ if (-not $CsvPath) {
     $CsvPath = Join-Path $projectRoot "temp\S2851\fork-measurements.csv"
 }
 $csvDir = Split-Path -Parent $CsvPath
-if (-not (Test-Path -Path $csvDir)) {
-    New-Item -ItemType Directory -Path $csvDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -Path $csvDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $csvDir -Force | Out-Null
 }
 
 $logDir = Join-Path $projectRoot "temp"
@@ -93,14 +98,14 @@ function Get-CheckRunWindows {
     $excluded = @{}
     foreach ($path in $ExcludePath) { if ($path) { $excluded[$path] = $true } }
 
-    Get-ChildItem -Path $logDir -Filter "check_fast_*.log" -ErrorAction SilentlyContinue | ForEach-Object {
+    Get-FmsFileDoChildItem -Path $logDir -Filter "check_fast_*.log" -ErrorAction SilentlyContinue -File | ForEach-Object {
         if ($excluded.ContainsKey($_.FullName)) { return }
         # A log this cannot read is dropped from the witness, never allowed to throw: the caller is
         # holding a finished measurement at this point, and losing that run to a malformed header
         # would discard minutes of exclusive Build.Phone time. That is not hypothetical - the first
         # version threw here and did exactly that.
         try {
-            $header = Get-Content -Path $_.FullName -TotalCount 8 -ErrorAction SilentlyContinue
+            $header = Get-FmsFileDoContent -Path $_.FullName -TotalCount 8 -ErrorAction SilentlyContinue
             $dateLine = @($header | Where-Object { $_ -like 'Date:*' })
             if ($dateLine.Count -eq 0) { return }
             $raw = ($dateLine[0] -replace '^Date:\s*', '').Trim()
@@ -124,7 +129,7 @@ $exitCode = 0
 
 foreach ($repeat in 1..$Repeats) {
     foreach ($forkCount in $forkValues) {
-        $before = @(Get-ChildItem -Path $logDir -Filter "check_fast_app_v2_Unit_*.log" -ErrorAction SilentlyContinue |
+        $before = @(Get-FmsFileDoChildItem -Path $logDir -Filter "check_fast_app_v2_Unit_*.log" -ErrorAction SilentlyContinue -File |
                 Select-Object -ExpandProperty FullName)
 
         Write-Host "measure-unit-fork-parallelism: repeat $repeat/$Repeats, forks=$forkCount .." -ForegroundColor Cyan
@@ -133,7 +138,7 @@ foreach ($repeat in 1..$Repeats) {
         $checkExit = $LASTEXITCODE
         $ended = Get-Date
 
-        $runLog = Get-ChildItem -Path $logDir -Filter "check_fast_app_v2_Unit_*.log" -ErrorAction SilentlyContinue |
+        $runLog = Get-FmsFileDoChildItem -Path $logDir -Filter "check_fast_app_v2_Unit_*.log" -ErrorAction SilentlyContinue -File |
             Where-Object { $before -notcontains $_.FullName } |
             Sort-Object LastWriteTime -Descending |
             Select-Object -First 1
@@ -144,7 +149,7 @@ foreach ($repeat in 1..$Repeats) {
             continue
         }
 
-        $text = Get-Content -Path $runLog.FullName -ErrorAction SilentlyContinue
+        $text = Get-FmsFileDoContent -Path $runLog.FullName -ErrorAction SilentlyContinue
         # Each forked test worker prints this once on startup; the count is how often the worker was
         # recycled, which forkEvery bounds in theory and has not matched in practice.
         $jvmForks = @($text | Where-Object { $_ -like '*Sharing is only supported*' }).Count

@@ -1750,7 +1750,6 @@
     ]
   },
   "settings_stereo_vr_layout_entries",
-  "settings_stereo_vr_render_mode_entries",
   "settings_streams_section",
   "settings_tab_backup",
   "settings_tab_general",
@@ -3060,5 +3059,355 @@
     "locales": [
       "fr"
     ]
-  }
+  },
+  {
+    "key": "language_auto_short",
+    "locales": [
+      "de",
+      "es",
+      "fr",
+      "it",
+      "pt"
+    ]
+  },
+  {
+    "key": "scheduled_ops_minutes_hint",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "item_resource_tvAvailabilityIndicator_text",
+    "locales": [
+      "de",
+      "it"
+    ]
+  },
+  {
+    "key": "color_name_pink",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "color_name_indigo",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
+  {
+    "key": "color_name_cyan",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
+  {
+    "key": "color_name_lime",
+    "locales": [
+      "it"
+    ]
+  },
+  {
+    "key": "color_name_orange",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
+  {
+    "key": "sysinfo_camera_focus_distance_value",
+    "locales": [
+      "de",
+      "es",
+      "fr",
+      "it",
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_unit_milliamp_hours",
+    "locales": [
+      "bn",
+      "de",
+      "es",
+      "fr",
+      "hi",
+      "it",
+      "pt",
+      "ur",
+      "zh-Hans"
+    ]
+  },
+  {
+    "key": "sysinfo_battery_plug_wireless",
+    "locales": [
+      "it"
+    ]
+  },
+  {
+    "key": "sysinfo_value_offline",
+    "locales": [
+      "de",
+      "it"
+    ]
+  },
+  {
+    "key": "sysinfo_value_portrait",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "sysinfo_value_type_count",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "sysinfo_value_pc",
+    "locales": [
+      "bn",
+      "de",
+      "es",
+      "fr",
+      "hi",
+      "it",
+      "pt",
+      "ur",
+      "zh-Hans"
+    ]
+  },
+  {
+    "key": "sysinfo_value_tablet",
+    "locales": [
+      "de",
+      "it",
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_value_bucket_active",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "sysinfo_value_bucket_working_set",
+    "locales": [
+      "it"
+    ]
+  },
+  {
+    "key": "sysinfo_value_bucket_rare",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "sysinfo_value_bucket_other",
+    "locales": [
+      "de",
+      "es",
+      "fr",
+      "it",
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_value_exit_with_status",
+    "locales": [
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_value_memory_normal",
+    "locales": [
+      "de",
+      "es",
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_value_volume_other",
+    "locales": [
+      "fr",
+      "it",
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_value_dns_standard",
+    "locales": [
+      "de",
+      "fr",
+      "it"
+    ]
+  },
+  {
+    "key": "sysinfo_value_auto",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "sysinfo_value_manual",
+    "locales": [
+      "es",
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_value_units_imperial",
+    "locales": [
+      "de",
+      "es",
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_value_hdr_max",
+    "locales": [
+      "it"
+    ]
+  },
+  {
+    "key": "sysinfo_value_ringer_normal",
+    "locales": [
+      "de",
+      "es",
+      "fr",
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_value_audio_standard",
+    "locales": [
+      "fr",
+      "it"
+    ]
+  },
+  {
+    "key": "sysinfo_value_charging_normal",
+    "locales": [
+      "de",
+      "es",
+      "fr",
+      "pt"
+    ]
+  },
+  {
+    "key": "sysinfo_value_sensor_gyroscope",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "sysinfo_value_sensor_magnetometer",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "sysinfo_value_sensor_barometer",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "sysinfo_field_status",
+    "locales": [
+      "de",
+      "pt"
+    ]
+  },
+  {
+    "key": "stream_marks_account_drive",
+    "locales": [
+      "ar",
+      "bn",
+      "de",
+      "es",
+      "fr",
+      "hi",
+      "it",
+      "pt",
+      "ur"
+    ]
+  },
+  {
+    "key": "offered_rename_hint",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "access_mode_personal",
+    "locales": [
+      "es"
+    ]
+  },
+  {
+    "key": "access_mode_strict",
+    "locales": [
+      "fr"
+    ]
+  },
+  "external_control_program_filedo_windows",
+  {
+    "key": "wear_exchange_access_mode_personal",
+    "locales": [
+      "es"
+    ]
+  },
+  {
+    "key": "wear_exchange_access_mode_strict",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_fms_android",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_fms_windows",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_fms_web",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_streamsplayer_android",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_streamsplayer_windows",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_cyrflip_windows",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  "wear_exchange_program_filedo_windows"
 ]

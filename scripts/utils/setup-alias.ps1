@@ -9,6 +9,11 @@
       0  the alias was added, or one was already present in the profile.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $ErrorActionPreference = "Stop"
 
 . "$PSScriptRoot\project-paths.ps1"
@@ -19,13 +24,13 @@ Write-Host "🔧 Setting up PowerShell alias..." -ForegroundColor Cyan
 Write-Host ""
 
 # Create profile if it doesn't exist
-if (-not (Test-Path $ProfilePath)) {
+if (-not (Test-FmsFileDoPath $ProfilePath)) {
     Write-Host "Creating PowerShell profile: $ProfilePath" -ForegroundColor Yellow
     New-Item -Path $ProfilePath -ItemType File -Force | Out-Null
 }
 
 # Check if alias already exists
-$profileContent = Get-Content $ProfilePath -Raw -ErrorAction SilentlyContinue
+$profileContent = Get-FmsFileDoContent $ProfilePath -Raw -ErrorAction SilentlyContinue
 if ($profileContent -match "function a \{") {
     Write-Host "⚠️  Alias 'a' already exists in profile" -ForegroundColor Yellow
     Write-Host "Profile: $ProfilePath" -ForegroundColor Gray
@@ -41,7 +46,7 @@ function a {
 }
 "@
 
-Add-Content -Path $ProfilePath -Value $aliasCode
+Add-FmsFileDoText -Path $ProfilePath -Value $aliasCode
 
 Write-Host "✅ Alias added to PowerShell profile!" -ForegroundColor Green
 Write-Host ""

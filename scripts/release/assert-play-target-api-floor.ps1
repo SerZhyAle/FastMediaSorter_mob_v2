@@ -80,6 +80,9 @@ param(
     [switch] $Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
     exit 0
@@ -110,9 +113,9 @@ if ($null -eq $todayDate) {
 }
 
 $floorsDoc = $null
-if (Test-Path -LiteralPath $FloorsFile -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $FloorsFile -PathType Leaf) {
     # -DateKind String keeps readOn as text, so the yyyy-MM-dd check below sees what the file says.
-    try { $floorsDoc = [System.IO.File]::ReadAllText($FloorsFile) | ConvertFrom-Json -DateKind String } catch { $floorsDoc = $null }
+    try { $floorsDoc = (Read-FmsFileDoText ($FloorsFile)) | ConvertFrom-Json -DateKind String } catch { $floorsDoc = $null }
 }
 $floorsProblem = ''
 if ($null -eq $floorsDoc) { $floorsProblem = "floors file absent or not JSON: $FloorsFile" }
@@ -197,9 +200,9 @@ function Get-EffectiveTargetSdk {
     #>
     param([string] $Path, [string] $Flavor)
     $result = [pscustomobject]@{ Value = $null; Origin = ''; Problem = ''; Notes = [System.Collections.Generic.List[string]]::new() }
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { $result.Problem = "build file not found: $Path"; return $result }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { $result.Problem = "build file not found: $Path"; return $result }
     $text = $null
-    try { $text = [System.IO.File]::ReadAllText($Path) } catch { $result.Problem = "build file unreadable: $Path ($($_.Exception.Message))"; return $result }
+    try { $text = (Read-FmsFileDoText ($Path)) } catch { $result.Problem = "build file unreadable: $Path ($($_.Exception.Message))"; return $result }
     $mask = Get-KtsMask $text
 
     $blocks = [System.Collections.Generic.List[object]]::new()

@@ -25,11 +25,12 @@ data class ExchangeFileQueuePage(
     val more: Boolean,
 )
 
-/** One `file-data` envelope header preceding [size] raw sealed bytes (1.36 item HV). */
+/** One `file-data` envelope header preceding raw sealed bytes (1.36 item HV, 1.45 item JC). */
 data class ExchangeFileDataHeader(
     val transferId: String,
     val size: Long,
     val box: JsonObject,
+    val offset: Long? = null,
 )
 
 /** One validated file entry inside a sealed `file:<transferId>` box payload (1.36 item HU). */
@@ -93,6 +94,7 @@ object ExchangeFileTransferCodec {
     private val TRANSFER_ID_PATTERN = Regex("[A-Za-z0-9_-]{$TRANSFER_ID_LENGTH}")
     private val SHA256_HEX_PATTERN = Regex("[0-9a-f]{$SHA256_HEX_LENGTH}")
     private val MIME_PATTERN = Regex("[^/\\s]+/[^/\\s]+")
+    private val NON_NEGATIVE_INT_PATTERN = Regex("[0-9]+")
 
     fun isValidTransferId(transferId: String?): Boolean =
         transferId != null && TRANSFER_ID_PATTERN.matches(transferId)
@@ -126,14 +128,24 @@ object ExchangeFileTransferCodec {
         return ExchangeFileQueuePage(records = records, more = more)
     }
 
+    /** True when [offset] sits on a non-zero sealed segment border strictly inside [totalSealedSize] (item JC). */
+    fun isValidResumeOffset(offset: Long, totalSealedSize: Long): Boolean =
+        offset > 0L &&
+            offset < totalSealedSize &&
+            offset % E2eSegmentStream.SEALED_SEGMENT_SIZE == 0L
+
     fun parseFileData(envelope: DeviceExchangeEnvelope): ExchangeFileDataHeader? {
         val transferId = envelope.takeIf { it.type == DeviceExchangeEnvelope.TYPE_FILE_DATA }
             ?.string(DeviceExchangeEnvelope.KEY_TRANSFER_ID)?.takeIf(::isValidTransferId)
         val size = longOf(envelope.members, DeviceExchangeEnvelope.KEY_SIZE)
             ?.takeIf { it >= E2eSegmentStream.fileSealedSize(0L) }
         val box = envelope.obj(DeviceExchangeEnvelope.KEY_BOX)
-        return if (transferId != null && size != null && box != null) {
-            ExchangeFileDataHeader(transferId = transferId, size = size, box = box)
+        val hasOffset = envelope.members.has(DeviceExchangeEnvelope.KEY_OFFSET)
+        val offset = if (hasOffset) nonNegativeIntOf(envelope.members, DeviceExchangeEnvelope.KEY_OFFSET) else null
+        val offsetValid = !hasOffset || (offset != null && size != null && offset < size)
+        val headerPresent = transferId != null && size != null && box != null
+        return if (headerPresent && offsetValid) {
+            ExchangeFileDataHeader(transferId = transferId, size = size, box = box, offset = offset)
         } else {
             null
         }
@@ -292,4 +304,10 @@ object ExchangeFileTransferCodec {
 
     private fun longOf(obj: JsonObject, key: String): Long? =
         obj.get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asString?.toLongOrNull()
+
+    private fun nonNegativeIntOf(obj: JsonObject, key: String): Long? =
+        obj.get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+            ?.asString
+            ?.takeIf(NON_NEGATIVE_INT_PATTERN::matches)
+            ?.toLongOrNull()
 }

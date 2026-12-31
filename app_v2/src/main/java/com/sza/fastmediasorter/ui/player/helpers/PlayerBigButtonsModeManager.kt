@@ -26,7 +26,6 @@ import com.sza.fastmediasorter.ui.common.widget.measurePopupContentWidth
  */
 class PlayerBigButtonsModeManager(private val context: Context) {
     private companion object {
-        const val DISABLED_REASON_MAX_LINES = 3
         val NAVIGATION_BUTTON_IDS = setOf(R.id.btnPreviousCmd, R.id.btnRandomCmd, R.id.btnNextCmd)
     }
 
@@ -325,9 +324,11 @@ class PlayerBigButtonsModeManager(private val context: Context) {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, rowHeight
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                     )
-                    setPadding(dp16, 0, dp16, 0)
+                    // A minimum, not a height: a wrapped reason at a large font must grow the row.
+                    minimumHeight = rowHeight
+                    setPadding(dp16, dp12, dp16, dp12)
                 }
 
                 if (cmd.iconResId != 0) {
@@ -346,12 +347,8 @@ class PlayerBigButtonsModeManager(private val context: Context) {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     )
                     text = context.getString(cmd.titleResId)
+                    // No line limit: at a large font a title wraps and the row grows with it.
                     textSize = 18f
-                    maxLines = if (cmd == CommandPanelLayoutPlanner.PlayerCommand.FRAME_BACK) {
-                        DISABLED_REASON_MAX_LINES
-                    } else {
-                        1
-                    }
                 })
 
                 return row

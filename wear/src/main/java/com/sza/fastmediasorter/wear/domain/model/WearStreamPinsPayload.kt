@@ -12,7 +12,9 @@ import com.google.gson.annotations.SerializedName
  * watch a payload reading as null (S1631).
  */
 data class WearStreamPinsPayload(
-    @SerializedName("identities") val identities: List<String>
+    @SerializedName("identities") val identities: List<String>,
+    /** Starred channel identities; absent means the phone does not know stars, empty means none. */
+    @SerializedName("starred") val starred: List<String>? = null
 )
 
 /**

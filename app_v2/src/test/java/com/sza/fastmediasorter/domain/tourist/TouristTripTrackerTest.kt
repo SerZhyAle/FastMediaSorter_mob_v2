@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.tourist
 
+import com.sza.fastmediasorter.domain.model.tourist.ElevationSource
 import com.sza.fastmediasorter.domain.model.tourist.PressureSample
 import com.sza.fastmediasorter.domain.model.tourist.TouristTripSnapshot
 import com.sza.fastmediasorter.domain.repository.TouristTripRepository
@@ -34,6 +35,34 @@ class TouristTripTrackerTest {
 
         assertEquals(1, repository.loads)
         assertEquals(100.0, tracker.snapshot.value.distanceMeters, 0.001)
+    }
+
+    @Test
+    fun `the first reading after a gap only anchors the elevation`() = runTest {
+        val tracker = TouristTripTracker(
+            FakeRepository(
+                TouristTripSnapshot(elevationSource = ElevationSource.BAROMETER, lastElevationMeters = 100.0),
+            ),
+        )
+        tracker.ensureLoaded()
+
+        tracker.onElevation(198.0, ElevationSource.BAROMETER, atMillis = 1_000L)
+        tracker.onElevation(208.0, ElevationSource.BAROMETER, atMillis = 2_000L)
+        tracker.onElevation(300.0, ElevationSource.BAROMETER, atMillis = 60_000L)
+
+        assertEquals(10.0, tracker.snapshot.value.gainMeters, 0.001)
+    }
+
+    @Test
+    fun `standing gps altitude noise is not climbing`() = runTest {
+        val tracker = TouristTripTracker(FakeRepository(TouristTripSnapshot.EMPTY))
+
+        tracker.onElevation(100.0, ElevationSource.GPS, atMillis = 1_000L, moving = false)
+        tracker.onElevation(198.0, ElevationSource.GPS, atMillis = 2_000L, moving = false)
+        tracker.onElevation(186.0, ElevationSource.GPS, atMillis = 3_000L, moving = false)
+
+        assertEquals(0.0, tracker.snapshot.value.gainMeters, 0.001)
+        assertEquals(0.0, tracker.snapshot.value.lossMeters, 0.001)
     }
 
     @Test

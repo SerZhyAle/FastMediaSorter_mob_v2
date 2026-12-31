@@ -23,6 +23,8 @@ class MediaAudioDiagnosticsCollector @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
 
+    private val unknown: String get() = context.getString(R.string.sysinfo_value_unknown)
+
     fun collectSection(): SystemInfoSection {
         val fields = listOf(
             label(R.string.sysinfo_field_drm_widevine) to safe { widevineInfo() },
@@ -40,13 +42,13 @@ class MediaAudioDiagnosticsCollector @Inject constructor(
     }
 
     private fun widevineInfo(): String {
-        if (!MediaDrm.isCryptoSchemeSupported(WIDEVINE_UUID)) return "not supported"
+        if (!MediaDrm.isCryptoSchemeSupported(WIDEVINE_UUID)) return label(R.string.sysinfo_value_not_supported)
         var drm: MediaDrm? = null
         return try {
             drm = MediaDrm(WIDEVINE_UUID)
-            val level = runCatching { drm.getPropertyString("securityLevel") }.getOrDefault(UNKNOWN)
-            val version = runCatching { drm.getPropertyString(MediaDrm.PROPERTY_VERSION) }.getOrDefault(UNKNOWN)
-            val vendor = runCatching { drm.getPropertyString(MediaDrm.PROPERTY_VENDOR) }.getOrDefault(UNKNOWN)
+            val level = runCatching { drm.getPropertyString("securityLevel") }.getOrDefault(unknown)
+            val version = runCatching { drm.getPropertyString(MediaDrm.PROPERTY_VERSION) }.getOrDefault(unknown)
+            val vendor = runCatching { drm.getPropertyString(MediaDrm.PROPERTY_VENDOR) }.getOrDefault(unknown)
             "$level (v$version, $vendor)"
         } finally {
             runCatching {
@@ -80,7 +82,7 @@ class MediaAudioDiagnosticsCollector @Inject constructor(
                 "$label (${if (hw) "HW" else "SW"})"
             }
         }
-        return if (summary.isEmpty()) UNKNOWN else summary.joinToString(", ")
+        return if (summary.isEmpty()) unknown else summary.joinToString(", ")
     }
 
     private fun isHardwareCodec(name: String): Boolean {
@@ -90,53 +92,58 @@ class MediaAudioDiagnosticsCollector @Inject constructor(
     }
 
     private fun audioOutputs(): String {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return UNKNOWN
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return unknown
         val devices = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
         val types = devices.map { deviceTypeName(it.type) }.distinct()
-        return if (types.isEmpty()) UNKNOWN else types.joinToString(", ")
+        return if (types.isEmpty()) unknown else types.joinToString(", ")
     }
 
     private fun deviceTypeName(type: Int): String = when (type) {
-        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Speaker"
-        AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "Earpiece"
-        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Wired"
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> label(R.string.sysinfo_value_speaker)
+        AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> label(R.string.sysinfo_value_earpiece)
+        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> label(R.string.sysinfo_value_wired)
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth"
         AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "USB"
         AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_HDMI_ARC, AudioDeviceInfo.TYPE_HDMI_EARC -> "HDMI"
         AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> "BLE Audio"
-        else -> "Other($type)"
+        else -> context.getString(R.string.sysinfo_value_other_code, type)
     }
 
     private fun ringerMode(): String {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return UNKNOWN
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return unknown
         return when (am.ringerMode) {
-            AudioManager.RINGER_MODE_NORMAL -> "Normal"
-            AudioManager.RINGER_MODE_VIBRATE -> "Vibrate"
-            AudioManager.RINGER_MODE_SILENT -> "Silent"
-            else -> UNKNOWN
+            AudioManager.RINGER_MODE_NORMAL -> label(R.string.sysinfo_value_ringer_normal)
+            AudioManager.RINGER_MODE_VIBRATE -> label(R.string.sysinfo_value_ringer_vibrate)
+            AudioManager.RINGER_MODE_SILENT -> label(R.string.sysinfo_value_ringer_silent)
+            else -> unknown
         }
     }
 
     private fun audioCapabilities(): String {
         val pm = context.packageManager
         val features = mutableListOf<String>()
-        if (pm.hasSystemFeature(PackageManager.FEATURE_AUDIO_LOW_LATENCY)) features += "Low-latency"
-        if (pm.hasSystemFeature(PackageManager.FEATURE_AUDIO_PRO)) features += "Pro audio"
+        if (pm.hasSystemFeature(
+                PackageManager.FEATURE_AUDIO_LOW_LATENCY
+            )
+        ) {
+            features += label(R.string.sysinfo_value_audio_low_latency)
+        }
+        if (pm.hasSystemFeature(PackageManager.FEATURE_AUDIO_PRO)) features += label(R.string.sysinfo_value_audio_pro)
         if (pm.hasSystemFeature(PackageManager.FEATURE_MIDI)) features += "MIDI"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             val spatial = runCatching { am?.spatializer?.isAvailable == true }.getOrDefault(false)
-            if (spatial) features += "Spatial audio"
+            if (spatial) features += label(R.string.sysinfo_value_audio_spatial)
         }
-        return if (features.isEmpty()) "standard" else features.joinToString(", ")
+        return if (features.isEmpty()) label(R.string.sysinfo_value_audio_standard) else features.joinToString(", ")
     }
 
     private fun nativeAudioRateAndBuffer(): String {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return UNKNOWN
-        val rate = am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.takeIf { it.isNotBlank() } ?: UNKNOWN
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return unknown
+        val rate = am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.takeIf { it.isNotBlank() } ?: unknown
         val frames = am.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)
-            ?.takeIf { it.isNotBlank() } ?: UNKNOWN
-        return "$rate Hz / $frames frames"
+            ?.takeIf { it.isNotBlank() } ?: unknown
+        return context.getString(R.string.sysinfo_value_sample_rate_frames, rate, frames)
     }
 
     private fun label(@StringRes resId: Int): String = context.getString(resId)
@@ -150,11 +157,10 @@ class MediaAudioDiagnosticsCollector @Inject constructor(
         } else {
             Timber.w(e, "System info: failed to read media/audio field")
         }
-        UNKNOWN
+        unknown
     }
 
     private companion object {
-        const val UNKNOWN = "unknown"
         val WIDEVINE_UUID: UUID = UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L)
     }
 }

@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.domain.model.StereoMode
 import timber.log.Timber
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.channels.FileChannel
 
 /**
  * S0326: user-configurable 3D/VR detection behavior, read from [AppSettings] at detection time.
@@ -258,6 +259,10 @@ class StereoDetector @javax.inject.Inject constructor() {
         }
         return detected
     }
+
+    /** [detectFromMp4Path] for an already opened source; the caller has checked it is an MP4. */
+    fun detectFromMp4Channel(channel: FileChannel, label: String): StereoMode =
+        mp4SpatialMetadataReader.detectStereoMode(channel, label)
 
     /**
      * S2893: Read MP4 spatial metadata from the [Format] that media3 already parsed.

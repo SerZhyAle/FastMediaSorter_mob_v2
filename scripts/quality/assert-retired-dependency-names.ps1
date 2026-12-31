@@ -43,7 +43,12 @@
 #>
 param([switch]$Gate, [switch]$Quiet)
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 # '.claude' is a scan root below, and a nested agent worktree lives under it carrying a full copy
@@ -102,8 +107,8 @@ $filesToScan = [System.Collections.Generic.List[object]]::new()
 
 foreach ($root in $scanRoots) {
     $rootPath = Join-Path $repoRoot $root
-    if (-not (Test-Path -LiteralPath $rootPath)) { continue }
-    foreach ($file in @(Get-ChildItem -LiteralPath $rootPath -Recurse -File -ErrorAction SilentlyContinue |
+    if (-not (Test-FmsFileDoPath -LiteralPath $rootPath)) { continue }
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $rootPath -Recurse -File -ErrorAction SilentlyContinue |
                 Where-Object { $scanExtensions -contains $_.Extension })) {
         $filesToScan.Add($file)
     }
@@ -111,7 +116,7 @@ foreach ($root in $scanRoots) {
 
 foreach ($rootFile in $scanRootFiles) {
     $path = Join-Path $repoRoot $rootFile
-    if (Test-Path -LiteralPath $path) { $filesToScan.Add((Get-Item -LiteralPath $path)) }
+    if (Test-FmsFileDoPath -LiteralPath $path) { $filesToScan.Add((Get-Item -LiteralPath $path)) }
 }
 
 if ($filesToScan.Count -eq 0) {
@@ -132,7 +137,7 @@ foreach ($file in $filesToScan) {
     if (Test-Excluded -RelativePath $rel) { continue }
     $scanned++
     $lineNumber = 0
-    foreach ($line in (Get-Content -LiteralPath $file.FullName -ErrorAction SilentlyContinue)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $file.FullName -ErrorAction SilentlyContinue)) {
         $lineNumber++
         foreach ($entry in $retired) {
             if ($line -notmatch $entry.Pattern) { continue }

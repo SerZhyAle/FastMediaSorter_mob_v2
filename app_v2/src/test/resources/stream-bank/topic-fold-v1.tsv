@@ -1,5 +1,5 @@
 # STREAM-BANK 2.4 topic fold vectors, version 1. Read by StreamTopicFoldingTest (phone and watch) and by
-# scripts/streams.tests/StreamPublisher.Common.Tests.ps1 (publisher). Format: raw<TAB>expected; the raw
+# StreamPublisher.Common.Tests.ps1 (stream bank publisher). Format: raw<TAB>expected; the raw
 # column is taken verbatim, untrimmed. An empty expected column means the topic stays blank.
 # Lines starting with # and empty lines are skipped.
 #

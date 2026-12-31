@@ -31,6 +31,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearBroadcastPlayback
 import com.sza.fastmediasorter.wear.domain.model.WearBroadcasterGroup
 import com.sza.fastmediasorter.wear.domain.model.WearExchangeMessage
 import com.sza.fastmediasorter.wear.ui.common.EXCHANGE_DETAILS_ON_PHONE_RES
+import com.sza.fastmediasorter.wear.ui.common.WearDeviceProductWords
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
 import com.sza.fastmediasorter.wear.ui.common.WearScreenScaffold
 import com.sza.fastmediasorter.wear.ui.common.messageRes
@@ -193,15 +194,18 @@ private fun BroadcastChip(
 
 @Composable
 private fun GroupHeader(group: WearBroadcasterGroup) {
-    val name = group.deviceName.orEmpty()
-    val text = if (group.isOnline) name else "$name · ${stringResource(R.string.wear_exchange_broadcast_offline)}"
+    val context = LocalContext.current
+    val name = group.deviceName?.takeIf(String::isNotBlank)
+    val program = WearDeviceProductWords.program(context, group.product)
+    val offline = if (group.isOnline) null else stringResource(R.string.wear_exchange_broadcast_offline)
+    val text = listOfNotNull(name, program, offline).joinToString(" · ")
     Text(
         text = text,
         style = MaterialTheme.typography.caption1,
         color = MaterialTheme.colors.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         textAlign = TextAlign.Center,
-        maxLines = 1,
+        maxLines = 2,
     )
 }
 

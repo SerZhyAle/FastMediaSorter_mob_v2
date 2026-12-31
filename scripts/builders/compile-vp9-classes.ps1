@@ -43,6 +43,9 @@ param(
     [string]$Media3Version = '1.11.1'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Save-FmsFileDoUrl -Value Invoke-WebRequest }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 if ([string]::IsNullOrWhiteSpace($Media3Dir)) {
@@ -58,11 +61,11 @@ $CpDir = Join-Path $Scratch 'vp9-classpath'
 $JarPath = Join-Path $Scratch 'classes.jar'
 $ManifestPath = Join-Path $Scratch 'AndroidManifest.xml'
 
-New-Item -ItemType Directory -Force -Path $Scratch | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $Scratch | Out-Null
 
 # ---- locate the toolchain -----------------------------------------------------
 $javaHome = $env:JAVA_HOME
-if (-not $javaHome -or -not (Test-Path (Join-Path $javaHome 'bin\javac.exe'))) {
+if (-not $javaHome -or -not (Test-FmsFileDoPath (Join-Path $javaHome 'bin\javac.exe'))) {
     Write-Error "JAVA_HOME does not point at a JDK with javac: '$javaHome'" -ErrorAction Continue
     exit 1
 }
@@ -71,7 +74,7 @@ $jar = Join-Path $javaHome 'bin\jar.exe'
 
 $sdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 $androidJar = Join-Path $sdkRoot "platforms\$CompileSdk\android.jar"
-if (-not (Test-Path $androidJar)) {
+if (-not (Test-FmsFileDoPath $androidJar)) {
     Write-Error "android.jar not found for $CompileSdk at $androidJar" -ErrorAction Continue
     exit 1
 }
@@ -79,15 +82,15 @@ if (-not (Test-Path $androidJar)) {
 # ---- gather the compile classpath --------------------------------------------
 $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
 $cacheRoot = Join-Path $gradleHome 'caches\modules-2\files-2.1'
-Remove-FileDoItem -Path $CpDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $CpDir | Out-Null
+Remove-FmsFileDoItem -Path $CpDir -Permanent -IgnoreErrors
+New-FmsFileDoItem -ItemType Directory -Force -Path $CpDir | Out-Null
 
 $wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
 $cpEntries = @($androidJar)
 foreach ($name in $wanted) {
     $dir = Join-Path $cacheRoot "androidx.media3\$name\$Media3Version"
-    $aar = if (Test-Path $dir) {
-        Get-ChildItem -Path $dir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    $aar = if (Test-FmsFileDoPath $dir) {
+        Get-FmsFileDoChildItem -Path $dir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue -File | Select-Object -First 1
     } else { $null }
     $aarPath = if ($aar) {
         $aar.FullName
@@ -95,35 +98,35 @@ foreach ($name in $wanted) {
         $dl = Join-Path $CpDir "$name-$Media3Version.aar"
         $url = "https://dl.google.com/dl/android/maven2/androidx/media3/$name/$Media3Version/$name-$Media3Version.aar"
         try {
-            Invoke-WebRequest -Uri $url -OutFile $dl
+            Save-FmsFileDoUrl -Uri $url -OutFile $dl
         } catch {
             Write-Error "artifact not in Gradle cache ($dir) and download failed: $_" -ErrorAction Continue
             exit 1
         }
         $dl
     }
-    if (-not (Test-Path $aarPath)) {
+    if (-not (Test-FmsFileDoPath $aarPath)) {
         Write-Error "artifact not found: ${name}:${Media3Version}" -ErrorAction Continue
         exit 1
     }
     $extract = Join-Path $CpDir $name
-    New-Item -ItemType Directory -Force -Path $extract | Out-Null
-    Expand-FileDoZip -Archive $aarPath -Destination $extract -Force
+    New-FmsFileDoItem -ItemType Directory -Force -Path $extract | Out-Null
+    Expand-FmsFileDoZip -Archive $aarPath -Destination $extract -Force
     $inner = Join-Path $extract 'classes.jar'
-    if (-not (Test-Path $inner)) {
+    if (-not (Test-FmsFileDoPath $inner)) {
         Write-Error "no classes.jar inside $aarPath" -ErrorAction Continue
         exit 1
     }
     $renamed = Join-Path $CpDir "$name.jar"
-    Move-FileDoItem -Source $inner -Destination $renamed -Replace -Permanent
+    Move-FmsFileDoItem -Source $inner -Destination $renamed -Replace -Permanent
     $cpEntries += $renamed
 }
 
 $annotationJar = $null
 foreach ($annSub in @('androidx.annotation\annotation-jvm', 'androidx.annotation\annotation')) {
     $annRoot = Join-Path $cacheRoot $annSub
-    if (Test-Path $annRoot) {
-        $annotationJar = Get-ChildItem -Path $annRoot -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue |
+    if (Test-FmsFileDoPath $annRoot) {
+        $annotationJar = Get-FmsFileDoChildItem -Path $annRoot -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue -File |
             Where-Object { $_.Name -notmatch 'sources|javadoc' } |
             Sort-Object FullName -Descending |
             Select-Object -First 1
@@ -134,7 +137,7 @@ if (-not $annotationJar) {
     $annVer = '1.9.1'
     $annPath = Join-Path $CpDir "annotation-jvm-$annVer.jar"
     try {
-        Invoke-WebRequest -Uri "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/$annVer/annotation-jvm-$annVer.jar" -OutFile $annPath
+        Save-FmsFileDoUrl -Uri "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/$annVer/annotation-jvm-$annVer.jar" -OutFile $annPath
     } catch {
         Write-Error "annotation-jvm jar missing from cache and download failed: $_" -ErrorAction Continue
         exit 1
@@ -146,8 +149,8 @@ if (-not $annotationJar) {
 
 foreach ($extraPkg in @('org.checkerframework\checker-qual', 'com.google.errorprone\error_prone_annotations')) {
     $pkgDir = Join-Path $cacheRoot $extraPkg
-    if (Test-Path $pkgDir) {
-        $extraJar = Get-ChildItem -Path $pkgDir -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue |
+    if (Test-FmsFileDoPath $pkgDir) {
+        $extraJar = Get-FmsFileDoChildItem -Path $pkgDir -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue -File |
             Where-Object { $_.Name -notmatch 'sources|javadoc' } |
             Sort-Object FullName -Descending |
             Select-Object -First 1
@@ -156,14 +159,14 @@ foreach ($extraPkg in @('org.checkerframework\checker-qual', 'com.google.errorpr
 }
 
 $guavaRoot = Join-Path $cacheRoot 'com.google.guava\guava'
-$guavaJar = if (Test-Path $guavaRoot) {
-    Get-ChildItem -Path $guavaRoot -Filter 'guava-*-android.jar' -Recurse -ErrorAction SilentlyContinue |
+$guavaJar = if (Test-FmsFileDoPath $guavaRoot) {
+    Get-FmsFileDoChildItem -Path $guavaRoot -Filter 'guava-*-android.jar' -Recurse -ErrorAction SilentlyContinue -File |
         Where-Object { $_.Name -notmatch 'sources|javadoc' } |
         Sort-Object FullName -Descending |
         Select-Object -First 1
 } else { $null }
-if (-not $guavaJar -and (Test-Path $guavaRoot)) {
-    $guavaJar = Get-ChildItem -Path $guavaRoot -Filter 'guava-*.jar' -Recurse -ErrorAction SilentlyContinue |
+if (-not $guavaJar -and (Test-FmsFileDoPath $guavaRoot)) {
+    $guavaJar = Get-FmsFileDoChildItem -Path $guavaRoot -Filter 'guava-*.jar' -Recurse -ErrorAction SilentlyContinue -File |
         Where-Object { $_.Name -notmatch 'sources|javadoc' } |
         Sort-Object FullName -Descending |
         Select-Object -First 1
@@ -172,7 +175,7 @@ if (-not $guavaJar) {
     $guavaVer = '33.8.0-android'
     $guavaPath = Join-Path $CpDir "guava-$guavaVer.jar"
     try {
-        Invoke-WebRequest -Uri "https://repo1.maven.org/maven2/com/google/guava/guava/$guavaVer/guava-$guavaVer.jar" -OutFile $guavaPath
+        Save-FmsFileDoUrl -Uri "https://repo1.maven.org/maven2/com/google/guava/guava/$guavaVer/guava-$guavaVer.jar" -OutFile $guavaPath
     } catch {
         Write-Error "guava jar missing from cache and download failed: $_" -ErrorAction Continue
         exit 1
@@ -183,8 +186,8 @@ if (-not $guavaJar) {
 }
 
 # ---- copy the sources out of WSL ---------------------------------------------
-Remove-FileDoItem -Path $SrcDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $SrcDir | Out-Null
+Remove-FmsFileDoItem -Path $SrcDir -Permanent -IgnoreErrors
+New-FmsFileDoItem -ItemType Directory -Force -Path $SrcDir | Out-Null
 wsl bash -c "[ -d $Media3Dir/.git ] || git clone -q --depth 1 --branch $Media3Version https://github.com/androidx/media.git $Media3Dir"
 $tag = (wsl bash -c "git -C $Media3Dir describe --tags --exact-match" 2>$null)
 if ($LASTEXITCODE -ne 0 -or $tag -ne $Media3Version) {
@@ -202,7 +205,7 @@ if ($LASTEXITCODE -ne 0) {
     Write-Error "could not copy the VP9 sources out of $wslSrc" -ErrorAction Continue
     exit 2
 }
-$sources = Get-ChildItem -Path $SrcDir -Filter '*.java' -Recurse
+$sources = Get-FmsFileDoChildItem -Path $SrcDir -Filter '*.java' -Recurse -File
 if ($sources.Count -eq 0) {
     Write-Error "no .java sources landed in $SrcDir" -ErrorAction Continue
     exit 2
@@ -210,22 +213,24 @@ if ($sources.Count -eq 0) {
 Write-Host "[INFO] $($sources.Count) source file(s) staged"
 
 # ---- compile ------------------------------------------------------------------
-Remove-FileDoItem -Path $ClassesDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $ClassesDir | Out-Null
+Remove-FmsFileDoItem -Path $ClassesDir -Permanent -IgnoreErrors
+New-FmsFileDoItem -ItemType Directory -Force -Path $ClassesDir | Out-Null
 $cp = ($cpEntries -join ';')
 $srcList = Join-Path $Scratch 'sources.txt'
-$sources.FullName | Set-Content -Path $srcList -Encoding UTF8
+$sources.FullName | Set-FmsFileDoContent -Path $srcList -Encoding UTF8
 
-& $javac -nowarn -source 11 -target 11 -encoding UTF-8 -classpath $cp -d $ClassesDir "@$srcList" 2>&1 |
-    Tee-Object -FilePath (Join-Path $Scratch 'javac.log')
-if ($LASTEXITCODE -ne 0) {
+$javacExit = Invoke-FmsFileDoRunLogged -FilePath $javac -ArgumentList @(
+    '-nowarn', '-source', '11', '-target', '11', '-encoding', 'UTF-8',
+    '-classpath', $cp, '-d', $ClassesDir, "@$srcList"
+) -LogPath (Join-Path $Scratch 'javac.log')
+if ($javacExit -ne 0) {
     Write-Error "javac failed - see $Scratch\javac.log" -ErrorAction Continue
     exit 3
 }
 
-Remove-FileDoItem -Path $JarPath -Permanent -IgnoreErrors
+Remove-FmsFileDoItem -Path $JarPath -Permanent -IgnoreErrors
 & $jar --create --file $JarPath -C $ClassesDir .
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $JarPath)) {
+if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $JarPath)) {
     Write-Error 'jar creation failed' -ErrorAction Continue
     exit 4
 }
@@ -241,7 +246,7 @@ if (-not (& $jar --list --file $JarPath | Select-String -SimpleMatch 'androidx/m
     package="androidx.media3.decoder.vp9">
     <uses-sdk android:minSdkVersion="23" />
 </manifest>
-'@ | Set-Content -Path $ManifestPath -Encoding UTF8
+'@ | Set-FmsFileDoContent -Path $ManifestPath -Encoding UTF8
 
 # ---- hand both halves to the WSL builder --------------------------------------
 wsl bash -c 'mkdir -p $HOME/vpx-build/stage-in'
@@ -255,7 +260,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ''
-Write-Host "[OK] classes.jar  : $JarPath ($([math]::Round((Get-Item $JarPath).Length / 1KB, 1)) KB)"
+Write-Host "[OK] classes.jar  : $JarPath ($([math]::Round((Get-FmsFileDoItemFact $JarPath).Length / 1KB, 1)) KB)"
 Write-Host "[OK] manifest     : $ManifestPath"
 Write-Host "[OK] staged into  : ~/vpx-build/stage-in/"
 Write-Host ''

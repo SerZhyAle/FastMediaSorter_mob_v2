@@ -107,7 +107,6 @@
     <string name="remote_command_verb_schedule_remove_task">Remover tarefa agendada: %1$s</string>
     <string name="external_control_program_fms_wear">Fast Media Sorter &amp; Organizer para relógio</string>
     <string name="external_control_summary_controllers">%1$d/%2$d permitidos - %3$d online</string>
-    <string name="external_control_summary_targets">%1$d conectados - %2$d</string>
     <string name="external_control_class_other">Outros comandos</string>
     <string name="remote_command_verb_device_lock">Bloquear dispositivo</string>
     <string name="remote_command_verb_device_screen_off">Desligar tela</string>
@@ -253,4 +252,14 @@
     <string name="external_control_t3_empty_channel">Nenhum outro dispositivo pode enviar comandos ainda. Entre nele com a mesma conta de intercâmbio ou a mesma conta Google.</string>
     <string name="external_control_power_title">%1$s pede para %2$s</string>
     <string name="external_control_power_countdown">Executa em %1$d s. Toque em Cancelar para impedir.</string>
+    <string name="external_control_new_devices">Novos dispositivos (padrão)</string>
+    <string name="external_control_bulk_all_to_all">Permitir tudo a todos os dispositivos</string>
+    <string name="external_control_bulk_all_to_all_body">Todos os dispositivos listados e os novos dispositivos que entrarem nesta conta executarão estes comandos neste dispositivo sem perguntar a você: %1$s.</string>
+    <string name="external_control_summary_targets_of">%1$d on-line de %2$d</string>
+    <string name="external_control_list_not_permitted">Este programa não aceita comandos deste dispositivo. Ative a escuta e permita este dispositivo nas configurações do programa.</string>
+    <plurals name="external_control_summary_commands">
+        <item quantity="one">%1$d comando</item>
+        <item quantity="other">%1$d comandos</item>
+    </plurals>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer para relógio</string>
 </resources>

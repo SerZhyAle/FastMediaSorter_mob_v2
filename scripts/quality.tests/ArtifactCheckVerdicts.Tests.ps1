@@ -29,8 +29,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:pass = 0
 $script:fail = 0
@@ -67,12 +72,13 @@ function Invoke-Check([string]$Script, [string[]]$Arguments = @()) {
     return [pscustomobject]@{ Exit = [int]$LASTEXITCODE; Lines = $lines }
 }
 
-New-Item -ItemType Directory -Path (Join-Path $sandbox 'scripts/quality') -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'scripts/quality'), (Join-Path $sandbox 'scripts/utils') -Force | Out-Null
 $savedSecretsRoot = [Environment]::GetEnvironmentVariable('SZA_SECRETS_ROOT')
 try {
     foreach ($name in 'assert-16kb-alignment.ps1', 'assert-meta-packaging-limits.ps1', 'assert-wear-64bit-abi.ps1', 'store-prepublish-thresholds.psd1') {
-        Copy-Item -LiteralPath (Join-Path $repoRoot "scripts/quality/$name") -Destination (Join-Path $sandbox 'scripts/quality') -Force
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot "scripts/quality/$name") -Destination (Join-Path $sandbox 'scripts/quality') -Replace -Permanent
     }
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils') -Replace -Permanent
     $align = Join-Path $sandbox 'scripts/quality/assert-16kb-alignment.ps1'
     $meta = Join-Path $sandbox 'scripts/quality/assert-meta-packaging-limits.ps1'
     $wear = Join-Path $sandbox 'scripts/quality/assert-wear-64bit-abi.ps1'
@@ -85,14 +91,14 @@ try {
     }
     Test-Case '16kb: a scan root with no 64-bit .so is COULD NOT VERIFY, exit 2' {
         $empty = Join-Path $sandbox 'empty-root'
-        New-Item -ItemType Directory -Path $empty -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $empty -Force | Out-Null
         $r = Invoke-Check $align @('-ScanRoot', $empty)
         Assert-Equal 2 $r.Exit 'exit code'
         Assert-LastLine $r.Lines '^assert-16kb-alignment: COULD NOT VERIFY \(' 'verdict'
     }
     Test-Case '16kb: a missing -Readelf is COULD NOT VERIFY, exit 2' {
         $empty = Join-Path $sandbox 'empty-root'
-        New-Item -ItemType Directory -Path $empty -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $empty -Force | Out-Null
         $r = Invoke-Check $align @('-ScanRoot', $empty, '-Readelf', (Join-Path $sandbox 'no-such-readelf.exe'))
         Assert-Equal 2 $r.Exit 'exit code'
         Assert-LastLine $r.Lines '^assert-16kb-alignment: COULD NOT VERIFY \(-Readelf path not found' 'verdict'
@@ -165,7 +171,7 @@ try {
         # The size measurement passes and the signature tool may or may not exist; a file that is not
         # a zip leaves the lib/ listing unreadable, which is the rule 2.1 case "could not check".
         $apk = Join-Path $sandbox 'not-a-zip.apk'
-        Set-Content -LiteralPath $apk -Value 'not a zip' -Encoding ASCII
+        Set-FmsFileDoContent -LiteralPath $apk -Value 'not a zip' -Encoding ASCII
         $r = Invoke-Check $meta @('-ApkPath', $apk)
         Assert-LastLine $r.Lines '^assert-meta-packaging-limits: (COULD NOT VERIFY|FAIL) \(' 'verdict'
         if ($r.Exit -notin 1, 2) { throw "expected exit 1 or 2, got $($r.Exit)" }
@@ -180,7 +186,7 @@ try {
         try {
             foreach ($n in $names) { [Environment]::SetEnvironmentVariable($n, $null) }
             $profileDir = Join-Path $sandbox 'empty-profile'
-            New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path $profileDir -Force | Out-Null
             [Environment]::SetEnvironmentVariable('USERPROFILE', $profileDir)
             [Environment]::SetEnvironmentVariable('HOME', $profileDir)
             foreach ($k in $EnvMap.Keys) { [Environment]::SetEnvironmentVariable($k, $EnvMap[$k]) }
@@ -222,8 +228,8 @@ try {
 
     # --- assert-wear-phone-identity-parity ------------------------------------------------------
     $identityRoot = Join-Path $sandbox 'identity'
-    New-Item -ItemType Directory -Path (Join-Path $identityRoot 'scripts/quality') -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-wear-phone-identity-parity.ps1') -Destination (Join-Path $identityRoot 'scripts/quality') -Force
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $identityRoot 'scripts/quality') -Force | Out-Null
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/assert-wear-phone-identity-parity.ps1') -Destination (Join-Path $identityRoot 'scripts/quality') -Replace -Permanent
     $identity = Join-Path $identityRoot 'scripts/quality/assert-wear-phone-identity-parity.ps1'
     # The gate reads the machine-level vault before the repository path, so on a workstation that
     # holds the real signing properties the "no keystore" case would resolve them. An empty vault
@@ -231,10 +237,16 @@ try {
     [Environment]::SetEnvironmentVariable('SZA_SECRETS_ROOT', (Join-Path $identityRoot 'empty-vault'))
     function Write-Gradle([string]$Module, [string]$AppId) {
         $dir = Join-Path $identityRoot $Module
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $dir 'build.gradle.kts') -Encoding ASCII -Value @(
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'build.gradle.kts') -Encoding ASCII -Value @(
             "android { defaultConfig { applicationId = `"$AppId`" } }",
-            'val keys = findRootSecretFile(".secrets/keystore.properties", "keystore.properties")')
+            'val keys = ReleaseSigning.locate(',
+            '    rootDir = projectSecretsDir(),',
+            '    spec = SigningLookupSpec(rootFileName = ReleaseSigning.DEFAULT_FILE_NAME, allowRootFallback = true),',
+            ') ?: ReleaseSigning.locate(',
+            '    rootDir = rootProject.projectDir,',
+            '    spec = SigningLookupSpec(rootFileName = ".secrets/keystore.properties", allowRootFallback = true),',
+            ')')
     }
     Test-Case 'identity: matching ids with no keystore properties is COULD NOT VERIFY, exit 2' {
         Write-Gradle 'app_v2' 'com.example.app'
@@ -252,8 +264,8 @@ try {
     Test-Case 'identity: matching ids and one keystore on both sides is PASS, exit 0' {
         Write-Gradle 'wear' 'com.example.app'
         $secrets = Join-Path $identityRoot '.secrets'
-        New-Item -ItemType Directory -Path $secrets -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $secrets 'keystore.properties') -Encoding ASCII -Value @('storeFile=release.jks', 'keyAlias=release')
+        New-FmsFileDoItem -ItemType Directory -Path $secrets -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath (Join-Path $secrets 'keystore.properties') -Encoding ASCII -Value @('storeFile=release.jks', 'keyAlias=release')
         $r = Invoke-Check $identity @('-Gate')
         Assert-Equal 0 $r.Exit 'exit code'
         Assert-LastLine $r.Lines '^assert-wear-phone-identity-parity: PASS \(' 'verdict'
@@ -294,7 +306,7 @@ try {
     # --- S4380: the shared absent-input helper --------------------------------------------------
     $helperGate = Join-Path $sandbox 'helper-gate.ps1'
     $absentLib = (Join-Path $repoRoot 'scripts/quality/lib/absent-input.ps1').Replace("'", "''")
-    Set-Content -LiteralPath $helperGate -Encoding ASCII -Value @(
+    Set-FmsFileDoContent -LiteralPath $helperGate -Encoding ASCII -Value @(
         'param([switch]$AllowAbsentInput)',
         "`$ErrorActionPreference = 'Stop'",
         ". '$absentLib'",
@@ -312,7 +324,7 @@ try {
 
     # --- S4380: two gates that take -RepoRoot, pointed at a root with no .claude/ ----------------
     $emptyRepo = Join-Path $sandbox 'empty-repo'
-    New-Item -ItemType Directory -Path $emptyRepo -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $emptyRepo -Force | Out-Null
     foreach ($case in @(
             @('assert-hook-inventory', @('-Gate', '-RepoRoot', $emptyRepo)),
             @('assert-script-references', @('-Gate', '-Quiet', '-RepoRoot', $emptyRepo)))) {
@@ -333,8 +345,8 @@ try {
     $fdsecGate = Join-Path $repoRoot 'scripts/quality/assert-fdsec-vectors-provenance.ps1'
     $fdsecRepo = Join-Path $sandbox 'fdsec-repo'
     $fdsecDir = Join-Path $fdsecRepo 'app_v2/src/test/resources/fdsec'
-    New-Item -ItemType Directory -Path $fdsecDir -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $fdsecDir 'PROVENANCE.txt') -Encoding ASCII -Value @(
+    New-FmsFileDoItem -ItemType Directory -Path $fdsecDir -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fdsecDir 'PROVENANCE.txt') -Encoding ASCII -Value @(
         'contract: FDSEC-FORMAT', ('sha256 vec.bin ' + ('0' * 64)))
     Test-Case 'fdsec: an unreachable catalog is COULD NOT VERIFY, exit 2' {
         $r = Invoke-Check $fdsecGate @('-Quiet', '-RepoRoot', $fdsecRepo, '-CatalogRoot', $noCatalog)
@@ -350,13 +362,13 @@ try {
     # --- S4380: assert-contract-pointers --------------------------------------------------------
     $pointersGate = Join-Path $repoRoot 'scripts/quality/assert-contract-pointers.ps1'
     $pointersRepo = Join-Path $sandbox 'pointers-repo'
-    New-Item -ItemType Directory -Path (Join-Path $pointersRepo 'docs/contracts') -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $pointersRepo 'docs/contracts/README.md') -Encoding ASCII -Value @(
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $pointersRepo 'docs/contracts') -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $pointersRepo 'docs/contracts/README.md') -Encoding ASCII -Value @(
         '# Index', '', '- [TEST-ONE](TEST-ONE.md)')
-    Set-Content -LiteralPath (Join-Path $pointersRepo 'docs/contracts/TEST-ONE.md') -Encoding ASCII -Value @(
+    Set-FmsFileDoContent -LiteralPath (Join-Path $pointersRepo 'docs/contracts/TEST-ONE.md') -Encoding ASCII -Value @(
         '| | |', '| --- | --- |', '| **Id** | `TEST-ONE` |', '| **Version** | 1.0 |')
     function Write-PointersSummary([string]$Version) {
-        Set-Content -LiteralPath (Join-Path $pointersRepo 'docs/CROSS_PROJECT_CONTRACTS.md') -Encoding ASCII -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $pointersRepo 'docs/CROSS_PROJECT_CONTRACTS.md') -Encoding ASCII -Value @(
             '| Id | Version | Obligation |', '| --- | --- | --- |', ('| `TEST-ONE` | ' + $Version + ' | nothing |'))
     }
     Test-Case 'pointers: an unreachable catalog after a clean in-repo half is COULD NOT VERIFY, exit 2' {
@@ -381,7 +393,7 @@ try {
     }
 
     # --- the fast-gates batch opts the absent-input and catalog gates in ------------------------
-    $fastText = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-fast-gates.ps1') -Raw
+    $fastText = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-fast-gates.ps1') -Raw
     foreach ($pair in @(
             @('assert-stream-asset-revisions', '-AllowNoCatalog'),
             @('assert-fdsec-vectors-provenance', '-AllowNoCatalog'),
@@ -405,8 +417,8 @@ try {
     }
 
     # --- every gate that calls the helper declares the switch and hands it over -----------------
-    foreach ($gateName in (Get-ChildItem -LiteralPath (Join-Path $repoRoot 'scripts/quality') -Filter 'assert-*.ps1' -File)) {
-        $gateText = Get-Content -LiteralPath $gateName.FullName -Raw
+    foreach ($gateName in (Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'scripts/quality') -Filter 'assert-*.ps1' -File)) {
+        $gateText = Get-FmsFileDoContent -LiteralPath $gateName.FullName -Raw
         if ($gateText -notmatch 'Exit-InputAbsent\s+-Gate') { continue }
         Test-Case "absent-input: $($gateName.BaseName) declares -AllowAbsentInput and passes it to the helper" {
             if ($gateText -notmatch '\[switch\]\s*\$AllowAbsentInput') { throw 'no [switch] $AllowAbsentInput parameter' }
@@ -415,7 +427,7 @@ try {
     }
 
     # --- the release-scope runner opts the artifact and network gates in ------------------------
-    $runnerText = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-release-scope-gates.ps1') -Raw
+    $runnerText = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-release-scope-gates.ps1') -Raw
     foreach ($pair in @(
             @('assert-wear-64bit-abi.ps1', '-AllowMissingArtifact'),
             @('assert-meta-packaging-limits.ps1', '-AllowMissingArtifact'),
@@ -428,7 +440,7 @@ try {
 }
 finally {
     [Environment]::SetEnvironmentVariable('SZA_SECRETS_ROOT', $savedSecretsRoot)
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ''

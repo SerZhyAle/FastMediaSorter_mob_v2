@@ -165,6 +165,9 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -173,12 +176,12 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $repoRoot 'scripts/quality/lib/locale-fingerprints.ps1')
 
 $resDir = Join-Path $repoRoot "$Module/src/$SourceSet/res"
-if (-not (Test-Path -LiteralPath (Join-Path $resDir 'values'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $resDir 'values'))) {
     Write-Error "seed-locale-tranche: source set '$SourceSet' has no res/values - tried $resDir" -ErrorAction Continue
     exit 1
 }
 $sourcePath = Join-Path $resDir "values/$SourceFile"
-if (-not (Test-Path -LiteralPath $sourcePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $sourcePath)) {
     Write-Error "seed-locale-tranche: source not found: $sourcePath" -ErrorAction Continue
     exit 1
 }
@@ -270,7 +273,7 @@ function ConvertTo-ResourceBody([AllowEmptyString()][string]$Text) {
     return $escaped.Replace('&lt;br/&gt;', '<br/>')
 }
 
-$sourceText = Get-Content -LiteralPath $sourcePath -Raw -Encoding UTF8
+$sourceText = Get-FmsFileDoContent -LiteralPath $sourcePath -Raw -Encoding UTF8
 $eol = if ($sourceText.Contains("`r`n")) { "`r`n" } else { "`n" }
 $elements = [regex]::Matches($sourceText, '(?s)<(string|plurals|string-array)\s+name="([^"]+)"([^>]*)>(.*?)</\1>')
 
@@ -334,11 +337,11 @@ if (-not $localeDir -or $localeDir -eq 'values') {
 
 $rawMap = ''
 if ($MapPath) {
-    if (-not (Test-Path -LiteralPath $MapPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $MapPath)) {
         Write-Error "seed-locale-tranche: map not found: $MapPath" -ErrorAction Continue
         exit 1
     }
-    $rawMap = Get-Content -LiteralPath $MapPath -Raw -Encoding UTF8
+    $rawMap = Get-FmsFileDoContent -LiteralPath $MapPath -Raw -Encoding UTF8
 } elseif ([Console]::IsInputRedirected) {
     $rawMap = [Console]::In.ReadToEnd()
 }
@@ -355,8 +358,8 @@ $outPath = Join-Path (Join-Path $resDir $localeDir) $SourceFile
 # Under -Merge the locale file's current entries become the base layer. The whole element text is kept,
 # not the decoded body: re-rendering shipped text would escape entities that are already escaped.
 $carried = @{}
-if ($Merge -and (Test-Path -LiteralPath $outPath)) {
-    $existingText = Get-Content -LiteralPath $outPath -Raw -Encoding UTF8
+if ($Merge -and (Test-FmsFileDoPath -LiteralPath $outPath)) {
+    $existingText = Get-FmsFileDoContent -LiteralPath $outPath -Raw -Encoding UTF8
     foreach ($existing in [regex]::Matches($existingText, '(?s)<(string|plurals|string-array)\s+name="([^"]+)"([^>]*)>(.*?)</\1>')) {
         $carried[$existing.Groups[2].Value] = ($existing.Value -replace "`r`n|`n", $eol)
     }
@@ -478,8 +481,8 @@ if ($DryRun) {
     Write-Host "seed-locale-tranche: -DryRun, nothing written to $outPath"
 } else {
     $outDir = Split-Path -Parent $outPath
-    if (-not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir | Out-Null }
-    [System.IO.File]::WriteAllText($outPath, ($out -join $eol) + $eol, [System.Text.UTF8Encoding]::new($false))
+    if (-not (Test-FmsFileDoPath -LiteralPath $outDir)) { New-FmsFileDoItem -ItemType Directory -Path $outDir | Out-Null }
+    (Write-FmsFileDoText ($outPath) (($out -join $eol) + $eol) ([System.Text.UTF8Encoding]::new($false)))
     Write-Host "seed-locale-tranche: wrote $outPath"
 
     if ($stamped.Count -gt 0) {

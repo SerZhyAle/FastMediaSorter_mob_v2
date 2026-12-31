@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.core.streams.FaviconAtlasSlicer
 import com.sza.fastmediasorter.data.repository.streams.FaviconAtlasStore
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.databinding.ViewMiniNowPlayingBinding
+import com.sza.fastmediasorter.domain.model.MediaExtensions
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.MidiPlaybackPolicy
@@ -84,6 +85,10 @@ class NowPlayingManager(
     // Between onStart and onStop; gates the deferred connectForStatus post.
     private var isStarted = false
 
+    // The two inputs of the visibility rule, kept so a page turn or a re-inflate can re-apply it.
+    private var contentType: MediaType? = null
+    private var panelEnabled = false
+
     // The store + slicer pair four other screens already use for stream favicons. Lazy because most
     // player sessions never play a stream.
     private val faviconSlicer by lazy { FaviconAtlasSlicer { faviconAtlasStore.atlasFile() } }
@@ -150,8 +155,11 @@ class NowPlayingManager(
         // tree alive through the animation handler.
         noteAnimator?.stopNote()
         noteAnimator = miniBar?.let { InlinePlaybackAnimator(it.miniArtwork, NOTE_TURN_MS) }
-        if (noteShown) applyNoteRotation(observedPlayer?.isPlaying == true)
+        // The new artwork view is empty, so a channel icon already applied has to be sliced again.
+        appliedIconUrl = null
         attachMiniBarListeners()
+        // The fresh tree declares the bar gone, so a bar that was up has to be put back.
+        if (isStarted) updateBarVisibility(contentType, panelEnabled)
     }
 
     /**
@@ -219,6 +227,15 @@ class NowPlayingManager(
     }
 
     /**
+     * The player pages between files and loads them after onResume, so the visibility rule has to
+     * follow every change of the file type or of the setting, not only [onStart].
+     */
+    fun onContentChanged(currentMediaType: MediaType?, showPanel: Boolean) {
+        val changed = currentMediaType != contentType || showPanel != panelEnabled
+        if (isStarted && changed) updateBarVisibility(currentMediaType, showPanel)
+    }
+
+    /**
      * Update mini bar visibility and content based on service state.
      * Suppressed when [currentMediaType] is [MediaType.VIDEO] - the user expects
      * full-screen video; showing a background-audio overlay there is wrong UX.
@@ -226,24 +243,13 @@ class NowPlayingManager(
      * Should be called whenever AudioPlaybackService.isRunning may have changed.
      */
     fun updateBarVisibility(currentMediaType: MediaType? = null, showPanel: Boolean = false) {
+        contentType = currentMediaType
+        panelEnabled = showPanel
         if (!persistentAudioCompiledIn || miniBar == null) return
 
-        // Never show when the user is directly viewing an audio or video file -
-        // they control playback via the player UI itself, not the background bar.
-        if (currentMediaType == MediaType.VIDEO || currentMediaType == MediaType.AUDIO) {
+        if (!isBarAllowed(currentMediaType, showPanel) || !AudioPlaybackService.isRunning) {
             hideBar()
-            return
-        }
-
-        // Panel disabled by the "Show now-playing panel" setting.
-        if (!showPanel) {
-            hideBar()
-            return
-        }
-
-        if (!AudioPlaybackService.isRunning) {
-            hideBar()
-            Timber.d("NowPlayingManager: updateBarVisibility - service not running, hiding bar")
+            Timber.d("NowPlayingManager: updateBarVisibility - not applicable, hiding bar")
             return
         }
 
@@ -255,7 +261,8 @@ class NowPlayingManager(
             Handler(Looper.getMainLooper()).post {
                 // onStop may have run while the controller connected; attaching now would
                 // re-register the listener after the detach and keep this host alive off-screen.
-                if (!isStarted) return@post
+                // The file may also have turned into audio or video meanwhile.
+                if (!isStarted || !isBarAllowed(contentType, panelEnabled)) return@post
                 if (player == null) {
                     // Service died during connect attempt
                     hideBar()
@@ -436,10 +443,21 @@ class NowPlayingManager(
         private const val NOTE_TURN_MS = 3000L
 
         /**
+         * The bar stands in for transport controls the screen lacks: an audio or video file brings
+         * its own, and the "Show now-playing panel" setting turns the bar off altogether.
+         */
+        internal fun isBarAllowed(type: MediaType?, showPanel: Boolean): Boolean =
+            showPanel && type != MediaType.VIDEO && type != MediaType.AUDIO
+
+        /**
          * The audio files of [files] in their original order. The file at [currentPath] is kept even
          * when its type is not [MediaType.AUDIO], so the track being played always belongs to the queue.
          */
         internal fun audioQueueFor(files: List<MediaFile>, currentPath: String?): List<MediaFile> =
-            files.filter { it.type == MediaType.AUDIO || it.path == currentPath }
+            files.filter { file ->
+                !MediaExtensions.isUnsupportedAudioPath(file.path) &&
+                    !MediaExtensions.isUnsupportedAudioPath(file.name) &&
+                    (file.type == MediaType.AUDIO || file.path == currentPath)
+            }
     }
 }

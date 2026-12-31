@@ -1,6 +1,11 @@
 #requires -Version 7.0
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 . (Join-Path $repoRoot 'scripts/quality/lib/ticket-acceptance-probes.ps1')
@@ -17,8 +22,8 @@ function Assert-Test {
 }
 
 try {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
-    New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $sourceRoot -Force | Out-Null
     @'
 package fixture
 
@@ -30,7 +35,7 @@ fun probes(value: Int, user: String) {
     Timber.d("S9001: interpolation user=$user")
     // Timber.d("S9006: commented probe")
 }
-'@ | Set-Content -LiteralPath (Join-Path $sourceRoot 'ProbeFixture.kt') -NoNewline
+'@ | Set-FmsFileDoContent -LiteralPath (Join-Path $sourceRoot 'ProbeFixture.kt') -NoNewline
     @'
 {"id":"S9000","status":"BlockNeedUserTest","statusNote":"Probe literal: S9000: multiline value=%d"}
 {"id":"S9001","status":"BlockNeedUserTest","statusNote":"Probe template: S9001: interpolation user=<name>"}
@@ -38,7 +43,7 @@ fun probes(value: Int, user: String) {
 {"id":"S9003","status":"BlockNeedUserTest","statusNote":"Probe none: visual proof in system UI"}
 {"id":"S9004","status":"BlockNeedUserTest","statusNote":"Probe none: no"}
 {"id":"S9005","status":"BlockNeedUserTest","statusNote":"Probe: S9005: unmarked prose"}
-'@ | Set-Content -LiteralPath $catalogPath -NoNewline
+'@ | Set-FmsFileDoContent -LiteralPath $catalogPath -NoNewline
 
     $templates = @(Get-TimberProbeTemplates -SourceRoots @($fixtureRoot))
     Assert-Test ($templates.Count -eq 2) 'multiline/interpolation parser must ignore comments'
@@ -57,5 +62,5 @@ fun probes(value: Int, user: String) {
     Write-Host "assert-ticket-acceptance-probes tests: PASS (run=$script:asserts skipped=0)"
 }
 finally {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
 }

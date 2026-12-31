@@ -53,7 +53,12 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '..\utils\script-help-text.ps1')
 
 $scriptRoots = @('scripts', 'dev/CATALOG/scripts', 'dev/ACTIVITY_CATALOG/scripts')
@@ -63,19 +68,19 @@ $baselinePath = Join-Path $PSScriptRoot 'script-described-baseline.txt'
 $files = New-Object System.Collections.Generic.List[System.IO.FileInfo]
 foreach ($root in $scriptRoots) {
     $full = Join-Path $RepoRoot ($root -replace '/', [IO.Path]::DirectorySeparatorChar)
-    if (-not (Test-Path -LiteralPath $full)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
         if ($root.StartsWith('dev/', [StringComparison]::OrdinalIgnoreCase)) { continue }
         Write-Host "assert-script-described: COULD NOT VERIFY - script root missing: $root" -ForegroundColor Yellow
         exit 2
     }
-    foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File -Filter *.ps1) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Filter *.ps1) {
         if ($f.FullName -match '(^|[\\/])node_modules([\\/]|$)') { continue }
         $files.Add($f)
     }
 }
 foreach ($name in $rootScripts) {
     $full = Join-Path $RepoRoot $name
-    if (Test-Path -LiteralPath $full) { $files.Add((Get-Item -LiteralPath $full)) }
+    if (Test-FmsFileDoPath -LiteralPath $full) { $files.Add((Get-Item -LiteralPath $full)) }
 }
 
 $undescribed = New-Object System.Collections.Generic.List[string]
@@ -83,7 +88,7 @@ $undocumentedExit = New-Object System.Collections.Generic.List[string]
 
 foreach ($f in $files) {
     $rel = $f.FullName.Substring($RepoRoot.Length).TrimStart('\', '/').Replace('\', '/')
-    $text = [IO.File]::ReadAllText($f.FullName)
+    $text = (Read-FmsFileDoText ($f.FullName))
     $parseErrors = $null
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$parseErrors)
 
@@ -109,13 +114,13 @@ if ($Report) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselinePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
     Write-Host "assert-script-described: COULD NOT VERIFY - baseline file missing: $baselinePath" -ForegroundColor Yellow
     Write-Host "  Create it with two lines - undescribed count, then undocumented-exit count - from: assert-script-described.ps1 -Report"
     exit 2
 }
 
-$baselineLines = @(Get-Content -LiteralPath $baselinePath | Where-Object { $_.Trim() -ne '' })
+$baselineLines = @(Get-FmsFileDoContent -LiteralPath $baselinePath | Where-Object { $_.Trim() -ne '' })
 if ($baselineLines.Count -lt 2) {
     Write-Host "assert-script-described: COULD NOT VERIFY - baseline needs two numbers, found $($baselineLines.Count)." -ForegroundColor Yellow
     Write-Host "  file: $baselinePath"

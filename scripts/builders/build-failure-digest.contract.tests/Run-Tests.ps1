@@ -31,6 +31,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -54,11 +57,11 @@ $script:testdata = Join-Path $repoRoot 'scripts/builders/testdata'
 
 function Get-Fixture([string]$name) {
     $path = Join-Path $script:testdata $name
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         Assert-That "fixture $name is present" $false "not found at $path"
         return @()
     }
-    return @(Get-Content -LiteralPath $path)
+    return @(Get-FmsFileDoContent -LiteralPath $path)
 }
 
 # Reversal is how rank-beats-order is observed: the same lines, the opposite arrival sequence.

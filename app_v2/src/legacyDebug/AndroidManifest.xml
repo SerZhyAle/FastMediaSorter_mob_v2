@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    legacyDebug manifest overlay.
+    The legacy release shares its id with standard, so the two can never be installed together and the
+    release keeps the Dropbox redirect activity. The debug builds do coexist and share one debug app key;
+    two installed builds claiming the same db-<appKey> scheme trigger the Dropbox SDK security alert, so
+    this one gives the scheme up.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <activity
+            android:name="com.dropbox.core.android.AuthActivity"
+            tools:node="remove" />
+    </application>
+
+</manifest>

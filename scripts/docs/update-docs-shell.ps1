@@ -13,6 +13,9 @@
 # Normalize the hand-maintained portal hubs. Recipe/glossary/index pages use their owning generators.
 [CmdletBinding()]
 param([switch]$Check)
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 $ErrorActionPreference = 'Stop'
 # S4105/S4114: a hub's line endings follow core.autocrlf, not the shell, so -Check compares content only.
 function Test-ShellCurrent([string]$Old, [string]$New) { return ($Old -replace "`r`n", "`n") -ceq ($New -replace "`r`n", "`n") }
@@ -20,19 +23,19 @@ function Test-ShellCurrent([string]$Old, [string]$New) { return ($Old -replace "
 $root = Join-Path $PSScriptRoot '../../documentation'
 $failed = $false
 $designFile = Join-Path $root 'design-system/index.html'
-$designOld = [IO.File]::ReadAllText($designFile)
+$designOld = (Read-FmsFileDoText ($designFile))
 $designNew = ConvertTo-DocumentationShell -Html $designOld -RelativePath 'design-system/index.html' -DocumentationRoot $root
 if ($Check) { if (-not (Test-ShellCurrent $designOld $designNew)) { Write-Host 'OUTDATED: design-system/index.html'; $failed = $true } }
-else { [IO.File]::WriteAllText($designFile, $designNew, [Text.UTF8Encoding]::new($false)) }
+else { (Write-FmsFileDoText ($designFile) ($designNew) ([Text.UTF8Encoding]::new($false))) }
 foreach ($stem in 'index', 'overview') {
     foreach ($suffix in '', '-ru', '-uk') {
         $relative = "$stem$suffix.html"
         $file = Join-Path $root $relative
-        $old = [IO.File]::ReadAllText($file)
+        $old = (Read-FmsFileDoText ($file))
         $new = ConvertTo-DocumentationShell -Html $old -RelativePath $relative -DocumentationRoot $root
         if ($Check) {
             if (-not (Test-ShellCurrent $old $new)) { Write-Host "OUTDATED: $relative"; $failed = $true }
-        } else { [IO.File]::WriteAllText($file, $new, [Text.UTF8Encoding]::new($false)) }
+        } else { (Write-FmsFileDoText ($file) ($new) ([Text.UTF8Encoding]::new($false))) }
     }
 }
 if ($failed) { exit 1 }

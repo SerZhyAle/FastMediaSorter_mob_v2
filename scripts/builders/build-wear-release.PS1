@@ -47,6 +47,9 @@ param(
     [string] $Flavor = 'standard'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 if ([string]::IsNullOrWhiteSpace($VersionName) -xor ($VersionCode -le 0)) {
     Write-Host "Error: -VersionName and -VersionCode must be supplied together." -ForegroundColor Red
     exit 1
@@ -99,15 +102,15 @@ Write-Host "`nBuild Successful!" -ForegroundColor Green
 # Copy to DOWNLOADS folder
 $projectRoot = Resolve-Path "$PSScriptRoot\..\..\"
 $downloadsDir = "$projectRoot\DOWNLOADS"
-if (-not $NoDistribute -and !(Test-Path -Path $downloadsDir)) {
-    New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+if (-not $NoDistribute -and !(Test-FmsFileDoPath -Path $downloadsDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
 }
 
 if ($buildAab) {
     # The Play Wear OS track accepts a bundle only. Kept next to the phone AAB under the same
     # naming scheme so publish-play-release.ps1 can address either by path alone.
     $aabDir = Join-Path $projectRoot "wear\build\outputs\bundle\${Flavor}Release"
-    $aab = Get-ChildItem -Path $aabDir -Filter *.aab -ErrorAction SilentlyContinue |
+    $aab = Get-FmsFileDoChildItem -Path $aabDir -Filter *.aab -ErrorAction SilentlyContinue -File |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $aab) {
         Write-Host "Error: AAB not found in $aabDir" -ForegroundColor Red
@@ -118,7 +121,7 @@ if ($buildAab) {
     }
     else {
         $aabDest = Join-Path $downloadsDir "FastMediaSorter_wear_release.aab"
-        Copy-FileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
+        Copy-FmsFileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
         Write-Host "AAB copied to $aabDest ($([math]::Round($aab.Length / 1MB, 2)) MB)" -ForegroundColor Green
     }
 }
@@ -133,7 +136,7 @@ $apkDir = Join-Path $projectRoot "wear\build\outputs\apk\$Flavor\release"
 $resolvedArtifact = Find-BuildArtifact -Dir $apkDir
 $apkPath = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 
-if (-not $apkPath -or -not (Test-Path -Path $apkPath)) {
+if (-not $apkPath -or -not (Test-FmsFileDoPath -Path $apkPath)) {
     Write-Host "Error: APK not found in $apkDir" -ForegroundColor Red
     exit 1
 }
@@ -146,14 +149,14 @@ if ($NoDistribute) {
 else {
 
 $destName = "FastMediaSorter_wear_release.apk"
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal
 $journalPath = "$downloadsDir\builds_versions.lst"
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $logEntry = "$timestamp | wear-release | $destName"
-Add-Content -Path $journalPath -Value $logEntry
+Add-FmsFileDoText -Path $journalPath -Value $logEntry
 Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

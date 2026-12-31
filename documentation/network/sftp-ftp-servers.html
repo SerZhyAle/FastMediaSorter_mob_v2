@@ -487,14 +487,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>A pinned host key is verified on every connection this resource makes from then on - browsing, thumbnails, playback and its reconnects alike, not only when you press Test Connection. If a server ever answers with a different key than the one you pinned, the app refuses it outright: "This shared folder's server looks different from the one you paired with. Nothing was loaded, to keep you safe." That is what a genuine man-in-the-middle attempt looks like from the inside, and it is also exactly what happens, harmlessly, if a server was reinstalled and issued itself a new key - re-pin it once you are sure it is really the same place.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.sftp-host-key-mismatch"
-                             data-device-profile="phone"
-                             data-screen-state="browse-sftp-host-key-mismatch-error"
-                             data-alt="The message that the shared folder's server looks different from the one you paired with and nothing was loaded"
-                             data-caption="A changed server key is refused, not accepted."
-                             data-title="Screenshot: Host key mismatch"
-                             data-desc="Opening an SFTP resource whose server key differs from the pinned one."></div>
+                        <figure class="doc-figure" data-shot-id="network.sftp-host-key-mismatch">
+                            <img src="../assets/images/network/sftp-host-key-mismatch.png" alt="The message that the shared folder's server looks different from the one you paired with and nothing was loaded" class="doc-screenshot" loading="lazy" />
+                            <figcaption>A changed server key is refused, not accepted.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -544,14 +540,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <ul><li><strong>A folder scan that cannot finish says so.</strong> Scanning an SFTP folder ends in bounded time even when the network changes mid-scan or a connection goes half-open - "The folder is taking too long to load. Check your network and try again." instead of a spinner that never stops.</li><li><strong>A server that was just unreachable is not retried the hard way every time.</strong> For a short cooldown after a failed connection, the app answers fast instead of making every thumbnail or file wait through a full connection timeout again.</li></ul>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.sftp-folder-load-timeout"
-                             data-device-profile="phone"
-                             data-screen-state="browse-sftp-folder-load-timeout"
-                             data-alt="The file browser on an SFTP folder showing that the folder is taking too long to load, with the advice to check the network and try again"
-                             data-caption="A scan that cannot finish says so instead of spinning."
-                             data-title="Screenshot: Folder load timeout"
-                             data-desc="Browse on an SFTP resource after the network dropped mid-scan."></div>
+                        <figure class="doc-figure" data-shot-id="network.sftp-folder-load-timeout">
+                            <img src="../assets/images/network/sftp-folder-load-timeout.png" alt="The file browser on an SFTP folder showing that the folder is taking too long to load, with the advice to check the network and try again" class="doc-screenshot" loading="lazy" />
+                            <figcaption>A scan that cannot finish says so instead of spinning.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

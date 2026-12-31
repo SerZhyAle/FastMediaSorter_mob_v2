@@ -97,13 +97,18 @@ param(
     [switch]$NoCache
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gradlew = Join-Path $repoRoot 'gradlew.bat'
 
-if (-not (Test-Path $gradlew)) {
+if (-not (Test-FmsFileDoPath $gradlew)) {
     Write-Host "assert-detekt: FAIL - gradlew.bat not found at $gradlew" -ForegroundColor Red
     exit 2
 }
@@ -144,8 +149,8 @@ function Get-DetektTreeFingerprint {
 
     foreach ($m in $Modules) {
         $srcRoot = Join-Path $RepoRoot "$m/src"
-        if (Test-Path $srcRoot) {
-            foreach ($f in (Get-ChildItem $srcRoot -Recurse -File -Include '*.kt', '*.kts' -ErrorAction SilentlyContinue)) {
+        if (Test-FmsFileDoPath $srcRoot) {
+            foreach ($f in (Get-FmsFileDoChildItem $srcRoot -Recurse -File -Include '*.kt', '*.kts' -ErrorAction SilentlyContinue)) {
                 $entries.Add(('{0}|{1}|{2}' -f $f.FullName, $f.Length, $f.LastWriteTimeUtc.Ticks))
             }
         }
@@ -159,7 +164,7 @@ function Get-DetektTreeFingerprint {
     }
     foreach ($rel in $extras) {
         $p = Join-Path $RepoRoot $rel
-        if (Test-Path $p) {
+        if (Test-FmsFileDoPath $p) {
             $item = Get-Item $p
             $entries.Add(('{0}|{1}|{2}' -f $item.FullName, $item.Length, $item.LastWriteTimeUtc.Ticks))
         }
@@ -177,11 +182,11 @@ function Get-DetektTreeFingerprint {
 $cacheKey = $null
 if (-not $NoCache) {
     $cacheKey = Get-DetektTreeFingerprint -RepoRoot $repoRoot -Modules $reportModules
-    if (Test-Path $cachePath) {
+    if (Test-FmsFileDoPath $cachePath) {
         # A corrupt or half-written cache must never block the gate: any failure here falls
         # through to a real gradle run, which is the same answer the cache was standing in for.
         try {
-            $cached = Get-Content $cachePath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+            $cached = Get-FmsFileDoContent $cachePath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
             $props = @($cached.PSObject.Properties.Name)
             if (($props -contains 'fingerprint') -and ($props -contains 'verdict') -and ($props -contains 'utc') -and
                 $cached.fingerprint -eq $cacheKey -and $cached.verdict -eq 'clean') {
@@ -255,12 +260,14 @@ try {
     $reportStamps = @{}
     foreach ($m in $reportModules) {
         $rp = Join-Path $repoRoot "$m/build/reports/detekt/detekt.xml"
-        $reportStamps[$m] = if (Test-Path $rp) { (Get-Item $rp).LastWriteTimeUtc } else { $null }
+        $reportStamps[$m] = if (Test-FmsFileDoPath $rp) { (Get-FmsFileDoItemFact $rp).LastWriteTimeUtc } else { $null }
     }
 }
 finally {
     Pop-Location
-    Exit-AgentLock -Name 'Build' -Domains $detektDomains
+    $detektLockExit = if ($null -ne $exit) { [int]$exit } else { 2 }
+    $global:LASTEXITCODE = $detektLockExit
+    Exit-AgentLock -Name 'Build' -Domains $detektDomains -ExitCode $detektLockExit
 }
 
 if ($timedOut) {
@@ -282,13 +289,13 @@ if ($exit -eq 0) {
         if ($postKey -eq $cacheKey) {
             try {
                 $dir = Split-Path -Parent $cachePath
-                if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+                if (-not (Test-FmsFileDoPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
                 [PSCustomObject]@{
                     fingerprint = $cacheKey
                     verdict     = 'clean'
                     modules     = $reportModules
                     utc         = (Get-Date).ToUniversalTime().ToString('o')
-                } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $cachePath -Encoding UTF8
+                } | ConvertTo-Json -Depth 3 | Set-FmsFileDoContent -LiteralPath $cachePath -Encoding UTF8
             }
             catch {
                 # Failing to persist the cache costs a future re-run, nothing else. The verdict
@@ -324,7 +331,7 @@ if ($ChangedFiles -and $ChangedFiles.Count -gt 0) {
     $normalizedChanges = @($ChangedFiles |
         ForEach-Object { $_ -split ',' } |
         ForEach-Object { $_.Trim() } |
-        Where-Object { $_ -and (Test-Path $_) })
+        Where-Object { $_ -and (Test-FmsFileDoPath $_) })
     $staleModules = @($reportModules | Where-Object {
             $module = $_
             $stamp = $reportStamps[$module]
@@ -338,7 +345,7 @@ if ($ChangedFiles -and $ChangedFiles.Count -gt 0) {
                 })
             if ($moduleChanges.Count -eq 0) { return $false }
             $newestChange = ($moduleChanges |
-                ForEach-Object { (Get-Item $_).LastWriteTimeUtc } |
+                ForEach-Object { (Get-FmsFileDoItemFact $_).LastWriteTimeUtc } |
                 Measure-Object -Maximum).Maximum
             $null -eq $stamp -or ($newestChange -and $stamp -lt $newestChange)
         })

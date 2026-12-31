@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.core.playback.resilience
 
 import androidx.media3.common.PlaybackException
+import com.sza.streams.catalog.StreamAudioFailure
+import com.sza.streams.catalog.StreamFailureClass
 
 /**
  * S5508, STREAM-BANK 2.17 item AL: playback surface reported in the redacted failure report.
@@ -87,6 +89,7 @@ enum class StreamFailureCode(val wireName: String) {
             StreamFailureReason.UNTRUSTED_CERTIFICATE -> UNTRUSTED_CERTIFICATE
             StreamFailureReason.REFUSED -> REFUSED
             StreamFailureReason.UNREACHABLE -> UNREACHABLE
+            StreamFailureReason.DECODER -> DECODER_ERROR
             null -> null
         }
 

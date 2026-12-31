@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.databinding.ActivityMainBinding
 import com.sza.fastmediasorter.databinding.ViewMainProgramsPanelBinding
 import com.sza.fastmediasorter.databinding.ViewMainStreamsPanelBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.port.MediaAddressResolver
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.StreamResumeStateRepository
@@ -49,6 +50,8 @@ class MainHelperFactory @Inject constructor(
     private val clearResumeStateUseCase: ClearResumeStateUseCase,
     // S1152: last-active-stream store, read by the resume helper to resume a stream on cold start.
     private val streamResumeStateRepository: StreamResumeStateRepository,
+    // Lets the resume helper ask a content provider for a target that has no filesystem path.
+    private val mediaAddressResolver: MediaAddressResolver,
     // S2673: the one chain that answers whether a sub-program route is live. Held here rather than in
     // the host, because Rule 3 keeps domain dependencies out of an Activity - which is why S1329 built
     // this factory in the first place.
@@ -115,6 +118,7 @@ class MainHelperFactory @Inject constructor(
         getResumeStateUseCase = getResumeStateUseCase,
         clearResumeStateUseCase = clearResumeStateUseCase,
         streamResumeStateRepository = streamResumeStateRepository,
+        mediaAddressResolver = mediaAddressResolver,
     )
 
     fun createPanelItemActionsManager(

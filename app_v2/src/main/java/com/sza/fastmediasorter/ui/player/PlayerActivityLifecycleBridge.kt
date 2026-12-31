@@ -16,6 +16,7 @@ internal class PlayerActivityLifecycleBridge(private val activity: PlayerActivit
     fun observeData() {
         activity.observerManager = PlayerObserverManager(activity, activity.playerHostFactory.settingsRepository)
         activity.observerManager.startObserving()
+        activity.collectOnLifecycle(activity.viewModel.consentGate.requests) { activity.openViewModelConsent(it) }
         activity.collectOnLifecycle(activity.playerHostFactory.observeTvProfile()) { tvProfile ->
             if (activity.isTvProfile != tvProfile) {
                 activity.isTvProfile = tvProfile

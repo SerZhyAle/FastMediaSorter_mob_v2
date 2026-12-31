@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.09.15 16:18</sub>
+<sub class="doc-stamp">26.12.29 01:06</sub>
 
 # Agent Cost Playbook
 
@@ -36,7 +36,7 @@ The largest cost axis. Default to inline; spawning is the exception, not the ref
 
 **Hard rule:** never spawn a subagent for a lookup you could resolve inline. A subagent runs its own request fleet; its setup cost dominates a cheap lookup. When you do spawn, the agent's final message is the result you keep - relay the conclusion, not the file dumps.
 
-**Subagent MCP isolation:** a subagent is defined by a `.claude/agents/*.md` file and spawned with the `Agent` tool's `subagent_type`; there is no `define_subagent` tool, so the allowlist can only be written in that file. Always supply an explicit `tools:` frontmatter allowlist that omits MCP tool names, unless the subagent specifically needs to execute exploratory UI walks on the device (highly rare). This prevents spawning duplicate Node/MCP server processes. (S1348: `enable_mcp_tools` is not a real Claude Code option - do not use it; two fictional API names in one line is how that error kept propagating.)
+**Subagent MCP isolation:** a subagent is defined by a `.claude/agents/*.md` file and spawned with the `Agent` tool's `subagent_type`; there is no `define_subagent` tool, so the allowlist can only be written in that file. Always supply an explicit `tools:` frontmatter allowlist whose only MCP tool names are FileDO ones (read-only for a read-only role); other MCP tools only when the subagent specifically needs to execute exploratory UI walks on the device (highly rare). This prevents spawning duplicate Node/MCP server processes. (S1348: `enable_mcp_tools` is not a real Claude Code option - do not use it; two fictional API names in one line is how that error kept propagating.)
 
 **Command frontmatter does not route (S1341, 2026-08-01).** A `model:` key in a `.claude/commands/*.md` file's frontmatter has no routing effect in this harness - only `.claude/agents/*.md` frontmatter and the Workflow tool's `opts.model` field actually select a model. Evidence: 115 of 115 measured command invocations kept the session model regardless of the command's own frontmatter. 14 command files carried a dead `model: sonnet` line for this reason until S1341 removed it - do not add one back expecting it to route anything.
 
@@ -172,7 +172,7 @@ Maestro MCP results stay sticky in context for the rest of the session, so every
 `model:` frontmatter is already honored and in active use, so cheaper tiers are a mechanical lever, not a wish:
 
 - Commands already on `sonnet`: `arc`, `catalog`, `log-reader`, `spec-arc`, `spec-check`, `spec-sweep`, `verify`.
-- Agents: `android-solution-researcher` + `friendly-android-doc-writer` = `sonnet`; `android-kotlin-developer` + `android-rd-specialist` = `inherit`.
+- Agents: `android-solution-researcher`, `friendly-android-doc-writer`, `android-device-operator`, `repo-mechanic` and, as a trial (FMSAND-5713), `android-kotlin-developer` = `sonnet`; `android-rd-specialist` = `opus`. A hard task names `opus` in the spawn call of `android-kotlin-developer`; one step back is `model: opus` in its frontmatter.
 
 Levers:
 

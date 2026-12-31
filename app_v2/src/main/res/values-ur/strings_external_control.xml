@@ -107,7 +107,6 @@
     <string name="remote_command_verb_schedule_remove_task">شیڈول کردہ کام ہٹائیں: %1$s</string>
     <string name="external_control_program_fms_wear">Fast Media Sorter &amp; Organizer برائے گھڑی</string>
     <string name="external_control_summary_controllers">%1$d/%2$d کو اجازت - %3$d آن لائن</string>
-    <string name="external_control_summary_targets">%1$d آن لائن - %2$d</string>
     <string name="external_control_class_other">دیگر کمانڈز</string>
     <string name="remote_command_verb_device_lock">آلہ لاک کریں</string>
     <string name="remote_command_verb_device_screen_off">اسکرین بند کریں</string>
@@ -253,4 +252,14 @@
     <string name="external_control_t3_empty_channel">ابھی کوئی دوسرا آلہ کمانڈز نہیں بھیج سکتا۔ اس پر اسی تبادلہ اکاؤنٹ یا Google اکاؤنٹ سے سائن ان کریں۔</string>
     <string name="external_control_power_title">%1$s کی درخواست: %2$s</string>
     <string name="external_control_power_countdown">%1$d سیکنڈ میں چلے گا۔ روکنے کے لیے منسوخ کریں۔</string>
+    <string name="external_control_new_devices">نئے آلات (ڈیفالٹ)</string>
+    <string name="external_control_bulk_all_to_all">تمام آلات کو سب کچھ کرنے کی اجازت دیں</string>
+    <string name="external_control_bulk_all_to_all_body">فہرست کے تمام آلات اور اس اکاؤنٹ میں شامل ہونے والے نئے آلات آپ سے پوچھے بغیر اس آلے پر یہ کمانڈز چلائیں گے: %1$s۔</string>
+    <string name="external_control_summary_targets_of">%2$d میں سے %1$d آن لائن</string>
+    <string name="external_control_list_not_permitted">یہ پروگرام اس آلے سے کمانڈز قبول نہیں کرتا۔ اس پروگرام کی ترتیبات میں لسننگ آن کریں اور اس آلے کو اجازت دیں۔</string>
+    <plurals name="external_control_summary_commands">
+        <item quantity="one">%1$d کمانڈ</item>
+        <item quantity="other">%1$d کمانڈز</item>
+    </plurals>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer برائے گھڑی</string>
 </resources>

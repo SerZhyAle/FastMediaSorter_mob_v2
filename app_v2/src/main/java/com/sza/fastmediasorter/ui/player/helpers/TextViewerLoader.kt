@@ -121,8 +121,7 @@ internal class TextViewerLoader(
                             error.rethrowIfCancellation()
                             withContext(Dispatchers.Main) {
                                 if (generation == loadGeneration) {
-                                    setTextLoadSpinner(false)
-                                    showError(context.getString(R.string.text_file_load_failed))
+                                    showLoadFailure(context.getString(R.string.text_file_load_failed))
                                 }
                             }
                             return@launch
@@ -132,8 +131,7 @@ internal class TextViewerLoader(
                 if (!file.exists() && deferredStaged == null) {
                     withContext(Dispatchers.Main) {
                         if (generation == loadGeneration) {
-                            setTextLoadSpinner(false)
-                            showError(context.getString(R.string.text_file_not_found))
+                            showLoadFailure(context.getString(R.string.text_file_not_found))
                         }
                     }
                     return@launch
@@ -208,8 +206,7 @@ internal class TextViewerLoader(
                 e.errorUnlessCancellation("Error loading text file")
                 withContext(Dispatchers.Main) {
                     if (generation == loadGeneration) {
-                        setTextLoadSpinner(false)
-                        showError(context.getString(R.string.text_file_display_error))
+                        showLoadFailure(context.getString(R.string.text_file_display_error))
                     }
                 }
             } finally {
@@ -256,6 +253,13 @@ internal class TextViewerLoader(
         setTextLoadSpinner(false)
         safeViews.tvTextEncodingIndicator.text = charset.name()
         contentNotices.refuse()
+    }
+
+    private fun showLoadFailure(message: String) {
+        setTextLoadSpinner(false)
+        safeViews.tvTextContent.text = message
+        safeViews.textPageNavigation.isVisible = false
+        showError(message)
     }
 
     private companion object {

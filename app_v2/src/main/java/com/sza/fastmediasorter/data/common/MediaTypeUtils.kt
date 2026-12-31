@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.common
 
 import com.sza.fastmediasorter.data.security.fdsec.FdSecFormat
+import com.sza.fastmediasorter.domain.model.MediaExtensions
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.usecase.SizeFilter
 import com.sza.fastmediasorter.util.BinaryFileTypeDetector
@@ -16,7 +17,7 @@ object MediaTypeUtils {
     val AUDIO_EXTENSIONS = setOf(
         "mp3", "m4a", "flac", "aac", "ogg", "wma", "opus",
         "amr", "awb", "ac3", "ec3", "ac4", "adts", "thd", "mka",
-        "oga", "caf", "alac", "mia", "mid", "midi", "wav", "wave"
+        "oga", "caf", "alac", "mia", "mid", "midi"
     )
     val TEXT_EXTENSIONS = setOf(
         // Plain text and documentation
@@ -114,6 +115,8 @@ object MediaTypeUtils {
         val type = getMediaType(fileName)
         return when {
             type != null -> type
+            isAllFilesMode && !isBrowsingJunk(fileName) && MediaExtensions.isUnsupportedAudioPath(fileName) ->
+                MediaType.BINARY_OTHER
             isAllFilesMode && !isBrowsingJunk(fileName) -> MediaType.TEXT
             else -> null
         }
@@ -133,6 +136,7 @@ object MediaTypeUtils {
             normalizedMimeType == "image/gif" -> MediaType.GIF
             normalizedMimeType.startsWith("image/") -> MediaType.IMAGE
             normalizedMimeType.startsWith("video/") -> MediaType.VIDEO
+            MediaExtensions.isUnsupportedAudioMime(normalizedMimeType) -> null
             normalizedMimeType.startsWith("audio/") -> MediaType.AUDIO
             normalizedMimeType == "text/plain" || normalizedMimeType == "application/json" || normalizedMimeType == "text/xml" -> MediaType.TEXT
             normalizedMimeType == "application/pdf" -> MediaType.PDF
@@ -143,8 +147,12 @@ object MediaTypeUtils {
     }
 
     /** MIME-first, extension fallback. Covers cases where SAF / cloud providers return null or non-standard MIME. */
-    fun getMediaTypeFromMimeOrExtension(mimeType: String?, fileName: String): MediaType? =
-        getMediaTypeFromMime(mimeType) ?: getMediaType(fileName)
+    fun getMediaTypeFromMimeOrExtension(mimeType: String?, fileName: String): MediaType? {
+        if (MediaExtensions.isUnsupportedAudioMime(mimeType) || MediaExtensions.isUnsupportedAudioPath(fileName)) {
+            return null
+        }
+        return getMediaTypeFromMime(mimeType) ?: getMediaType(fileName)
+    }
 
     /** Browsing form of [getMediaTypeFromMimeOrExtension]: a junk name is dropped even when its MIME is known. */
     fun getBrowsableMediaType(mimeType: String?, fileName: String): MediaType? =
@@ -161,6 +169,8 @@ object MediaTypeUtils {
         isAllFilesMode: Boolean
     ): MediaType? = when {
         isBrowsingJunk(fileName) -> null
+        MediaExtensions.isUnsupportedAudioMime(mimeType) || MediaExtensions.isUnsupportedAudioPath(fileName) ->
+            if (isAllFilesMode) MediaType.BINARY_OTHER else null
         else -> getMediaTypeFromMimeOrExtension(mimeType, fileName)
             ?: getMediaTypeForAllFiles(fileName, isAllFilesMode)
     }

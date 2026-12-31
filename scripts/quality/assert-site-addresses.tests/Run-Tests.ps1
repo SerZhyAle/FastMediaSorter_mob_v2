@@ -28,9 +28,14 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path $RepoRoot 'scripts/quality/assert-site-addresses.ps1'
-if (-not (Test-Path -LiteralPath $gate)) { Write-Error "missing: $gate" -ErrorAction Continue; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $gate)) { Write-Error "missing: $gate" -ErrorAction Continue; exit 2 }
 
 $script:failures = 0
 function Assert-That([bool]$Condition, [string]$Name) {
@@ -45,8 +50,8 @@ function Invoke-Gate([string]$Root, [string]$Dimension = 'held-addresses') {
 
 function Write-Text([string]$Root, [string]$Relative, [string]$Text) {
     $path = Join-Path $Root $Relative
-    $null = New-Item -ItemType Directory -Force (Split-Path -Parent $path)
-    [IO.File]::WriteAllText($path, $Text, [Text.UTF8Encoding]::new($false))
+    $null = New-FmsFileDoItem -ItemType Directory -Force (Split-Path -Parent $path)
+    (Write-FmsFileDoText ($path) ($Text) ([Text.UTF8Encoding]::new($false)))
 }
 
 . (Join-Path $RepoRoot 'scripts/docs/lib/site-base.ps1')
@@ -55,7 +60,7 @@ $canonical = Get-SiteBaseUrl -RepoRoot $RepoRoot
 
 function New-Site {
     $root = Join-Path ([IO.Path]::GetTempPath()) ("site-held-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    $null = New-Item -ItemType Directory -Force $root
+    $null = New-FmsFileDoItem -ItemType Directory -Force $root
     Write-Text $root 'index.html' "<html></html>`n"
     Write-Text $root 'documentation/index.html' "<html></html>`n"
     foreach ($suffix in '', '-ru', '-uk') { Write-Text $root "documentation/demo/page$suffix.html" "<html></html>`n" }
@@ -84,7 +89,7 @@ function Write-List([string]$Root, [string[]]$Extra = @()) {
 
 function New-SchemeSite([string[]]$Pages, [string]$Redirects = '') {
     $root = Join-Path ([IO.Path]::GetTempPath()) ("site-scheme-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    $null = New-Item -ItemType Directory -Force $root
+    $null = New-FmsFileDoItem -ItemType Directory -Force $root
     Write-Text $root '_data/languages.yml' "- code: en`n  slug: en`n- code: ru`n  slug: ru`n- code: uk`n  slug: uk`n- code: zh-Hans`n  slug: zh-hans`n"
     Write-Text $root 'docs/site-address-groups.json' ('{"languages_source":"_data/languages.yml","groups":[' +
         '{"id":"landing","match":"^(index|nolegal)(-[a-z0-9-]+)?\\.html$","form":"-<lang>"},' +
@@ -104,19 +109,19 @@ try {
 
     Write-Host 'case: held address whose page is missing'
     $site = New-Site; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'documentation/demo/page.html')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'documentation/demo/page.html') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "'documentation/demo/page\.html' \(held by app/Links\.kt\) answers no published page") 'gate refuses a held address no page answers'
 
     Write-Host 'case: new literal the list lacks'
     $site = New-Site; $sites.Add($site)
-    Add-Content -LiteralPath (Join-Path $site 'app/Links.kt') "val more = `"$base/documentation/new.html`""
+    Add-FmsFileDoContent -LiteralPath (Join-Path $site 'app/Links.kt') "val more = `"$base/documentation/new.html`""
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "'documentation/new\.html' is held by app/Links\.kt but is not in docs/site-held-addresses\.jsonl") 'gate refuses an address the list lacks'
 
     Write-Host 'case: new canonical URL the list lacks'
     $site = New-Site; $sites.Add($site)
-    Add-Content -LiteralPath (Join-Path $site 'app/Links.kt') "val more = `"$canonical/documentation/new.html`""
+    Add-FmsFileDoContent -LiteralPath (Join-Path $site 'app/Links.kt') "val more = `"$canonical/documentation/new.html`""
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "'documentation/new\.html' is held by app/Links\.kt") 'gate checks the custom-host URL'
 
@@ -135,26 +140,26 @@ try {
     Write-Host 'case: holder pattern that matches nothing'
     $site = New-Site; $sites.Add($site)
     $list = Join-Path $site 'docs/site-held-addresses.jsonl'
-    [IO.File]::WriteAllText($list, ([IO.File]::ReadAllText($list) -replace '"address":"documentation/index.html","holders":\["app/Links.kt"\]', '"address":"documentation/index.html","holders":["app/Links.kt","docs/none.md"]'))
+    (Write-FmsFileDoText ($list) (((Read-FmsFileDoText ($list)) -replace '"address":"documentation/index.html","holders":\["app/Links.kt"\]', '"address":"documentation/index.html","holders":["app/Links.kt","docs/none.md"]')))
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "holder 'docs/none\.md' of 'documentation/index\.html' matches no file") 'gate refuses a holder pattern that matches no carrier'
 
     Write-Host 'case: held address that is a forwarder'
     $site = New-Site; $sites.Add($site)
-    Add-Content -LiteralPath (Join-Path $site 'docs/site-redirects.jsonl') '{"from_path":"documentation/index.html","to_path":"documentation/demo/page.html","reason":"test","ticket":"S0001","date":"2026-10-06"}'
+    Add-FmsFileDoContent -LiteralPath (Join-Path $site 'docs/site-redirects.jsonl') '{"from_path":"documentation/index.html","to_path":"documentation/demo/page.html","reason":"test","ticket":"S0001","date":"2026-10-06"}'
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "'documentation/index\.html' is a forwarder, not a page; repoint the holder to 'documentation/demo/page\.html'") 'gate refuses a held forwarder and names its target'
 
     Write-Host 'case: resolver page without a translation'
     $site = New-Site; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'documentation/demo/page-uk.html')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'documentation/demo/page-uk.html') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "has no published 'uk' sibling 'documentation/demo/page-uk\.html'") 'gate refuses a resolver page whose declared translation is missing'
 
     Write-Host 'case: resolver language set differs from the list'
     $site = New-Site; $sites.Add($site)
     $list = Join-Path $site 'docs/site-held-addresses.jsonl'
-    [IO.File]::WriteAllText($list, ([IO.File]::ReadAllText($list) -replace '"languages":\["ru","uk"\]', '"languages":["ru"]'))
+    (Write-FmsFileDoText ($list) (((Read-FmsFileDoText ($list)) -replace '"languages":\["ru","uk"\]', '"languages":["ru"]')))
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "translates 'ru,uk' but the list says 'ru'") 'gate refuses a language set that differs from the list'
 
@@ -195,7 +200,7 @@ try {
 
     Write-Host 'case: locale-scheme - missing declaration'
     $site = New-SchemeSite @('docs/FAQ.html'); $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'docs/site-address-groups.json')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'docs/site-address-groups.json') -Permanent
     $r = Invoke-Gate $site 'locale-scheme'
     Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY') 'locale-scheme exits 2 and says COULD NOT VERIFY when the declaration is missing'
 
@@ -231,11 +236,11 @@ try {
 
     Write-Host 'case: the list is missing'
     $site = New-Site; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'docs/site-held-addresses.jsonl')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'docs/site-held-addresses.jsonl') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY') 'gate exits 2 and says COULD NOT VERIFY when the list is missing'
 } finally {
-    foreach ($s in $sites) { Remove-Item -LiteralPath $s -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $sites -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) { Write-Host "assert-site-addresses tests: FAIL ($script:failures)" -ForegroundColor Red; exit 1 }

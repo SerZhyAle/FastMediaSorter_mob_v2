@@ -5,22 +5,21 @@ import com.google.gson.annotations.SerializedName
 /**
  * Strongly-typed wrapper for a Google OAuth 2.0 scope URI.
  *
- * Per strategic S0200 / S0639: the full Drive scopes defined here (DRIVE, DRIVE_READONLY) are
- * RESTRICTED scopes, deliberately accepted as the core cloud-browsing feature. Published builds
- * are subject to Google restricted-scope OAuth App Verification (brand + scope verification,
- * Limited Use compliance, published privacy policy).
+ * Per Google's 2026-12-21 reply (`FMSAND-0639`), the full Drive scopes defined here
+ * ([DRIVE], [DRIVE_READONLY]) are RESTRICTED scopes requiring annual ADA-CASA AL1 security
+ * assessment even for purely client-only applications with no developer backend.
  *
- * They are NOT subject to the annual CASA security assessment. Per Google's restricted-scope
- * policy, CASA is required only for apps that "store or transmit restricted scope data on
- * servers" - i.e. that can access the data from or through a developer/third-party server. This
- * app handles Drive data strictly client-side (device <-> Google APIs only, no backend), which
- * keeps it out of CASA scope. That client-only data flow is a load-bearing invariant:
- * introducing any server-side storage/transmission of Drive data would trigger CASA and must go
- * through a separate ticket. No ADDITIONAL restricted scopes (Gmail, Photos, YouTube user-data)
- * may be added here without an explicit separate ticket either.
+ * Channel separation is enforced through [GoogleDriveScopePolicy]:
+ * - Play flavors (`standard`, `photos`, `legacy`, `xr`) request only non-sensitive [DRIVE_FILE]
+ *   plus [DRIVE_APPDATA] and identity scopes (`src/driveFullScopeDisabled`), avoiding CASA.
+ * - Sideload flavors (`noLegal`, `vr`) retain [DRIVE], [DRIVE_READONLY], and [DRIVE_APPDATA]
+ *   (`src/driveFullScope`) against a separate unverified Google Cloud project.
+ *
+ * No additional restricted scopes (Gmail, Photos, YouTube user-data) may be added here without
+ * an explicit separate ticket.
  *
  * @see <a href="https://developers.google.com/identity/protocols/oauth2/scopes">Google OAuth 2.0 Scopes</a>
- * @see <a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification">Restricted scope verification (CASA trigger wording)</a>
+ * @see <a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification">Restricted scope verification</a>
  */
 // S1657: a scope reaches Gson boxed, as an element of PrimaryGoogleAccount.grantedScopes, so what is written
 // to the encrypted preferences is this class's backing field and not the scope URI on its own. The field name
@@ -28,11 +27,20 @@ import com.google.gson.annotations.SerializedName
 // pinning it is the same fix as on the enclosing model, applied where the name actually travels.
 @JvmInline value class GoogleScope(@SerializedName("value") val value: String) {
     companion object {
-        /** Full read-write access to user's Drive. RESTRICTED scope (per Google): subject to restricted-scope OAuth App Verification. CASA does not apply - client-only data flow, see class KDoc. */
+        /**
+         * Full read-write access to user's Drive. RESTRICTED scope requiring annual ADA-CASA AL1
+         * (even for client-only apps, per Google's 2026-12-21 reply). Sideload flavors only.
+         */
         val DRIVE = GoogleScope("https://www.googleapis.com/auth/drive")
 
-        /** Read-only access to user's Drive metadata + content. RESTRICTED scope (per Google): subject to restricted-scope OAuth App Verification. CASA does not apply - client-only data flow, see class KDoc. */
+        /**
+         * Read-only access to user's Drive metadata + content. RESTRICTED scope requiring annual
+         * ADA-CASA AL1 (even for client-only apps, per Google's 2026-12-21 reply). Sideload flavors only.
+         */
         val DRIVE_READONLY = GoogleScope("https://www.googleapis.com/auth/drive.readonly")
+
+        /** Non-sensitive per-file access to files created or opened by this app (no CASA required). */
+        val DRIVE_FILE = GoogleScope("https://www.googleapis.com/auth/drive.file")
 
         /**
          * S3040: the app's own isolated `appDataFolder` space. NOT a restricted or sensitive scope

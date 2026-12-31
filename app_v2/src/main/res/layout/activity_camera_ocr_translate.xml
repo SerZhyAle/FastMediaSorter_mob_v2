@@ -299,8 +299,23 @@
         android:visibility="gone"
         tools:visibility="gone">
 
-        <!-- S1042: no crop hint - the crop frame + OK button are self-explanatory, and the removed
-             two-line hint was pushing the preview so its bottom edge hid under the bottom command bar. -->
+        <!-- Single-line hint above the weighted preview so first-time users know corners are draggable
+             without pushing the preview bottom edge under the action bar. -->
+        <TextView
+            android:id="@+id/tvCropHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="@dimen/padding_normal"
+            android:paddingTop="@dimen/padding_small"
+            android:paddingEnd="@dimen/padding_normal"
+            android:paddingBottom="@dimen/margin_small"
+            android:text="@string/camera_ocr_crop_hint"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
+            android:textColor="@color/camera_ocr_text_secondary" />
+
         <FrameLayout
             android:id="@+id/cropPreviewContainer"
             android:layout_width="match_parent"
@@ -375,10 +390,12 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCropOcrLang"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="48dp"
+                    android:layout_weight="1"
                     android:clickable="true"
                     android:contentDescription="@string/camera_ocr_crop_lang_ocr_desc"
+                    android:ellipsize="end"
                     android:focusable="true"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
@@ -387,12 +404,12 @@
                     android:minHeight="48dp"
                     android:nextFocusLeft="@+id/btnCropRetry"
                     android:nextFocusRight="@+id/btnCropTargetLang"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
+                    android:paddingStart="@dimen/padding_small"
+                    android:paddingEnd="@dimen/padding_small"
                     android:textColor="@color/camera_ocr_text_primary"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     app:strokeColor="@color/camera_ocr_stroke"
-                    tools:text="🌐 AUTO" />
+                    tools:text="Auto" />
 
                 <ImageView
                     android:id="@+id/ivCropLangArrow"
@@ -407,10 +424,12 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCropTargetLang"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="48dp"
+                    android:layout_weight="1"
                     android:clickable="true"
                     android:contentDescription="@string/camera_ocr_crop_lang_target_desc"
+                    android:ellipsize="end"
                     android:focusable="true"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
@@ -419,12 +438,12 @@
                     android:minHeight="48dp"
                     android:nextFocusLeft="@+id/btnCropOcrLang"
                     android:nextFocusRight="@+id/btnCropConfirm"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
+                    android:paddingStart="@dimen/padding_small"
+                    android:paddingEnd="@dimen/padding_small"
                     android:textColor="@color/camera_ocr_text_primary"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     app:strokeColor="@color/camera_ocr_stroke"
-                    tools:text="🇷🇺 RU" />
+                    tools:text="Русский" />
 
             </LinearLayout>
 

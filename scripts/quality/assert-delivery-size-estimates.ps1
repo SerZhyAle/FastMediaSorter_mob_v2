@@ -73,6 +73,9 @@ param(
     [double]$TolerancePercent = 25.0
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -91,12 +94,12 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $inventoryPath = Join-Path $repoRoot 'app_v2/src/main/java/com/sza/fastmediasorter/data/delivery/DeliverableInventoryImpl.kt'
 $releaseTag = 'delivery-so-v1'
 
-if (-not (Test-Path $inventoryPath)) {
+if (-not (Test-FmsFileDoPath $inventoryPath)) {
     Write-Host "assert-delivery-size-estimates: COULD NOT VERIFY - not found: $inventoryPath" -ForegroundColor Yellow
     exit 2
 }
 
-$source = Get-Content -Path $inventoryPath -Raw
+$source = Get-FmsFileDoContent -Path $inventoryPath -Raw
 
 function Read-LongConstant {
     param([string]$Pattern, [string]$Label)
@@ -145,15 +148,15 @@ if ($missing.Count -gt 0) {
 if ($PSBoundParameters.ContainsKey('GhPath')) {
     # An explicit path is taken as the whole answer, so a test can state "no gh" without depending on
     # what the machine has installed.
-    $ghPath = if ($GhPath -and (Test-Path -LiteralPath $GhPath)) { $GhPath } else { $null }
+    $ghPath = if ($GhPath -and (Test-FmsFileDoPath -LiteralPath $GhPath)) { $GhPath } else { $null }
 }
 else {
-    $ghCommand = Get-Command gh -ErrorAction SilentlyContinue
+    $ghCommand = Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue
     $ghPath = if ($ghCommand) { $ghCommand.Source } else { $null }
     if (-not $ghPath) {
         foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }) {
             $candidate = Join-Path $root 'GitHub CLI\gh.exe'
-            if (Test-Path $candidate) { $ghPath = $candidate; break }
+            if (Test-FmsFileDoPath $candidate) { $ghPath = $candidate; break }
         }
     }
 }

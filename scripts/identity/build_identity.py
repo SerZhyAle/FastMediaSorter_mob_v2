@@ -40,6 +40,9 @@ except ImportError:
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from identity_family import FAMILY_DIR, HINTED, Family, insert, paths, view  # noqa: E402
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'utils'))
+from filedo_cli import list_folders  # noqa: E402
+
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 IDENTITY = 'assets/identity'
 MASTER = f'{IDENTITY}/master/mark.svg'
@@ -218,7 +221,7 @@ COMPOSED = [
 def _composed():
     """COMPOSED plus one app.splash row per drawable folder generate-splash-brand.ps1 writes into."""
     res = 'app_v2/src/main/res'
-    splash = sorted(f'{res}/{d}/ic_splash_app_brand.xml' for d in os.listdir(_abs(res))
+    splash = sorted(f'{res}/{d}/ic_splash_app_brand.xml' for d in map(os.path.basename, list_folders(_abs(res)))
                     if d == 'drawable' or d.startswith('drawable-')
                     if os.path.exists(_abs(f'{res}/{d}/ic_splash_app_brand.xml')))
     return COMPOSED + [('app.splash', p, 'scripts/utils/generate-splash-brand.ps1') for p in splash]

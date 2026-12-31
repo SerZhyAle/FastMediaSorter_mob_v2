@@ -252,6 +252,7 @@
          belongs to its own ticket, not to a literal-removal pass. -->
     <color name="player_overlay_text_secondary">#B0FFFFFF</color>
     <color name="player_overlay_divider">#40FFFFFF</color>
+    <color name="mini_now_playing_pill_background">#DD000000</color>
     <color name="player_panel_dark_grey">#E0303030</color>
     <color name="text_find_panel_background">#FF303030</color>
     <color name="text_find_match_background">#66FFD54F</color>
@@ -317,7 +318,7 @@
     <color name="activity_player_unified_btnVolumeUp_background">@color/player_overlay_light</color>
     <color name="activity_player_unified_toolbar_background">@color/player_overlay_light</color>
     <color name="activity_player_unified_audioSlideshowSongLabel_background">@color/player_overlay_subtle</color>
-    <color name="activity_player_unified_tvBackgroundMusicTrack_background">@color/player_overlay_minimal</color>
+    <color name="activity_player_unified_tvBackgroundMusicTrack_background">@color/player_overlay_heavy</color>
 
     <!-- Action panel backgrounds (green/blue dark for light theme) -->
     <color name="activity_player_unified_copyToPanel_background">@color/player_panel_copy</color>
@@ -358,7 +359,7 @@
 
     <!-- Overlay text colors (white with alpha) -->
     <color name="activity_player_unified_tvFileNameOverlay_textColor">@color/player_filename_overlay_text</color>
-    <color name="activity_player_unified_tvBackgroundMusicTrack_textColor">@color/player_music_track_text</color>
+    <color name="activity_player_unified_tvBackgroundMusicTrack_textColor">@color/player_overlay_on_primary</color>
 
     <!-- Player button tints (Material colors) -->
     <color name="activity_player_unified_btnCloseTextViewer_tint">@color/player_close_action</color>
@@ -434,6 +435,7 @@
     <!-- S1173: shared contour colour for OutlinedTextView/OutlinedImageView. Theme-independent on
          purpose - the contour has to hold against an arbitrary photo, not against a theme surface. -->
     <color name="outline_text_stroke">#CC000000</color>
+    <color name="outline_text_stroke_on_light">#E6FFFFFF</color>
     <!-- S0753: zoom-slider inactive track, semi-transparent white. -->
     <color name="camera_capture_slider_inactive">#66FFFFFF</color>
     <!-- S1189: zoom preset pills. The native bounds (the device's own optical minimum and maximum,
@@ -541,6 +543,13 @@
          which continues that window because the platform one cannot draw live text. Two literals
          would be two things free to drift apart into a visible seam at the handover. -->
     <color name="splash_background">#F5F5F5</color>
+    <color name="player_transfer_bar_bg">#E620242A</color>
+    <color name="player_transfer_bar_action">#FF90CAF9</color>
+    <color name="player_first_run_hint_scrim">#CC000000</color>
+    <color name="player_first_run_hint_card_bg">#F01A1D24</color>
+    <color name="player_hint_diagram_surface">#33FFFFFF</color>
+    <color name="player_hint_diagram_accent">#4D90CAF9</color>
+    <color name="player_hint_diagram_controls">#661E293B</color>
     <!-- S0997: splash-screen center content (app logo + wordmark) - dark on the light splash background, light in night mode. -->
     <color name="splash_content">#FF37474F</color>
     <!-- S1706: splash slogan - deeper than the logo blue to stay readable on the light splash background. -->
@@ -605,6 +614,9 @@
     <color name="tourist_tile_bg_group_navigation">#E0F7F4</color>
     <color name="tourist_tile_bg_group_environment">#FFFDE0</color>
     <color name="tourist_tile_bg_group_weather">#E3F2FD</color>
+    <!-- FMSAND-5775: fixed day/night tonal pair for Tourist action buttons so Android 15 dynamic color does not darken light-theme buttons. -->
+    <color name="tourist_action_tonal_bg">#E8EEF7</color>
+    <color name="tourist_action_tonal_fg">#1B2A3A</color>
 
     <!-- S3252: minigame board entity palette. game_player/game_kryvavitsa/game_shadow are the
          deliberate brand hues for the three actor types (owner quiz decision 2026-09-18) - fixed

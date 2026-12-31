@@ -9,10 +9,6 @@ import com.sza.fastmediasorter.data.security.e2e.E2eRecipient
 import com.sza.fastmediasorter.data.security.e2e.E2eSealedBox
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeEnrollment
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -29,7 +25,11 @@ sealed interface NoteContent {
     data object SealedFailed : NoteContent
 }
 
-data class ReceivedNote(val record: NoteRecord, val content: NoteContent)
+data class ReceivedNote(
+    val record: NoteRecord,
+    val content: NoteContent,
+    val recipientIds: Set<String> = emptySet(),
+)
 
 /** Every record above `since`, all pages joined (item FI); [full] means a record absent here is deleted. */
 data class NotesListing(
@@ -37,6 +37,7 @@ data class NotesListing(
     val notesHorizon: Long,
     val full: Boolean,
     val notes: List<ReceivedNote>,
+    val recipientIds: Set<String> = emptySet(),
 )
 
 sealed interface ExchangeNotesListResult {
@@ -75,30 +76,52 @@ sealed interface ExchangeNotesOutcome<out T> {
 
 /** One authenticated stream of one entry, with the keys its own `list` produced. */
 class ExchangeNotesSession internal constructor(
-    private val session: DeviceExchangeSession,
+    private val stream: LiveControlStream,
     private val keys: ExchangeClipboardKeys?,
     private val recipients: List<E2eRecipient>,
 ) {
 
+    internal constructor(
+        session: DeviceExchangeSession,
+        keys: ExchangeClipboardKeys?,
+        recipients: List<E2eRecipient>,
+    ) : this(StandaloneLiveControlStream(session), keys, recipients)
+
     /** `notes_list` from [since], exposing the records only after the last page (items FI and FW). */
-    fun list(since: Long): ExchangeNotesListResult {
+    suspend fun list(since: Long): ExchangeNotesListResult {
         val notes = mutableListOf<ReceivedNote>()
         var cursor = since.coerceAtLeast(0L)
         var fullListing: Boolean? = null
         var page: NotesChanges
         do {
-            session.send(ExchangeNotesEnvelopes.listEnvelope(cursor, full = fullListing == true))
-            val answer = DeviceExchangeNotesClient.awaitAnswer(session, DeviceExchangeNotesClient.LIST_ANSWERS)
-            page = when (answer?.type) {
+            val answer = try {
+                stream.request(
+                    ExchangeNotesEnvelopes.listEnvelope(cursor, full = fullListing == true),
+                    DeviceExchangeNotesClient.LIST_ANSWERS,
+                )
+            } catch (e: DeviceExchangeWireException) {
+                throw DeviceExchangeWireException("notes_list was not answered with a valid notes_changes", e)
+            }
+            page = when (answer.type) {
                 ExchangeNotesEnvelopes.TYPE_NOTES_CHANGES -> ExchangeNotesEnvelopes.parseChanges(answer)
                 DeviceExchangeEnvelope.TYPE_REFUSED -> return ExchangeNotesListResult.Refused(reasonOf(answer))
                 else -> null
             } ?: throw DeviceExchangeWireException("notes_list was not answered with a valid notes_changes")
             cursor = nextPageCursor(page, cursor, fullListing)
             fullListing = page.full
-            notes += page.records.map { ReceivedNote(it, contentOf(it)) }
+            notes += page.records.map { record ->
+                ReceivedNote(record, contentOf(record), recipientIdsOf(record))
+            }
         } while (page.more)
-        return ExchangeNotesListResult.Listed(NotesListing(page.notesRevision, page.notesHorizon, page.full, notes))
+        return ExchangeNotesListResult.Listed(
+            NotesListing(
+                notesRevision = page.notesRevision,
+                notesHorizon = page.notesHorizon,
+                full = page.full,
+                notes = notes,
+                recipientIds = recipients.mapTo(HashSet(), E2eRecipient::deviceId),
+            ),
+        )
     }
 
     private fun nextPageCursor(page: NotesChanges, cursor: Long, fullListing: Boolean?): Long {
@@ -112,7 +135,7 @@ class ExchangeNotesSession internal constructor(
     }
 
     /** `notes_put` of [payload] over [baseRevision]; a null [payload] deletes the note (items FI and FJ). */
-    fun put(noteId: String, baseRevision: Long, payload: NotePayload?): ExchangeNotesPutResult {
+    suspend fun put(noteId: String, baseRevision: Long, payload: NotePayload?): ExchangeNotesPutResult {
         require(ExchangeNotesEnvelopes.isValidNoteId(noteId)) { "noteId is not a lower-case UUID" }
         val self = keys?.self
         val refusal = when {
@@ -127,9 +150,15 @@ class ExchangeNotesSession internal constructor(
             E2eSealedBox.seal(NotePayloadCodec.toJson(payload), E2eSealedBox.noteContext(noteId), self, recipients)
         }
         Timber.i("Exchange notes put: base=%d deleted=%b recipients=%d", baseRevision, payload == null, recipients.size)
-        session.send(ExchangeNotesEnvelopes.putEnvelope(noteId, baseRevision, payload == null, box))
-        val answer = DeviceExchangeNotesClient.awaitAnswer(session, DeviceExchangeNotesClient.PUT_ANSWERS)
-        return when (answer?.type) {
+        val answer = try {
+            stream.request(
+                ExchangeNotesEnvelopes.putEnvelope(noteId, baseRevision, payload == null, box),
+                DeviceExchangeNotesClient.PUT_ANSWERS,
+            )
+        } catch (e: DeviceExchangeWireException) {
+            throw DeviceExchangeWireException("notes_put was not answered with notes_stored", e)
+        }
+        return when (answer.type) {
             ExchangeNotesEnvelopes.TYPE_NOTES_STORED ->
                 ExchangeNotesEnvelopes.parseStored(answer)?.let { ExchangeNotesPutResult.Stored(it) }
             DeviceExchangeEnvelope.TYPE_REFUSED -> refusedPut(answer)
@@ -144,7 +173,9 @@ class ExchangeNotesSession internal constructor(
             ExchangeNotesEnvelopes.REASON_NOTE_CONFLICT -> {
                 val current = ExchangeNotesEnvelopes.parseConflict(answer)
                 when {
-                    current != null -> ExchangeNotesPutResult.Conflict(ReceivedNote(current, contentOf(current)))
+                    current != null -> ExchangeNotesPutResult.Conflict(
+                        ReceivedNote(current, contentOf(current), recipientIdsOf(current)),
+                    )
                     !answer.members.has(ExchangeNotesEnvelopes.KEY_CURRENT) -> ExchangeNotesPutResult.Conflict(null)
                     else -> ExchangeNotesPutResult.Refused(reason)
                 }
@@ -152,6 +183,9 @@ class ExchangeNotesSession internal constructor(
             else -> ExchangeNotesPutResult.Refused(reason)
         }
     }
+
+    private fun recipientIdsOf(record: NoteRecord): Set<String> =
+        if (record.deleted) emptySet() else E2eSealedBox.recipientIds(record.sealed)
 
     private fun contentOf(record: NoteRecord): NoteContent {
         val self = keys?.self
@@ -197,40 +231,47 @@ class ExchangeNotesSession internal constructor(
  * closes the stream from a second thread, which is what unblocks a read in progress.
  */
 @Singleton
-class DeviceExchangeNotesClient @Inject constructor(
+class DeviceExchangeNotesClient internal constructor(
     private val accounts: DeviceExchangeAccountClient,
+    private val liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
 ) {
 
+    @Inject
+    constructor(
+        accounts: DeviceExchangeAccountClient,
+        liveControl: ExchangeLiveControlRouter,
+    ) : this(
+        accounts = accounts,
+        liveControl = liveControl as ExchangeLiveControlAccess,
+    )
+
     /**
-     * Runs [block] on one stream of [entry]. A server without `notes`, a guest account and a server without
-     * `sealed` are sent no notes frame at all (items FI and FK).
+     * Runs [block] on the live control stream of [entry] when one is active, or on a standalone stream otherwise.
+     * A server without `notes`, a guest account and a server without `sealed` are sent no notes frame at all
+     * (items FI and FK).
      */
     suspend fun <T> withNotesSession(
         entry: DeviceExchangeAccountEntry,
         keySource: ExchangeClipboardKeySource,
         block: suspend (ExchangeNotesSession) -> T,
-    ): ExchangeClipboardAnswer<ExchangeNotesOutcome<T>> {
-        val session = accounts.openAuthenticated(entry)
-        return session.use {
-            coroutineScope {
-                val closeOnCancel = launch(start = CoroutineStart.UNDISPATCHED) {
-                    try {
-                        awaitCancellation()
-                    } finally {
-                        session.close()
-                    }
-                }
-                val welcome = session.welcome
-                val outcome = when {
-                    DeviceExchangeAccountEntry.FEATURE_NOTES !in welcome.features -> ExchangeNotesOutcome.NotOffered
-                    welcome.accountKind == DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST -> ExchangeNotesOutcome.Guest
-                    DeviceExchangeAccountEntry.FEATURE_SEALED !in welcome.features -> ExchangeNotesOutcome.NotSealed
-                    else -> ExchangeNotesOutcome.Done(block(notesSession(session, keySource)))
-                }
-                closeOnCancel.cancel()
-                ExchangeClipboardAnswer(welcome, outcome)
-            }
+    ): ExchangeClipboardAnswer<ExchangeNotesOutcome<T>> =
+        liveControl.withControlStream(entry, { accounts.openAuthenticated(entry) }) { stream ->
+            runWithStream(stream, keySource, block)
         }
+
+    private suspend fun <T> runWithStream(
+        stream: LiveControlStream,
+        keySource: ExchangeClipboardKeySource,
+        block: suspend (ExchangeNotesSession) -> T,
+    ): ExchangeClipboardAnswer<ExchangeNotesOutcome<T>> {
+        val welcome = stream.welcome
+        val outcome = when {
+            DeviceExchangeAccountEntry.FEATURE_NOTES !in welcome.features -> ExchangeNotesOutcome.NotOffered
+            welcome.accountKind == DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST -> ExchangeNotesOutcome.Guest
+            DeviceExchangeAccountEntry.FEATURE_SEALED !in welcome.features -> ExchangeNotesOutcome.NotSealed
+            else -> ExchangeNotesOutcome.Done(block(notesSession(stream, keySource)))
+        }
+        return ExchangeClipboardAnswer(welcome, outcome)
     }
 
     suspend fun list(
@@ -252,12 +293,11 @@ class DeviceExchangeNotesClient @Inject constructor(
     // Every listed device goes to the key source, so its trust bookkeeping sees the whole account; only the
     // devices holding the role `notes` become recipients (item FI), with this device itself first.
     private suspend fun notesSession(
-        session: DeviceExchangeSession,
+        stream: LiveControlStream,
         source: ExchangeClipboardKeySource,
     ): ExchangeNotesSession {
-        session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST))
-        val directory = awaitAnswer(session, DIRECTORY_ANSWERS)
-            ?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
+        val directory = stream.request(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST), DIRECTORY_ANSWERS)
+            .takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
             ?.let(DeviceExchangeDirectory::from)
         val keys = directory?.let { source.keysFor(it.devices) }
         val notesDevices = directory?.devices.orEmpty()
@@ -271,7 +311,7 @@ class DeviceExchangeNotesClient @Inject constructor(
             val peers = keys.recipients.filter { it.deviceId in notesDevices && it.deviceId != self.deviceId }
             listOf(E2eRecipient(self.deviceId, self.key.pair.publicKey)) + peers.take(E2eSealedBox.MAX_RECIPIENTS - 1)
         }
-        return ExchangeNotesSession(session, keys, recipients)
+        return ExchangeNotesSession(stream, keys, recipients)
     }
 
     internal companion object {

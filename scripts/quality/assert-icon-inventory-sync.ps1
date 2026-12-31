@@ -74,9 +74,13 @@ param(
     [int] $TimeoutSeconds = 600
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
 . (Join-Path $RepoRoot "scripts/utils/code-lock-scope.ps1")
+. (Join-Path $RepoRoot "scripts/utils/filedo-cli.ps1")
 . (Join-Path $RepoRoot "scripts/utils/process-timeout.ps1")
 . (Join-Path $RepoRoot "scripts/builders/gradle-run-verdict.ps1")
 . (Join-Path $PSScriptRoot "../docs/lib/help-glyphs.ps1")
@@ -87,19 +91,19 @@ $renderer = Join-Path $RepoRoot 'scripts/docs/render-icon-legend.ps1'
 $legendFiles = [ordered]@{ en = 'ICON_LEGEND.md'; ru = 'ICON_LEGEND-ru.md'; uk = 'ICON_LEGEND-uk.md' }
 $resBase = Join-Path $RepoRoot 'app_v2/src/main/res'
 $layoutDir = Join-Path $resBase 'layout'
-$drawableDirs = @(Get-ChildItem -Path $resBase -Directory | Where-Object { $_.Name -like 'drawable*' })
+$drawableDirs = @(Get-FmsFileDoChildItem -Path $resBase -Directory | Where-Object { $_.Name -like 'drawable*' })
 $androidNs = 'http://schemas.android.com/apk/res/android'
 $appNs = 'http://schemas.android.com/apk/res-auto'
 $settingsSurfaces = @('settings-header', 'settings-row')
 $vrDrawable = 'ic_vr_headset'
 
-if (-not (Test-Path $invPath))  { Write-Host "icon-inventory-sync: inventory not found: $invPath" -ForegroundColor Red; Write-Host 'assert-icon-inventory-sync: FAIL (see the findings above)'; exit 1 }
-if (-not (Test-Path $renderer)) { Write-Host "icon-inventory-sync: renderer not found: $renderer" -ForegroundColor Red; Write-Host 'assert-icon-inventory-sync: FAIL (see the findings above)'; exit 1 }
+if (-not (Test-FmsFileDoPath $invPath))  { Write-Host "icon-inventory-sync: inventory not found: $invPath" -ForegroundColor Red; Write-Host 'assert-icon-inventory-sync: FAIL (see the findings above)'; exit 1 }
+if (-not (Test-FmsFileDoPath $renderer)) { Write-Host "icon-inventory-sync: renderer not found: $renderer" -ForegroundColor Red; Write-Host 'assert-icon-inventory-sync: FAIL (see the findings above)'; exit 1 }
 
 $failures = New-Object System.Collections.Generic.List[string]
 function Add-Fail([string] $stage, [string] $msg) { [void]$failures.Add("[$stage] $msg") }
 
-$inventory = Get-Content $invPath -Raw | ConvertFrom-Json
+$inventory = Get-FmsFileDoContent $invPath -Raw | ConvertFrom-Json
 
 function Get-RefName([string] $rawValue) {
     if ([string]::IsNullOrWhiteSpace($rawValue)) { return $null }
@@ -111,14 +115,14 @@ function Get-RefName([string] $rawValue) {
     return $null
 }
 
-function Get-AssetFormat([string] $rawIconRef, [string] $drawableName) {
+function Get-AssetFormat([string] $rawIconRef, [string] $drawableName, [hashtable] $drawableExistsMap) {
     if ($rawIconRef -like '@android:drawable/*') { return 'framework' }
     foreach ($dir in $drawableDirs) {
-        if (Test-Path (Join-Path $dir.FullName "$drawableName.xml")) { return 'vector' }
+        if ($drawableExistsMap[(Join-Path $dir.FullName "$drawableName.xml")]) { return 'vector' }
     }
     foreach ($ext in @('png', 'webp', 'jpg', 'jpeg')) {
         foreach ($dir in $drawableDirs) {
-            if (Test-Path (Join-Path $dir.FullName "$drawableName.$ext")) { return 'raster' }
+            if ($drawableExistsMap[(Join-Path $dir.FullName "$drawableName.$ext")]) { return 'raster' }
         }
     }
     return 'vector'
@@ -128,7 +132,8 @@ function New-SettingsInventoryEntry(
     [System.Xml.XmlNode] $Node,
     [string] $IconAttr,
     [string] $TitleAttr,
-    [string] $Surface
+    [string] $Surface,
+    [hashtable] $DrawableExistsMap
 ) {
     $rawIcon = $Node.GetAttribute($IconAttr, $appNs)
     $drawable = Get-RefName $rawIcon
@@ -144,31 +149,53 @@ function New-SettingsInventoryEntry(
         key = $key
         feature = $feature
         drawable = $drawable
-        assetFormat = Get-AssetFormat -rawIconRef $rawIcon -drawableName $drawable
+        assetFormat = Get-AssetFormat -rawIconRef $rawIcon -drawableName $drawable -drawableExistsMap $DrawableExistsMap
         public = ($drawable -ne $vrDrawable)
     }
 }
 
 function Get-SettingsSourceEntries() {
     $entries = New-Object System.Collections.Generic.List[object]
-    if (-not (Test-Path $layoutDir)) { return @() }
+    if (-not (Test-FmsFileDoPath $layoutDir)) { return @() }
 
-    $layoutFiles = @(Get-ChildItem -Path $layoutDir -Filter 'fragment_settings_*.xml' -File | Sort-Object Name)
+    $layoutFiles = @(Get-FmsFileDoChildItem -Path $layoutDir -Filter 'fragment_settings_*.xml' -File | Sort-Object Name)
+    $rawItems = New-Object System.Collections.Generic.List[object]
+    $candidatePaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $surfaceSpecs = @(
+        @{ icon = 'csh_icon'; title = 'csh_title'; surface = 'settings-header' }
+        @{ icon = 'str_icon'; title = 'str_title'; surface = 'settings-row' }
+        @{ icon = 'ssr_icon'; title = 'ssr_title'; surface = 'settings-row' }
+    )
     foreach ($layoutFile in $layoutFiles) {
         $doc = New-Object System.Xml.XmlDocument
         $doc.Load($layoutFile.FullName)
         foreach ($node in $doc.SelectNodes('descendant-or-self::*')) {
             if ($node.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
-            foreach ($spec in @(
-                    @{ icon = 'csh_icon'; title = 'csh_title'; surface = 'settings-header' }
-                    @{ icon = 'str_icon'; title = 'str_title'; surface = 'settings-row' }
-                    @{ icon = 'ssr_icon'; title = 'ssr_title'; surface = 'settings-row' }
-                )) {
-                $entry = New-SettingsInventoryEntry -Node $node -IconAttr $spec.icon -TitleAttr $spec.title -Surface $spec.surface
-                if ($null -ne $entry) {
-                    [void]$entries.Add($entry)
+            foreach ($spec in $surfaceSpecs) {
+                $rawIcon = $node.GetAttribute($spec.icon, $appNs)
+                $drawable = Get-RefName $rawIcon
+                if ([string]::IsNullOrWhiteSpace($drawable)) { continue }
+                [void]$rawItems.Add([pscustomobject]@{ Node = $node; Spec = $spec })
+                if ($rawIcon -notlike '@android:drawable/*') {
+                    foreach ($dir in $drawableDirs) {
+                        foreach ($ext in 'xml', 'png', 'webp', 'jpg', 'jpeg') {
+                            [void]$candidatePaths.Add((Join-Path $dir.FullName "$drawable.$ext"))
+                        }
+                    }
                 }
             }
+        }
+    }
+    $drawableExistsMap = @{}
+    if ($candidatePaths.Count -gt 0) {
+        $candArr = @($candidatePaths)
+        $candVerdicts = @(Test-FmsFileDoPath -LiteralPath $candArr)
+        for ($i = 0; $i -lt $candArr.Count; $i++) { $drawableExistsMap[$candArr[$i]] = $candVerdicts[$i] }
+    }
+    foreach ($item in $rawItems) {
+        $entry = New-SettingsInventoryEntry -Node $item.Node -IconAttr $item.Spec.icon -TitleAttr $item.Spec.title -Surface $item.Spec.surface -DrawableExistsMap $drawableExistsMap
+        if ($null -ne $entry) {
+            [void]$entries.Add($entry)
         }
     }
 
@@ -213,25 +240,35 @@ $expectedSvg = @(@(@($inventory | Where-Object { $_.assetFormat -eq 'vector' -an
 $expectedPng = @(@($inventory | Where-Object { $_.assetFormat -eq 'raster' -and $_.public }) | ForEach-Object { $_.drawable } | Sort-Object -Unique)
 $frameworkSet = @(@($inventory | Where-Object { $_.assetFormat -eq 'framework' }) | ForEach-Object { $_.drawable } | Sort-Object -Unique)
 
-# --- Check 2: asset coverage --------------------------------------------------
+# --- Check 2: asset coverage (one batched FileDO existence check) ------------
+$assetCheckPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+foreach ($d in $expectedSvg) { [void]$assetCheckPaths.Add((Join-Path $svgDir "$d.svg")) }
+foreach ($d in $expectedPng) { [void]$assetCheckPaths.Add((Join-Path $svgDir "$d.png")) }
+foreach ($d in $frameworkSet) { [void]$assetCheckPaths.Add((Join-Path $svgDir "$d.svg")) }
+$assetExistsMap = @{}
+if ($assetCheckPaths.Count -gt 0) {
+    $assetArr = @($assetCheckPaths)
+    $assetVerdicts = @(Test-FmsFileDoPath -LiteralPath $assetArr)
+    for ($i = 0; $i -lt $assetArr.Count; $i++) { $assetExistsMap[$assetArr[$i]] = $assetVerdicts[$i] }
+}
 foreach ($d in $expectedSvg) {
-    if (-not (Test-Path (Join-Path $svgDir "$d.svg"))) {
+    if (-not $assetExistsMap[(Join-Path $svgDir "$d.svg")]) {
         Add-Fail 'asset-coverage' "public inventory icon or help glyph '$d' has no docs/icons/svg/$d.svg - run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1, then scripts/docs/help/generate-help-pages.ps1"
     }
 }
 foreach ($d in $expectedPng) {
-    if (-not (Test-Path (Join-Path $svgDir "$d.png"))) {
+    if (-not $assetExistsMap[(Join-Path $svgDir "$d.png")]) {
         Add-Fail 'asset-coverage' "raster&&public icon '$d' has no docs/icons/svg/$d.png - run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1"
     }
 }
 foreach ($d in $frameworkSet) {
-    if (Test-Path (Join-Path $svgDir "$d.svg")) {
+    if ($assetExistsMap[(Join-Path $svgDir "$d.svg")]) {
         Add-Fail 'asset-coverage' "framework icon '$d' must NOT have an svg but docs/icons/svg/$d.svg exists (framework icons are android.R.drawable.*, no local asset)"
     }
 }
 
 # --- Check 3: orphan svg assets ----------------------------------------------
-$onDiskSvg = @(Get-ChildItem -LiteralPath $svgDir -Filter '*.svg' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName })
+$onDiskSvg = @(Get-FmsFileDoChildItem -LiteralPath $svgDir -Filter '*.svg' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName })
 foreach ($s in $onDiskSvg) {
     if ($s -notin $expectedSvg) {
         Add-Fail 'orphan-asset' "docs/icons/svg/$s.svg has no vector&&public inventory drawable and no help page draws it (stale) - re-run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1"
@@ -240,8 +277,8 @@ foreach ($s in $onDiskSvg) {
 
 # --- Check 4: legend freshness (re-render to temp + byte-diff) -----------------
 $tmp = Join-Path $RepoRoot 'temp/_icon_legend_gate'
-if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+if (Test-FmsFileDoPath $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
+New-FmsFileDoItem -ItemType Directory -Force -Path $tmp | Out-Null
 try {
     $renderExit = 1
     try {
@@ -257,23 +294,32 @@ try {
         Add-Fail 'legend-fresh' 'render-icon-legend.ps1 returned non-zero'
     }
     else {
+        $legendCheckPaths = @(foreach ($f in $legendFiles.Values) {
+                Join-Path $RepoRoot "docs/$f"
+                Join-Path $tmp $f
+            })
+        $legendExists = @(Test-FmsFileDoPath -LiteralPath $legendCheckPaths)
+        $li = 0
         foreach ($f in $legendFiles.Values) {
-            $committed = Join-Path $RepoRoot "docs/$f"
-            $fresh     = Join-Path $tmp $f
-            if (-not (Test-Path $committed)) {
+            $committed = $legendCheckPaths[$li]
+            $fresh     = $legendCheckPaths[$li + 1]
+            $cOk       = $legendExists[$li]
+            $fOk       = $legendExists[$li + 1]
+            $li += 2
+            if (-not $cOk) {
                 Add-Fail 'legend-fresh' "committed docs/$f is missing - run: pwsh -NoProfile -File scripts/docs/render-icon-legend.ps1"
             }
-            elseif (-not (Test-Path $fresh)) {
+            elseif (-not $fOk) {
                 Add-Fail 'legend-fresh' "renderer did not produce $f"
             }
-            elseif ([System.IO.File]::ReadAllText($committed) -ne [System.IO.File]::ReadAllText($fresh)) {
+            elseif ((Read-FmsFileDoText ($committed)) -ne (Read-FmsFileDoText ($fresh))) {
                 Add-Fail 'legend-fresh' "docs/$f is stale - run: pwsh -NoProfile -File scripts/docs/render-icon-legend.ps1"
             }
         }
     }
 }
 finally {
-    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    if (Test-FmsFileDoPath $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
 }
 
 # --- Check 5: cross-locale parity (positional signature compare) --------------
@@ -281,7 +327,7 @@ finally {
 # a framework/system-icon row. Header + separator table lines are excluded so only
 # the cell TEXT differs by locale, never the structure.
 function Get-LegendRowSignatures([string] $path) {
-    $lines  = [System.IO.File]::ReadAllLines($path, [System.Text.Encoding]::UTF8)
+    $lines  = @(Read-FmsFileDoLines ($path) ([System.Text.Encoding]::UTF8))
     $sepIdx = New-Object 'System.Collections.Generic.HashSet[int]'
     for ($i = 0; $i -lt $lines.Count; $i++) {
         # A separator is a pipe row made only of dashes/colons/spaces (e.g. |---|---|).
@@ -302,9 +348,13 @@ function Get-LegendRowSignatures([string] $path) {
 
 $sigs = @{}
 $parityReadable = $true
-foreach ($loc in $legendFiles.Keys) {
-    $p = Join-Path $RepoRoot "docs/$($legendFiles[$loc])"
-    if (-not (Test-Path $p)) { Add-Fail 'locale-parity' "missing legend file: docs/$($legendFiles[$loc])"; $parityReadable = $false; continue }
+$parityKeys = @($legendFiles.Keys)
+$parityPaths = @($parityKeys | ForEach-Object { Join-Path $RepoRoot "docs/$($legendFiles[$_])" })
+$parityExists = @(Test-FmsFileDoPath -LiteralPath $parityPaths)
+for ($i = 0; $i -lt $parityKeys.Count; $i++) {
+    $loc = $parityKeys[$i]
+    $p = $parityPaths[$i]
+    if (-not $parityExists[$i]) { Add-Fail 'locale-parity' "missing legend file: docs/$($legendFiles[$loc])"; $parityReadable = $false; continue }
     $sigs[$loc] = Get-LegendRowSignatures $p
 }
 if ($parityReadable) {
@@ -328,7 +378,7 @@ if ($parityReadable) {
 # $Since wrote. The filtered run's report directory is not fixed (S1946), so both are looked at.
 function Get-ExportTestCount([datetime] $Since) {
     $reports = @(foreach ($dir in 'testStandardDebugUnitTest-filtered', 'testStandardDebugUnitTest') {
-            Get-ChildItem -Path (Join-Path $RepoRoot "app_v2/build/test-results/$dir") -Filter '*IconInventoryExportTest.xml' -File -ErrorAction SilentlyContinue |
+            Get-FmsFileDoChildItem -Path (Join-Path $RepoRoot "app_v2/build/test-results/$dir") -Filter '*IconInventoryExportTest.xml' -File -ErrorAction SilentlyContinue |
                 Where-Object { $_.LastWriteTime -ge $Since }
         })
     return Get-JUnitRunCount -ReportPath @($reports | ForEach-Object { $_.FullName })

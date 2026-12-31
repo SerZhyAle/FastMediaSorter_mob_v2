@@ -5,7 +5,7 @@
     <!-- Core actions -->
     <item android:id="@+id/menu_frame_forward" android:title="@string/player_frame_forward"
         app:showAsAction="never" />
-    <item android:id="@+id/menu_frame_back" android:title="@string/player_frame_back_unavailable"
+    <item android:id="@+id/menu_frame_back" android:title="@string/player_frame_backward"
         android:enabled="false" app:showAsAction="never" />
     <item android:id="@+id/menu_ab_loop" android:title="@string/player_loop_title"
         app:showAsAction="never" />
@@ -57,6 +57,12 @@
         android:id="@+id/menu_slideshow"
         android:icon="@drawable/ic_slideshow"
         android:title="@string/slideshow"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_slideshow_settings"
+        android:icon="@drawable/ic_settings"
+        android:title="@string/slideshow_settings"
         app:showAsAction="never" />
 
     <item
@@ -314,7 +320,7 @@
     <!-- S1364: reverse content rotation. Declared here for the id only - this file is never inflated. -->
     <item
         android:id="@+id/menu_rotate_content_ccw"
-        android:icon="@drawable/ic_rotate_90"
+        android:icon="@drawable/ic_rotate_90_ccw"
         android:title="@string/rotate_content_ccw_title"
         app:showAsAction="never" />
 

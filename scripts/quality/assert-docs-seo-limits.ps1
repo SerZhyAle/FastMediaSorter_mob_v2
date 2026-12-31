@@ -40,12 +40,17 @@ param(
     [switch] $Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'docs-seo-limits'; files = $(if ($Files) { $Files } else { 'documentation/**/*.html' }) })
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
 $docsRoot = Join-Path $RepoRoot 'documentation'
-if (-not (Test-Path -LiteralPath $docsRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $docsRoot -PathType Container)) {
     Write-Host "assert-docs-seo-limits: COULD NOT VERIFY - no such directory: $docsRoot" -ForegroundColor Yellow
     exit 2
 }
@@ -57,7 +62,7 @@ $descriptionMax = 159
 $judged = [System.Collections.Generic.List[string]]::new()
 if ($Files) {
     foreach ($name in @($Files -split ',' | ForEach-Object { $_.Trim().Replace('\', '/') } | Where-Object { $_ -like 'documentation/*.html' })) {
-        if (Test-Path -LiteralPath (Join-Path $RepoRoot $name) -PathType Leaf) { $judged.Add($name) }
+        if (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $name) -PathType Leaf) { $judged.Add($name) }
     }
     # CHECK-VERDICT rule 2.12: a declared set with no documentation page is the empty set, never a fall back to the tree.
     if ($judged.Count -eq 0) {
@@ -66,7 +71,7 @@ if ($Files) {
         exit 0
     }
 } else {
-    foreach ($file in @(Get-ChildItem -LiteralPath $docsRoot -Recurse -File -Filter *.html)) {
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $docsRoot -Recurse -File -Filter *.html)) {
         $judged.Add($file.FullName.Substring($RepoRoot.Length).TrimStart('\', '/').Replace('\', '/'))
     }
 }
@@ -86,7 +91,7 @@ $fields = @(
 $findings = [System.Collections.Generic.List[string]]::new()
 $pages = 0
 foreach ($relative in $judged) {
-    $html = [IO.File]::ReadAllText((Join-Path $RepoRoot $relative))
+    $html = (Read-FmsFileDoText ((Join-Path $RepoRoot $relative)))
     $title = [regex]::Match($html, '<title>([^<]*)</title>')
     if (-not $title.Success) { continue }
     $pages++

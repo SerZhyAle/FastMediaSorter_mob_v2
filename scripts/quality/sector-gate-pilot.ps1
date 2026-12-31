@@ -30,6 +30,9 @@ param(
     [int]$Runs = 5
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -41,9 +44,9 @@ $PilotLog = Join-Path $Root 'dev\sector-gate-pilot.jsonl'
 $MinClassified = 3
 
 function Read-Rows {
-    if (-not (Test-Path -LiteralPath $PilotLog)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $PilotLog)) { return @() }
     $rows = @()
-    foreach ($line in (Get-Content -LiteralPath $PilotLog -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $PilotLog -Encoding UTF8)) {
         if ($line.Trim()) { $rows += ($line | ConvertFrom-Json) }
     }
     return $rows
@@ -51,7 +54,7 @@ function Read-Rows {
 
 function Write-Rows([object[]]$rows) {
     $lines = @($rows | ForEach-Object { $_ | ConvertTo-Json -Depth 5 -Compress })
-    Set-Content -LiteralPath $PilotLog -Value $lines -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $PilotLog -Value $lines -Encoding UTF8
 }
 
 function Get-Median([double[]]$values) {
@@ -76,16 +79,16 @@ function Measure-Query([string[]]$queryArgs) {
 }
 
 if ($Action -eq 'benchmark') {
-    if (-not (Test-Path -LiteralPath $SectorFile)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $SectorFile)) {
         Write-Error "sector-gate-pilot: sector definitions not found at $SectorFile" -ErrorAction Continue
         exit 2
     }
-    if (-not (Test-Path -LiteralPath $QueryScript)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $QueryScript)) {
         Write-Error "sector-gate-pilot: query.ps1 not found at $QueryScript" -ErrorAction Continue
         exit 2
     }
     try {
-        $sectors = @((Get-Content -LiteralPath $SectorFile -Raw -Encoding UTF8 | ConvertFrom-Json).sectors)
+        $sectors = @((Get-FmsFileDoContent -LiteralPath $SectorFile -Raw -Encoding UTF8 | ConvertFrom-Json).sectors)
     }
     catch {
         Write-Error "sector-gate-pilot: sector definitions are malformed - $_" -ErrorAction Continue

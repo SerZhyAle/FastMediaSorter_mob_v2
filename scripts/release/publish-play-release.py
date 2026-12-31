@@ -3,11 +3,18 @@
 
 Single-track usage: [track] [status] [--aab PATH --version-code N] [--version-name NAME]
                     [--package NAME] [--notes-file PATH | --notes-code N] [--listing-root PATH]
+                    [--legacy-aab PATH]
 Batch usage: --batch PATH (JSON with packageName, releases and optional listingRoot).
+
+A phone track of com.sza.fastmediasorter always carries two bundles, standard (Android 8+) and legacy
+(Android 7). A track update replaces the whole release, so naming one of them alone would withdraw the
+other: such an entry lists both under "artifacts", and anything less is rejected before an edit opens.
+The one exception is a batch entry with "legacyLeftOut": "<reason>" and the standard bundle alone: it is
+staged only while the live track carries no legacy version code, so there is nothing to withdraw.
 
 Use --dry-run to print the operation list locally. Real edits require --go naming the owner's recorded go,
 --preflight with the matching operations and SZA_PLAY_SERVICE_ACCOUNT_JSON. Another application supplies its own release notes.
-Each successfully committed track emits one PLAY-COMMITTED record for the PowerShell wrapper.
+Each committed artifact of a track emits one PLAY-COMMITTED record for the PowerShell wrapper.
 
 Exit codes: 0 planned or committed; 1 invalid or rejected payload (including an FGS 403);
 2 unable to verify preconditions or API outcome.
@@ -25,10 +32,12 @@ import httplib2
 from google.auth.exceptions import TransportError
 from googleapiclient.http import MediaIoBaseUpload
 
+from play_bundle import read_bundle_identity
 from play_publishing import (
     API_NUM_RETRIES, PlayStop, commit_edit, connect_publisher, file_sha256, json_sha256,
     go_line_template, package_id, publishing_edit, read_object, validate_edit,
 )
+from filedo_cli import list_files
 
 # Increase default timeout for slow connections during large file uploads
 socket.setdefaulttimeout(120)
@@ -75,6 +84,12 @@ REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..'))
 # the post-publish commit lands on main and merges back.
 RELEASE_WORKTREE = os.path.abspath(os.path.join(REPO_ROOT, '..', 'FastMediaSorter_release'))
 AAB_PATH = os.path.join(REPO_ROOT, 'DOWNLOADS', 'FastMediaSorter_standard_release.aab')
+LEGACY_AAB_PATH = os.path.join(REPO_ROOT, 'DOWNLOADS', 'FastMediaSorter_legacy_release.aab')
+
+# The first Android version each phone bundle covers. Google Play serves the highest versionCode a device
+# can run, so legacy needs the lower floor and the lower code together; either one alone misroutes devices.
+STANDARD_MIN_SDK = 26
+LEGACY_MIN_SDK = 24
 
 def bundle_metadata_path(aab_path):
     """Resolves the AGP output-metadata.json belonging to the bundle being uploaded.
@@ -113,10 +128,7 @@ def bundle_metadata_path(aab_path):
     # Development tree: bundle outputs only, as before this fix.
     search_roots.append(os.path.join(REPO_ROOT, module, 'build', 'outputs', 'bundle'))
     for root in search_roots:
-        found = []
-        for dirpath, _dirnames, filenames in os.walk(root):
-            if 'output-metadata.json' in filenames:
-                found.append(os.path.join(dirpath, 'output-metadata.json'))
+        found = list_files(root, 'output-metadata.json')
         if found:
             return max(found, key=os.path.getmtime)
     print(f"Warning: no output-metadata.json for {module} under {RELEASE_WORKTREE} or {REPO_ROOT} "
@@ -154,6 +166,7 @@ def parse_args(argv):
     parser.add_argument('track', nargs='?')
     parser.add_argument('status', nargs='?')
     parser.add_argument('--aab')
+    parser.add_argument('--legacy-aab')
     parser.add_argument('--version-code', type=int)
     parser.add_argument('--version-name')
     parser.add_argument('--notes-code', type=int)
@@ -260,18 +273,75 @@ def release_notes(package, version, notes_file, fallback):
     return notes
 
 
-def prepare_release(entry, package, base, batch):
-    if not isinstance(entry, dict) or set(entry) - {
-        'track', 'status', 'aab', 'versionCode', 'versionName', 'notesFile', 'notesVersionCode'
-    }:
-        raise ValueError("Each batch entry must describe one track of the application.")
-    track = entry.get('track')
-    status = entry.get('status', 'completed')
-    if not isinstance(track, str) or not re.fullmatch(r'\S+', track):
-        raise ValueError("A release needs a track without whitespace.")
-    if status not in ('draft', 'completed'):
-        raise ValueError(f"Unsupported track status for {track}: {status}")
+def carries_phone_pair(package, track):
+    """Phone tracks have no form-factor prefix; `wear:production` and its kind carry one bundle."""
+    return package == PACKAGE_NAME and ':' not in track
 
+
+def valid_version_name(value, track):
+    if not isinstance(value, str) or not value.strip() or '\r' in value or '\n' in value:
+        raise ValueError(f"Invalid versionName for track {track}.")
+    return value
+
+
+def prepare_phone_pair(entry, track, base, batch):
+    """Settle everything about the two phone bundles that needs no network, and return standard first."""
+    items = entry.get('artifacts')
+    left_out = entry.get('legacyLeftOut')
+    if left_out is not None and (not isinstance(left_out, str) or not left_out.strip()):
+        raise ValueError(f"Track {track}: legacyLeftOut takes the reason the legacy bundle stays out.")
+    count = 1 if left_out else 2
+    if set(entry) & {'aab', 'versionCode', 'versionName'} or not isinstance(items, list) or len(items) != count:
+        raise ValueError(
+            f"Track {track} of {PACKAGE_NAME} needs exactly two artifacts, the standard and the legacy bundle, "
+            "or the standard one alone with legacyLeftOut. "
+            "A release that names one of them withdraws the other from its devices.")
+    artifacts = []
+    for item in items:
+        if not isinstance(item, dict) or set(item) - {'aab', 'versionCode', 'versionName'}:
+            raise ValueError(f"Each artifact of track {track} takes aab, versionCode and versionName.")
+        path = path_in(base, item.get('aab'))
+        if not path.is_file():
+            raise ValueError(f"AAB file not found: {path}")
+        identity = read_bundle_identity(path)
+        for key in ('versionCode', 'versionName'):
+            planned = item.get(key)
+            if planned is None and batch:
+                raise ValueError(f"Track {track} requires the {key} of {path.name}.")
+            if planned is not None and planned != identity[key]:
+                raise ValueError(f"{path.name} carries {key} {identity[key]}, but the plan names {planned}.")
+        if identity['package'] != PACKAGE_NAME:
+            raise ValueError(f"{path.name} is built for {identity['package']}, not {PACKAGE_NAME}.")
+        artifacts.append({
+            'path': path, 'minSdk': identity['minSdk'], 'versionCode': identity['versionCode'],
+            'versionName': valid_version_name(identity['versionName'], track), 'aabSha256': file_sha256(path),
+        })
+
+    if left_out:
+        standard = artifacts[0]
+        if standard['minSdk'] != STANDARD_MIN_SDK or len(str(standard['versionCode'])) != 9:
+            raise ValueError(
+                f"Track {track} without legacy takes the standard bundle (minSdk {STANDARD_MIN_SDK}, 9-digit code); "
+                f"the plan gives minSdk {standard['minSdk']}, code {standard['versionCode']}.")
+        return artifacts
+
+    standard, legacy = artifacts
+    if standard['minSdk'] != STANDARD_MIN_SDK or legacy['minSdk'] != LEGACY_MIN_SDK:
+        raise ValueError(
+            f"Track {track} needs standard (minSdk {STANDARD_MIN_SDK}) first and legacy (minSdk {LEGACY_MIN_SDK}) "
+            f"second; the plan gives minSdk {standard['minSdk']} and {legacy['minSdk']}.")
+    if len(str(standard['versionCode'])) != 9 or legacy['versionCode'] != standard['versionCode'] // 10:
+        raise ValueError(
+            f"The two bundles are not one release: standard {standard['versionCode']} belongs with legacy "
+            f"{standard['versionCode'] // 10}, the plan gives {legacy['versionCode']}.")
+    # The build appends an edition label to the legacy name; the stamped part is what one release shares.
+    if legacy['versionName'].split('-', 1)[0] != standard['versionName']:
+        raise ValueError(
+            f"The two bundles are not one release: {standard['versionName']} and {legacy['versionName']}.")
+    return artifacts
+
+
+def prepare_single_artifact(entry, track, base, batch):
     path = path_in(base, entry.get('aab'))
     if not path.is_file():
         raise ValueError(f"AAB file not found: {path}")
@@ -292,11 +362,33 @@ def prepare_release(entry, package, base, batch):
                 version_name = element.get('versionName')
     if expected is None or expected <= 0:
         raise ValueError(f"Track {track} needs version metadata for this artifact or --version-code.")
-    if version_name is not None and (
-        not isinstance(version_name, str) or not version_name.strip()
-        or '\r' in version_name or '\n' in version_name
-    ):
-        raise ValueError(f"Invalid versionName for track {track}.")
+    if version_name is not None:
+        valid_version_name(version_name, track)
+    return {'path': path, 'versionCode': expected, 'versionName': version_name, 'aabSha256': file_sha256(path)}
+
+
+def prepare_release(entry, package, base, batch):
+    if not isinstance(entry, dict) or set(entry) - {
+        'track', 'status', 'aab', 'versionCode', 'versionName', 'artifacts', 'legacyLeftOut', 'notesFile',
+        'notesVersionCode'
+    }:
+        raise ValueError("Each batch entry must describe one track of the application.")
+    track = entry.get('track')
+    status = entry.get('status', 'completed')
+    if not isinstance(track, str) or not re.fullmatch(r'\S+', track):
+        raise ValueError("A release needs a track without whitespace.")
+    if status not in ('draft', 'completed'):
+        raise ValueError(f"Unsupported track status for {track}: {status}")
+
+    paired = carries_phone_pair(package, track)
+    if paired:
+        artifacts = prepare_phone_pair(entry, track, base, batch)
+    elif 'artifacts' in entry or 'legacyLeftOut' in entry:
+        raise ValueError(f"Track {track} carries one bundle; only a phone track of {PACKAGE_NAME} lists artifacts.")
+    else:
+        artifacts = [prepare_single_artifact(entry, track, base, batch)]
+    # The first artifact names the release: its version titles it and its changelog describes it.
+    expected, version_name = artifacts[0]['versionCode'], artifacts[0]['versionName']
 
     notes_file = path_in(base, entry['notesFile']) if entry.get('notesFile') is not None else None
     fallback = entry.get('notesVersionCode')
@@ -304,24 +396,29 @@ def prepare_release(entry, package, base, batch):
         raise ValueError(f"Invalid notesVersionCode for track {track}.")
     notes = release_notes(package, expected, notes_file, fallback)
 
-    body = {'versionCodes': [str(expected)], 'status': status}
+    body = {'versionCodes': [str(artifact['versionCode']) for artifact in artifacts], 'status': status}
     if version_name:
         body['name'] = version_name
     if notes:
         body['releaseNotes'] = notes
+    identities = [{key: artifact[key] for key in ('versionCode', 'versionName', 'aabSha256')} for artifact in artifacts]
     operation = {
-        'track': track, 'status': status, 'versionCode': expected, 'versionName': version_name,
-        'aabSha256': file_sha256(path),
+        'track': track, 'status': status, **({'artifacts': identities} if paired else identities[0]),
+        **({'legacyLeftOut': entry['legacyLeftOut']} if entry.get('legacyLeftOut') else {}),
         'releaseNotesSha256': json_sha256(notes),
         'releaseNotesLanguages': [note['language'] for note in notes],
     }
-    return {'path': path, 'body': body, 'operation': operation}
+    return {'artifacts': artifacts, 'body': body, 'operation': operation}
+
+
+def planned_artifacts(releases):
+    return [artifact for release in releases for artifact in release['artifacts']]
 
 
 def prepare_plan(args):
     if args['batch']:
         if any(args[key] is not None for key in (
-            'track', 'status', 'package_name', 'aab', 'version_code', 'version_name',
+            'track', 'status', 'package_name', 'aab', 'legacy_aab', 'version_code', 'version_name',
             'notes_code', 'notes_file', 'listing_root'
         )):
             raise ValueError("--batch supplies the package, tracks, artifacts, notes and listing by itself.")
@@ -335,14 +432,24 @@ def prepare_plan(args):
         base = Path.cwd()
         if args['aab'] and args['version_code'] is None:
             raise ValueError("--version-code is required with --aab.")
+        package_name, track = args['package_name'] or PACKAGE_NAME, args['track'] or 'production'
+        standard = {
+            'aab': args['aab'] or AAB_PATH, 'versionCode': args['version_code'], 'versionName': args['version_name'],
+        }
+        if carries_phone_pair(package_name, track):
+            if args['aab'] and not args['legacy_aab']:
+                raise ValueError(f"Track {track} carries two bundles: pass --legacy-aab beside --aab.")
+            content = {'artifacts': [standard, {'aab': args['legacy_aab'] or LEGACY_AAB_PATH}]}
+        elif args['legacy_aab']:
+            raise ValueError(f"--legacy-aab belongs to a phone track of {PACKAGE_NAME}, not to {package_name} {track}.")
+        else:
+            content = standard
         plan = {
-            'packageName': args['package_name'] or PACKAGE_NAME,
+            'packageName': package_name,
             'listingRoot': args['listing_root'],
             'releases': [{
-                'track': args['track'] or 'production', 'status': args['status'] or 'completed',
-                'aab': args['aab'] or AAB_PATH, 'versionCode': args['version_code'],
-                'versionName': args['version_name'], 'notesFile': args['notes_file'],
-                'notesVersionCode': args['notes_code'],
+                'track': track, 'status': args['status'] or 'completed', **content,
+                'notesFile': args['notes_file'], 'notesVersionCode': args['notes_code'],
             }],
         }
 
@@ -355,9 +462,9 @@ def prepare_plan(args):
     if len({operation['track'] for operation in operations}) != len(operations):
         raise ValueError("A batch can update each track only once.")
     identities = {}
-    for operation in operations:
-        code = operation['versionCode']
-        identity = (operation['aabSha256'], operation['versionName'])
+    for artifact in planned_artifacts(releases):
+        code = artifact['versionCode']
+        identity = (artifact['aabSha256'], artifact['versionName'])
         if identities.setdefault(code, identity) != identity:
             raise ValueError(f"VersionCode {code} refers to conflicting artifact identities.")
 
@@ -369,12 +476,11 @@ def prepare_plan(args):
     return package, releases, listing_module, listings, operations
 
 
-def upload_bundle(service, package, edit_id, release):
-    operation = release['operation']
-    path = release['path']
-    if file_sha256(path) != operation['aabSha256']:
+def upload_bundle(service, package, edit_id, artifact):
+    path = artifact['path']
+    if file_sha256(path) != artifact['aabSha256']:
         raise ValueError(f"AAB changed after preflight: {path}")
-    print(f"Uploading AAB {operation['versionCode']} with resumable upload.")
+    print(f"Uploading AAB {artifact['versionCode']} with resumable upload.")
     with path.open('rb') as stream:
         media = MediaIoBaseUpload(stream, mimetype='application/octet-stream', resumable=True)
         request = service.edits().bundles().upload(packageName=package, editId=edit_id, media_body=media)
@@ -384,30 +490,43 @@ def upload_bundle(service, package, edit_id, release):
             if progress:
                 print(f"  Uploaded: {progress.progress() * 100:.1f}%")
 
-    version = operation['versionCode']
+    version = artifact['versionCode']
     if int(response['versionCode']) != version:
         raise ValueError(f"Play uploaded versionCode {response['versionCode']}, but the plan expects {version}.")
-    if (response.get('sha256') or '').lower() != operation['aabSha256']:
+    if (response.get('sha256') or '').lower() != artifact['aabSha256']:
         raise ValueError(f"Play returned a different SHA-256 for AAB {version}.")
 
 
+def refuse_legacy_withdrawal(service, package, edit_id, track):
+    """A release without the legacy bundle may only replace one that never carried it."""
+    live = service.edits().tracks().get(
+        packageName=package, editId=edit_id, track=track
+    ).execute(num_retries=API_NUM_RETRIES)
+    served = sorted(code for release in live.get('releases', []) for code in release.get('versionCodes', [])
+                    if len(str(code)) == 8)
+    if served:
+        raise ValueError(
+            f"Track {track} already serves the legacy bundle {', '.join(served)}; "
+            "a release without it would withdraw it from Android 7 devices.")
+
+
 def stage_releases(service, package, edit_id, releases):
-    bundles = list_existing_bundles(service, package, edit_id)
     for release in releases:
-        operation = release['operation']
-        code = operation['versionCode']
-        if code in bundles and bundles[code] != operation['aabSha256']:
+        if release['operation'].get('legacyLeftOut'):
+            refuse_legacy_withdrawal(service, package, edit_id, release['operation']['track'])
+    bundles = list_existing_bundles(service, package, edit_id)
+    for artifact in planned_artifacts(releases):
+        code = artifact['versionCode']
+        if code in bundles and bundles[code] != artifact['aabSha256']:
             raise ValueError(f"Play library versionCode {code} does not match the planned AAB SHA-256.")
 
-    for release in releases:
-        operation = release['operation']
-        code = operation['versionCode']
-        digest = operation['aabSha256']
+    for artifact in planned_artifacts(releases):
+        code = artifact['versionCode']
         if code in bundles:
             print(f"Attaching verified library bundle {code}.")
         else:
-            upload_bundle(service, package, edit_id, release)
-            bundles[code] = digest
+            upload_bundle(service, package, edit_id, artifact)
+            bundles[code] = artifact['aabSha256']
 
     for release in releases:
         operation = release['operation']
@@ -416,7 +535,7 @@ def stage_releases(service, package, edit_id, releases):
             packageName=package, editId=edit_id, track=track,
             body={'track': track, 'releases': [release['body']]}
         ).execute(num_retries=API_NUM_RETRIES)
-        print(f"Staged versionCode {operation['versionCode']} on {track} as {operation['status']}.")
+        print(f"Staged versionCode {', '.join(release['body']['versionCodes'])} on {track} as {operation['status']}.")
 
 
 def main(argv=None):
@@ -442,9 +561,10 @@ def main(argv=None):
         print(f"Edit committed for {package} (held={int(held)}). Verify disposition in Publishing overview.")
         for release in releases:
             operation = release['operation']
-            name = operation['versionName'] or ''
-            print(f"PLAY-COMMITTED versionCode={operation['versionCode']} versionName={name} "
-                  f"package={package} track={operation['track']} status={operation['status']} held={int(held)}")
+            for artifact in release['artifacts']:
+                name = artifact['versionName'] or ''
+                print(f"PLAY-COMMITTED versionCode={artifact['versionCode']} versionName={name} "
+                      f"package={package} track={operation['track']} status={operation['status']} held={int(held)}")
         return 0
     except PlayStop as exc:
         print(f"Google Play stopped: {exc}", file=sys.stderr)

@@ -122,6 +122,12 @@ class DirectFileExtractionStrategy @Inject constructor(
                 response.close()
                 return@withContext OpenResult.Blocked(BlockedReason.AuthRequired)
             }
+            if (!response.isSuccessful) {
+                val code = response.code
+                Timber.w("DirectFileExtractionStrategy: HTTP %d for %s", code, url)
+                response.close()
+                return@withContext OpenResult.HttpError(code)
+            }
             val mime = response.header("Content-Type")?.substringBefore(';')?.trim()
             // An HLS / DASH manifest is a playlist, not the media: the streaming pipeline fetches and
             // remuxes its segments, so the playlist body itself is never saved.

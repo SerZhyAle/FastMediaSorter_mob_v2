@@ -74,8 +74,6 @@
     <string name="delete_failed">Impossibile eliminare i file.</string>
     <string name="delete_folder_confirm">Eliminare la cartella \"%1$s\" e tutto il suo contenuto? Questa operazione è irreversibile.</string>
     <string name="delete_folder_trash_confirm">Eliminare la cartella \"%1$s\" e tutto il suo contenuto? Viene spostata nel cestino anziché cancellata.</string>
-    <string name="delete_n_files_from_network_title">Eliminare %d file dalla rete?</string>
-    <string name="delete_n_folders_confirm">Eliminare le cartelle %1$d e tutto il loro contenuto? Questa operazione non può essere annullata.</string>
     <string name="delete_old_files">Elimina i file vecchi</string>
     <string name="delete_permanently">Eliminare definitivamente</string>
     <string name="delete_permission_denied">Autorizzazione negata per eliminare questo file</string>
@@ -84,7 +82,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Il cestino non è disponibile per alcuni file: sono stati eliminati definitivamente.</string>
     <string name="deleted_n_file_s">Eliminati %1$d file(s)</string>
     <string name="deleted_n_files">Eliminati i file %1$d.</string>
-    <string name="deleted_n_of_m_files">Eliminati %1$d dei %2$d file.</string>
     <string name="file_already_exists">Il file esiste già: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (saltato - esiste già in %2$s)</string>
     <string name="file_already_exists_skip">%1$s (saltato - il file esiste già)</string>
@@ -158,4 +155,22 @@
     <string name="addresource_connection_auth_failed">Il server non ha accettato l\'accesso. Controlla il nome utente e la password o la chiave.</string>
     <string name="addresource_connection_unreachable">Server non raggiungibile. Controlla l\'indirizzo e la porta e che il server sia acceso.</string>
     <string name="addresource_connection_host_not_found">Nome del server non trovato. Controlla come è scritto l\'indirizzo.</string>
+    <string name="file_info_type_image">Immagine</string>
+    <string name="file_info_type_video">File video</string>
+    <string name="file_info_type_audio">File audio</string>
+    <string name="file_info_type_text">Testo</string>
+    <string name="file_info_type_archive">Archivio</string>
+    <string name="file_info_type_disk_image">Immagine disco</string>
+    <string name="file_info_type_binary">Altro file</string>
+    <string name="file_info_type_office">Documento Office</string>
+    <string name="file_info_type_program">Programma</string>
+    <string name="addresource_connection_refused">Il server ha rifiutato la connessione. Controlla il numero di porta e che il servizio file sia in esecuzione.</string>
+    <string name="sftp_test_success_password">Connessione SFTP a %1$s:%2$d riuscita. Accesso con password.</string>
+    <string name="sftp_test_success_key">Connessione SFTP a %1$s:%2$d riuscita. Accesso con chiave privata.</string>
+    <string name="ftp_test_success">Connessione FTP a %1$s:%2$d riuscita (modalità passiva).</string>
+    <string name="import_fav_preview_new">Nuovi preferiti da aggiungere: %1$d</string>
+    <string name="import_fav_preview_existing">Già nei preferiti: %1$d</string>
+    <string name="import_fav_preview_more">E altri %1$d..</string>
+    <string name="delete_moved_to_system_trash">Spostato nel cestino di Android: puoi ripristinarlo entro 30 giorni nell\'app File o Galleria.</string>
+    <string name="move_source_not_deleted">Impossibile eliminare l\'originale, quindi il file non è stato spostato.</string>
 </resources>

@@ -16,26 +16,31 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-site-representation-pages.ps1')).Path
 $tempBase = Join-Path ([System.IO.Path]::GetTempPath()) ("s5524-site-rep-tests-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
-New-Item -ItemType Directory -Force -Path $tempBase | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $tempBase | Out-Null
 
 $passed = 0
 $failed = 0
 
 function New-SyntheticRoot([string]$Name, [hashtable]$Files) {
     $r = Join-Path $tempBase $Name
-    New-Item -ItemType Directory -Force -Path (Join-Path $r 'docs/content/recipes') | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $r 'docs/content/recipes-ru') | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $r 'docs/content/recipes-uk') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $r 'docs/content/recipes') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $r 'docs/content/recipes-ru') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $r 'docs/content/recipes-uk') | Out-Null
     foreach ($kv in $Files.GetEnumerator()) {
         $full = Join-Path $r $kv.Key
         $parent = Split-Path -Parent $full
-        if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
-        Set-Content -LiteralPath $full -Value $kv.Value -Encoding utf8
+        if (-not (Test-FmsFileDoPath -LiteralPath $parent)) { New-FmsFileDoItem -ItemType Directory -Force -Path $parent | Out-Null }
+        Set-FmsFileDoContent -LiteralPath $full -Value $kv.Value -Encoding utf8
     }
     return $r
 }
@@ -264,7 +269,7 @@ steps:
 
     Assert-Case 'missing root exits 2' @('-Root', (Join-Path $tempBase 'does-not-exist')) 2 'COULD NOT VERIFY'
 } finally {
-    Remove-Item -LiteralPath $tempBase -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $tempBase -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-site-representation-pages tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

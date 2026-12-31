@@ -6,13 +6,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
-import com.sza.fastmediasorter.data.cloud.AuthResult
 import com.sza.fastmediasorter.data.cloud.CloudProvider
-import com.sza.fastmediasorter.data.cloud.CloudResult
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
+import com.sza.fastmediasorter.domain.model.DriveFolder
+import com.sza.fastmediasorter.domain.model.DriveFoldersResult
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.AddResourceUseCase
+import com.sza.fastmediasorter.domain.usecase.ManageDriveFoldersUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -27,11 +28,15 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
+const val DRIVE_ROOT_ID = "root"
+
 data class GoogleDriveFolderPickerState(
     val folders: List<CloudFolderItem> = emptyList(),
     val selectedFolders: Set<String> = emptySet(), // IDs of selected folders
     val isLoading: Boolean = false,
-    val currentPath: List<PathItem> = listOf(PathItem("root", "My Drive")),
+    // The root carries no name here: the Activity titles it in the UI language.
+    val currentPath: List<PathItem> = listOf(PathItem(DRIVE_ROOT_ID, "")),
+    val isOffline: Boolean = false,
     val canGoBack: Boolean = false,
     val addAsDestination: Boolean = false, // Flag to mark resources as destinations
     val scanSubdirectories: Boolean = true // Flag to scan subdirectories
@@ -47,14 +52,15 @@ data class PathItem(
 
 sealed class GoogleDriveFolderPickerEvent {
     data class ShowError(val message: String) : GoogleDriveFolderPickerEvent()
-    data object FolderSelected : GoogleDriveFolderPickerEvent()
+    data class FolderSelected(val createdResourceIds: List<Long> = emptyList()) : GoogleDriveFolderPickerEvent()
     data class RequiresReAuth(val intent: android.content.Intent) : GoogleDriveFolderPickerEvent()
 }
 
 @HiltViewModel
 class GoogleDriveFolderPickerViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val googleDriveClient: GoogleDriveRestClient,
+    private val manageDriveFoldersUseCase: ManageDriveFoldersUseCase,
+    driveScopePolicy: GoogleDriveScopePolicy,
     private val resourceRepository: ResourceRepository,
     private val addResourceUseCase: AddResourceUseCase,
     private val settingsRepository: com.sza.fastmediasorter.domain.repository.SettingsRepository,
@@ -64,6 +70,9 @@ class GoogleDriveFolderPickerViewModel @Inject constructor(
     /** Account email passed from AddResourceActivity - stored as credentialsId in the resource */
     private val accountEmail: String? = savedStateHandle["extra_account_email"]
 
+    /** True when this build sees only what the app itself created in Drive, so a folder has to be made here first. */
+    val appFoldersOnly: Boolean = !driveScopePolicy.supportsArbitraryFolderBrowse
+
     private val _state = MutableStateFlow(GoogleDriveFolderPickerState())
     val state: StateFlow<GoogleDriveFolderPickerState> = _state.asStateFlow()
 
@@ -71,55 +80,85 @@ class GoogleDriveFolderPickerViewModel @Inject constructor(
     val events = _events.receiveAsFlow()
 
     private var loadJob: Job? = null
+    private var createJob: Job? = null
 
     fun loadFolders() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
-
-            val currentFolderId = _state.value.currentPath.lastOrNull()?.id
-                .takeIf { it != "root" && !it.isNullOrEmpty() }
-            try {
-                // Initialize access token before making API calls
-                val authResult = googleDriveClient.authenticate()
-                if (authResult is AuthResult.Error) {
-                    Timber.e("Authentication failed: ${authResult.message}")
-                    _events.send(GoogleDriveFolderPickerEvent.ShowError(authFailedMessage()))
-                    _state.update { it.copy(isLoading = false) }
-                    return@launch
+            runFolderRequest("Error loading folders") {
+                val currentFolderId = _state.value.openFolderId()
+                when (val result = manageDriveFoldersUseCase.list(accountEmail, currentFolderId)) {
+                    is DriveFoldersResult.Success -> showFolders(currentFolderId, result.value)
+                    DriveFoldersResult.SignInRequired -> reportFailure(authFailedMessage())
+                    DriveFoldersResult.Failed -> reportFailure(genericErrorMessage())
+                    DriveFoldersResult.Offline -> reportOffline()
                 }
-
-                when (val result = googleDriveClient.listFolders(currentFolderId)) {
-                    is CloudResult.Success -> {
-                        val folders = result.data.map { cloudFile ->
-                            CloudFolderItem(
-                                id = cloudFile.id,
-                                name = cloudFile.name,
-                                mimeType = cloudFile.mimeType,
-                                isSelected = false
-                            )
-                        }
-                        _state.update { currentState ->
-                            val activeFolderId = currentState.currentPath.lastOrNull()?.id
-                                .takeIf { it != "root" && !it.isNullOrEmpty() }
-                            if (activeFolderId == currentFolderId) {
-                                currentState.copy(folders = folders, isLoading = false)
-                            } else {
-                                currentState
-                            }
-                        }
-                    }
-                    is CloudResult.Error -> {
-                        Timber.e("Failed to load folders: ${result.message}")
-                        // Keep provider details in Timber; the picker should stay user-friendly.
-                        _events.send(GoogleDriveFolderPickerEvent.ShowError(genericErrorMessage()))
-                        _state.update { it.copy(isLoading = false) }
-                    }
-                }
-            } catch (e: Exception) {
-                handleFolderFailure(e, "Error loading folders")
             }
         }
+    }
+
+    private fun showFolders(parentId: String?, folders: List<DriveFolder>) {
+        val items = folders.map { it.toFolderItem() }
+        _state.update {
+            if (it.openFolderId() == parentId) it.copy(folders = items, isLoading = false) else it
+        }
+    }
+
+    /**
+     * Creates [name] in the folder on screen and adds it as a resource in the same step. A listed folder
+     * of that name is added instead: Drive would accept a twin the user could not tell apart.
+     */
+    fun createAppFolder(name: String) {
+        // The dialog can be confirmed again while Drive still answers; a second request would make the twin.
+        if (createJob?.isActive == true) return
+        val parentId = _state.value.openFolderId()
+        createJob = viewModelScope.launch {
+            // A name confirmed before the folder list has arrived would be compared with nothing.
+            loadJob?.join()
+            val listed = _state.value.takeIf { it.openFolderId() == parentId }
+                ?.folders?.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            if (listed != null) {
+                selectFolder(listed)
+            } else {
+                runFolderRequest("Error creating a Google Drive folder") { requestAppFolder(name, parentId) }
+            }
+        }
+    }
+
+    private suspend fun requestAppFolder(name: String, parentId: String?) {
+        when (val result = manageDriveFoldersUseCase.create(accountEmail, name, parentId)) {
+            is DriveFoldersResult.Success -> {
+                val created = result.value.toFolderItem()
+                // Listed at once, so it stays selectable by hand if adding the resource fails.
+                _state.update {
+                    val folders = if (it.openFolderId() == parentId) it.folders + created else it.folders
+                    it.copy(folders = folders, isLoading = false)
+                }
+                selectFolder(created)
+            }
+            DriveFoldersResult.SignInRequired -> reportFailure(authFailedMessage())
+            DriveFoldersResult.Failed -> reportFailure(createFailedMessage())
+            DriveFoldersResult.Offline -> reportOffline()
+        }
+    }
+
+    private suspend fun reportOffline() {
+        _state.update { it.copy(isOffline = true) }
+        reportFailure(context.getString(R.string.error_network_phone_offline))
+    }
+
+    private suspend fun runFolderRequest(failureLog: String, request: suspend () -> Unit) {
+        _state.update { it.copy(isLoading = true, isOffline = false) }
+        try {
+            request()
+        } catch (e: Exception) {
+            handleFolderFailure(e, failureLog)
+        }
+    }
+
+    private suspend fun reportFailure(message: String) {
+        _events.send(GoogleDriveFolderPickerEvent.ShowError(message))
+        _state.update { it.copy(isLoading = false) }
     }
 
     fun toggleDestinationFlag() {
@@ -173,8 +212,8 @@ class GoogleDriveFolderPickerViewModel @Inject constructor(
 
                 val result = addResourceUseCase.addMultiple(listOf(resource))
 
-                result.onSuccess {
-                    _events.send(GoogleDriveFolderPickerEvent.FolderSelected)
+                result.onSuccess { addResult ->
+                    _events.send(GoogleDriveFolderPickerEvent.FolderSelected(addResult.createdResourceIds))
                 }.onFailure { e ->
                     Timber.e(e, "Failed to add folder")
                     _events.send(GoogleDriveFolderPickerEvent.ShowError(genericErrorMessage()))
@@ -218,7 +257,16 @@ class GoogleDriveFolderPickerViewModel @Inject constructor(
         }
     }
 
+    /** Id of the folder on screen, or null at the top level - the way the Drive client addresses My Drive. */
+    private fun GoogleDriveFolderPickerState.openFolderId(): String? =
+        currentPath.lastOrNull()?.id.takeIf { it != DRIVE_ROOT_ID && !it.isNullOrEmpty() }
+
+    private fun DriveFolder.toFolderItem() =
+        CloudFolderItem(id = id, name = name, mimeType = mimeType, isSelected = false)
+
     private fun alreadyAddedMessage(): String = context.getString(R.string.virtual_resource_already_added)
+
+    private fun createFailedMessage(): String = context.getString(R.string.cloud_create_folder_failed)
 
     /**
      * S0403: the three folder-browsing calls used to catch `UserRecoverableAuthException` inline,

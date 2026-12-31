@@ -68,7 +68,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 
@@ -172,9 +171,39 @@ class LauncherHomeViewModel @Inject constructor(
     val launcherDesktopSettings: StateFlow<AppSettings> = settingsRepository.getSettings()
         .stateIn(viewModelScope, SharingStarted.Eagerly, settingsDefaults)
 
-    val densityFactor: StateFlow<Float> = settingsRepository.getSettings()
-        .map { it.launcherDensityFactor }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, settingsDefaults.launcherDensityFactor)
+    @Volatile
+    private var loadedSettingsSnapshot: AppSettings? = null
+    private val _settingsLoaded = MutableStateFlow(false)
+    val settingsLoaded: StateFlow<Boolean> = _settingsLoaded.asStateFlow()
+
+    private val _densityFactor = MutableStateFlow(settingsDefaults.launcherDensityFactor)
+    val densityFactor: StateFlow<Float> = _densityFactor.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            settingsRepository.getSettings().collect { settings ->
+                loadedSettingsSnapshot = settings
+                _densityFactor.value = settings.launcherDensityFactor
+                _settingsLoaded.value = true
+            }
+        }
+    }
+
+    /**
+     * FMSAND-6142: synchronous target taskbar edge from the persisted settings snapshot, or null
+     * until DataStore has emitted its first value.
+     */
+    fun expectedTaskbarEdge(orientation: LauncherOrientation): LauncherTaskbarEdge? {
+        val settings = loadedSettingsSnapshot ?: return null
+        val token = when (orientation) {
+            LauncherOrientation.PORTRAIT -> settings.launcherTaskbarPlacement
+            LauncherOrientation.LANDSCAPE -> settings.launcherTaskbarPlacementLandscape
+        }
+        return LauncherTaskbarEdge.fromToken(token)
+    }
+
+    /** The stored taskbar row count from the same snapshot, or null until DataStore has emitted. */
+    fun expectedTaskbarRows(): Int? = loadedSettingsSnapshot?.launcherTaskbarRows
 
     /**
      * S1904: how opaque a gadget's backdrop is drawn at rest. S1748 stored the setting and showed it in
@@ -386,7 +415,6 @@ class LauncherHomeViewModel @Inject constructor(
             LauncherOrientation.PORTRAIT -> settings.launcherTaskbarPlacement
             LauncherOrientation.LANDSCAPE -> settings.launcherTaskbarPlacementLandscape
         }
-        Timber.d("FMSAND-5683: taskbar edge resolved orientation=%s edge=%s", orientation, token)
         LauncherTaskbarEdge.fromToken(token)
     }
         .distinctUntilChanged()
@@ -989,6 +1017,7 @@ class LauncherHomeViewModel @Inject constructor(
      * taskbar move right after a rotation - cannot both read the same previous count.
      */
     fun persistColumns(orientation: LauncherOrientation, columns: Int) {
+        if (!_settingsLoaded.value) return
         _desktopColumns.value = columns
         viewModelScope.launch {
             columnsWriteMutex.withLock {
@@ -1070,8 +1099,9 @@ class LauncherHomeViewModel @Inject constructor(
     private fun startPostSeedObservers() {
         // S2859: the once-only Add-resource tile backfill, after the seed for the same reason
         // the syncs below wait - the flag's first pass must find the desktop the seed made.
+        // Under seedMutex: seeding the other orientation places the same tile by its own path.
         viewModelScope.launch {
-            desktopDependencies.placeAddResourceTile()
+            seedMutex.withLock { desktopDependencies.placeAddResourceTile() }
         }
         // S2564: its own coroutine, because each observation collects for the lifetime of this
         // ViewModel and the first one would otherwise never let the second start.

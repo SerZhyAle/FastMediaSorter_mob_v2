@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.data.cloud.di
 
 import com.sza.fastmediasorter.data.cloud.CloudAccountClientFactory
 import com.sza.fastmediasorter.data.cloud.CloudSdkAccountClientFactory
+import com.sza.fastmediasorter.data.cloud.CloudSdkDriveCircleCarrier
+import com.sza.fastmediasorter.data.cloud.DriveCircleCarrier
 import com.sza.fastmediasorter.data.cloud.DropboxClient
 import com.sza.fastmediasorter.data.cloud.DropboxClientImpl
 import com.sza.fastmediasorter.data.cloud.GoogleDriveBrowserAuthManager
@@ -52,4 +54,8 @@ abstract class CloudSdkModule {
     @Binds
     @Singleton
     abstract fun bindCloudAccountClientFactory(impl: CloudSdkAccountClientFactory): CloudAccountClientFactory
+
+    @Binds
+    @Singleton
+    abstract fun bindDriveCircleCarrier(impl: CloudSdkDriveCircleCarrier): DriveCircleCarrier
 }

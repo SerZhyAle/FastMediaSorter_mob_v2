@@ -18,7 +18,10 @@
             android:columnCount="2"
             android:alignmentMode="alignBounds"
             android:useDefaultMargins="false"
-            android:padding="@dimen/padding_small" />
+            android:paddingStart="@dimen/padding_small"
+            android:paddingEnd="@dimen/padding_small"
+            android:paddingTop="@dimen/token_spacing_8"
+            android:paddingBottom="@dimen/token_spacing_8" />
 
     </ScrollView>
 </FrameLayout>

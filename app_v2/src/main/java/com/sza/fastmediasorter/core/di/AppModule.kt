@@ -12,6 +12,7 @@ import com.chuckerteam.chucker.api.ChuckerInterceptor
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.core.cache.UnifiedFileCache
+import com.sza.fastmediasorter.core.network.LegacyIsrgTrustManager
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
 import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveCredentialsManager
 import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveHttpClient
@@ -172,6 +173,7 @@ object AppModule {
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)
+        LegacyIsrgTrustManager.applyIfNeeded(context, builder)
 
         if (BuildConfig.DEBUG) {
             // Chucker records all HTTP traffic silently in its DB (no notification spam).

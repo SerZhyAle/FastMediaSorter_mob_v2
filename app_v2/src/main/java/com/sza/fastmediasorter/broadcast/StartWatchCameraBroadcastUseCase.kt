@@ -133,5 +133,6 @@ private fun BroadcastFailure.asRefusal(): WearCameraRefusal = when (this) {
     BroadcastFailure.ENCODER_UNAVAILABLE,
     // A watch camera start never produces a file refusal; the wire names no file reason either.
     BroadcastFailure.CAPTURE_ERROR,
+    BroadcastFailure.CAMERA_UNAVAILABLE,
     BroadcastFailure.FILE_UNREADABLE -> WearCameraRefusal.CAPTURE_FAILED
 }

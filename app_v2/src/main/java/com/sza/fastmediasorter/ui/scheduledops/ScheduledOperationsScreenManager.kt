@@ -29,6 +29,7 @@ import com.sza.fastmediasorter.ui.autosort.AutoSortRulesActivity
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleShort
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
+import com.sza.fastmediasorter.ui.scheduledops.helpers.RemoteScheduledOperationsSectionManager
 import com.sza.fastmediasorter.ui.scheduledops.helpers.ScheduledRunHistoryDialogManager
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -43,6 +44,7 @@ class ScheduledOperationsScreenManager(
     private val binding: ActivityScheduledOperationsBinding,
     mediaCapabilities: MediaCapabilities,
     private val scheduledViewModel: ScheduledOperationsViewModel,
+    remoteScheduledViewModel: RemoteScheduledOperationsViewModel,
     private val notificationsPermissionLauncher: ActivityResultLauncher<String>,
     folderPickerLauncher: ActivityResultLauncher<Uri?>,
     imagePickerLauncher: ActivityResultLauncher<Array<String>>,
@@ -54,17 +56,25 @@ class ScheduledOperationsScreenManager(
         folderPickerLauncher = folderPickerLauncher,
         imagePickerLauncher = imagePickerLauncher,
     )
+    private val remoteSectionManager = RemoteScheduledOperationsSectionManager(
+        activity = activity,
+        binding = binding,
+        viewModel = remoteScheduledViewModel,
+        onModeChanged = ::onScheduleModeChanged,
+    )
     private val runHistoryDialogManager = ScheduledRunHistoryDialogManager(activity)
     private val pinPrompt by lazy { ResourcePasswordManager(activity, activity.layoutInflater) }
     private lateinit var scheduledAdapter: ScheduledOperationsAdapter
     private var reconcileJob: Job? = null
     private var historyJob: Job? = null
     private var historyVisible = false
+    private var isRemoteMode = false
 
     fun setupViews() {
         activity.setSupportActionBar(binding.toolbar)
         activity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setUpNavigation(activity)
+        binding.toolbar.wrapTitle(TOOLBAR_TITLE_MAX_LINES)
         scheduledAdapter = ScheduledOperationsAdapter(
             onToggle = ::onToggleOperation,
             onEdit = ::showScheduledOperationDialog,
@@ -94,12 +104,13 @@ class ScheduledOperationsScreenManager(
             activity.startActivity(AutoSortRulesActivity.createIntent(activity))
         }
         dialogManager.restoreDialog(scheduledViewModel.resources.value)
+        remoteSectionManager.setupViews()
     }
 
     fun observeData() {
         activity.collectOnLifecycle(scheduledViewModel.operations) { ops ->
             scheduledAdapter.submitList(ops)
-            binding.tvNoScheduledOps.isVisible = ops.isEmpty() && scheduledViewModel.isEnabled.value
+            binding.tvNoScheduledOps.isVisible = !isRemoteMode && ops.isEmpty() && scheduledViewModel.isEnabled.value
         }
         activity.collectOnLifecycle(scheduledViewModel.loadedOperations) { scheduleToggleReconcile() }
         activity.collectOnLifecycle(scheduledViewModel.resourceNames) {
@@ -135,6 +146,7 @@ class ScheduledOperationsScreenManager(
                 activity.getString(R.string.auto_sort_scheduled_summary_count, count)
             }
         }
+        remoteSectionManager.observeData()
     }
 
     fun onFolderPicked(uri: Uri?) {
@@ -147,7 +159,7 @@ class ScheduledOperationsScreenManager(
 
     fun updateNotificationPermissionButton() {
         val button = binding.btnScheduledNotificationPermission
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        if (isRemoteMode || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             button.isVisible = false
             return
         }
@@ -161,7 +173,26 @@ class ScheduledOperationsScreenManager(
         }
     }
 
+    private fun onScheduleModeChanged(remote: Boolean) {
+        if (isRemoteMode == remote) return
+        isRemoteMode = remote
+        binding.rowScheduledOpsEnabled.isVisible = !remote
+        binding.cardAutoSortRules.isVisible = !remote
+        if (remote) {
+            binding.btnScheduledNotificationPermission.isVisible = false
+            binding.layoutScheduledOpsActions.isVisible = false
+            binding.containerScheduledHistory.isVisible = false
+            binding.tvNoScheduledOps.isVisible = false
+            binding.rvScheduledOps.isVisible = false
+        } else {
+            binding.containerScheduledHistory.isVisible = historyVisible
+            renderContentVisibility(scheduledViewModel.isEnabled.value)
+            updateNotificationPermissionButton()
+        }
+    }
+
     private fun renderContentVisibility(enabled: Boolean) {
+        if (isRemoteMode) return
         binding.layoutScheduledOpsActions.isVisible = enabled
         binding.tvNoScheduledOps.isVisible = enabled && scheduledViewModel.operations.value.isEmpty()
         binding.rvScheduledOps.isVisible = enabled
@@ -411,5 +442,6 @@ class ScheduledOperationsScreenManager(
     private companion object {
         const val RECONCILE_DEBOUNCE_MS = 250L
         const val NO_RESOURCE_ID = -1L
+        const val TOOLBAR_TITLE_MAX_LINES = 2
     }
 }

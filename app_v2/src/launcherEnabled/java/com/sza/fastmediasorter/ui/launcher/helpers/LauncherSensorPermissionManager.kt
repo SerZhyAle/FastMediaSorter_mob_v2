@@ -1,9 +1,13 @@
 package com.sza.fastmediasorter.ui.launcher.helpers
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.sza.fastmediasorter.ui.launcher.gadget.LauncherGadgetRegistry
@@ -26,6 +30,8 @@ class LauncherSensorPermissionManager(private val activity: FragmentActivity) {
      * in-flight pick.
      */
     private var pendingPlacement: (() -> Unit)? = null
+
+    private val requestedBefore = mutableSetOf<String>()
 
     private val request = activity.registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -54,7 +60,34 @@ class LauncherSensorPermissionManager(private val activity: FragmentActivity) {
         }
         pendingPlacement = place
         val permissions = requestSet(permission)
+        requestedBefore.add(permission)
         request.launch(permissions)
+    }
+
+    /**
+     * Prompts for a sensor gadget's permission from an existing desktop tile, or opens app settings
+     * after a permanent denial so tapping the prompt is never a dead end.
+     */
+    fun requestPermission(gadgetKey: String, onResult: () -> Unit) {
+        val permission = PERMISSIONS[gadgetKey]?.takeIf { isRequestable(it) }
+        if (permission == null || isGranted(permission)) {
+            onResult()
+            return
+        }
+        if (
+            permission in requestedBefore &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+        ) {
+            val intent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", activity.packageName, null),
+            )
+            runCatching { activity.startActivity(intent) }
+            return
+        }
+        requestedBefore.add(permission)
+        pendingPlacement = onResult
+        request.launch(requestSet(permission))
     }
 
     /**

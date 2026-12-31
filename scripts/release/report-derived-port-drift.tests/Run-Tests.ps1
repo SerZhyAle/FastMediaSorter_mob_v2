@@ -15,20 +15,25 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'report-derived-port-drift.ps1'
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "derived-port-drift-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 $run = 0
 $failed = 0
 
 function Set-Text([string] $Path, [string] $Text) {
-    New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
-    [System.IO.File]::WriteAllText($Path, $Text)
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
+    (Write-FmsFileDoText ($Path) ($Text))
 }
 
-function Get-Sha([string] $Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
+function Get-Sha([string] $Path) { (Get-FmsFileDoHash -Path $Path) }
 
 function New-Row([string] $Name, [string] $Sha, [hashtable] $Extra = @{}) {
     $row = @{ source = "src/$Name"; sourceSha256 = $Sha; destination = "out/$Name"; portedOn = '2026-01-01' } + $Extra
@@ -104,7 +109,7 @@ try {
     $decisions = Join-Path $mixed 'product/docs/port-decisions.jsonl'
     Set-Text $decisions (@{ kind = 'file'; item = 'src/new/d.kt'; sourceSha256 = (Get-Sha (Join-Path $mixed 'source/src/new/d.kt')) } | ConvertTo-Json -Compress)
     Test-Case 'a never-ported file decided at its version is not new' 0 (Invoke-Report $mixed).Doc.products[0].counts.'NEW SOURCE'
-    Remove-Item -LiteralPath $decisions
+    Remove-FmsFileDoItem -Path $decisions -Permanent
 
     Set-Text (Join-Path $mixed 'source/src/pinned.kt') 'changed'
     Test-Case 'a changed pinned exclusion resurfaces' 2 (Invoke-Report $mixed).Doc.products[0].counts.'NEW SOURCE'
@@ -121,11 +126,11 @@ try {
     Test-Case 'a decline without a reason cannot be verified' 2 (Invoke-Report $notices).Code
 
     Test-Case 'a product outside the registry cannot be verified' 2 (Invoke-Report $clean 'absent').Code
-    Remove-Item -LiteralPath (Join-Path $clean 'product') -Recurse -Force
+    Remove-FmsFileDoItem -Path (Join-Path $clean 'product') -Permanent
     Test-Case 'a missing product root cannot be verified' 2 (Invoke-Report $clean).Code
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($failed) {

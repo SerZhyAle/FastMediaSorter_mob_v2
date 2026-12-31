@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.domain.model.tourist.TouristTileLayoutResolver
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileType
 import com.sza.fastmediasorter.domain.model.tourist.isOffered
 import com.sza.fastmediasorter.domain.tourist.TouristHikeRules
+import com.sza.fastmediasorter.domain.usecase.ToggleUnitSystemUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.EditTouristSpotsUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristWaypointUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristHikeUseCase
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -59,6 +61,7 @@ class TouristInfoViewModel @Inject constructor(
     private val editTouristSpotsUseCase: EditTouristSpotsUseCase,
     private val observeTouristWaypointUseCase: ObserveTouristWaypointUseCase,
     private val saveTouristHikeUseCase: SaveTouristHikeUseCase,
+    private val toggleUnitSystemUseCase: ToggleUnitSystemUseCase,
 ) : ViewModel() {
 
     /** FMSAND-5666: what a tap on "Reset trip" asks the screen to show. */
@@ -90,6 +93,9 @@ class TouristInfoViewModel @Inject constructor(
     /** Bumped when a grant changed: the flow reads grants and binds listeners only when subscribed. */
     private val restartToken = MutableStateFlow(0)
     private var lastFineLocationPermission: Boolean? = null
+
+    /** True from a real stop until the next start; a rotation never sets it, so it keeps the stop grace. */
+    private val screenHidden = MutableStateFlow(false)
 
     private val sensorState = MutableStateFlow(TouristDashboardState(focusedTile = focus.value))
 
@@ -130,7 +136,8 @@ class TouristInfoViewModel @Inject constructor(
         .distinctUntilChanged()
 
     val state: StateFlow<TouristDashboardState> = restartToken
-        .flatMapLatest { feeds.dashboard(focus.value) }
+        .combine(screenHidden) { token, hidden -> token to hidden }
+        .flatMapLatest { (_, hidden) -> if (hidden) emptyFlow() else feeds.dashboard(focus.value) }
         // Merged before sensorState: selectTile judges a tap against it, and a watch tile is offered only here.
         .combine(feeds.watchHealth()) { sensor, watch -> sensor.copy(watch = watch) }
         .combine(feeds.counter().map { it.value }.distinctUntilChanged()) { sensor, count ->
@@ -155,6 +162,18 @@ class TouristInfoViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), sensorState.value)
 
+    fun onScreenShown() {
+        screenHidden.value = false
+    }
+
+    /**
+     * Releases the position and sensor listeners at once instead of after the [state] stop timeout: the
+     * app must not hold a location request once the user has left the screen.
+     */
+    fun onScreenHidden() {
+        screenHidden.value = true
+    }
+
     fun refreshPermissions() {
         val current = sensorState.value
         val fineLocationPermission = feeds.dashboard.hasFineLocationPermission()
@@ -162,10 +181,14 @@ class TouristInfoViewModel @Inject constructor(
         lastFineLocationPermission = fineLocationPermission
         val locationChanged =
             feeds.dashboard.hasLocationPermission() != current.hasLocationPermission
+        val locationEnabledChanged =
+            feeds.dashboard.isLocationEnabled() != current.isLocationEnabled
         val activityChanged =
             feeds.dashboard.hasActivityRecognitionPermission() !=
                 current.hasActivityRecognitionPermission
-        if (locationChanged || activityChanged || precisionChanged) {
+        val locationStateChanged =
+            locationChanged || locationEnabledChanged || precisionChanged
+        if (locationStateChanged || activityChanged) {
             restartToken.update { it + 1 }
         }
     }
@@ -208,6 +231,13 @@ class TouristInfoViewModel @Inject constructor(
 
     fun resetSteps() {
         feeds.dashboard.resetSteps()
+    }
+
+    /** FMSAND-5774: flips Metric (°C) <-> Imperial (°F) directly from the Tourist dashboard toolbar. */
+    fun toggleUnitSystem() {
+        viewModelScope.launch {
+            toggleUnitSystemUseCase()
+        }
     }
 
     fun saveSpot(label: String) {

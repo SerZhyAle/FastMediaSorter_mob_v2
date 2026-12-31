@@ -1,4 +1,7 @@
 #requires -Version 7.0
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 . (Join-Path $PSScriptRoot '../gradle-run-verdict.ps1')
 
 function Get-LintRulesSuiteVerdict {
@@ -27,8 +30,8 @@ function Get-LintRulesSuiteVerdict {
     foreach ($path in $ReportPaths) {
         try {
             # A failed compilation can leave an earlier successful test report on disk.
-            if ($processFailed -and (Test-Path -LiteralPath $path) -and
-                (Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $StartedUtc) {
+            if ($processFailed -and (Test-FmsFileDoPath -LiteralPath $path) -and
+                (Get-FmsFileDoItemFact -LiteralPath $path).LastWriteTimeUtc -lt $StartedUtc) {
                 $reasons.Add("${path}: report predates the failed Gradle invocation")
                 continue
             }

@@ -11,7 +11,7 @@
     <string name="playback_control_no_subtitles">No subtitles available</string>
     <string name="playback_control_speed_value">Speed: %1$.2fx</string>
     <string name="playback_control_tab_audio">Audio track</string>
-    <string name="playback_control_tab_brightness">Light</string>
+    <string name="playback_control_tab_brightness">Brightness</string>
     <string name="playback_control_tab_hue">HUE</string>
     <string name="playback_control_tab_speed">Speed</string>
     <string name="playback_control_tab_subtitles">Subs</string>
@@ -58,7 +58,7 @@
     <string name="player_previous_symbol">◀</string>
     <string name="player_volume_down_symbol">−</string>
     <string name="player_volume_up_symbol">+</string>
-    <string name="player_webview_unavailable">Couldn\'t access the reading view. Try again.</string>
+    <string name="player_webview_unavailable">This page cannot be shown: Android System WebView is turned off or missing. Turn it on in your device settings, under Apps, then try again.</string>
     <string name="video">Video</string>
     <string name="video_aspect_ratio_label">Aspect Ratio: %1$s</string>
     <string name="video_audio_bitrate_label">Audio Bitrate: %1$s</string>
@@ -88,7 +88,7 @@
     <string name="playback_control_no_balance">Mono audio - no channels to balance</string>
     <string name="playback_control_balance_value">Balance: %1$s</string>
     <string name="playback_control_balance_description">Balance %1$d percent left, %2$d percent right</string>
-    <string name="player_file_grid">Thumbnail grid view</string>
+    <string name="player_file_grid">File grid view</string>
     <string name="player_file_list">File list view</string>
     <string name="player_file_jump">Go to file</string>
     <string name="player_file_number_hint">File number (1..%1$d)</string>
@@ -111,8 +111,13 @@
     <string name="playback_control_low_speed_mute_cancel">Keep audio</string>
     <string name="player_video_error_title">Can\'t play this file</string>
     <string name="player_video_error_decoder">This device\'s video decoder couldn\'t play this file. Open it in another player or skip to the next file.</string>
-    <string name="player_video_error_unsupported">This file format isn\'t supported on this device. Open it in another player or skip to the next file.</string>
-    <string name="player_video_error_corrupt">This file appears to be damaged or has an unrecognized format. Open it in another player or skip to the next file.</string>
-    <string name="player_video_error_network_unsupported">This file format isn\'t supported here. Copy it to a local folder to open in another player, or skip to the next file.</string>
+    <string name="player_video_error_unsupported">This type of video is not supported here.</string>
+    <string name="player_video_error_corrupt">This file appears to be damaged. Open it with another app or skip to the next file.</string>
+    <string name="player_video_error_network_unsupported">This type of video is not supported here.</string>
     <string name="player_video_error_generic">This file couldn\'t be played on this device. Open it in another player or skip to the next file.</string>
+    <string name="player_video_error_network_io">Couldn\'t read this file from its source. Check the connection or try again later.</string>
+    <string name="player_video_error_corrupt_remote">This file appears to be damaged. Skip to the next file or open details.</string>
+    <string name="player_image_error_corrupt">This picture cannot be shown, the file may be damaged.</string>
+    <string name="player_image_error_title">Can\'t show this picture</string>
+    <string name="player_video_error_open_external">Open with another app</string>
 </resources>

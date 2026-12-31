@@ -3,8 +3,8 @@ package com.sza.fastmediasorter.data.repository
 import com.sza.fastmediasorter.data.local.db.StreamCollectionEntity
 import com.sza.fastmediasorter.data.local.db.StreamCollectionMemberEntity
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.testing.InMemoryRoomRule
+import com.sza.streams.catalog.StreamChannelIdentity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

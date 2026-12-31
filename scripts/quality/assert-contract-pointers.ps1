@@ -61,16 +61,21 @@ param(
     [string] $CatalogRoot = $env:FMS_CONTRACTS_ROOT
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
 $name = 'assert-contract-pointers'
 $pointerDirRel = $null
 $profilePath = Join-Path $RepoRoot '.sza-profile.json'
-if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $profilePath -PathType Leaf) {
     try {
-        $prof = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+        $prof = Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json
         if ($prof.paths -and $prof.paths.PSObject.Properties['contractsDir'] -and
             -not [string]::IsNullOrWhiteSpace([string]$prof.paths.contractsDir)) {
             $normCtr = (([string]$prof.paths.contractsDir).Trim() -replace '\\', '/').Trim('/')
@@ -79,7 +84,7 @@ if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
     } catch { }
 }
 if (-not $pointerDirRel) {
-    $pointerDirRel = if (Test-Path -LiteralPath (Join-Path $RepoRoot 'dev/contracts') -PathType Container) {
+    $pointerDirRel = if (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot 'dev/contracts') -PathType Container) {
         'dev/contracts'
     } else {
         'docs/contracts'
@@ -91,7 +96,7 @@ $summaryPath = Join-Path $RepoRoot 'docs/CROSS_PROJECT_CONTRACTS.md'
 
 Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'contract-pointers'; files = "$pointerDirRel,docs/CROSS_PROJECT_CONTRACTS.md" })
 
-if (-not (Test-Path -LiteralPath $pointerDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $pointerDir)) {
     Exit-InputAbsent -Gate 'assert-contract-pointers' -Path "$pointerDirRel/" `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
 }
@@ -128,16 +133,16 @@ function Join-IdVersion([string[]] $ids, [string[]] $versions, [string] $where, 
 }
 
 foreach ($required in @($pointerDir, $indexPath, $summaryPath)) {
-    if (-not (Test-Path -LiteralPath $required)) { Deny "cannot run - $required missing." }
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) { Deny "cannot run - $required missing." }
 }
 
 $findings = @()
 
 $pointers = [ordered]@{}
-$pointerFiles = @(Get-ChildItem -LiteralPath $pointerDir -Filter '*.md' -File | Where-Object Name -ne 'README.md')
+$pointerFiles = @(Get-FmsFileDoChildItem -LiteralPath $pointerDir -Filter '*.md' -File | Where-Object Name -ne 'README.md')
 if ($pointerFiles.Count -eq 0) { Deny "no pointer file in $pointerDir." }
 foreach ($file in $pointerFiles) {
-    $text = Get-Content -LiteralPath $file.FullName -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     $idRow = [regex]::Match($text, '(?m)^\|\s*\*\*Id\*\*\s*\|(?<cell>[^|]+)\|')
     $versionRow = [regex]::Match($text, '(?m)^\|\s*\*\*Version\*\*\s*\|(?<cell>[^|]+)\|')
     if (-not $idRow.Success -or -not $versionRow.Success) {
@@ -156,19 +161,19 @@ foreach ($file in $pointerFiles) {
     }
 }
 
-$indexed = @([regex]::Matches((Get-Content -LiteralPath $indexPath -Raw), '\]\((?<file>[A-Za-z0-9-]+\.md)\)') |
+$indexed = @([regex]::Matches((Get-FmsFileDoContent -LiteralPath $indexPath -Raw), '\]\((?<file>[A-Za-z0-9-]+\.md)\)') |
     ForEach-Object { $_.Groups['file'].Value } | Where-Object { $_ -ne 'README.md' } | Sort-Object -Unique)
 foreach ($file in $pointerFiles) {
     if ($file.Name -notin $indexed) { $findings += "$pointerDirRel/README.md does not index $($file.Name)" }
 }
 foreach ($file in $indexed) {
-    if (-not (Test-Path -LiteralPath (Join-Path $pointerDir $file))) {
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $pointerDir $file))) {
         $findings += "$pointerDirRel/README.md indexes $file, which does not exist"
     }
 }
 
 $summary = [ordered]@{}
-foreach ($line in Get-Content -LiteralPath $summaryPath) {
+foreach ($line in Get-FmsFileDoContent -LiteralPath $summaryPath) {
     if ($line -notmatch '^\|\s*`') { continue }
     $cells = $line.Trim().Trim('|') -split '\|'
     if ($cells.Count -lt 2) { continue }
@@ -193,13 +198,13 @@ $catalogNote = $null
 $registryPath = if ([string]::IsNullOrWhiteSpace($CatalogRoot)) { $null } else { Join-Path $CatalogRoot '_meta/REGISTRY.md' }
 if ($null -eq $registryPath) {
     $catalogNote = 'the shared contracts catalog is not configured - set FMS_CONTRACTS_ROOT (CLAUDE.md names its location).'
-} elseif (-not (Test-Path -LiteralPath $registryPath)) {
+} elseif (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     $catalogNote = "the catalog registry is not readable at '$registryPath'."
 } else {
     # A contract row is the first table row whose second cell links the contract's home; later
     # tables (exceptions, adoption) mention the same ids without a version.
     $registry = @{}
-    foreach ($line in Get-Content -LiteralPath $registryPath) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $registryPath) {
         $row = [regex]::Match($line, '^\|\s*`(?<id>[A-Z0-9][A-Z0-9-]+)`\s*\|\s*\[[^\]]*\]\([^)]*\)\s*\|\s*(?<version>\d+\.\d+)\s*\|')
         if ($row.Success -and -not $registry.ContainsKey($row.Groups['id'].Value)) {
             $registry[$row.Groups['id'].Value] = $row.Groups['version'].Value

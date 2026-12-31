@@ -27,6 +27,7 @@ exclude:
   - scripts/
   - config/
   - delivery/
+  - stream-bank/
   - fastlane/
   - play/
   - store_assets/

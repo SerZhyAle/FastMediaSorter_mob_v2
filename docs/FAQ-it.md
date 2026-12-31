@@ -32,7 +32,8 @@ Sì! Fast Media Sorter & Organizer è completamente gratuito e open source.
 Di seguito i minimi del codice attuale. L'uso immersivo VR/XR richiede anche visore/runtime compatibile; **noLegal non è limitata ai visori**. Una variante nel codice non garantisce un APK pubblicato.
 
 - standard / noLegal / lite / photos: Android 8.0 / API 26
-- legacy / foss: Android 6.0 / API 23
+- legacy: Android 7.0 / API 24
+- foss: Android 6.0 / API 23
 - vr: Android 10 / API 29
 - xr: Android 8.0 / API 26
 - Wear OS app: API 28

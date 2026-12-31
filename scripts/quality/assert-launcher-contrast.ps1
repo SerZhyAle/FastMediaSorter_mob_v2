@@ -42,6 +42,9 @@ param(
     [switch]$Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -56,7 +59,7 @@ $paths = @{
 }
 
 foreach ($key in $paths.Keys) {
-    if (-not (Test-Path -LiteralPath $paths[$key])) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $paths[$key])) {
         Write-Host "assert-launcher-contrast: COULD NOT VERIFY - missing $($paths[$key])"
         exit 2
     }
@@ -72,7 +75,7 @@ $TaskbarBackgroundRole = 'colorSurfaceVariant'
 function Get-ColorMap {
     param([string]$Path)
     $map = @{}
-    $xml = [xml](Get-Content -LiteralPath $Path -Raw)
+    $xml = [xml](Get-FmsFileDoContent -LiteralPath $Path -Raw)
     foreach ($node in $xml.SelectNodes('/resources/color')) {
         $map[$node.GetAttribute('name')] = $node.InnerText.Trim()
     }
@@ -82,7 +85,7 @@ function Get-ColorMap {
 function Get-StyleItems {
     param([string]$Path, [string]$StyleName)
     $items = @{}
-    $xml = [xml](Get-Content -LiteralPath $Path -Raw)
+    $xml = [xml](Get-FmsFileDoContent -LiteralPath $Path -Raw)
     # GetAttribute, not the dotted form: XmlElement already owns a .Name property, so $style.name
     # returns the element name "style" and every comparison silently misses.
     foreach ($style in $xml.SelectNodes('/resources/style')) {

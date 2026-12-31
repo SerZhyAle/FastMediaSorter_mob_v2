@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.streams.facets
 
+import com.sza.streams.catalog.facets.StreamFacetLabels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

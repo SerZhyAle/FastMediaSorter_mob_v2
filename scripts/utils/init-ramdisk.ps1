@@ -3,6 +3,9 @@
 # Initializes project-local temp directories.
 # No external RAM disk is required.
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $projectRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 
 $dirs = @(
@@ -16,8 +19,8 @@ $dirs = @(
 )
 
 foreach ($dir in $dirs) {
-    if (-not (Test-Path $dir)) {
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath $dir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         Write-Host "[init-temp] Created: $dir"
     }
 }

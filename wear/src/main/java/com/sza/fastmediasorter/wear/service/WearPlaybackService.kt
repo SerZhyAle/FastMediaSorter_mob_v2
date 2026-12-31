@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
+import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.media3.common.AudioAttributes
@@ -15,6 +16,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -34,6 +36,7 @@ import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYBACK_STALL_TIMEOUT_
 import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYER_STUCK_BUFFERING_TIMEOUT_MS
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSession
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSessionState
+import com.sza.fastmediasorter.wear.domain.playback.WearElapsedCarry
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallPolicy
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallWatchdog
 import com.sza.fastmediasorter.wear.domain.playback.WearStreamFailure
@@ -43,7 +46,9 @@ import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import com.sza.fastmediasorter.wear.domain.usecase.PublishPlaybackStateUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.WalkWearBroadcastEndpointsUseCase
 import com.sza.fastmediasorter.wear.service.helpers.WearBackgroundTrackManager
+import com.sza.fastmediasorter.wear.service.helpers.WearHandedPlayer
 import com.sza.fastmediasorter.wear.service.helpers.WearPlaybackSetPlayer
+import com.sza.fastmediasorter.wear.service.helpers.WearPlayerHandoff
 import com.sza.fastmediasorter.wear.ui.player.common.NOW_PLAYING_AUDIO_MIME
 import com.sza.fastmediasorter.wear.ui.player.common.PlaybackProgressTicker
 import com.sza.fastmediasorter.wear.ui.player.common.resolveNowPlayingFileTarget
@@ -73,15 +78,18 @@ private const val FOREGROUND_SERVICE_TYPE_NONE = 0
  * app cannot end playback that is still audible - a ViewModel-owned player is destroyed by both
  * gestures the owner distinguishes, and only one of them is meant to stop the sound.
  *
- * The player here is this service's own and has exactly one owner, which is what separates it from
- * the process-lived singleton S0725 rejected: that one was shared between two screens and neither
- * could safely release it. This one is released in [onDestroy].
+ * The player here has exactly one owner, which is what separates it from the process-lived singleton
+ * S0725 rejected: that one was shared between two screens and neither could safely release it. A
+ * session handed over by the screen brings the screen's running player with it (FMSAND-6161), and a
+ * returning screen takes that player back through [WearPlayerHandoff]; whatever player is still held
+ * here at the end is released in [onDestroy].
  *
  * Notification content and the session's controls are Media3's, not hand-built (ADR-3) - only the
  * channel and the notification id are ours, the id coming from [WearNotificationIds] so the choice is
  * visible beside every other notification this module can post.
  */
 @AndroidEntryPoint
+@OptIn(UnstableApi::class)
 class WearPlaybackService : MediaSessionService() {
 
     @Inject
@@ -108,7 +116,14 @@ class WearPlaybackService : MediaSessionService() {
     @Inject
     lateinit var networkAudioCopies: NetworkAudioCopyManager
 
+    @Inject
+    lateinit var playerHandoff: WearPlayerHandoff
+
     private var player: ExoPlayer? = null
+
+    /** The screen took the running player back: the sound goes on there, so its flag is not this service's to clear. */
+    private var playerGivenBack = false
+    private val giveBack: () -> WearHandedPlayer? = { giveBackPlayer() }
 
     /**
      * FMSAND-4490, FMSAND-5579: owns the growing copy and prefetch for network audio tracks and routes
@@ -156,6 +171,10 @@ class WearPlaybackService : MediaSessionService() {
      * moves rather than written once at the hand-off - the same pump both player screens run.
      */
     private var progressTicker: PlaybackProgressTicker? = null
+
+    /** FMSAND-6099: the carry of the live item at [carryUri]; null while a seekable item plays. */
+    private var elapsedCarry: WearElapsedCarry? = null
+    private var carryUri: String? = null
 
     /**
      * S2848: the only teardown path for a session that wants to play and makes no sound. The three
@@ -267,6 +286,11 @@ class WearPlaybackService : MediaSessionService() {
                 if (currentStreamMediaKind != null && currentStreamChannelUrl != null) {
                     currentStreamChannelUrl = normalizeWearStreamUrl(file.uri.toString())
                 }
+                // The handed-off item reports its own transition here and keeps its carry; another station starts over.
+                if (itemUri != carryUri) {
+                    carryUri = itemUri
+                    elapsedCarry = WearElapsedCarry().takeIf { currentStreamMediaKind != null }
+                }
                 backgroundSessionState.start(
                     WearBackgroundSession(
                         fileId = file.id,
@@ -277,7 +301,8 @@ class WearPlaybackService : MediaSessionService() {
                         positionMs = 0L,
                         isPlaying = player?.playWhenReady == true,
                         networkSourceId = trackManager?.networkSourceId,
-                        streamChannelUrl = currentStreamChannelUrl
+                        streamChannelUrl = currentStreamChannelUrl,
+                        elapsedCarry = elapsedCarry
                     )
                 )
             }
@@ -317,9 +342,7 @@ class WearPlaybackService : MediaSessionService() {
         )
         val exoPlayer = buildPlayer()
         player = exoPlayer
-        progressTicker = PlaybackProgressTicker(serviceScope, exoPlayer) { position ->
-            backgroundSessionState.updateProgress(position, exoPlayer.isPlaying)
-        }
+        progressTicker = createProgressTicker(exoPlayer)
         val backgroundTracks = WearBackgroundTrackManager(
             scope = serviceScope,
             playbackSetManager = playbackSetManager,
@@ -340,13 +363,38 @@ class WearPlaybackService : MediaSessionService() {
         }
         // The session sees the set-aware wrapper, the service keeps the raw player: only the wrapper
         // can answer NEXT and PREVIOUS on a one-item player, and only the raw one can be released.
-        mediaSession = MediaSession.Builder(
-            this,
-            WearPlaybackSetPlayer(exoPlayer, playbackSetManager, onSelectFile = backgroundTracks::playFile)
-        ).build()
+        attachMediaSession(exoPlayer)
         // Before any item loads: a foreground service that has not posted its notification within the
         // platform's window is killed, and loading the first item is exactly what can outlast it.
         startInForeground()
+        registerHandoff()
+    }
+
+    private fun registerHandoff() {
+        playerHandoff.register(giveBack)
+    }
+
+    private fun createProgressTicker(exoPlayer: ExoPlayer) =
+        PlaybackProgressTicker(serviceScope, exoPlayer) { position ->
+            backgroundSessionState.updateProgress(position, exoPlayer.isPlaying)
+        }
+
+    private fun attachMediaSession(exoPlayer: ExoPlayer) {
+        val setPlayer = WearPlaybackSetPlayer(
+            exoPlayer,
+            playbackSetManager,
+            onSelectFile = trackManager?.let { it::playFile }
+        )
+        val existing = mediaSession
+        if (existing != null) {
+            existing.player = setPlayer
+            return
+        }
+        val created = MediaSession.Builder(this, setPlayer).build()
+        mediaSession = created
+        if (!isSessionAdded(created)) {
+            addSession(created)
+        }
     }
 
     /**
@@ -371,23 +419,51 @@ class WearPlaybackService : MediaSessionService() {
      */
     private fun startHandedOffItem(intent: Intent) {
         val uri = intent.getStringExtra(EXTRA_MEDIA_URI)
-        if (uri.isNullOrBlank()) {
-            Timber.w("WearPlaybackService: START carried no media uri, nothing to play")
-            stopPlaybackAndSelf()
-            return
+        val playerOffered = intent.getBooleanExtra(EXTRA_PLAYER_OFFERED, false)
+        val handed = if (!uri.isNullOrBlank() && playerOffered) playerHandoff.withdraw() else null
+        when {
+            uri.isNullOrBlank() -> {
+                Timber.w("WearPlaybackService: START carried no media uri, nothing to play")
+                if (isStopping) {
+                    startInForeground()
+                    isStopping = false
+                }
+                stopPlaybackAndSelf()
+            }
+            playerOffered && handed == null -> stopForWithdrawnOffer()
+            else -> startResolvedHandedOffItem(intent, uri, handed)
         }
-        val exoPlayer = player ?: return
+    }
+
+    private fun stopForWithdrawnOffer() {
+        // The screen came back before this start arrived and is playing again: stop without clearing nowPlaying.
+        Timber.d("WearPlaybackService: offered player already reclaimed by screen, stopping service")
+        if (isStopping) {
+            startInForeground()
+        }
+        isStopping = true
+        playerGivenBack = true
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun startResolvedHandedOffItem(intent: Intent, uri: String, handed: WearHandedPlayer?) {
+        if (isStopping) {
+            isStopping = false
+            playerGivenBack = false
+            startInForeground()
+        }
         // A handed title names an item outside the playback set - a cast broadcast - so the set's current file,
         // whatever it is, must not lend it a title or artwork.
         val handedTitle = intent.getStringExtra(EXTRA_TITLE)
         val file = if (handedTitle == null) playbackSetManager.currentSet.value?.current else null
         val networkSourceId = intent.getStringExtra(EXTRA_NETWORK_SOURCE_ID)
         val copy = trackManager?.onHandedOffItem(uri, networkSourceId, file)
-        val handed = backgroundSessionState.takeHandedBroadcast(uri)
+        val handedBroadcast = backgroundSessionState.takeHandedBroadcast(uri)
         broadcastWalk?.cancel()
-        broadcastRoute = handed?.route
-        broadcastPlayed = handed?.played == true
-        if (handed != null && broadcastWalk == null) broadcastWalk = createBroadcastWalk()
+        broadcastRoute = handedBroadcast?.route
+        broadcastPlayed = handedBroadcast?.played == true
+        if (handedBroadcast != null && broadcastWalk == null) broadcastWalk = createBroadcastWalk()
         val streamMediaKind = intent.getStringExtra(EXTRA_STREAM_MEDIA_KIND)
         currentStreamMediaKind = streamMediaKind
         val streamChannelUrl = intent.getStringExtra(EXTRA_STREAM_CHANNEL_URL)?.takeIf { it.isNotBlank() }
@@ -395,7 +471,10 @@ class WearPlaybackService : MediaSessionService() {
         // Only a direct stream carries a kind; a local file and a downloaded copy need no channel at
         // all, and prepare() on a null kind would claim one for a file already on disk.
         streamMediaKind?.let(streamPlaybackSession::prepare)
-        val positionMs = intent.getLongExtra(EXTRA_POSITION_MS, 0L)
+        val positionMs = handed?.positionMs ?: intent.getLongExtra(EXTRA_POSITION_MS, 0L)
+        carryUri = uri
+        elapsedCarry = handed?.elapsedCarry ?: intent.takeIf { it.hasExtra(EXTRA_ELAPSED_CARRY_MS) }
+            ?.let { WearElapsedCarry(it.getLongExtra(EXTRA_ELAPSED_CARRY_MS, 0L)) }
         backgroundSessionState.start(
             WearBackgroundSession(
                 fileId = intent.getLongExtra(EXTRA_FILE_ID, NO_FILE_ID),
@@ -405,9 +484,32 @@ class WearPlaybackService : MediaSessionService() {
                 isPlaying = true,
                 broadcastRoute = broadcastRoute,
                 networkSourceId = networkSourceId,
-                streamChannelUrl = streamChannelUrl
+                streamChannelUrl = streamChannelUrl,
+                elapsedCarry = elapsedCarry
             )
         )
+        registerHandoff()
+        if (handed != null) {
+            continueHandedPlayer(handed)
+        } else {
+            playNewServiceItem(uri, handedTitle, file, copy, positionMs)
+        }
+    }
+
+    private fun playNewServiceItem(
+        uri: String,
+        handedTitle: String?,
+        file: WearMediaFile?,
+        copy: NetworkAudioCopy?,
+        positionMs: Long
+    ) {
+        val exoPlayer = player ?: buildPlayer().also {
+            player = it
+            progressTicker = createProgressTicker(it)
+        }
+        if (mediaSession == null) {
+            attachMediaSession(exoPlayer)
+        }
         val title = handedTitle
             ?: file?.title?.takeIf { it.isNotBlank() }
             ?: file?.name
@@ -424,8 +526,70 @@ class WearPlaybackService : MediaSessionService() {
             .build()
         exoPlayer.setMediaItem(mediaItem)
         exoPlayer.prepare()
-        exoPlayer.seekTo(positionMs)
+        // A live item is left at its own edge: zero would send a windowed live source back to the window's start.
+        if (elapsedCarry == null) exoPlayer.seekTo(positionMs)
         exoPlayer.playWhenReady = true
+    }
+
+    /**
+     * FMSAND-6161: the screen's player goes on playing and this service becomes its owner. The listener joins a
+     * player that is already running, so the states it missed are told to it once by hand - which also ends the
+     * session when the sound died between the two owners.
+     */
+    private fun continueHandedPlayer(handed: WearHandedPlayer) {
+        val running = handed.player
+        val spare = player
+        progressTicker?.stop()
+        detachPlayerListener(spare)
+        player = running
+        progressTicker = createProgressTicker(running)
+        attachPlayerListener(running)
+        attachMediaSession(running)
+        spare?.release()
+        playerListener.onPlaybackStateChanged(running.playbackState)
+        if (!isStopping) {
+            playerListener.onIsPlayingChanged(running.isPlaying)
+        }
+    }
+
+    private fun attachPlayerListener(target: ExoPlayer) {
+        target.addListener(playerListener)
+    }
+
+    private fun detachPlayerListener(target: ExoPlayer?) {
+        target?.removeListener(playerListener)
+    }
+
+    /**
+     * FMSAND-6161: a returning screen takes the running player and this service ends without touching the sound.
+     * While waiting for a background network track's first bytes there is no live item to hand back, so return null.
+     */
+    private fun giveBackPlayer(): WearHandedPlayer? {
+        val running = player?.takeUnless {
+            isStopping || trackManager?.isWaitingForNetworkTrack == true || it.currentMediaItem == null
+        } ?: return null
+        isStopping = true
+        playerGivenBack = true
+        player = null
+        detachPlayerListener(running)
+        progressTicker?.stop()
+        stallWatchdog?.cancel()
+        broadcastWalk?.cancel()
+        broadcastRoute = null
+        trackManager?.cancelPending()
+        // The session must let go of the player now: its notification would otherwise follow the screen's sound.
+        mediaSession?.let { session ->
+            if (isSessionAdded(session)) {
+                removeSession(session)
+            }
+            session.release()
+        }
+        mediaSession = null
+        val positionMs = running.currentPosition.coerceAtLeast(0L)
+        val carry = elapsedCarry
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        return WearHandedPlayer(running, positionMs, carry)
     }
 
     private fun currentPositionMs(): Long = player?.currentPosition?.coerceAtLeast(0) ?: 0L
@@ -511,7 +675,7 @@ class WearPlaybackService : MediaSessionService() {
             selected = null,
             isPlaying = isPlaying,
             fileName = name,
-            positionMs = currentPositionMs(),
+            positionMs = elapsedCarry?.elapsedAt(currentPositionMs()) ?: currentPositionMs(),
             durationMs = player?.duration?.coerceAtLeast(0) ?: 0L,
             mediaType = "AUDIO"
         )
@@ -547,6 +711,7 @@ class WearPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        playerHandoff.unregister(giveBack)
         progressTicker?.stop()
         progressTicker = null
         stallWatchdog?.cancel()
@@ -560,11 +725,12 @@ class WearPlaybackService : MediaSessionService() {
         // drop the flag clear on the one path that does not go through stopPlaybackAndSelf - the
         // explicit exit, which calls stopService and arrives straight at onDestroy - and the
         // complication would keep saying the watch is playing after the app is gone.
-        serviceScope.launch { nowPlayingRepository.clearPlayingFlag() }
+        // A player given back to the screen is still playing, and the screen already owns the flag.
+        serviceScope.launch { if (!playerGivenBack) nowPlayingRepository.clearPlayingFlag() }
             .invokeOnCompletion { serviceScope.cancel() }
         mediaSession?.release()
         mediaSession = null
-        player?.removeListener(playerListener)
+        detachPlayerListener(player)
         player?.release()
         player = null
         trackManager?.release()
@@ -592,7 +758,7 @@ class WearPlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setStuckBufferingDetectionTimeoutMs(WEAR_PLAYER_STUCK_BUFFERING_TIMEOUT_MS)
             .build()
-            .also { it.addListener(playerListener) }
+            .also(::attachPlayerListener)
     }
 
     private fun startInForeground() {
@@ -661,7 +827,9 @@ class WearPlaybackService : MediaSessionService() {
         private const val EXTRA_FILE_ID = "com.sza.fastmediasorter.wear.extra.FILE_ID"
         private const val EXTRA_TITLE = "com.sza.fastmediasorter.wear.extra.TITLE"
         private const val EXTRA_NETWORK_SOURCE_ID = "com.sza.fastmediasorter.wear.extra.NETWORK_SOURCE_ID"
+        const val EXTRA_PLAYER_OFFERED = "com.sza.fastmediasorter.wear.extra.PLAYER_OFFERED"
         const val EXTRA_STREAM_CHANNEL_URL = "com.sza.fastmediasorter.wear.extra.STREAM_CHANNEL_URL"
+        const val EXTRA_ELAPSED_CARRY_MS = "com.sza.fastmediasorter.wear.extra.ELAPSED_CARRY_MS"
 
         /** The id the audio screen uses for "no file", so a session with none matches no screen. */
         const val NO_FILE_ID = -1L

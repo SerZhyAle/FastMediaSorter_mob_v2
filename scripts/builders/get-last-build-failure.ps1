@@ -3,7 +3,12 @@ param(
     [int]$MaxLines = 200
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Get-ProjectRoot {
     return Resolve-Path (Join-Path $PSScriptRoot "..\..")
@@ -27,13 +32,13 @@ function Get-SelectedLogPath {
 
     $projectRoot = Get-ProjectRoot
     $tempDir = Join-Path $projectRoot "temp"
-    if (-not (Test-Path $tempDir)) {
+    if (-not (Test-FmsFileDoPath $tempDir)) {
         Write-Output "No build log found in temp/."
         Write-Output "Save the next build log under temp/build_<tag>.log and retry."
         exit 2
     }
 
-    $latestLog = Get-ChildItem -Path $tempDir -Filter '*build*.log' -File |
+    $latestLog = Get-FmsFileDoChildItem -Path $tempDir -Filter '*build*.log' -File |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
 
@@ -62,13 +67,13 @@ function Write-Section {
 }
 
 $selectedLogPath = Get-SelectedLogPath -ExplicitLogPath $LogPath
-$content = Get-Content -Path $selectedLogPath -Raw
+$content = Get-FmsFileDoContent -Path $selectedLogPath -Raw
 if ([string]::IsNullOrWhiteSpace($content)) {
     Write-Output "Build log is empty: $selectedLogPath"
     exit 3
 }
 
-$lines = [System.IO.File]::ReadAllLines($selectedLogPath)
+$lines = @(Read-FmsFileDoLines ($selectedLogPath))
 $compilerLines = @($lines | Where-Object { $_ -match '^\s*e: file:///.+$' })
 $failedTaskLines = @($lines | Where-Object { $_ -match '^\s*> Task .+ FAILED$' })
 

@@ -45,8 +45,13 @@ param(
     [switch]$Apply
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'code-lock-scope.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -65,13 +70,13 @@ function Resolve-Targets {
         # an explicit mirror set without depending on the caller shell's array syntax.
         foreach ($p in ($Path | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
             $full = if ([System.IO.Path]::IsPathRooted($p)) { $p } else { Join-Path $repoRoot $p }
-            if (-not (Test-Path -LiteralPath $full)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
                 Write-Error "fix-house-style: path not found: $p" -ErrorAction Continue
                 exit 1
             }
-            if (Test-Path -LiteralPath $full -PathType Container) {
+            if (Test-FmsFileDoPath -LiteralPath $full -PathType Container) {
                 $filter = if ($ForArea -eq 'Prose') { '*.md' } else { 'strings*.xml' }
-                Get-ChildItem -LiteralPath $full -Filter $filter -File -Recurse | ForEach-Object { $files.Add($_) }
+                Get-FmsFileDoChildItem -LiteralPath $full -Filter $filter -File -Recurse | ForEach-Object { $files.Add($_) }
             } else {
                 $files.Add((Get-Item -LiteralPath $full))
             }
@@ -83,15 +88,15 @@ function Resolve-Targets {
     if ($ForArea -eq 'Prose') {
         # Recursive, unlike the fix-ellipsis-docs.ps1 it replaces, which never saw docs/settings.
         $docs = Join-Path $repoRoot 'docs'
-        if (Test-Path -LiteralPath $docs) {
-            Get-ChildItem -LiteralPath $docs -Filter '*.md' -File -Recurse | ForEach-Object { $files.Add($_) }
+        if (Test-FmsFileDoPath -LiteralPath $docs) {
+            Get-FmsFileDoChildItem -LiteralPath $docs -Filter '*.md' -File -Recurse | ForEach-Object { $files.Add($_) }
         }
         return , $files
     }
     foreach ($module in @('app_v2', 'wear')) {
         $src = Join-Path $repoRoot "$module/src"
-        if (-not (Test-Path -LiteralPath $src)) { continue }
-        Get-ChildItem -LiteralPath $src -Filter 'strings*.xml' -File -Recurse |
+        if (-not (Test-FmsFileDoPath -LiteralPath $src)) { continue }
+        Get-FmsFileDoChildItem -LiteralPath $src -Filter 'strings*.xml' -File -Recurse |
             Where-Object { $_.Directory.Name -like 'values*' } |
             ForEach-Object { $files.Add($_) }
     }
@@ -108,16 +113,16 @@ function Get-RulesForFile {
 
 function Invoke-ProseFile {
     param([System.IO.FileInfo]$File)
-    $raw = [System.IO.File]::ReadAllText($File.FullName, [System.Text.Encoding]::UTF8)
+    $raw = (Read-FmsFileDoText ($File.FullName) ([System.Text.Encoding]::UTF8))
     $result = Convert-HouseStyleText -Text $raw -Area Prose -Rules (Get-RulesForFile -File $File -ForArea 'Prose')
     if (-not $result.Changed) { return }
     Write-FileReport -File $File -RuleNames $result.RulesFired -Count 1
-    if ($Apply) { [System.IO.File]::WriteAllText($File.FullName, $result.Text, $utf8) }
+    if ($Apply) { (Write-FmsFileDoText ($File.FullName) ($result.Text) ($utf8)) }
 }
 
 function Invoke-ResourceFile {
     param([System.IO.FileInfo]$File)
-    $raw = [System.IO.File]::ReadAllText($File.FullName, [System.Text.Encoding]::UTF8)
+    $raw = (Read-FmsFileDoText ($File.FullName) ([System.Text.Encoding]::UTF8))
     # Script scope, not local: the MatchEvaluator below runs in a child scope and cannot write
     # back to a function-local variable, so a local counter would silently stay at zero.
     $script:fileRules = Get-RulesForFile -File $File -ForArea 'ResourceValue'
@@ -139,7 +144,7 @@ function Invoke-ResourceFile {
         })
     if ($updated -ceq $raw) { return }
     Write-FileReport -File $File -RuleNames @($script:fired) -Count $script:hits
-    if ($Apply) { [System.IO.File]::WriteAllText($File.FullName, $updated, $utf8) }
+    if ($Apply) { (Write-FmsFileDoText ($File.FullName) ($updated) ($utf8)) }
 }
 
 function Write-FileReport {

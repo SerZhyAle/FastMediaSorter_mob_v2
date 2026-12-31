@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearLaunchAddress
 import com.sza.fastmediasorter.wear.domain.model.WearLaunchTarget
 import com.sza.fastmediasorter.wear.domain.model.WearTileTargetRef
 import com.sza.fastmediasorter.wear.domain.model.findByTargetRef
+import com.sza.fastmediasorter.wear.domain.model.foldWearStreamIdentity
 import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMediaManager
@@ -167,8 +168,11 @@ class ResolveWearLaunchAddressUseCase @Inject constructor(
             ?.let { WearLaunchAddress.SourceOverview(it.id, it.name) }
 
     private suspend fun resolveStream(ref: WearTileTargetRef.Stream): WearLaunchAddress? {
-        val channel = streamChannelRepository.getAllChannels()
-            .firstOrNull { normalizeWearStreamUrl(it.url) == ref.normalizedUrl }
+        val channels = streamChannelRepository.getAllChannels()
+        val targetNormalized = normalizeWearStreamUrl(ref.normalizedUrl)
+        val targetFolded = foldWearStreamIdentity(targetNormalized)
+        val channel = channels.firstOrNull { normalizeWearStreamUrl(it.url) == targetNormalized }
+            ?: channels.firstOrNull { foldWearStreamIdentity(it.url) == targetFolded }
             ?: return null
         val playback = prepareWearStreamPlayback(channel)
         // S4261: a handed-off broadcast that plays from nowhere here has no player to open; the launch lands

@@ -39,12 +39,17 @@ param(
     [string] $PortalDir = ''
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/portal-fingerprint.ps1')
 if (-not $PortalDir) { $PortalDir = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path 'docs/media-exchange-portal' }
 
 $translations = if ($All -or $Check) {
-    @(Get-ChildItem -LiteralPath $PortalDir -File -Filter *.md | Where-Object { $_.BaseName -match '-[a-z]{2}$' } | ForEach-Object Name)
+    @(Get-FmsFileDoChildItem -LiteralPath $PortalDir -File -Filter *.md | Where-Object { $_.BaseName -match '-[a-z]{2}$' } | ForEach-Object Name)
 } else {
     @($Pages -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 }
@@ -57,7 +62,7 @@ $stale = 0
 foreach ($name in $translations) {
     $page = Join-Path $PortalDir $name
     $original = Join-Path $PortalDir (($name -replace '-[a-z]{2}\.md$', '.md'))
-    if (-not (Test-Path -LiteralPath $page) -or -not (Test-Path -LiteralPath $original)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $page) -or -not (Test-FmsFileDoPath -LiteralPath $original)) {
         Write-Host "stamp-portal-translation: COULD NOT VERIFY - $name or its English original is missing" -ForegroundColor Yellow
         exit 2
     }
@@ -66,7 +71,7 @@ foreach ($name in $translations) {
         if ((Get-PortalSourceStamp -Path $page) -ne $fingerprint) { $stale++; Write-Host "  stale: $name" }
         continue
     }
-    $text = [IO.File]::ReadAllText($page)
+    $text = (Read-FmsFileDoText ($page))
     $nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
     if ($text -match '(?m)^source_sha256:.*$') {
         $text = [regex]::new('(?m)^source_sha256:[^\r\n]*').Replace($text, "source_sha256: $fingerprint", 1)
@@ -76,7 +81,7 @@ foreach ($name in $translations) {
         Write-Host "stamp-portal-translation: COULD NOT VERIFY - $name has no front matter" -ForegroundColor Yellow
         exit 2
     }
-    [IO.File]::WriteAllText($page, $text, [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($page) ($text) ([Text.UTF8Encoding]::new($false)))
     Write-Host "  stamped: $name"
 }
 if ($Check -and $stale -gt 0) { Write-Host "stamp-portal-translation: $stale stale translation(s)"; exit 1 }

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
 
 /**
  * Manages file and directory deletion operations in the Browse screen.
@@ -48,11 +49,20 @@ class BrowseDeleteManager(
     private val reloadFiles: () -> Unit,
     private val loadResource: () -> Unit,
     private val refreshResourceCounts: suspend (Long) -> Unit = {},
-    private val clearUndoOperation: () -> Unit = {}
+    private val clearUndoOperation: () -> Unit = {},
+    private val discardCopies: suspend (List<String>) -> Unit = {},
 ) {
+    // The operation and the copies the consent on screen belongs to; a "no" removes the copies.
+    private var consentOperation = FileOperationType.DELETE
+    private var consentCopies: List<String> = emptyList()
+
     // Paths of the last delete handed to the worker, run again after a grant-only consent.
     @Volatile
     private var lastDeletePaths: Set<String> = emptySet()
+
+    // Whether the last delete handed to the worker was a soft one: then an accepted consent means Android's trash.
+    @Volatile
+    private var lastDeleteSoft = false
 
     // What an accepted grant-only consent (API 29) still has to run; null when the system dialog does
     // the delete itself. Held here because the ViewModel outlives an activity recreation.
@@ -119,10 +129,12 @@ class BrowseDeleteManager(
                 }
                 is BrowseFileTransferCoordinator.EnqueueResult.Enqueued -> {
                     lastDeletePaths = selectedSet
+                    lastDeleteSoft = softDelete
                     if (selectedSet.size > 10) {
-                        sendEvent(
-                            BrowseEvent.ShowMessage(context.getString(R.string.deleting_n_files, selectedSet.size))
-                        )
+                        val count = selectedSet.size
+                        val message =
+                            context.resources.getQuantityString(R.plurals.deleting_n_files_plural, count, count)
+                        sendEvent(BrowseEvent.ShowMessage(message))
                     }
                 }
             }
@@ -130,14 +142,16 @@ class BrowseDeleteManager(
     }
 
     /** Records what [onDeletePermissionGranted] must do if the consent about to be shown is accepted. */
-    fun onConsentRequested(operationType: FileOperationType, grantOnly: Boolean) {
+    fun onConsentRequested(operationType: FileOperationType, grantOnly: Boolean, copies: List<String> = emptyList()) {
+        consentOperation = operationType
+        consentCopies = copies
         pendingReplay = if (grantOnly) replayFor(operationType) else null
     }
 
     private fun replayFor(operationType: FileOperationType): () -> Unit {
         val paths = lastDeletePaths
         return if (operationType == FileOperationType.DELETE && paths.isNotEmpty()) {
-            { deleteSelectedFiles(paths) }
+            { replayDelete(paths) }
         } else {
             // A second copy or move would meet the destination the first one already wrote.
             { sendEvent(BrowseEvent.ShowMessage(context.getString(R.string.permission_error_retry))) }
@@ -146,8 +160,8 @@ class BrowseDeleteManager(
 
     /**
      * The user accepted a consent dialog. A grant-only consent (API 29) changed nothing, so the armed
-     * replay runs. Otherwise (Android 11+) the system has already deleted the files and only the UI
-     * state is updated.
+     * replay runs. Otherwise (Android 11+) the system has deleted the files it was asked about: the disk
+     * says which, and what is still there is deleted now or reported as not moved.
      */
     fun onDeletePermissionGranted() {
         Timber.i("BrowseDeleteManager.onDeletePermissionGranted: called")
@@ -158,40 +172,85 @@ class BrowseDeleteManager(
             replay()
             return
         }
-        val selectedPaths = stateFlow.value.selectedFiles.toList()
-        val currentFiles = stateFlow.value.mediaFiles.map { it.path }.toSet()
-        val filesToRemove = selectedPaths.filter { it in currentFiles }
-        val alreadyRemoved = selectedPaths.size - filesToRemove.size
-
-        Timber.i(
-            "BrowseDeleteManager: %d selected, %d already removed, removing %d",
-            selectedPaths.size,
-            alreadyRemoved,
-            filesToRemove.size
-        )
-
-        if (alreadyRemoved > 0) {
-            Timber.w("BrowseDeleteManager: %d files removed before permission granted", alreadyRemoved)
-            sendEvent(
-                BrowseEvent.ShowMessage(
-                    context.getString(R.string.warning_files_may_remain_in_source, alreadyRemoved)
-                )
-            )
-        }
-
-        if (filesToRemove.isNotEmpty()) removeFiles(filesToRemove)
+        val operation = consentOperation
+        val selected = stateFlow.value.selectedFiles.toList()
+        val asked = lastDeletePaths.toList()
+            .takeIf { operation == FileOperationType.DELETE && it.isNotEmpty() }
+            ?: selected
+        val listed = stateFlow.value.mediaFiles.map { it.path }
+        consentOperation = FileOperationType.DELETE
+        consentCopies = emptyList()
+        // At once: what Android removes is not in the trash, so an older Undo must not outlive it.
         clearUndoOperation()
         clearSelection()
+        scope.launch(ioDispatcher) {
+            val (left, goneAsked) = asked.partition { isStillOnDisk(it) }
+            val gone = if (operation == FileOperationType.DELETE) {
+                goneAsked
+            } else {
+                (goneAsked + listed.filter { isRemovedLocalFile(it) }).distinct()
+            }
+            Timber.i("BrowseDeleteManager: after consent %d gone, %d still there", gone.size, left.size)
+            val inSystemTrash = operation == FileOperationType.DELETE && lastDeleteSoft
+            withContext(Dispatchers.Main) { reportAfterConsent(operation, gone, left, inSystemTrash) }
+        }
+    }
+
+    /** The user said no: a move takes its copies back and says what had already left. */
+    fun onDeletePermissionDenied() {
+        val operation = consentOperation
+        val copies = consentCopies
+        val listed = stateFlow.value.mediaFiles.map { it.path }
+        pendingReplay = null
+        consentOperation = FileOperationType.DELETE
+        consentCopies = emptyList()
+        scope.launch(ioDispatcher) {
+            discardCopies(copies)
+            // The app's own files may have been moved before Android was asked about the others.
+            val moved = listed.filter { operation == FileOperationType.MOVE && isRemovedLocalFile(it) }
+            withContext(Dispatchers.Main) {
+                if (moved.isEmpty()) reloadFiles() else reportAfterConsent(operation, moved, emptyList(), false)
+            }
+        }
+    }
+
+    // Only a local path can be looked at; any other address counts as handled, as the system dialog is
+    // never raised for one.
+    private fun isStillOnDisk(path: String): Boolean = path.startsWith("/") && File(path).exists()
+
+    private fun isRemovedLocalFile(path: String): Boolean = path.startsWith("/") && !File(path).exists()
+
+    private fun replayDelete(paths: Set<String>) {
+        scope.launch(ioDispatcher) {
+            val left = paths.filterNotTo(mutableSetOf()) { isRemovedLocalFile(it) }
+            if (left.isNotEmpty()) deleteSelectedFiles(left) else withContext(Dispatchers.Main) { reloadFiles() }
+        }
+    }
+
+    private fun reportAfterConsent(
+        operation: FileOperationType,
+        gone: List<String>,
+        left: List<String>,
+        inSystemTrash: Boolean,
+    ) {
+        if (gone.isNotEmpty()) removeFiles(gone)
         reloadFiles()
         stateFlow.value.resource?.id?.let { resourceId ->
             scope.launch(ioDispatcher) { refreshResourceCounts(resourceId) }
         }
-
-        if (alreadyRemoved == 0) {
-            sendEvent(
-                BrowseEvent.ShowMessage(
-                    TransferDoneMessage.format(context, FileOperationType.DELETE, selectedPaths.size)
-                )
+        if (gone.isNotEmpty()) {
+            val message = if (inSystemTrash) {
+                context.getString(R.string.delete_moved_to_system_trash)
+            } else {
+                TransferDoneMessage.format(context, operation, gone.size)
+            }
+            sendEvent(BrowseEvent.ShowMessage(message))
+        }
+        when {
+            left.isEmpty() -> Unit
+            operation == FileOperationType.DELETE -> deleteSelectedFiles(left.toSet())
+            else -> sendEvent(
+                BrowseEvent.ShowMessage(context.getString(R.string.warning_files_may_remain_in_source, left.size)),
             )
         }
     }
@@ -241,11 +300,7 @@ class BrowseDeleteManager(
                 is FileOperationResult.Success -> {
                     withContext(Dispatchers.Main) {
                         clearUndoOperation()
-                        sendEvent(
-                            BrowseEvent.ShowMessage(
-                                TransferDoneMessage.format(context, FileOperationType.DELETE, result.processedCount)
-                            )
-                        )
+                        sendBySizeDone(result.processedCount, result.systemTrashPaths.isNotEmpty())
                         loadResource()
                     }
                 }
@@ -255,8 +310,9 @@ class BrowseDeleteManager(
                         sendEvent(
                             BrowseEvent.ShowError(
                                 context.getString(R.string.error_partial_success),
-                                context.getString(
-                                    R.string.deleted_n_of_m_files,
+                                context.resources.getQuantityString(
+                                    R.plurals.deleted_n_of_m_files_plural,
+                                    result.processedCount + result.failedCount,
                                     result.processedCount,
                                     result.processedCount + result.failedCount
                                 )
@@ -278,8 +334,8 @@ class BrowseDeleteManager(
                 }
                 is FileOperationResult.PermissionRequired -> {
                     withContext(Dispatchers.Main) {
-                        pendingReplay = null
-                        if (result.grantOnly) pendingReplay = { executeBySizeDeleteConfirmed(files) }
+                        // Android 11+ removes the files it asked about; the rest still has to be deleted.
+                        pendingReplay = { replayBySize(files, result.toSystemTrash) }
                         sendEvent(BrowseEvent.PermissionRequired(result.pendingIntent))
                     }
                 }
@@ -287,6 +343,30 @@ class BrowseDeleteManager(
                     withContext(Dispatchers.Main) {
                         sendEvent(BrowseEvent.CloudAuthRequired(result.provider, result.message))
                     }
+                }
+            }
+        }
+    }
+
+    private fun sendBySizeDone(count: Int, inSystemTrash: Boolean) {
+        val message = if (inSystemTrash) {
+            context.getString(R.string.delete_moved_to_system_trash)
+        } else {
+            TransferDoneMessage.format(context, FileOperationType.DELETE, count)
+        }
+        sendEvent(BrowseEvent.ShowMessage(message))
+    }
+
+    private fun replayBySize(files: List<com.sza.fastmediasorter.domain.model.MediaFile>, inSystemTrash: Boolean) {
+        scope.launch(ioDispatcher) {
+            val left = files.filterNot { isRemovedLocalFile(it.path) }
+            if (left.isNotEmpty()) {
+                executeBySizeDeleteConfirmed(left)
+            } else {
+                withContext(Dispatchers.Main) {
+                    clearUndoOperation()
+                    sendBySizeDone(files.size, inSystemTrash)
+                    loadResource()
                 }
             }
         }

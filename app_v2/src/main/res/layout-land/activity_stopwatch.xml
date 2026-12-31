@@ -127,6 +127,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:minHeight="@dimen/touch_target_min_height"
+                    android:maxLines="1"
                     android:text="@string/stopwatch_action_start_all" />
 
                 <com.google.android.material.button.MaterialButton
@@ -139,6 +140,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:minHeight="@dimen/touch_target_min_height"
+                    android:maxLines="1"
                     android:text="@string/stopwatch_action_reset_all" />
 
                 <com.google.android.material.button.MaterialButton
@@ -150,6 +152,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:minHeight="@dimen/touch_target_min_height"
+                    android:maxLines="1"
                     android:text="@string/stopwatch_action_result" />
 
                 <com.google.android.material.button.MaterialButton

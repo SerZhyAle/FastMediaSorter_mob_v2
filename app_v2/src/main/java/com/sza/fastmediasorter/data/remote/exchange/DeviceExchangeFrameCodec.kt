@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.remote.exchange
 
+import com.google.gson.JsonObject
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.InputStream
@@ -18,7 +19,18 @@ object DeviceExchangeFrameCodec {
 
     /** The limit of 7.1 after `welcome` or `enrolled`, in both directions (section 15, item T). */
     const val MAX_FRAME_BODY_AUTHENTICATED = 262_144
+
+    /** DEVICE-EXCHANGE 1.43 section 67.3: max UTF-8 bytes of clear circle box payload. */
+    const val MAX_CIRCLE_CLEAR_BYTES = 65_536
+
+    /** DEVICE-EXCHANGE 1.43 section 67.3: max UTF-8 bytes of wire `box` JSON in `circle-box-put`. */
+    const val MAX_CIRCLE_BOX_BYTES = 98_304
     private const val LENGTH_BYTES = 4
+
+    fun fitsCircleClearBound(payloadUtf8Bytes: Int): Boolean = payloadUtf8Bytes in 0..MAX_CIRCLE_CLEAR_BYTES
+
+    fun fitsCircleBoxBound(box: JsonObject): Boolean =
+        box.toString().toByteArray(Charsets.UTF_8).size <= MAX_CIRCLE_BOX_BYTES
 
     fun frame(envelope: DeviceExchangeEnvelope, maxBody: Int = MAX_FRAME_BODY): ByteArray {
         val body = envelope.encode().toByteArray(Charsets.UTF_8)

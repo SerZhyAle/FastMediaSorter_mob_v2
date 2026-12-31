@@ -43,7 +43,8 @@ data class CompanionImportResult(
     val host: String,
     val port: Int,
     val addedNames: List<String> = emptyList(),
-    val updatedNames: List<String> = emptyList()
+    val updatedNames: List<String> = emptyList(),
+    val createdResourceIds: List<Long> = emptyList()
 )
 
 /**
@@ -207,7 +208,8 @@ class ImportCompanionConfigUseCase @Inject constructor(
                         host = host,
                         port = port,
                         addedNames = addResult.addedNames,
-                        updatedNames = addResult.updatedNames
+                        updatedNames = addResult.updatedNames,
+                        createdResourceIds = addResult.createdResourceIds
                     )
                 )
             },

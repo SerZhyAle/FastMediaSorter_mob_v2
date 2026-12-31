@@ -158,7 +158,7 @@
     <color name="activity_player_unified_btnVolumeUp_background">@color/player_overlay_light</color>
     <color name="activity_player_unified_toolbar_background">@color/player_overlay_light</color>
     <color name="activity_player_unified_audioSlideshowSongLabel_background">@color/player_overlay_subtle</color>
-    <color name="activity_player_unified_tvBackgroundMusicTrack_background">@color/player_overlay_minimal</color>
+    <color name="activity_player_unified_tvBackgroundMusicTrack_background">@color/player_overlay_heavy</color>
 
     <!-- Action panel backgrounds (green/blue light for dark theme) -->
     <color name="activity_player_unified_copyToPanel_background">@color/player_panel_copy</color>
@@ -199,7 +199,7 @@
 
     <!-- Overlay text colors (black with alpha) -->
     <color name="activity_player_unified_tvFileNameOverlay_textColor">@color/player_filename_overlay_text</color>
-    <color name="activity_player_unified_tvBackgroundMusicTrack_textColor">@color/player_music_track_text</color>
+    <color name="activity_player_unified_tvBackgroundMusicTrack_textColor">@color/player_overlay_on_primary</color>
 
     <!-- Player button tints (Material colors - lighter for dark theme) -->
     <color name="activity_player_unified_btnCloseTextViewer_tint">@color/player_close_action</color>
@@ -274,4 +274,6 @@
     <color name="tourist_tile_bg_group_navigation">#00302A</color>
     <color name="tourist_tile_bg_group_environment">#2E2A00</color>
     <color name="tourist_tile_bg_group_weather">#0A2240</color>
+    <color name="tourist_action_tonal_bg">#2A3F5A</color>
+    <color name="tourist_action_tonal_fg">#CAD9EC</color>
 </resources>

@@ -1,0 +1,158 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.sza.core",
+    "module": "core-exchange",
+    "version": "26.1227.0810",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.sza.core",
+          "module": "core-model",
+          "version": {
+            "requires": "26.1227.0810"
+          }
+        },
+        {
+          "group": "com.google.code.gson",
+          "module": "gson",
+          "version": {
+            "requires": "2.10.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.7.3"
+          }
+        },
+        {
+          "group": "org.bouncycastle",
+          "module": "bcprov-jdk18on",
+          "version": {
+            "requires": "1.85.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "core-exchange-26.1227.0810.jar",
+          "url": "core-exchange-26.1227.0810.jar",
+          "size": 921279,
+          "sha512": "41e3dfc94f9acfc159a771c97addef27e3de8f19f4050ddf7b4b9fd4d48307b6acfb42474ee528536b0375a6aca53b86125655fd16b27957ccb0a85d1e24ea55",
+          "sha256": "44b332ba19d3d88beb122c68ad34d1f0a41cba2ebd7a3d6d98d87096f5645cf5",
+          "sha1": "855a46ffa054fd6ac4d6bdc7c51010e4d716dff4",
+          "md5": "06ee112b0425e44ee9d5fef2faa312f5"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.sza.core",
+          "module": "core-model",
+          "version": {
+            "requires": "26.1227.0810"
+          }
+        },
+        {
+          "group": "com.google.code.gson",
+          "module": "gson",
+          "version": {
+            "requires": "2.10.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.7.3"
+          }
+        },
+        {
+          "group": "org.bouncycastle",
+          "module": "bcprov-jdk18on",
+          "version": {
+            "requires": "1.85.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "core-exchange-26.1227.0810.jar",
+          "url": "core-exchange-26.1227.0810.jar",
+          "size": 921279,
+          "sha512": "41e3dfc94f9acfc159a771c97addef27e3de8f19f4050ddf7b4b9fd4d48307b6acfb42474ee528536b0375a6aca53b86125655fd16b27957ccb0a85d1e24ea55",
+          "sha256": "44b332ba19d3d88beb122c68ad34d1f0a41cba2ebd7a3d6d98d87096f5645cf5",
+          "sha1": "855a46ffa054fd6ac4d6bdc7c51010e4d716dff4",
+          "md5": "06ee112b0425e44ee9d5fef2faa312f5"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "core-exchange-26.1227.0810-sources.jar",
+          "url": "core-exchange-26.1227.0810-sources.jar",
+          "size": 132554,
+          "sha512": "3b0197053c32face54026736911ade0824f58e9fbe370cdc3d56be0b3b2dcb15f5fa608ffdf97e251ec3faaf410ae2258b46fa274be9b84459d30f6c1a0faae1",
+          "sha256": "410fb45824b3e5058afe9881171c446a8b841aa0bbc756ea1fd2582c60a2dbb1",
+          "sha1": "a47a731932ba3f7df2e511df3af4e55b0ea81744",
+          "md5": "d2938954136ba939ae546252ec72396e"
+        }
+      ]
+    }
+  ]
+}

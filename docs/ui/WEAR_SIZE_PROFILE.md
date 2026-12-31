@@ -62,8 +62,8 @@ The calculator keys are the one watch control drawn below the 48 dp floor, by ow
 the value row fit the glass together. `UI-SIZING` section 2 rule 4 asks that such a floor is declared and tested.
 
 - Key height: 25 dp (`KEY_HEIGHT` in `CalculatorScreen.kt`).
-- Key width: one of four columns of the width the screen gives the keypad; a key that spans two columns takes both
-  widths and the gap between them.
+- Key width: one of four columns of the width the screen gives the keypad (five in the store calculator); a key that
+  spans two columns takes both widths and the gap between them.
 - Gap between neighbouring keys: 2 dp (`KEY_GAP`), so no two targets overlap.
 - Clear key: twice the key height, in a row of its own below a guard gap.
 - `CalculatorKeyFloorTest` pins both constants; a change to either number changes this record in the same edit.

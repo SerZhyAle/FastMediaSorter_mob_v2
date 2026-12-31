@@ -49,7 +49,12 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = "portal-pages:$Dimension"; files = 'scripts/docs/portal-sections.json,docs/media-exchange-portal' })
 
@@ -59,14 +64,14 @@ function Stop-CouldNotVerify([string]$Message) {
 }
 
 $manifestPath = Join-Path $RepoRoot 'scripts/docs/portal-sections.json'
-if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { Stop-CouldNotVerify 'scripts/docs/portal-sections.json not found' }
-try { $manifest = Get-Content -Raw -Encoding utf8 -LiteralPath $manifestPath | ConvertFrom-Json }
+if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath -PathType Leaf)) { Stop-CouldNotVerify 'scripts/docs/portal-sections.json not found' }
+try { $manifest = Get-FmsFileDoContent -Raw -Encoding utf8 -LiteralPath $manifestPath | ConvertFrom-Json }
 catch { Stop-CouldNotVerify "scripts/docs/portal-sections.json is not valid JSON - $($_.Exception.Message)" }
 foreach ($field in 'portal', 'publisher', 'languages', 'programs', 'sections') {
     if ($manifest.PSObject.Properties.Name -notcontains $field) { Stop-CouldNotVerify "scripts/docs/portal-sections.json lacks '$field'" }
 }
 $portalDir = Join-Path $RepoRoot $manifest.portal
-if (-not (Test-Path -LiteralPath $portalDir -PathType Container)) { Stop-CouldNotVerify "portal directory $($manifest.portal) not found" }
+if (-not (Test-FmsFileDoPath -LiteralPath $portalDir -PathType Container)) { Stop-CouldNotVerify "portal directory $($manifest.portal) not found" }
 $languages = @($manifest.languages)
 if ($languages.Count -eq 0 -or $languages[0] -ne 'en') { Stop-CouldNotVerify "languages must start with 'en', the original (item G)" }
 $translated = @($languages | Select-Object -Skip 1)
@@ -77,7 +82,7 @@ $sectionPages = @($manifest.sections | ForEach-Object { [string]$_.page })
 
 # A page file's section and language: '<base>-<lang>.md' for a translated language, '<base>.md' for English.
 # README.md is the picture brief, excluded from the site by _config.yml.
-$pageFiles = @(Get-ChildItem -LiteralPath $portalDir -Filter *.md -File | Where-Object { $_.Name -ne 'README.md' })
+$pageFiles = @(Get-FmsFileDoChildItem -LiteralPath $portalDir -Filter *.md -File | Where-Object { $_.Name -ne 'README.md' })
 $langPattern = if ($translated.Count -gt 0) { '^(?<base>.+?)-(?<lang>' + (($translated | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\.md$' } else { '^$' }
 function Get-PageKey([string]$FileName) {
     if ($FileName -match $langPattern) { return [pscustomobject]@{ Base = $Matches.base; Lang = $Matches.lang } }
@@ -118,15 +123,15 @@ function Test-Variants {
     foreach ($page in $sectionPages) {
         foreach ($lang in $languages) {
             $name = if ($lang -eq 'en') { "$page.md" } else { "$page-$lang.md" }
-            if (-not (Test-Path -LiteralPath (Join-Path $portalDir $name))) {
+            if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $portalDir $name))) {
                 $findings.Add("variants: section '$page' lacks its $lang variant $($manifest.portal)/$name; the three variants are added and retired together (item F).")
             }
         }
     }
     $diagramDir = Join-Path $portalDir 'diagrams'
     $pictures = @{}
-    if (Test-Path -LiteralPath $diagramDir) {
-        foreach ($svg in Get-ChildItem -LiteralPath $diagramDir -Filter *.svg -File) {
+    if (Test-FmsFileDoPath -LiteralPath $diagramDir) {
+        foreach ($svg in Get-FmsFileDoChildItem -LiteralPath $diagramDir -Filter *.svg -File) {
             if ($svg.Name -notmatch ('^(?<name>.+)-(?<lang>' + (($languages | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\.svg$')) {
                 $findings.Add("variants: diagrams/$($svg.Name) carries no language suffix; one picture exists per language (item I).")
                 continue
@@ -142,14 +147,14 @@ function Test-Variants {
     }
     foreach ($file in $pageFiles) {
         $key = Get-PageKey $file.Name
-        $text = [IO.File]::ReadAllText($file.FullName)
+        $text = (Read-FmsFileDoText ($file.FullName))
         foreach ($m in [regex]::Matches($text, '(?:\]\(|(?:srcset|src)\s*=\s*["''])(?:\./)?diagrams/([^)"''\s]+)\.svg')) {
             $ref = $m.Groups[1].Value
             if ($ref -notmatch '^(?<name>.+)-(?<lang>[a-z]{2})$') { $findings.Add("variants: $($file.Name) embeds diagrams/$ref.svg, which carries no language suffix."); continue }
             if ($Matches.lang -ne $key.Lang) {
                 $findings.Add("variants: $($file.Name) is the $($key.Lang) variant but embeds diagrams/$ref.svg; embed diagrams/$($Matches.name)-$($key.Lang).svg (item I).")
             }
-            elseif (-not (Test-Path -LiteralPath (Join-Path $diagramDir "$ref.svg"))) {
+            elseif (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $diagramDir "$ref.svg"))) {
                 $findings.Add("variants: $($file.Name) embeds diagrams/$ref.svg, which does not exist.")
             }
         }
@@ -158,7 +163,7 @@ function Test-Variants {
 
 function Test-Schemes {
     $renderer = Join-Path $RepoRoot 'scripts/docs/render-usage-schemes.ps1'
-    if (-not (Test-Path -LiteralPath $renderer)) { Stop-CouldNotVerify 'scripts/docs/render-usage-schemes.ps1 not found' }
+    if (-not (Test-FmsFileDoPath -LiteralPath $renderer)) { Stop-CouldNotVerify 'scripts/docs/render-usage-schemes.ps1 not found' }
     $output = & pwsh -NoProfile -File $renderer -Check 2>&1 | Out-String
     $code = $LASTEXITCODE
     if ($code -eq 0) { return }
@@ -177,9 +182,9 @@ function Test-Freshness {
         release-scope runner passes.
     #>
     . (Join-Path $PSScriptRoot '../docs/lib/portal-fingerprint.ps1')
-    foreach ($page in @(Get-ChildItem -LiteralPath $portalDir -File -Filter *.md | Where-Object { $_.BaseName -match '-[a-z]{2}$' })) {
+    foreach ($page in @(Get-FmsFileDoChildItem -LiteralPath $portalDir -File -Filter *.md | Where-Object { $_.BaseName -match '-[a-z]{2}$' })) {
         $original = Join-Path $portalDir ($page.Name -replace '-[a-z]{2}\.md$', '.md')
-        if (-not (Test-Path -LiteralPath $original)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $original)) { continue }
         if ((Get-PortalSourceStamp -Path $page.FullName) -eq (Get-PortalBodyFingerprint -Path $original)) { continue }
         $text = "freshness: $($page.Name) was not rebuilt from the current English page; rebuild it, then run pwsh -NoProfile -File scripts/docs/stamp-portal-translation.ps1 -Pages $($page.Name)"
         if ($Strict) { $findings.Add($text) } else { $script:freshnessAdvisories.Add($text) }

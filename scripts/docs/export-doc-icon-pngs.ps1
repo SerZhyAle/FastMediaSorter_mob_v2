@@ -31,10 +31,14 @@ param(
     [int]    $PngWidth = 96
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'lib/vectordrawable-svg.ps1')
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
+. (Join-Path $PSScriptRoot '../utils/filedo-cli.ps1')
 
 $mapPath     = Join-Path $RepoRoot 'docs/icons/doc-icon-map.json'
 $drawableDir = Join-Path $RepoRoot 'app_v2/src/main/res/drawable'
@@ -42,10 +46,10 @@ $outDir      = Join-Path $RepoRoot 'docs/icons/doc'
 $python      = Join-Path $RepoRoot '.venv/Scripts/python.exe'
 $rasterizer  = Join-Path $PSScriptRoot 'lib/rasterize_svgs.py'
 
-if (-not (Test-Path -LiteralPath $mapPath)) { Write-Host "ERROR: map not found: $mapPath"; exit 1 }
-if (-not (Test-Path -LiteralPath $python))  { Write-Host "ERROR: venv python not found: $python"; exit 1 }
+if (-not (Test-FmsFileDoPath -LiteralPath $mapPath)) { Write-Host "ERROR: map not found: $mapPath"; exit 1 }
+if (-not (Test-FmsFileDoPath -LiteralPath $python))  { Write-Host "ERROR: venv python not found: $python"; exit 1 }
 
-$map = Get-Content -LiteralPath $mapPath -Raw | ConvertFrom-Json
+$map = Get-FmsFileDoContent -LiteralPath $mapPath -Raw | ConvertFrom-Json
 
 # Collect every distinct drawable named anywhere in the map.
 $names = New-Object System.Collections.Generic.HashSet[string]
@@ -72,11 +76,11 @@ $pruned   = 0
 $codeScope = $null
 try {
     $codeScope = Enter-CodeLockOrExit -Path @($outDir) -Reason 'export-doc-icon-pngs.ps1 (docs/icons/doc)'
-    $null = New-Item -ItemType Directory -Force -Path $outDir
+    $null = New-FmsFileDoItem -ItemType Directory -Force -Path $outDir
 
     foreach ($name in $distinct) {
         $src = Join-Path $drawableDir ($name + '.xml')
-        if (-not (Test-Path -LiteralPath $src)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $src)) {
             $missing.Add($name)
             continue
         }
@@ -88,7 +92,7 @@ try {
         }
         $svgPath = Join-Path $outDir ($name + '.svg')
         $pngPath = Join-Path $outDir ($name + '.png')
-        [System.IO.File]::WriteAllText($svgPath, $result.Svg, $utf8)
+        (Write-FmsFileDoText ($svgPath) ($result.Svg) ($utf8))
         [void]$expected.Add($name + '.svg')
         [void]$expected.Add($name + '.png')
         $jobs.Add([ordered]@{ svg = $svgPath; png = $pngPath; width = $PngWidth; color = $Color })
@@ -112,8 +116,8 @@ try {
 
     # One resvg-py batch for every PNG.
     $jobsFile = Join-Path $RepoRoot 'temp/_doc_icon_raster_jobs.json'
-    $null = New-Item -ItemType Directory -Force -Path (Split-Path $jobsFile)
-    [System.IO.File]::WriteAllText($jobsFile, ($jobs | ConvertTo-Json -Depth 4), $utf8)
+    $null = New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $jobsFile)
+    (Write-FmsFileDoText ($jobsFile) (($jobs | ConvertTo-Json -Depth 4)) ($utf8))
     & $python $rasterizer $jobsFile
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERROR: rasterizer exited $LASTEXITCODE"
@@ -121,12 +125,12 @@ try {
         Write-Host "      $python -m pip install -r scripts/docs/lib/requirements.txt"
         exit 1
     }
-    Remove-Item -LiteralPath $jobsFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $jobsFile -Permanent -IgnoreErrors
 
     # A partial asset set is fatal (S1956): the SVG half is written before rasterization, so a
     # rasterizer that failed - or silently skipped a job - would leave the tree half-exported and
     # apply-doc-icons.ps1 would then publish a reference to a PNG that is not there.
-    $absent = @($expected | Where-Object { -not (Test-Path -LiteralPath (Join-Path $outDir $_)) } | Sort-Object)
+    $absent = @($expected | Where-Object { -not (Test-FmsFileDoPath -LiteralPath (Join-Path $outDir $_)) } | Sort-Object)
     if ($absent.Count -gt 0) {
         Write-Host ''
         Write-Host ('ERROR: ' + $absent.Count + ' expected asset(s) missing after export under ' + $outDir + ':')
@@ -136,8 +140,8 @@ try {
     }
 
     # Prune assets no longer backed by the map.
-    Get-ChildItem -LiteralPath $outDir -File | Where-Object { -not $expected.Contains($_.Name) } | ForEach-Object {
-        Remove-Item -LiteralPath $_.FullName -Force
+    Get-FmsFileDoChildItem -LiteralPath $outDir -File | Where-Object { -not $expected.Contains($_.Name) } | ForEach-Object {
+        Remove-FmsFileDoItem -Path $_.FullName -Permanent
         $pruned++
     }
 }

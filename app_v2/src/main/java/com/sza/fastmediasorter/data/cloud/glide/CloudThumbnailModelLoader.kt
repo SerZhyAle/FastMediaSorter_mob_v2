@@ -15,8 +15,8 @@ import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.DropboxClient
 import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
-import com.sza.fastmediasorter.domain.identity.GoogleScope
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -406,7 +406,8 @@ class CloudThumbnailDataFetcher(
                 CloudThumbnailIdentityEntryPoint::class.java
             )
             val identityRepo: GoogleIdentityRepository = entryPoint.identityRepository()
-            val token = runBlocking { identityRepo.getAccessToken(setOf(GoogleScope.DRIVE_READONLY))?.token }
+            val thumbnailScopes = entryPoint.googleDriveScopePolicy().thumbnailScopes
+            val token = runBlocking { identityRepo.getAccessToken(thumbnailScopes)?.token }
             if (token != null) {
                 // Expiry first: a lock-free reader that sees the new token must not pair it with the old expiry.
                 googleTokenExpiryMs = System.currentTimeMillis() + TOKEN_TTL_MS
@@ -423,6 +424,7 @@ class CloudThumbnailDataFetcher(
     @InstallIn(SingletonComponent::class)
     interface CloudThumbnailIdentityEntryPoint {
         fun identityRepository(): GoogleIdentityRepository
+        fun googleDriveScopePolicy(): GoogleDriveScopePolicy
     }
 
     override fun cleanup() {

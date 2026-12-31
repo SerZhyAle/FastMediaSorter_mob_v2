@@ -20,14 +20,14 @@ permalink: /docs/QUICK_START-fr.html
 
 ## Choisissez votre édition 📱
 
-Fast Media Sorter & Organizer est proposé en **cinq éditions pour les téléphones et tablettes du quotidien** - Standard, Lite, Photos, Legacy, FOSS - plus **deux versions pour casque et installation manuelle**, VR et noLegal. Sept au total ; la grille de capacités exacte est générée depuis le build dans [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md). Choisissez celle qui répond à vos besoins :
+Fast Media Sorter & Organizer est proposé en **cinq éditions pour les téléphones et tablettes du quotidien** - Standard, Lite, Photos, Legacy, FOSS - plus **deux versions pour casque et installation manuelle**, VR et noLegal. Sept au total ; la grille de capacités exacte est générée depuis le build dans [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md). Choisissez celle qui répond à vos besoins :
 
 | Édition | Idéale pour | Fonctionnalités clés |
 |--------|----------|--------------|
 | **Standard** ⭐ | Tout le monde | Fonctionnalités complètes : vidéos, photos, audio, documents, stockage cloud, traduction + radio Internet / Flux |
 | **Lite** | Téléchargements plus légers | Photos, vidéos et fichiers audio locaux ; pas de cloud, pas de dossiers réseau, pas de Flux Internet, pas de documents ni de traduction, et l'audio s'arrête quand l'application quitte le premier plan |
 | **Photos** | Passionnés de photo | Images uniquement, avec stockage cloud et dossiers réseau ; pas de vidéo, pas d'audio, pas de Flux |
-| **Legacy** | Android plus ancien (API 23+) | Médias complets + SMB/FTP/SFTP et cloud ; conçu pour les versions Android plus anciennes (API 23+) |
+| **Legacy** | Android plus ancien (API 24+) | Médias complets + SMB/FTP/SFTP et cloud ; conçu pour les versions Android plus anciennes (API 24+) |
 | **FOSS** | Utilisateurs de F-Droid | Vidéos, photos, audio, documents et EPUB depuis l'appareil et via SMB/FTP/SFTP ; aucun SDK propriétaire, donc pas de cloud, pas de Flux, pas d'OCR et pas de traduction |
 | **VR / noLegal** | Casque XR / installation manuelle | VR est la version casque sans dépendance store ; noLegal est la version à installation manuelle qui ajoute le lecteur immersif et des extras réservés à l'installation manuelle |
 

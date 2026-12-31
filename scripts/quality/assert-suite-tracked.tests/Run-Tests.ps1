@@ -37,11 +37,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -74,15 +79,15 @@ function Invoke-Gate([string[]]$Arguments) {
 
 function New-FixtureSuite([string]$Parent, [string]$Name) {
     $dir = Join-Path $Parent "$Name.tests"
-    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $dir | Out-Null
     # The fixture is never executed - the gate only ever asks git about its path - but it is written
     # as a real runner so a stray full sweep aimed at the sandbox would still exit 0.
-    Set-Content -LiteralPath (Join-Path $dir 'Run-Tests.ps1') -Value @('exit 0') -Encoding utf8NoBOM
-    Set-Content -LiteralPath (Join-Path $Parent "$Name.ps1") -Value @('exit 0') -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'Run-Tests.ps1') -Value @('exit 0') -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Parent "$Name.ps1") -Value @('exit 0') -Encoding utf8NoBOM
     return (Join-Path $dir 'Run-Tests.ps1')
 }
 
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+if (-not (Find-FmsFileDoProgram git -ErrorAction SilentlyContinue)) {
     Write-Host 'git is not on PATH - the fixtures cannot be prepared.' -ForegroundColor Yellow
     exit 2
 }
@@ -93,8 +98,8 @@ $sandbox = Join-Path $repoRoot ('temp/scratch/assert-suite-tracked-sandbox-{0}' 
 $noGitDir = Join-Path ([System.IO.Path]::GetTempPath()) ('fms-s2411-nogit-{0}' -f $PID)
 $prepared = $false
 try {
-    New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
-    New-Item -ItemType Directory -Force -Path $noGitDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $sandbox | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $noGitDir | Out-Null
 
     & git -C $sandbox init --quiet 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "git init failed in $sandbox" }
@@ -145,9 +150,9 @@ try {
     $listOut = & $pwshExe -NoProfile -File $runnerPs1 -ListOnly -Root $sandbox -Json $listPath 2>&1
     $listCode = [int]$LASTEXITCODE
     Assert-That 'G. -ListOnly -Json exits 0' ($listCode -eq 0) "exit ${listCode}: $(($listOut -join "`n"))"
-    Assert-That 'G2. -ListOnly -Json writes the file' (Test-Path -LiteralPath $listPath) $listPath
-    if (Test-Path -LiteralPath $listPath) {
-        $records = @(Get-Content -LiteralPath $listPath -Raw | ConvertFrom-Json)
+    Assert-That 'G2. -ListOnly -Json writes the file' (Test-FmsFileDoPath -LiteralPath $listPath) $listPath
+    if (Test-FmsFileDoPath -LiteralPath $listPath) {
+        $records = @(Get-FmsFileDoContent -LiteralPath $listPath -Raw | ConvertFrom-Json)
         $printed = [regex]::Match((($listOut | ForEach-Object { [string]$_ }) -join "`n"), '(\d+) suite\(s\) selected')
         Assert-That 'G3. one record per selected suite' (
             $printed.Success -and $records.Count -eq [int]$printed.Groups[1].Value
@@ -161,8 +166,8 @@ catch {
     Write-Host "  fixture error: $($_.Exception.Message)" -ForegroundColor Yellow
 }
 finally {
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue }
-    if (Test-Path -LiteralPath $noGitDir) { Remove-Item -LiteralPath $noGitDir -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $noGitDir) { Remove-FmsFileDoItem -Path $noGitDir -Permanent -IgnoreErrors }
 }
 
 if (-not $prepared) {

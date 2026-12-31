@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.domain.model.FolderUnavailableException
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.MediaStoreRepository
+import com.sza.fastmediasorter.domain.usecase.SizeFilter
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -210,6 +211,103 @@ class LocalMediaScannerTest {
             assertEquals(5L, result.first().size)
         } finally {
             onDisk.delete()
+        }
+    }
+
+    @Test
+    fun `getFileCount counts exactly the rows scanFolder lists`() = runTest {
+        // The resource card shows the count and the browser header shows the list size.
+        val root = kotlin.io.path.createTempDirectory("fms-count-parity").toFile()
+        val unmeasured = File(root, "unmeasured.jpg").apply { writeText("abc") }
+        val measured = File(root, "measured.jpg").apply { writeText("abcdef") }
+        try {
+            val rows = listOf(
+                unmeasured to 0L,
+                measured to 6L,
+                File(root, "deleted.jpg") to 6L
+            ).map { (file, size) ->
+                MediaFile(
+                    name = file.name,
+                    path = file.absolutePath,
+                    type = MediaType.IMAGE,
+                    size = size,
+                    createdDate = 1700000000000L
+                )
+            }
+            coEvery {
+                mediaStoreRepository.getFilesInFolder(any(), any(), any(), any())
+            } returns rows
+            val sizeFilter = SizeFilter(
+                imageSizeMin = 1L,
+                imageSizeMax = 100L,
+                videoSizeMin = 0L,
+                videoSizeMax = 100L,
+                audioSizeMin = 0L,
+                audioSizeMax = 100L
+            )
+
+            val listed = scanner.scanFolder(
+                path = root.absolutePath,
+                supportedTypes = setOf(MediaType.IMAGE),
+                sizeFilter = sizeFilter,
+                credentialsId = null,
+                scanSubdirectories = false,
+                showHiddenFiles = false,
+                onProgress = null
+            )
+            val count = scanner.getFileCount(
+                path = root.absolutePath,
+                supportedTypes = setOf(MediaType.IMAGE),
+                sizeFilter = sizeFilter,
+                credentialsId = null,
+                scanSubdirectories = false,
+                showHiddenFiles = false
+            )
+
+            assertEquals(2, listed.size)
+            assertEquals(listed.size, count)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `scanFolder folder branch drops directory rows from MediaStore`() = runTest {
+        val root = kotlin.io.path.createTempDirectory("fms-6037-scan").toFile()
+        val subDir = File(root, "grid_names").apply { mkdirs() }
+        val realFile = File(subDir, "note.txt").apply { writeText("ok") }
+        try {
+            val dirAsText = MediaFile(
+                name = subDir.name,
+                path = subDir.absolutePath,
+                type = MediaType.TEXT,
+                size = 0L,
+                createdDate = 1700000000000L
+            )
+            val fileItem = MediaFile(
+                name = realFile.name,
+                path = realFile.absolutePath,
+                type = MediaType.TEXT,
+                size = 2L,
+                createdDate = 1700000000000L
+            )
+            coEvery {
+                mediaStoreRepository.getFilesInFolder(any(), any(), any(), any())
+            } returns listOf(dirAsText, fileItem)
+
+            val result = scanner.scanFolder(
+                path = root.absolutePath,
+                supportedTypes = MediaType.entries.toSet(),
+                sizeFilter = null,
+                credentialsId = null,
+                scanSubdirectories = true,
+                showHiddenFiles = false,
+                onProgress = null
+            )
+
+            assertEquals(listOf(realFile.absolutePath), result.map { it.path })
+        } finally {
+            root.deleteRecursively()
         }
     }
 

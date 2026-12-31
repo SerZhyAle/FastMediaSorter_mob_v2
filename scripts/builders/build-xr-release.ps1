@@ -46,6 +46,9 @@ param(
     [int]    $VersionCode
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrWhiteSpace($VersionName) -ne ($VersionCode -le 0)) {
@@ -96,13 +99,13 @@ try {
     }
 
     $bundleDir = Join-Path $projectRoot 'app_v2\build\outputs\bundle\xrRelease'
-    $bundles = @(Get-ChildItem -Path $bundleDir -Filter *.aab -File -ErrorAction SilentlyContinue)
+    $bundles = @(Get-FmsFileDoChildItem -Path $bundleDir -Filter *.aab -File -ErrorAction SilentlyContinue)
     if ($bundles.Count -ne 1) {
         Write-Host "Error: expected one .aab in $bundleDir, found $($bundles.Count)" -ForegroundColor Red
         exit 1
     }
 
-    $mergedManifest = Get-ChildItem -Path (Join-Path $projectRoot 'app_v2\build\intermediates\merged_manifest\xrRelease') `
+    $mergedManifest = Get-FmsFileDoChildItem -Path (Join-Path $projectRoot 'app_v2\build\intermediates\merged_manifest\xrRelease') `
         -Filter AndroidManifest.xml -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $mergedManifest) {
         Write-Host 'Error: no merged xrRelease manifest to judge' -ForegroundColor Red
@@ -121,16 +124,16 @@ try {
     }
 
     $downloadsDir = Join-Path $projectRoot 'DOWNLOADS'
-    if (-not (Test-Path -LiteralPath $downloadsDir)) {
-        New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $downloadsDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
     }
     $destName = 'FastMediaSorter_xr_release.aab'
     $destPath = Join-Path $downloadsDir $destName
-    Copy-FileDoItem -Source $bundles[0].FullName -Destination $destPath -Replace -Permanent
+    Copy-FmsFileDoItem -Source $bundles[0].FullName -Destination $destPath -Replace -Permanent
     Write-Host "AAB copied to $destPath" -ForegroundColor Green
 
     $timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
-    Add-Content -Path (Join-Path $downloadsDir 'builds_versions.lst') -Value "$timestamp | xr-release | $destName | $versionName"
+    Add-FmsFileDoText -Path (Join-Path $downloadsDir 'builds_versions.lst') -Value "$timestamp | xr-release | $destName | $versionName"
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.
 & "$PSScriptRoot\..\utils\log-release-ledger-build.ps1" -Package phone -Flavor xr -Kind release -Version $versionName -Artifact "$downloadsDir\$destName"

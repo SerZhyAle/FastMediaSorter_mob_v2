@@ -4,11 +4,16 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.sza.fastmediasorter.data.local.db.ResourceDao
+import com.sza.fastmediasorter.data.local.db.ResourceEntity
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTokenStore
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeLiveControlAccess
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.data.remote.exchange.InMemoryE2eKeyStore
+import com.sza.fastmediasorter.data.remote.exchange.LiveControlLookup
+import com.sza.fastmediasorter.data.remote.exchange.LiveControlStream
 import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAddressChange
@@ -20,16 +25,24 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeRemoval
 import com.sza.fastmediasorter.domain.model.DeviceExchangeWelcome
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
+import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRepository
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -37,7 +50,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeviceExchangeAccountRepositoryTest {
 
     private val store = DeviceExchangeAccountStore(InMemoryPreferencesStore())
@@ -49,7 +64,9 @@ class DeviceExchangeAccountRepositoryTest {
     private val enrollment = DeviceExchangeEnrollment("Pixel", "2.6.0", listOf("resource-consumer"))
     private val password = DeviceExchangeCredential.Password("secret-value")
 
-    private fun TestScope.repository() =
+    private fun TestScope.repository(
+        liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
+    ) =
         DeviceExchangeAccountRepository(
             client,
             store,
@@ -58,7 +75,9 @@ class DeviceExchangeAccountRepositoryTest {
             resourceDao,
             InMemoryE2eKeyStore(),
             remoteControl,
+            mockk<DeviceQuestionRepository>(relaxed = true),
             StandardTestDispatcher(testScheduler),
+            liveControl,
         )
 
     @Test
@@ -73,6 +92,35 @@ class DeviceExchangeAccountRepositoryTest {
         val held = store.snapshot().single()
         assertEquals(first.deviceId, held.deviceId)
         assertEquals(ANNOUNCED, held.publicEndpoint)
+    }
+
+    @Test
+    fun `automatic re-enrollment preserves stored deviceName while explicit input updates it`() = runTest {
+        val sentNames = mutableListOf<String>()
+        coEvery { client.enroll(any(), any(), any()) } answers {
+            sentNames += thirdArg<DeviceExchangeEnrollment>().deviceName
+            enrolled()
+        }
+        val repository = repository()
+
+        repository.enroll(SERVER_A, LOGIN, null, password, enrollment.copy(deviceName = "Custom Phone"))
+        repository.enroll(
+            SERVER_A,
+            LOGIN,
+            null,
+            password,
+            enrollment.copy(deviceName = "Pixel (FMS)", explicitDeviceName = false),
+        )
+        repository.enroll(
+            SERVER_A,
+            LOGIN,
+            null,
+            password,
+            enrollment.copy(deviceName = "Renamed Phone", explicitDeviceName = true),
+        )
+
+        assertEquals(listOf("Custom Phone", "Custom Phone", "Renamed Phone"), sentNames)
+        assertEquals("Renamed Phone", store.snapshot().single().deviceName)
     }
 
     @Test
@@ -254,9 +302,12 @@ class DeviceExchangeAccountRepositoryTest {
             publicEndpoint = ANNOUNCED,
             features = listOf("clipboard"),
             accountKind = "guest",
+            // A welcome also stamps the last answer, throttled: a fresh stamp keeps the unchanged one a no-op.
+            lastAnsweredAtMs = ANSWERED_AT_MS,
         )
         store.put(entry)
         val repository = repository()
+        repository.nowMs = { ANSWERED_AT_MS }
         val unchanged = DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, listOf("clipboard"), null, accountKind = "guest")
         val emissions = mutableListOf<List<DeviceExchangeAccountEntry>>()
         val watcher = backgroundScope.launch { store.entries.collect { emissions += it } }
@@ -437,6 +488,229 @@ class DeviceExchangeAccountRepositoryTest {
         assertNull(text.loginHint)
     }
 
+    @Test
+    fun `directory reuses live control stream without opening standalone listDirectory`() = runTest {
+        val entry = held(SERVER_A)
+        val liveStream = object : LiveControlStream {
+            override val welcome = DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, emptyList(), null)
+            override suspend fun request(
+                envelope: DeviceExchangeEnvelope,
+                expectedTypes: Set<String>,
+                timeoutMs: Long,
+            ): DeviceExchangeEnvelope {
+                assertEquals(DeviceExchangeEnvelope.TYPE_LIST, envelope.type)
+                return DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_DIRECTORY) {
+                    addProperty("revision", 7L)
+                }
+            }
+        }
+        val repository = repository(ExchangeLiveControlAccess { LiveControlLookup.Live(liveStream) })
+
+        val directory = repository.directory(entry)
+
+        assertEquals(7L, directory.revision)
+        coVerify(exactly = 0) { client.listDirectory(any()) }
+    }
+
+    @Test
+    fun `directory waits for connecting control stream before falling back to standalone`() = runTest {
+        val entry = held(SERVER_A)
+        val lookups = AtomicInteger(0)
+        val liveStream = object : LiveControlStream {
+            override val welcome = DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, emptyList(), null)
+            override suspend fun request(
+                envelope: DeviceExchangeEnvelope,
+                expectedTypes: Set<String>,
+                timeoutMs: Long,
+            ): DeviceExchangeEnvelope = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_DIRECTORY) {
+                addProperty("revision", 12L)
+            }
+        }
+        val repository = repository(
+            ExchangeLiveControlAccess {
+                if (lookups.incrementAndGet() < 3) LiveControlLookup.Connecting else LiveControlLookup.Live(liveStream)
+            }
+        )
+
+        val deferred = async { repository.directory(entry) }
+        advanceTimeBy(200L)
+        runCurrent()
+
+        assertEquals(12L, deferred.await().revision)
+        coVerify(exactly = 0) { client.listDirectory(any()) }
+    }
+
+    @Test
+    fun `concurrent directory calls for the same identity are serialized`() = runTest {
+        val entry = held(SERVER_A)
+        val inFlight = AtomicInteger(0)
+        val maxConcurrent = AtomicInteger(0)
+        val firstEntered = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+        val callCount = AtomicInteger(0)
+        coEvery { client.listDirectory(entry) } coAnswers {
+            val active = inFlight.incrementAndGet()
+            maxConcurrent.accumulateAndGet(active, ::maxOf)
+            try {
+                if (callCount.incrementAndGet() == 1) {
+                    firstEntered.complete(Unit)
+                    releaseFirst.await()
+                }
+                DeviceExchangeDirectory(callCount.get().toLong(), emptyList(), emptyList(), emptyList())
+            } finally {
+                inFlight.decrementAndGet()
+            }
+        }
+        val repository = repository()
+
+        val first = async { repository.directory(entry) }
+        firstEntered.await()
+        val second = async { repository.directory(entry) }
+        runCurrent()
+        assertEquals(1, inFlight.get())
+        releaseFirst.complete(Unit)
+
+        assertEquals(1L, first.await().revision)
+        assertEquals(2L, second.await().revision)
+        assertEquals(1, maxConcurrent.get())
+    }
+
+    @Test
+    fun `enrolling new login on same server replaces revoked entry and rebinds matching folders`() = runTest {
+        val dead = DeviceExchangeAccountEntry(SERVER_A.host, SERVER_A.port, LOGIN, DEVICE, null, revoked = true)
+        store.put(dead)
+        tokens.save(dead, TOKEN)
+        val byId = sampleResource(10L, "Photos", dead.identity, "res-same")
+        val byIdentity = sampleResource(11L, "Videos", dead.identity, "res-old")
+        val unmatched = sampleResource(12L, "Missing", dead.identity, "res-gone")
+        coEvery { resourceDao.getByExchangeAccount(dead.identity) } returns listOf(byId, byIdentity, unmatched)
+        coEvery { client.listDirectory(any()) } returns DeviceExchangeDirectory(
+            revision = 1L,
+            devices = emptyList(),
+            resources = listOf(
+                sampleDirectoryResource("res-same", "Photos"),
+                sampleDirectoryResource("res-new", "Videos"),
+            ),
+            broadcasts = emptyList(),
+        )
+        enrollAnswers(enrolled())
+
+        repository().enroll(SERVER_A, OTHER_LOGIN, null, password, enrollment)
+
+        val live = store.snapshot().single()
+        assertEquals(OTHER_LOGIN, live.login)
+        assertTrue(live.isLive)
+        assertNull(tokens.token(dead))
+        coVerify { resourceDao.rebindExchangeResource(10L, live.identity, "res-same") }
+        coVerify { resourceDao.rebindExchangeResource(11L, live.identity, "res-new") }
+        coVerify(exactly = 0) { resourceDao.rebindExchangeResource(12L, any(), any()) }
+        coVerify { resourceDao.markExchangeAccountUnavailable(dead.identity) }
+    }
+
+    private fun sampleResource(id: Long, name: String, account: String, resId: String) = ResourceEntity(
+        id = id,
+        name = name,
+        path = "sftp://192.168.1.5:2222/$name",
+        type = ResourceType.SFTP,
+        hostKeyFingerprint = PIN,
+        exchangeAccount = account,
+        exchangeResourceId = resId,
+        isAvailable = true,
+    )
+
+    private fun sampleDirectoryResource(id: String, name: String) = SftpRendezvousResource(
+        resourceId = id,
+        deviceId = OTHER_DEVICE,
+        kind = SftpRendezvousResource.KIND_SFTP_SHARE,
+        name = name,
+        descriptor = null,
+        updatedAtMs = 1L,
+        writtenAtMs = 1L,
+        ttlSeconds = 60L,
+        hostKeyFingerprint = PIN,
+        identityRoot = name,
+    )
+
+    @Test
+    fun `enrolling second live login on same server keeps both entries`() = runTest {
+        enrollAnswers(enrolled())
+        val repo = repository()
+
+        repo.enroll(SERVER_A, LOGIN, null, password, enrollment)
+        repo.enroll(SERVER_A, OTHER_LOGIN, null, password, enrollment)
+
+        assertEquals(setOf(LOGIN, OTHER_LOGIN), store.snapshot().map { it.login }.toSet())
+    }
+
+    @Test
+    fun `remove on revoked entry skips revokeOwnDevice and marks resources unavailable`() = runTest {
+        val dead = DeviceExchangeAccountEntry(
+            host = SERVER_A.host,
+            port = SERVER_A.port,
+            login = LOGIN,
+            deviceId = DEVICE,
+            pinnedCertificate = null,
+            revoked = true,
+        )
+        store.put(dead)
+
+        val removal = repository().remove(dead)
+
+        assertEquals(DeviceExchangeRemoval.REVOKED, removal)
+        coVerify(exactly = 0) { client.revokeOwnDevice(any()) }
+        coVerify { resourceDao.markExchangeAccountUnavailable(dead.identity) }
+        assertTrue(store.snapshot().isEmpty())
+    }
+
+    @Test
+    fun `remove on live entry marks resources unavailable`() = runTest {
+        val entry = held(SERVER_A)
+        coEvery { client.revokeOwnDevice(entry) } returns Unit
+
+        val removal = repository().remove(entry)
+
+        assertEquals(DeviceExchangeRemoval.REVOKED, removal)
+        coVerify { resourceDao.markExchangeAccountUnavailable(entry.identity) }
+    }
+
+    @Test
+    fun `fixedDeviceId enroll does not retry on id-collision and forgets pre-generated key`() = runTest {
+        val keyStore = InMemoryE2eKeyStore()
+        val preGenId = "pre-generated-fixed-id"
+        keyStore.keyFor(preGenId)
+        val seenIds = mutableListOf<String>()
+        coEvery { client.enroll(any(), any(), any()) } answers {
+            seenIds += firstArg<DeviceExchangeAccountEntry>().deviceId
+            refused(DeviceExchangeEnvelope.REASON_ID_COLLISION)
+        }
+        val repo = DeviceExchangeAccountRepository(
+            client,
+            store,
+            tokens,
+            pins,
+            resourceDao,
+            keyStore,
+            remoteControl,
+            mockk<DeviceQuestionRepository>(relaxed = true),
+            StandardTestDispatcher(testScheduler),
+            ExchangeLiveControlAccess.NONE,
+        )
+
+        val result = repo.enroll(
+            endpoint = SERVER_A,
+            login = LOGIN,
+            pin = null,
+            credential = DeviceExchangeCredential.PairingCode("7KQ2M9XA"),
+            enrollment = enrollment,
+            fixedDeviceId = preGenId,
+        )
+
+        assertEquals(refused(DeviceExchangeEnvelope.REASON_ID_COLLISION), result)
+        assertEquals(listOf(preGenId), seenIds)
+        assertNull(keyStore.existing(preGenId))
+        assertTrue(store.snapshot().isEmpty())
+    }
+
     private suspend fun held(endpoint: ExchangeEndpoint, deviceId: String = DEVICE) =
         DeviceExchangeAccountEntry(endpoint.host, endpoint.port, LOGIN, deviceId, null).also { store.put(it) }
 
@@ -485,5 +759,6 @@ class DeviceExchangeAccountRepositoryTest {
         const val PIN = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"
         const val OTHER_PIN = "SHA256:otherLeafFingerprint"
         const val KEY = "SHA256:publicKeyFingerprint"
+        const val ANSWERED_AT_MS = 1_000_000L
     }
 }

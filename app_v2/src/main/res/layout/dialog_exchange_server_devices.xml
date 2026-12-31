@@ -1,33 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- List height is capped so the pairing readout, pairing button, and sign-in button stay visible
+     below the scrollable device list when an account has many devices.
+     Self-sizing vertical dialog using orientation-bucketed max height - no layout-land copy needed. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:paddingHorizontal="@dimen/dialog_padding_large"
     android:paddingTop="@dimen/margin_small">
 
     <include
         android:id="@+id/exchangeFailurePanel"
         layout="@layout/view_exchange_failure_panel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_tiny"
+        android:layout_marginBottom="@dimen/margin_small"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvExchangeDevices"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:focusable="true"
-        android:nextFocusDown="@id/btnExchangeDevicesPairing" />
+        android:nextFocusDown="@id/btnExchangeDevicesPairing"
+        android:overScrollMode="ifContentScrolls"
+        android:scrollbars="vertical"
+        app:layout_constrainedHeight="true"
+        app:layout_constraintBottom_toTopOf="@id/textExchangeDevicesPairing"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_max="@dimen/exchange_devices_list_max_height"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/exchangeFailurePanel"
+        app:layout_constraintVertical_bias="0.0"
+        app:layout_constraintVertical_chainStyle="packed" />
 
     <TextView
         android:id="@+id/textExchangeDevicesPairing"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/margin_small"
         android:accessibilityLiveRegion="polite"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textIsSelectable="true"
-        android:visibility="gone" />
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/btnExchangeDevicesPairing"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/rvExchangeDevices" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnExchangeDevicesPairing"
@@ -39,7 +61,10 @@
         android:focusable="true"
         android:nextFocusUp="@id/rvExchangeDevices"
         android:text="@string/exchange_devices_pairing_issue"
-        android:visibility="gone" />
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/btnExchangeDevicesSignInAgain"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/textExchangeDevicesPairing" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnExchangeDevicesSignInAgain"
@@ -51,5 +76,8 @@
         android:focusable="true"
         android:nextFocusUp="@id/rvExchangeDevices"
         android:text="@string/exchange_devices_menu_sign_in_again"
-        android:visibility="gone" />
-</LinearLayout>
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnExchangeDevicesPairing" />
+</androidx.constraintlayout.widget.ConstraintLayout>

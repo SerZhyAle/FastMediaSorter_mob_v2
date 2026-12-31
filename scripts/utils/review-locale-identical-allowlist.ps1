@@ -71,6 +71,9 @@ param(
     [string]$Keep
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -87,7 +90,7 @@ $resolvedAllowlist = Get-LocaleIdenticalAllowlistPath -Path $AllowlistPath
 $allowlist = Get-LocaleIdenticalAllowlist -Path $AllowlistPath
 
 if ($Keep) {
-    if (-not (Test-Path -LiteralPath $Keep)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Keep)) {
         Write-Error "review-locale-identical-allowlist: keep-list not found at $Keep - nothing to apply."
         exit 1
     }
@@ -97,7 +100,7 @@ if ($Keep) {
     # IN THAT ONE LOCALE, and before this shape the only two moves were keeping it everywhere or
     # dropping it everywhere.
     $kept = [ordered]@{}
-    foreach ($line in (Get-Content -LiteralPath $Keep -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Keep -Encoding UTF8)) {
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
         $name = $trimmed
@@ -141,7 +144,7 @@ if (-not $CorpusIndexPath) {
     $CorpusIndexPath = Join-Path $corpusDir 'all_texts_index.jsonl'
 }
 
-if (-not (Test-Path -LiteralPath $CorpusIndexPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $CorpusIndexPath)) {
     Write-Error "review-locale-identical-allowlist: corpus sidecar not found at $CorpusIndexPath."
     exit 1
 }
@@ -167,7 +170,7 @@ function Get-CachedValues {
 $rows = [System.Collections.Generic.List[object]]::new()
 $seen = [System.Collections.Generic.HashSet[string]]::new()
 
-foreach ($line in (Get-Content -LiteralPath $CorpusIndexPath -Encoding UTF8)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $CorpusIndexPath -Encoding UTF8)) {
     if (-not $line.Trim()) { continue }
     $unit = $line | ConvertFrom-Json
     # Key-level on purpose: the dump's job is to lay out every entry with its evidence, and an entry
@@ -214,13 +217,13 @@ foreach ($line in (Get-Content -LiteralPath $CorpusIndexPath -Encoding UTF8)) {
     })
 }
 
-New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $OutDir -Force | Out-Null
 $tsvPath = Join-Path $OutDir 'allowlist-review.tsv'
 $rows | Sort-Object verdict, key | Export-Csv -LiteralPath $tsvPath -Delimiter "`t" -NoTypeInformation -Encoding UTF8
 
 $orphans = @($allowlist.Keys | Where-Object { -not $seen.Contains($_) } | Sort-Object)
 $orphanPath = Join-Path $OutDir 'allowlist-orphans.txt'
-$orphans | Set-Content -LiteralPath $orphanPath -Encoding UTF8
+$orphans | Set-FmsFileDoContent -LiteralPath $orphanPath -Encoding UTF8
 
 # S3309: the dump already knows, per key, which locales carry the English verbatim today - that set
 # IS the entitlement the entry should hold. Written out in the keep-list grammar so the reviewed
@@ -247,7 +250,7 @@ foreach ($name in $scopeSuggestions.Keys) {
     $keepLines.Add("$name`: $($tags -join ' ')")
 }
 $keepScopedPath = Join-Path $OutDir 'allowlist-keep-scoped.txt'
-[System.IO.File]::WriteAllText($keepScopedPath, ($keepLines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($keepScopedPath) (($keepLines -join "`n") + "`n") ([System.Text.UTF8Encoding]::new($false)))
 
 $byVerdict = $rows | Group-Object verdict | Sort-Object Name
 Write-Host "review-locale-identical-allowlist: $($allowlist.Count) allow-listed key(s), $($rows.Count) unit(s) matched in the corpus, $($orphans.Count) not in it."

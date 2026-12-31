@@ -33,11 +33,14 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $generator = Join-Path (Split-Path -Parent $PSScriptRoot) 'wear/generate-wear-resource-icons.ps1'
-if (-not (Test-Path $generator)) {
+if (-not (Test-FmsFileDoPath $generator)) {
     Write-Host "assert-resource-icon-parity: generator not found: $generator"
     Write-Host 'assert-resource-icon-parity: COULD NOT VERIFY (see the error above)'
     exit 2

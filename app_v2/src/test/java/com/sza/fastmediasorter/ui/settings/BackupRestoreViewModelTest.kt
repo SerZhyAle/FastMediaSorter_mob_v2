@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
@@ -54,7 +55,8 @@ class BackupRestoreViewModelTest {
         exportResourcesToFileUseCase = mockk(relaxed = true),
         szaResourcesImporter = mockk(relaxed = true),
         resourceRepository = mockk(relaxed = true),
-        identityRepository = identityRepository
+        identityRepository = identityRepository,
+        scopePolicy = mockk<GoogleDriveScopePolicy>(relaxed = true)
     )
 
     @Test

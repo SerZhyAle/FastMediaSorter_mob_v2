@@ -50,8 +50,12 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -71,7 +75,7 @@ function Deny-Verify([string]$Message) {
 $discoveryRoot = if ($Root) { $Root } else { $repoRoot }
 $workTree = if ($GitRoot) { $GitRoot } else { $repoRoot }
 
-if (-not (Test-Path -LiteralPath $discoveryRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $discoveryRoot -PathType Container)) {
     Deny-Verify "discovery root not found: $discoveryRoot"
 }
 $discoveryRoot = (Resolve-Path -LiteralPath $discoveryRoot).Path
@@ -108,7 +112,7 @@ function Get-CandidateScript {
 
     while ($pending.Count -gt 0) {
         $directory = $pending.Pop()
-        foreach ($entry in @(Get-ChildItem -LiteralPath $directory -Force -ErrorAction SilentlyContinue)) {
+        foreach ($entry in @(Get-FmsFileDoChildItem -LiteralPath $directory -Force -ErrorAction SilentlyContinue)) {
             $relative = $entry.FullName.Substring($RootPath.Length).TrimStart('\', '/') -replace '\\', '/'
             if ($entry.PSIsContainer) {
                 if (-not (Test-PathExcluded "$relative/")) { $pending.Push($entry.FullName) }
@@ -133,7 +137,7 @@ try {
             $changedKeys |
                 ForEach-Object {
                     $rooted = if ([System.IO.Path]::IsPathRooted($_)) { $_ } else { Join-Path $discoveryRoot $_ }
-                    if (Test-Path -LiteralPath $rooted -PathType Leaf) { Get-Item -LiteralPath $rooted }
+                    if (Test-FmsFileDoPath -LiteralPath $rooted -PathType Leaf) { Get-Item -LiteralPath $rooted }
                 } |
                 Where-Object { $_ -and $_.Extension -ieq '.ps1' }
         )
@@ -215,7 +219,7 @@ foreach ($file in $candidates) {
 
                 $consumerLabel = '{0}:{1}' -f $consumerRelPath, $t.Extent.StartLineNumber
 
-                if (-not (Test-Path -LiteralPath $fullTarget -PathType Leaf)) {
+                if (-not (Test-FmsFileDoPath -LiteralPath $fullTarget -PathType Leaf)) {
                     $absentTargets.Add('{0} -> {1}' -f $consumerLabel, $fullTarget)
                     continue
                 }

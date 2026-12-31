@@ -34,9 +34,14 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } }; function Add-FmsFileDoAppendedText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::AppendAllText($Path,$Content,$Encoding) } else { [IO.File]::AppendAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $exporter = Join-Path $RepoRoot 'scripts/docs/export-icon-contract.ps1'
-if (-not (Test-Path -LiteralPath $exporter)) { Write-Error "missing: $exporter" -ErrorAction Continue; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $exporter)) { Write-Error "missing: $exporter" -ErrorAction Continue; exit 2 }
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
 $script:failures = 0
@@ -53,15 +58,15 @@ function Invoke-Exporter([string] $Catalog, [switch] $Check) {
 }
 
 function Write-Text([string] $Path, [string] $Text) {
-    $null = New-Item -ItemType Directory -Force (Split-Path -Parent $Path)
-    [System.IO.File]::WriteAllText($Path, $Text, $utf8)
+    $null = New-FmsFileDoItem -ItemType Directory -Force (Split-Path -Parent $Path)
+    (Write-FmsFileDoText ($Path) ($Text) ($utf8))
 }
 
 # What the disk holds, as one comparable string: relative path and content hash of every file.
 function Get-Snapshot([string] $Dir) {
-    $rows = foreach ($f in Get-ChildItem -LiteralPath $Dir -Recurse -File | Sort-Object FullName) {
+    $rows = foreach ($f in Get-FmsFileDoChildItem -LiteralPath $Dir -Recurse -File | Sort-Object FullName) {
         $rel = ($f.FullName.Substring($Dir.Length).TrimStart('\', '/')) -replace '\\', '/'
-        $rel + ':' + (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+        $rel + ':' + (Get-FmsFileDoHash -Path $f.FullName -Upper)
     }
     return ($rows -join "`n")
 }
@@ -95,9 +100,9 @@ try {
     $gen = Invoke-Exporter $catalog
     if ($gen.Exit -eq 2) { Write-Host $gen.Output; Write-Error 'the exporter could not generate the fixture catalog' -ErrorAction Continue; exit 2 }
     Assert-That ($gen.Exit -eq 0) 'a run exits 0 and writes the catalog'
-    Assert-That ((Test-Path -LiteralPath $glyphOne) -and (Test-Path -LiteralPath $glyphTwo) -and
-        (Test-Path -LiteralPath (Join-Path $domain 'CATALOG.md')) -and (Test-Path -LiteralPath (Join-Path $domain 'gallery.html')) -and
-        (Test-Path -LiteralPath (Join-Path $domain 'palette.json'))) 'the run wrote both glyphs, CATALOG.md, gallery.html and palette.json'
+    Assert-That ((Test-FmsFileDoPath -LiteralPath $glyphOne) -and (Test-FmsFileDoPath -LiteralPath $glyphTwo) -and
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $domain 'CATALOG.md')) -and (Test-FmsFileDoPath -LiteralPath (Join-Path $domain 'gallery.html')) -and
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $domain 'palette.json'))) 'the run wrote both glyphs, CATALOG.md, gallery.html and palette.json'
 
     Write-Host '-Check on a freshly generated catalog'
     $before = Get-Snapshot $domain
@@ -107,7 +112,7 @@ try {
     Assert-That ((Get-Snapshot $domain) -eq $before) '-Check wrote nothing on a clean catalog'
 
     Write-Host 'a generated file that was hand-edited'
-    [System.IO.File]::AppendAllText($glyphOne, '<!-- hand edit -->', $utf8)
+    (Add-FmsFileDoAppendedText ($glyphOne) ('<!-- hand edit -->') ($utf8))
     $before = Get-Snapshot $domain
     $edited = Invoke-Exporter $catalog -Check
     Assert-That ($edited.Exit -eq 1) '-Check exits 1 on a hand-edited glyph'
@@ -130,12 +135,12 @@ try {
     $null = Invoke-Exporter $catalog
 
     Write-Host 'a generated file that is missing'
-    Remove-Item -LiteralPath $glyphTwo -Force
+    Remove-FmsFileDoItem -Path $glyphTwo -Permanent
     $before = Get-Snapshot $domain
     $missing = Invoke-Exporter $catalog -Check
     Assert-That ($missing.Exit -eq 1) '-Check exits 1 when a generated file is missing'
     Assert-That ($missing.Output -match 'glyphs/action\.demo-two\.svg - missing') '-Check names the missing glyph and says a run would create it'
-    Assert-That (-not (Test-Path -LiteralPath $glyphTwo)) '-Check did not create the missing file'
+    Assert-That (-not (Test-FmsFileDoPath -LiteralPath $glyphTwo)) '-Check did not create the missing file'
     Assert-That ((Get-Snapshot $domain) -eq $before) '-Check wrote nothing while reporting the missing file'
     $null = Invoke-Exporter $catalog
 
@@ -148,15 +153,15 @@ try {
     $extra = Invoke-Exporter $catalog -Check
     Assert-That ($extra.Exit -eq 1) '-Check exits 1 when a run would prune a file'
     Assert-That ($extra.Output -match 'glyphs/stray\.svg - extraneous' -and $extra.Output -match 'looks/stray\.decorated\.svg - extraneous') '-Check names each file a run would prune'
-    Assert-That ((Test-Path -LiteralPath $stray) -and (Test-Path -LiteralPath $strayLook)) '-Check pruned nothing'
+    Assert-That ((Test-FmsFileDoPath -LiteralPath $stray) -and (Test-FmsFileDoPath -LiteralPath $strayLook)) '-Check pruned nothing'
     Assert-That ((Get-Snapshot $domain) -eq $before) '-Check wrote nothing while reporting the extraneous files'
     $pruned = Invoke-Exporter $catalog
-    Assert-That ($pruned.Exit -eq 0 -and -not (Test-Path -LiteralPath $stray) -and -not (Test-Path -LiteralPath $strayLook)) 'a run prunes what -Check named as extraneous'
+    Assert-That ($pruned.Exit -eq 0 -and -not (Test-FmsFileDoPath -LiteralPath $stray) -and -not (Test-FmsFileDoPath -LiteralPath $strayLook)) 'a run prunes what -Check named as extraneous'
     Assert-That ((Invoke-Exporter $catalog -Check).Exit -eq 0) '-Check exits 0 after that run'
 
     Write-Host 'the generated reading page and the palette'
-    [System.IO.File]::AppendAllText((Join-Path $domain 'CATALOG.md'), "hand edit`n", $utf8)
-    [System.IO.File]::AppendAllText((Join-Path $domain 'palette.json'), "`n", $utf8)
+    (Add-FmsFileDoAppendedText ((Join-Path $domain 'CATALOG.md')) ("hand edit`n") ($utf8))
+    (Add-FmsFileDoAppendedText ((Join-Path $domain 'palette.json')) ("`n") ($utf8))
     $page = Invoke-Exporter $catalog -Check
     Assert-That ($page.Exit -eq 1) '-Check exits 1 on an edited CATALOG.md and palette.json'
     Assert-That ($page.Output -match 'CATALOG\.md - stale' -and $page.Output -match 'palette\.json - stale') '-Check names each edited generated page'
@@ -176,7 +181,7 @@ try {
     $inline = Invoke-Exporter $catalog
     $offGlyph = Join-Path $domain 'glyphs/view.demo-toggle--off.svg'
     Assert-That ($inline.Exit -eq 0) 'a record whose state is drawn inline exports, exit 0'
-    Assert-That ((Test-Path -LiteralPath $offGlyph) -and ([System.IO.File]::ReadAllText($offGlyph) -match '<circle')) 'the inline state is written as <id>--<state>.svg from its own drawing'
+    Assert-That ((Test-FmsFileDoPath -LiteralPath $offGlyph) -and ((Read-FmsFileDoText ($offGlyph)) -match '<circle')) 'the inline state is written as <id>--<state>.svg from its own drawing'
     Assert-That ((Invoke-Exporter $catalog -Check).Exit -eq 0) '-Check exits 0 after the inline-state run'
     $orphan = $three -replace '"states":\{"off":"view\.demo-toggle--off"\},', ''
     Write-Text (Join-Path $domain 'vocabulary.jsonl') ((Get-Vocabulary $square) + $orphan + "`n")
@@ -187,15 +192,15 @@ try {
 
     Write-Host 'a catalog the exporter cannot read'
     $empty = Join-Path ([System.IO.Path]::GetTempPath()) ('icon-export-check-empty-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    $null = New-Item -ItemType Directory -Force $empty
+    $null = New-FmsFileDoItem -ItemType Directory -Force $empty
     try {
         $none = Invoke-Exporter $empty -Check
         Assert-That ($none.Exit -eq 2 -and $none.Output -match 'COULD NOT VERIFY') '-Check on a catalog with no vocabulary is exit 2, could not verify'
-        Assert-That (-not (Test-Path -LiteralPath (Join-Path $empty 'iconography'))) '-Check created nothing in a catalog it could not read'
+        Assert-That (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $empty 'iconography'))) '-Check created nothing in a catalog it could not read'
     }
-    finally { Remove-Item -LiteralPath $empty -Recurse -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $empty -Permanent -IgnoreErrors }
 }
-finally { Remove-Item -LiteralPath $catalog -Recurse -Force -ErrorAction SilentlyContinue }
+finally { Remove-FmsFileDoItem -Path $catalog -Permanent -IgnoreErrors }
 
 if ($script:failures) { Write-Host "export-icon-contract.tests: $($script:failures) assertion(s) FAILED"; exit 1 }
 Write-Host 'export-icon-contract.tests: PASS'

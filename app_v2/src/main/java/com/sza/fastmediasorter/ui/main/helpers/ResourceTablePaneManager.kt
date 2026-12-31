@@ -286,11 +286,8 @@ class ResourceTablePaneManager(
         }
     }
 
-    /** A cloud row shows its provider; the panel adds the stored address, so nothing technical is lost. */
-    private fun fullAddress(resource: MediaResource): String {
-        val shown = ResourceAdapter.displayPath(resource)
-        return if (shown == resource.path || resource.path.isBlank()) shown else "$shown\n${resource.path}"
-    }
+    /** A cloud row shows its provider; exchange rows never reveal raw SFTP/tunnel addresses. */
+    private fun fullAddress(resource: MediaResource): String = formatFullAddress(resource)
 
     private fun contentSummary(resource: MediaResource): String {
         if (resource.allFiles) return activity.getString(R.string.all_files)
@@ -324,13 +321,21 @@ class ResourceTablePaneManager(
         ResourceTableColumn.PATH -> R.string.resource_table_column_path
     }
 
-    private companion object {
+    companion object {
         // The pseudo-resource the list uses for the Favorites entry; it offers no row actions.
-        const val FAVORITES_ENTRY_ID = -100L
+        private const val FAVORITES_ENTRY_ID = -100L
 
-        val FOCUS_MOVE_COMMANDS = setOf("navigation.next_file", "navigation.previous_file")
+        internal fun formatFullAddress(resource: MediaResource): String {
+            val shown = ResourceAdapter.displayPath(resource)
+            if (resource.exchangeAccount != null || !resource.exchangeDeviceName.isNullOrBlank()) {
+                return shown
+            }
+            return if (shown == resource.path || resource.path.isBlank()) shown else "$shown\n${resource.path}"
+        }
 
-        val TABLE_NAVIGATION_KEYS = setOf(
+        private val FOCUS_MOVE_COMMANDS = setOf("navigation.next_file", "navigation.previous_file")
+
+        private val TABLE_NAVIGATION_KEYS = setOf(
             android.view.KeyEvent.KEYCODE_DPAD_UP,
             android.view.KeyEvent.KEYCODE_DPAD_DOWN,
             android.view.KeyEvent.KEYCODE_DPAD_LEFT,

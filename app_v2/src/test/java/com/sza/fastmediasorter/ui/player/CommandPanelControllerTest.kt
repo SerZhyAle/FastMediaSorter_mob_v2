@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews
 import io.mockk.mockk
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -121,5 +122,38 @@ class CommandPanelControllerTest {
 
         assertFalse(controller.isMoveAvailable())
         assertFalse(safeViews.moveToPanel.isVisible)
+    }
+
+    @Test
+    fun `small controls keeps 48dp button floor and preserves topCommandPanel inset padding`() {
+        val resources = binding.root.resources
+        val expectedMinPx = resources.getDimensionPixelSize(R.dimen.token_touch_target_min)
+        val statusBarInsetPx = 75
+        binding.topCommandPanel.setPadding(0, statusBarInsetPx, 0, 4)
+
+        controller.applySmallControlsIfNeeded(compactElementsMode = false)
+
+        assertTrue(
+            "topCommandPanel buttons must stay at least 48dp tall in ordinary mode",
+            binding.btnBack.layoutParams.height >= expectedMinPx
+        )
+        assertEquals(statusBarInsetPx, binding.topCommandPanel.paddingTop)
+    }
+
+    @Test
+    fun `compact elements mode respects 24dp compact floor and restores cleanly`() {
+        val resources = binding.root.resources
+        val compactFloorPx = resources.getDimensionPixelSize(R.dimen.toolbar_row_height_compact)
+        val originalHeight = binding.btnBack.layoutParams.height
+
+        controller.applySmallControlsIfNeeded(compactElementsMode = true)
+
+        assertTrue(
+            "compact mode buttons must stay at or above 24dp compact floor",
+            binding.btnBack.layoutParams.height >= compactFloorPx
+        )
+
+        controller.restoreCommandButtonHeightsIfNeeded()
+        assertEquals(originalHeight, binding.btnBack.layoutParams.height)
     }
 }

@@ -9,7 +9,54 @@ permalink: /docs/WHATS_NEW.html
 
 # What's New in Fast Media Sorter & Organizer {#whats-new-in-fastmediasorter-v2}
 
-**Current release: 2.61.2161.649** (December 2026)
+**Current release: 2.61.2311.613** (December 2026)
+
+> Changes since version 2.61.2161.649
+
+---
+
+## What's New
+
+- **Personal access** - link your devices once, open their files anywhere. <!-- af: network-cloud.personal-access-mode, network-cloud.post-linking-next-step-and-peer-summary -->
+- **Android 7** - the app now installs from Google Play there too. <!-- af: setup-onboarding.install-from-google-play-on-android-7 -->
+- **Invite files** - tap a .fmslink file to link a device. <!-- af: network-cloud.open-fmslink-files-directly -->
+- **My devices** - one card per computer, those online come first. <!-- af: network-cloud.my-devices-computer-cards-and-online-first-order, network-cloud.my-devices-decluttered-details-request-names-grouped-server -->
+- **From my devices** - tap a shared drive to open it. <!-- af: network-cloud.from-my-devices-computer-cards-and-tap-to, network-cloud.from-my-devices-ordering-honest-drive-folder-counts -->
+- **Scheduled operations** - plan and run them on your other devices. <!-- af: network-cloud.remote-device-scheduled-operations-requester, network-cloud.remote-schedule-responder-schedule-v1 -->
+- **Questions from devices** - answer them right from the notification. <!-- af: network-cloud.questions-from-trusted-devices -->
+- **Streams sync** - stars and pins match on all your devices. <!-- af: streams.marks-sync-accounts, streams.drive-sync-favorites-and-pins, streams.watch-phone-stream-marks -->
+- **Playlists** - import an .m3u file stored on your device. <!-- af: streams.local-playlist-file-import, streams.open-playlist-file-into-streams -->
+- **Cast broadcasts** - send another device's live broadcast to your receivers. <!-- af: streams.exchange-cast-for-watched-broadcasts -->
+- **Slideshow** - start it from a folder, skip videos, control the music. <!-- af: slideshow.direct-slideshow-entry-player-settings-menu-and-music, slideshow.skip-videos-during-slideshow, slideshow.audio-filtered-music-source-picker -->
+- **Text files** - edits save back to network and cloud folders. <!-- af: text-editor.saving-network-text-files, text-editor.cloud-file-save-in-place -->
+- **Books** - pause and stop reading aloud on screen. <!-- af: documents.epub-read-aloud-controls -->
+- **Camera** - choose the save folder on the camera screen. <!-- af: file-operations.choose-the-save-folder-on-the-camera-screen -->
+- **Tourist** - copy any reading, switch units, see why data is missing. <!-- af: programs-tools.copy-any-tourist-tile-value, programs-tools.tourist-discoverability-unit-toggle-and-programs-menu-clarity, programs-tools.tourist-location-off-warning-and-indoor-weather-location -->
+- **Launcher** - swipe pages over gadgets, search shows each app once. <!-- af: launcher.horizontal-page-swipe-over-gadgets, launcher.all-apps-search-and-group-headers -->
+- **Watch** - joins your devices by itself, music plays without gaps. <!-- af: wear-os.personal-access-watch-auto-join, wear-os.gapless-watch-audio-background-handoff -->
+- **Watch tiles** - pick a station by its logo and name. <!-- af: wear-os.wear-tile-target-picker -->
+
+## What's Fixed
+
+- Network folders no longer crash the app on Android 7. <!-- af: network-cloud.legacy-safe-resource-credential-matching -->
+- The app icon returns to the screen you left. <!-- af: launcher.app-icon-returns-to-the-open-screen -->
+- Leaving a subfolder keeps your place in the list. <!-- af: media-browsing.browse-subfolder-scroll-position-restore -->
+- Unreachable shared folders stay visible, with a Retry button. <!-- af: media-browsing.unreachable-shared-folder-stays-visible -->
+- Windows system folders are hidden on remote drives. <!-- af: media-browsing.hide-windows-system-folders-on-remote-drives -->
+- Streams retry with another decoder when the video fails. <!-- af: streams.software-video-decoder-retry-after-runtime-failure, streams.decoder-failure-named-and-hide-confirmed -->
+- Stream search finds words in any order. <!-- af: streams.streams-tokenized-search-and-detailed-empty-state-copy -->
+- Camcorder .MTS videos now play. <!-- af: media-player.player-error-overlays-and-mts-playback -->
+- Auto-sort Undo works in folders from the system picker. <!-- af: file-operations.auto-sort-undo-on-picker-folders -->
+- The text editor asks before dropping unsaved text. <!-- af: text-editor.safe-text-editing-in-the-player -->
+- The Google Drive folder picker explains which folders it sees. <!-- af: network-cloud.google-drive-app-created-folders -->
+- Trim clip warns when subtitles will be lost. <!-- af: media-player.subtitle-loss-notice-before-clip-trim -->
+- Exported settings and favorites stay importable after repeated exports. <!-- af: settings-navigation.favorites-export-and-import-to-file -->
+- The watch calculator shows all keys without scrolling. <!-- af: wear-os-ui.calculator-five-column-keypad -->
+- Calculator key captions are no longer cut off. <!-- af: programs-tools.long-press-actions-on-calculator-keys -->
+
+---
+
+## Previous Release: 2.61.2161.649 (December 2026)
 
 > Changes since version 2.61.2111.238
 

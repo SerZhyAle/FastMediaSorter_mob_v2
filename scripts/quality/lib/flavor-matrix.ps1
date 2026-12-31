@@ -20,7 +20,7 @@
     where the value came from, not about what it is. `n/a` means the field is absent from that
     flavor's BuildConfig entirely, so the capability has no entry point there at all.
 
-Exit codes: none - this file is a library and exits nothing. Get-FlavorMatrixFlags returns an empty
+Exit codes: none - this file is a library and exits nothing. Get-FmsFlavorMatrixFlags returns an empty
 hashtable when the matrix cannot be read, so the caller decides what absence means instead of having
 a guess made for it here.
 #>
@@ -28,6 +28,9 @@ a guess made for it here.
 # Resolved once at dot-source time, so the functions below do not depend on the caller's own depth
 # under the repository root. The prefix is S2441's: a dot-sourced assignment lands in the CALLER's
 # scope, where a plain name silently rebinds one of its variables.
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $szaFlavorMatrixLibDir = $PSScriptRoot
 
 function Get-FlavorMatrixPath {
@@ -54,11 +57,11 @@ function Get-FlavorMatrixTable {
 
     $flags = @{}
     $columns = @()
-    if (-not (Test-Path -LiteralPath $MatrixPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $MatrixPath)) {
         return [pscustomobject]@{ Flags = $flags; Flavors = $columns; Path = $MatrixPath }
     }
 
-    foreach ($line in (Get-Content -LiteralPath $MatrixPath -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $MatrixPath -Encoding UTF8)) {
         if ($line -notmatch '^\s*\|') { continue }
         $cells = @($line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() })
         if ($cells.Count -lt 2) { continue }
@@ -85,7 +88,7 @@ function Get-FlavorMatrixTable {
     return [pscustomobject]@{ Flags = $flags; Flavors = $columns; Path = $MatrixPath }
 }
 
-function Get-FlavorMatrixFlags {
+function Get-FmsFlavorMatrixFlags {
     <#
     .SYNOPSIS
         flag name -> string[] of the flavors it is ON in. Empty when the matrix cannot be read.

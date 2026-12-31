@@ -53,6 +53,9 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -64,7 +67,7 @@ $pruneCli = Join-Path $PSScriptRoot 'prune-gradle-tmp.ps1'
 $archiveCli = Join-Path $PSScriptRoot 'archive-temp.ps1'
 $userTempCli = Join-Path $PSScriptRoot 'clean-user-temp.ps1'
 foreach ($cli in @($pruneCli, $archiveCli, $userTempCli)) {
-    if (-not (Test-Path -LiteralPath $cli)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $cli)) {
         Write-Error "post-release-cleanup: stage script not found - $cli" -ErrorAction Continue
         exit 2
     }
@@ -114,43 +117,40 @@ if ($CompressArchivesOlderThanDays -gt 0) {
     Write-Host ''
     Write-Host '== archive zip ==' -ForegroundColor Cyan
     $archiveRoot = Join-Path $repoRoot 'temp/archive'
-    if (-not (Test-Path -LiteralPath $archiveRoot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $archiveRoot)) {
         Write-Host '  no temp/archive yet - nothing to compress.' -ForegroundColor DarkGray
     }
     else {
         $cutoff = (Get-Date).AddDays(-$CompressArchivesOlderThanDays)
-        $stamps = @(Get-ChildItem -LiteralPath $archiveRoot -Directory -Force -ErrorAction SilentlyContinue |
+        $stamps = @(Get-FmsFileDoChildItem -LiteralPath $archiveRoot -Directory -Force -ErrorAction SilentlyContinue |
                 Where-Object { $_.LastWriteTime -lt $cutoff })
         if ($stamps.Count -eq 0) {
             Write-Host ("  no archive stamp older than {0:yyyy-MM-dd}." -f $cutoff) -ForegroundColor DarkGray
         }
         foreach ($stamp in $stamps) {
             $zipPath = "$($stamp.FullName).zip"
-            if (Test-Path -LiteralPath $zipPath) {
+            if (Test-FmsFileDoPath -LiteralPath $zipPath) {
                 Write-Host "  $($stamp.Name) - a zip of that name already exists; left alone." -ForegroundColor Yellow
                 continue
             }
-            $before = (Get-ChildItem -LiteralPath $stamp.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
+            $before = (Get-FmsFileDoChildItem -LiteralPath $stamp.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
                     Measure-Object Length -Sum).Sum
             if ($DryRun) {
                 Write-Host ("  would compress {0} ({1:N1} MB)" -f $stamp.Name, ($before / 1MB)) -ForegroundColor Yellow
                 continue
             }
             try {
-                New-FileDoZip -Source $stamp.FullName -Destination $zipPath -Level 6
+                New-FmsFileDoZip -Source $stamp.FullName -Destination $zipPath -Level 6
                 # The directory only goes once the zip exists and is readable. A compression that
                 # half-succeeded must never be the reason an artifact is gone.
-                $null = [System.IO.Compression.ZipFile]::OpenRead($zipPath).Dispose()
+                $null = Get-FmsFileDoZipEntries -Archive $zipPath
                 # Git marks every file under .git/objects/pack read-only, and archive-temp moves whole
-                # directories - so a stamp that swallowed a checkout carries files Directory::Delete
-                # refuses. Measured 2026-09-12: the 20260902 stamp deleted all but 3.2 MB and then threw
-                # "Access to the path 'pack-0b96c38c...idx' is denied", which left the stage FAILED with
-                # the zip already written and the directory half gone - the one state this stage's own
-                # comment above promises never to produce. Clear the flag first, then delete.
-                Get-ChildItem -LiteralPath $stamp.FullName -Recurse -Force -File |
+                # directories - so a stamp that swallowed a checkout carries files delete/rmdir
+                # refuses. Clear the flag first, then delete via filedo-cli.
+                Get-FmsFileDoChildItem -LiteralPath $stamp.FullName -Recurse -Force -File |
                     Where-Object { $_.IsReadOnly } | ForEach-Object { $_.IsReadOnly = $false }
-                [System.IO.Directory]::Delete($stamp.FullName, $true)
-                $after = (Get-Item -LiteralPath $zipPath).Length
+                Remove-FmsFileDoItem -Path $stamp.FullName -Permanent
+                $after = (Get-FmsFileDoItemFact -LiteralPath $zipPath).Length
                 Write-Host ("  {0}: {1:N1} MB -> {2:N1} MB" -f $stamp.Name, ($before / 1MB), ($after / 1MB)) -ForegroundColor Green
             }
             catch {

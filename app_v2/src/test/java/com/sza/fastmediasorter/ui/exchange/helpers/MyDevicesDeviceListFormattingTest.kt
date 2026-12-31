@@ -4,6 +4,9 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.remote.sftp.server.SftpServedRoots
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeListedResource
+import com.sza.fastmediasorter.domain.model.LinkedComputerCardUi
+import com.sza.fastmediasorter.domain.model.LinkedDeviceRowUi
+import com.sza.fastmediasorter.domain.model.MyDevicesPersonalUiState
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
 import com.sza.fastmediasorter.ui.exchange.ExchangeDirectoryRow
@@ -44,9 +47,10 @@ class MyDevicesDeviceListFormattingTest {
             "fms-windows" to R.string.external_control_program_fms_windows,
             "fms-web" to R.string.external_control_program_fms_web,
             "streamsplayer-android" to R.string.external_control_program_streamsplayer_android,
-            "streamsplayer-wear" to R.string.external_control_program_streamsplayer_android,
+            "streamsplayer-wear" to R.string.external_control_program_streamsplayer_wear,
             "streamsplayer-windows" to R.string.external_control_program_streamsplayer_windows,
             "cyrflip-windows" to R.string.external_control_program_cyrflip_windows,
+            "filedo-windows" to R.string.external_control_program_filedo_windows,
             "unknown-client" to R.string.external_control_program_other,
             "" to R.string.external_control_program_other,
         )
@@ -133,6 +137,98 @@ class MyDevicesDeviceListFormattingTest {
             RemoteDeviceWords.offlinePresenceStringRes(targetCapable),
         )
     }
+
+    @Test
+    fun `linkedDeviceAdapter buildItems splits active computers from old records`() {
+        val activeCard = sampleComputerCard(index = 1, name = "W25", isOld = false)
+        val oldCard = sampleComputerCard(index = 2, name = "STAGING", isOld = true)
+        val legacyRow = sampleLinkedRow(index = 3, deviceId = "legacy-1", name = "Old Tablet")
+        val state = MyDevicesPersonalUiState(
+            linkedComputers = listOf(activeCard),
+            oldComputerRecords = listOf(oldCard),
+            legacyDevices = listOf(legacyRow),
+        )
+
+        val activeItems = LinkedDeviceAdapter.buildItems(state, LinkedDeviceAdapter.Section.ACTIVE)
+        assertEquals(
+            listOf(LinkedDeviceAdapter.ListItem.Computer(activeCard, expanded = false)),
+            activeItems,
+        )
+
+        val collapsedOld = LinkedDeviceAdapter.buildItems(
+            state = state,
+            section = LinkedDeviceAdapter.Section.OLD_RECORDS,
+            oldRecordsExpanded = false,
+        )
+        assertEquals(
+            listOf(LinkedDeviceAdapter.ListItem.OldRecordsHeader(count = 2, expanded = false)),
+            collapsedOld,
+        )
+
+        val expandedOld = LinkedDeviceAdapter.buildItems(
+            state = state,
+            section = LinkedDeviceAdapter.Section.OLD_RECORDS,
+            oldRecordsExpanded = true,
+        )
+        assertEquals(
+            listOf(
+                LinkedDeviceAdapter.ListItem.OldRecordsHeader(count = 2, expanded = true),
+                LinkedDeviceAdapter.ListItem.Computer(oldCard, expanded = false),
+                LinkedDeviceAdapter.ListItem.Legacy(legacyRow),
+            ),
+            expandedOld,
+        )
+    }
+
+    @Test
+    fun `computerNoticeRes shows files not open when no storage program and prioritizes key changed`() {
+        val noShareCard = sampleComputerCard(index = 1, name = "Galaxy S21+", isOld = false)
+        val keyChangedCard = noShareCard.copy(hasKeyChanged = true)
+        val sharingCard = noShareCard.copy(
+            primaryStorageProgram = sampleLinkedRow(index = 1, deviceId = "dev-share", name = "SZAMEDIA")
+                .copy(offersStorage = true),
+        )
+
+        assertEquals(
+            R.string.my_devices_files_not_open,
+            LinkedDeviceAdapter.computerNoticeRes(noShareCard),
+        )
+        assertEquals(
+            R.string.my_devices_key_changed,
+            LinkedDeviceAdapter.computerNoticeRes(keyChangedCard),
+        )
+        assertNull(LinkedDeviceAdapter.computerNoticeRes(sharingCard))
+    }
+
+    private fun sampleLinkedRow(index: Int, deviceId: String, name: String) = LinkedDeviceRowUi(
+        oneBasedIndex = index,
+        entryIdentity = "srv",
+        deviceId = deviceId,
+        deviceName = name,
+        product = "fms-windows",
+        platform = "windows",
+        isOnline = false,
+        lastSeenMs = LAST_SEEN_SAMPLE_MS,
+        supportsCommandV1 = false,
+        supportsCircleV1 = false,
+        offersStorage = false,
+        keyChanged = false,
+        needsProgramUpdate = true,
+    )
+
+    private fun sampleComputerCard(index: Int, name: String, isOld: Boolean) = LinkedComputerCardUi(
+        oneBasedIndex = index,
+        entryIdentity = "srv",
+        computerName = name,
+        isOnline = !isOld,
+        lastSeenMs = LAST_SEEN_SAMPLE_MS,
+        driveCount = 0,
+        primaryStorageProgram = null,
+        primaryControlProgram = null,
+        hasKeyChanged = false,
+        isOldRecord = isOld,
+        programs = emptyList(),
+    )
 
     private fun offlineDevice(lastSeenMs: Long?, updatedAtMs: Long) = SftpRendezvousDevice(
         deviceId = "dev-offline",

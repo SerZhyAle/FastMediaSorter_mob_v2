@@ -51,7 +51,12 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 if ($OlderThanDays -lt 2) {
     Write-Error "clean-user-temp: refusing -OlderThanDays $OlderThanDays - a live build writes into %TEMP% continuously, so the floor is 2 days." -ErrorAction Continue
@@ -63,7 +68,7 @@ if (-not $Path) {
     Write-Error 'clean-user-temp: no path given and %TEMP% is not set.' -ErrorAction Continue
     exit 2
 }
-if (-not (Test-Path -LiteralPath $Path)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
     Write-Error "clean-user-temp: path not found - $Path" -ErrorAction Continue
     exit 2
 }
@@ -79,7 +84,7 @@ $cutoff = (Get-Date).AddDays(-$OlderThanDays)
 Write-Host ("clean-user-temp: {0}" -f $resolved)
 Write-Host ("  deleting entries last written before {0:yyyy-MM-dd HH:mm}{1}" -f $cutoff, $(if ($DryRun) { ' (dry run)' } else { '' }))
 
-$stale = @(Get-ChildItem -LiteralPath $resolved -Recurse -File -Force -ErrorAction SilentlyContinue |
+$stale = @(Get-FmsFileDoChildItem -LiteralPath $resolved -Recurse -File -Force -ErrorAction SilentlyContinue |
         Where-Object { $_.LastWriteTime -lt $cutoff })
 
 if ($stale.Count -eq 0) {
@@ -102,37 +107,23 @@ $freed = 0L
 $deleted = 0
 $held = 0
 $heldNames = [System.Collections.Generic.List[string]]::new()
+# A read-only attribute on an abandoned extraction is not a decision anybody made, and the delete clears it. A
+# file another process HOLDS does not go, and that one is left alone.
+Remove-FmsFileDoItem -Path @($stale | ForEach-Object FullName) -Permanent -IgnoreErrors
 foreach ($file in $stale) {
-    $size = $file.Length
-    try {
-        # A read-only attribute on an abandoned extraction is not a decision anybody made; clearing
-        # it is what makes the delete succeed. A file another process HOLDS still throws, and that
-        # one is left alone.
-        [System.IO.File]::SetAttributes($file.FullName, [System.IO.FileAttributes]::Normal)
-        [System.IO.File]::Delete($file.FullName)
-        $freed += $size
+    if (-not (Test-FmsFileDoPath -LiteralPath ($file.FullName) -PathType Leaf)) {
+        $freed += $file.Length
         $deleted++
+        continue
     }
-    catch {
-        $held++
-        if ($heldNames.Count -lt 5) { $heldNames.Add($file.FullName.Substring($resolved.Length + 1)) }
-    }
+    $held++
+    if ($heldNames.Count -lt 5) { $heldNames.Add($file.FullName.Substring($resolved.Length + 1)) }
 }
 
 # Deepest first, so a directory tree that is now entirely empty collapses in one pass.
-$removedDirs = 0
-foreach ($dir in @(Get-ChildItem -LiteralPath $resolved -Recurse -Directory -Force -ErrorAction SilentlyContinue |
-            Sort-Object { $_.FullName.Length } -Descending)) {
-    try {
-        if ([System.IO.Directory]::GetFileSystemEntries($dir.FullName).Count -eq 0) {
-            [System.IO.Directory]::Delete($dir.FullName)
-            $removedDirs++
-        }
-    }
-    catch {
-        # A directory that will not go is one something still holds. It costs nothing to leave.
-    }
-}
+# A directory that will not go is one something still holds. It costs nothing to leave.
+$removedDirs = Remove-FmsFileDoEmptyDir -Path @(Get-FmsFileDoChildItem -LiteralPath $resolved -Recurse -Directory -Force -ErrorAction SilentlyContinue |
+        ForEach-Object FullName | Sort-Object Length -Descending)
 
 Write-Host ("  deleted {0:N0} file(s), freed {1:N0} MB, removed {2:N0} empty director(ies)." -f `
         $deleted, ($freed / 1MB), $removedDirs) -ForegroundColor Green

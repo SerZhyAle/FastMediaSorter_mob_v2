@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +24,7 @@ import com.sza.fastmediasorter.broadcast.BroadcastPreviewBinder
 import com.sza.fastmediasorter.broadcast.BroadcastSourceController
 import com.sza.fastmediasorter.broadcast.BroadcastState
 import com.sza.fastmediasorter.broadcast.ListBroadcastCameraLensesUseCase
+import com.sza.fastmediasorter.core.capability.CameraDevicePresence
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.databinding.ActivityBroadcastControlBinding
@@ -133,7 +135,7 @@ class BroadcastControlManager @Inject constructor(
                 (controller.state.value as? BroadcastState.Live)?.let { live ->
                     checkModeChip(binding, live.descriptor.mode)
                 }
-                showStartPermissionDenied(binding, permission)
+                BroadcastPermissionDenialManager.show(activity, binding.root, permission, selectedMode)
             }
         }
         setupPreStreamControls(activity, binding)
@@ -204,16 +206,7 @@ class BroadcastControlManager @Inject constructor(
     ) {
         val sections = CollapsibleSectionsManager(activity)
         collapsibleSections = sections
-        sections.register(
-            binding.headerLiveCommands,
-            binding.containerLiveCommands,
-            key = SECTION_LIVE_COMMANDS_KEY,
-        )
-        sections.register(
-            binding.headerSharePanel,
-            binding.containerSharePanel,
-            key = SECTION_SHARE_PANEL_KEY,
-        )
+        registerBroadcastCollapsibleSections(sections, binding)
     }
 
     private fun setupPreStreamControls(
@@ -223,9 +216,16 @@ class BroadcastControlManager @Inject constructor(
         selectionRows.setup(
             binding,
             onModeSelected = { mode ->
-                selectedMode = mode
-                updateLensSelectionVisibility(activity, binding)
-                requestLiveModeSwitch(activity, binding)
+                if (mode != BroadcastMode.AUDIO_ONLY && !CameraDevicePresence.hasCameraDevice(activity)) {
+                    // The pick is refused rather than stored: the chips go back to the mode still in force.
+                    val message = binding.root.context.getString(R.string.broadcast_failed_camera)
+                    Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+                    selectionRows.renderIdle(binding, selectedMode, lastLensChoice)
+                } else {
+                    selectedMode = mode
+                    updateLensSelectionVisibility(activity, binding)
+                    requestLiveModeSwitch(activity, binding)
+                }
             },
             onLensSelected = { lensId ->
                 selectedLensId = lensId
@@ -334,19 +334,6 @@ class BroadcastControlManager @Inject constructor(
 
     private fun isGranted(activity: AppCompatActivity, permission: String): Boolean =
         ContextCompat.checkSelfPermission(activity, permission) == PackageManager.PERMISSION_GRANTED
-
-    private fun showStartPermissionDenied(
-        binding: ActivityBroadcastControlBinding,
-        permission: String
-    ) {
-        Timber.w("Broadcast start permission denied: %s", permission)
-        val messageRes = when (permission) {
-            Manifest.permission.RECORD_AUDIO -> R.string.broadcast_permission_microphone_required
-            Manifest.permission.CAMERA -> R.string.broadcast_permission_camera_required
-            else -> R.string.broadcast_permission_notifications_required
-        }
-        Snackbar.make(binding.root, binding.root.context.getString(messageRes), Snackbar.LENGTH_LONG).show()
-    }
 
     private fun updateLensSelectionVisibility(
         activity: AppCompatActivity,
@@ -796,7 +783,36 @@ class BroadcastControlManager @Inject constructor(
     companion object {
         private const val START_PERMISSION_STATE_KEY = "broadcast_control_pending_start_permission"
         private const val KEY_PENDING_START_PERMISSION = "permission"
-        private const val SECTION_LIVE_COMMANDS_KEY = "broadcast_control__live_commands"
-        private const val SECTION_SHARE_PANEL_KEY = "broadcast_control__share_panel"
     }
+}
+
+// Top level rather than inside BroadcastControlManager: the coordinator sits at detekt's LargeClass ceiling.
+private const val SECTION_LIVE_COMMANDS_KEY = "broadcast_control__live_commands"
+private const val SECTION_SHARE_PANEL_KEY = "broadcast_control__share_panel"
+private const val SECTION_ADVANCED_KEY = "broadcast_control__advanced"
+
+private fun registerBroadcastCollapsibleSections(
+    sections: CollapsibleSectionsManager,
+    binding: ActivityBroadcastControlBinding,
+) {
+    sections.register(
+        binding.headerLiveCommands,
+        binding.containerLiveCommands,
+        key = SECTION_LIVE_COMMANDS_KEY,
+    )
+    sections.register(
+        binding.headerSharePanel,
+        binding.containerSharePanel,
+        key = SECTION_SHARE_PANEL_KEY,
+    )
+    val portRow = binding.layoutBroadcastSettings.rowPort
+    if (portRow.parent !== binding.containerBroadcastAdvanced) {
+        (portRow.parent as? ViewGroup)?.removeView(portRow)
+        binding.containerBroadcastAdvanced.addView(portRow)
+    }
+    sections.register(
+        binding.headerBroadcastAdvanced,
+        binding.containerBroadcastAdvanced,
+        key = SECTION_ADVANCED_KEY,
+    )
 }

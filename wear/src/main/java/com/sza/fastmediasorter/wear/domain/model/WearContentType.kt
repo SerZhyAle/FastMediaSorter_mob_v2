@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.wear.domain.model
 
+import com.sza.fastmediasorter.wear.util.MediaMimeTypes
+
 /**
  * What kind of thing a cell stands for, independent of how it is drawn.
  *
@@ -74,6 +76,7 @@ fun contentTypeForMime(mimeType: String?): WearContentType? {
     return when {
         normalized.startsWith(IMAGE_MIME_PREFIX) -> WearContentType.IMAGE
         normalized.startsWith(VIDEO_MIME_PREFIX) -> WearContentType.VIDEO
+        MediaMimeTypes.isUnsupportedAudioMime(normalized) -> null
         normalized.startsWith(AUDIO_MIME_PREFIX) -> WearContentType.MUSIC
         normalized.startsWith(TEXT_MIME_PREFIX) -> WearContentType.DOCUMENT
         normalized in DOCUMENT_MIME_TYPES -> WearContentType.DOCUMENT

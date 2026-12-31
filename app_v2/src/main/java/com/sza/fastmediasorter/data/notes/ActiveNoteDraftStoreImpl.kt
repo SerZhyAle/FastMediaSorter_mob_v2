@@ -33,19 +33,37 @@ import javax.inject.Singleton
  * the latest draft immediately on resume without main-thread disk IO.
  */
 @Singleton
-class ActiveNoteDraftStoreImpl internal constructor(
-    private val file: File,
+class ActiveNoteDraftStoreImpl private constructor(
+    private val fileProvider: () -> File,
     private val ioDispatcher: CoroutineDispatcher,
+    private val editorDraftDirProvider: (() -> File)?,
 ) : ActiveNoteDraftStore {
+
+    internal constructor(
+        file: File,
+        ioDispatcher: CoroutineDispatcher,
+        editorDraftDir: File? = null,
+    ) : this(
+        fileProvider = { file },
+        ioDispatcher = ioDispatcher,
+        editorDraftDirProvider = editorDraftDir?.let { dir -> { dir } },
+    )
 
     @Inject
     constructor(
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ) : this(
-        file = File(File(context.filesDir, DIRECTORY), FILE_NAME),
+        // Defer context.filesDir until an IO call so Hilt construction on main never hits disk.
+        fileProvider = { File(File(context.filesDir, DIRECTORY), FILE_NAME) },
         ioDispatcher = ioDispatcher,
+        editorDraftDirProvider = { File(context.filesDir.parentFile, EDITOR_DRAFT_TEMP_DIR) },
     )
+
+    private val file: File by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { fileProvider() }
+    private val editorDraftDir: File? by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        editorDraftDirProvider?.invoke()
+    }
 
     private val ioScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val ioMutex = Mutex()
@@ -105,21 +123,66 @@ class ActiveNoteDraftStoreImpl internal constructor(
     }
 
     override fun clearAsync(expectedPath: String?) {
-        val decision = beginClear(expectedPath) ?: return
+        val decision = beginClear(expectedPath)
+        if (decision == null && (expectedPath == null || editorDraftDirProvider == null)) return
         ioScope.launch {
             ioMutex.withLock {
-                performClearLocked(expectedPath, decision)
+                if (decision != null) performClearLocked(expectedPath, decision)
+                if (expectedPath != null) deleteEditorDraftLocked(expectedPath)
             }
         }
     }
 
     override suspend fun clear(expectedPath: String?) {
-        val decision = beginClear(expectedPath) ?: return
+        val decision = beginClear(expectedPath)
+        if (decision == null && (expectedPath == null || editorDraftDirProvider == null)) return
         ioMutex.withLock {
             withContext(ioDispatcher) {
-                performClearLocked(expectedPath, decision)
+                if (decision != null) performClearLocked(expectedPath, decision)
+                if (expectedPath != null) deleteEditorDraftLocked(expectedPath)
             }
         }
+    }
+
+    override suspend fun clearIfContentMatches(expectedPath: String, matchingContents: Set<String>) {
+        if (matchingContents.isEmpty()) return
+        val normalised = matchingContents.mapTo(HashSet(), NotePayloadCodec::normaliseLineEnds)
+        ioMutex.withLock {
+            withContext(ioDispatcher) {
+                clearActiveDraftIfContentMatchesLocked(expectedPath, normalised)
+                deleteEditorDraftIfContentMatchesLocked(expectedPath, normalised)
+            }
+        }
+    }
+
+    private fun clearActiveDraftIfContentMatchesLocked(expectedPath: String, normalised: Set<String>) {
+        val beforeGen = generation.get()
+        val current = if (loadedFromDisk) {
+            synchronized(stateLock) { _draft.value }
+        } else {
+            val diskDraft = readLocked()
+            synchronized(stateLock) {
+                if (!loadedFromDisk && generation.get() == beforeGen) {
+                    _draft.value = diskDraft
+                    loadedFromDisk = true
+                }
+                _draft.value
+            }
+        }
+        val matches = current != null &&
+            current.filePath == expectedPath &&
+            NotePayloadCodec.normaliseLineEnds(current.content) in normalised
+        if (!matches) return
+        val shouldDelete = synchronized(stateLock) {
+            if (generation.get() == beforeGen && _draft.value?.filePath == expectedPath) {
+                _draft.value = null
+                generation.incrementAndGet()
+                true
+            } else {
+                false
+            }
+        }
+        if (shouldDelete) deleteLocked()
     }
 
     private fun beginClear(expectedPath: String?): ClearDecision? = synchronized(stateLock) {
@@ -197,6 +260,42 @@ class ActiveNoteDraftStoreImpl internal constructor(
         }
     }
 
+    // Shares TextEditorAutoSaveManager's temp/draft_<hash>.txt convention so discarding or deleting
+    // a note clears both draft stores even when active-draft.json is empty or holds another note.
+    private fun editorDraftFileFor(sourceFilePath: String): File? {
+        val dir = editorDraftDir ?: return null
+        val hash = sourceFilePath.hashCode().toUInt().toString(HEX_RADIX)
+        return File(dir, "$EDITOR_DRAFT_PREFIX$hash$EDITOR_DRAFT_SUFFIX")
+    }
+
+    private fun deleteEditorDraftLocked(expectedPath: String) {
+        val draftFile = editorDraftFileFor(expectedPath) ?: return
+        deleteEditorDraftFile(draftFile)
+    }
+
+    private fun deleteEditorDraftIfContentMatchesLocked(expectedPath: String, normalised: Set<String>) {
+        val draftFile = editorDraftFileFor(expectedPath)?.takeIf(File::isFile) ?: return
+        val draftText = try {
+            draftFile.readText(Charsets.UTF_8)
+        } catch (e: IOException) {
+            Timber.w("ActiveNoteDraftStore: failed to read editor draft (%s)", e.javaClass.simpleName)
+            null
+        }
+        if (draftText != null && NotePayloadCodec.normaliseLineEnds(draftText) in normalised) {
+            deleteEditorDraftFile(draftFile)
+        }
+    }
+
+    private fun deleteEditorDraftFile(draftFile: File) {
+        try {
+            if (draftFile.exists() && !draftFile.delete()) {
+                Timber.w("ActiveNoteDraftStore: failed to delete editor draft %s", draftFile.name)
+            }
+        } catch (e: SecurityException) {
+            Timber.e(e, "ActiveNoteDraftStore: security error deleting editor draft")
+        }
+    }
+
     private fun jsonOf(draft: ActiveNoteDraft): JsonObject = JsonObject().apply {
         addProperty(KEY_VERSION, FILE_VERSION)
         addProperty(KEY_FILE_PATH, draft.filePath)
@@ -251,5 +350,9 @@ class ActiveNoteDraftStoreImpl internal constructor(
         const val KEY_SELECTION_START = "selectionStart"
         const val KEY_SELECTION_END = "selectionEnd"
         const val KEY_UPDATED_AT_MS = "updatedAtMs"
+        const val EDITOR_DRAFT_TEMP_DIR = "temp"
+        const val EDITOR_DRAFT_PREFIX = "draft_"
+        const val EDITOR_DRAFT_SUFFIX = ".txt"
+        const val HEX_RADIX = 16
     }
 }

@@ -81,6 +81,26 @@
                 android:valueFrom="0"
                 android:valueTo="6" />
 
+            <FrameLayout
+                android:id="@+id/fillerReserveRangeRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/txtFillerReserveMin"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:textAppearance="?attr/textAppearanceBodySmall" />
+
+                <TextView
+                    android:id="@+id/txtFillerReserveMax"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:textAppearance="?attr/textAppearanceBodySmall" />
+            </FrameLayout>
+
             <Button
                 android:id="@+id/btnFillerStart"
                 style="@style/Widget.FastMediaSorter.Button.Filled"
@@ -118,6 +138,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/token_spacing_4"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                <TextView
+                    android:id="@+id/txtFillerKeepOpenWarning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_8"
+                    android:text="@string/filler_keep_open_warning"
+                    android:textAppearance="?attr/textAppearanceBodySmall" />
 
                 <Button
                     android:id="@+id/btnFillerCancel"

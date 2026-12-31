@@ -13,6 +13,9 @@ param(
     [switch]$AllowPmClear
 )
 
+$fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
 
 function Show-Help {
@@ -126,7 +129,7 @@ function Run-Test {
     
     $testPath = if ($TestFile -match '\.ya?ml$') { $TestFile } else { "maestro/smoke/$TestFile.yaml" }
     
-    if (-not (Test-Path $testPath)) {
+    if (-not (Test-FmsFileDoPath $testPath)) {
         Write-Host "❌ Test file not found: $testPath"
         exit 1
     }

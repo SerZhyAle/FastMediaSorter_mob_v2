@@ -48,6 +48,9 @@ param(
     [string]$CacheRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $MANIFEST_VERSION = 1
@@ -60,15 +63,15 @@ if (-not $CacheRoot) { $CacheRoot = Join-Path $projectRoot "temp\ocrbench\cache"
 
 function Get-Sha256 {
     param([string]$Path)
-    return Get-FileDoSha256 -Path $Path
+    return Get-FmsFileDoSha256 -Path $Path
 }
 
-if (-not (Test-Path -LiteralPath $Manifest)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Manifest)) {
     Write-Host "fetch-real-scenes: manifest not found at $Manifest" -ForegroundColor Red
     exit 2
 }
 try {
-    $doc = Get-Content -LiteralPath $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json
+    $doc = Get-FmsFileDoContent -LiteralPath $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json
 } catch {
     Write-Host "fetch-real-scenes: manifest is not valid JSON - $($_.Exception.Message)" -ForegroundColor Red
     exit 2
@@ -87,7 +90,7 @@ if ($Register) {
         exit 1
     }
     $source = Join-Path $sceneRoot $Register
-    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $source -PathType Leaf)) {
         Write-Host "fetch-real-scenes: no file at $source" -ForegroundColor Red
         exit 2
     }
@@ -99,7 +102,7 @@ if ($Register) {
         sha256       = Get-Sha256 -Path $source
     }
     $doc.scenes = @($kept | Sort-Object -Property sceneId)
-    Set-Content -LiteralPath $Manifest -Value ($doc | ConvertTo-Json -Depth 6) -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $Manifest -Value ($doc | ConvertTo-Json -Depth 6) -Encoding UTF8
     Write-Host "fetch-real-scenes: registered $id" -ForegroundColor Green
     Write-Host "  annotate it at app_v2/src/test/resources/ocrbench/annotations/$id.json before it scores."
     exit 0
@@ -118,7 +121,7 @@ if ([string]::IsNullOrWhiteSpace($sceneRoot)) {
     exit 1
 }
 
-New-Item -ItemType Directory -Force -Path $CacheRoot | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $CacheRoot | Out-Null
 $fetched = 0
 $cached = 0
 $failed = New-Object System.Collections.Generic.List[string]
@@ -128,21 +131,21 @@ foreach ($scene in $scenes) {
     $target = Join-Path $CacheRoot ("{0}{1}" -f $scene.sceneId, $ext)
     $expected = ([string]$scene.sha256).ToLowerInvariant()
 
-    if ((Test-Path -LiteralPath $target -PathType Leaf) -and ((Get-Sha256 -Path $target) -eq $expected)) {
+    if ((Test-FmsFileDoPath -LiteralPath $target -PathType Leaf) -and ((Get-Sha256 -Path $target) -eq $expected)) {
         $cached++
         Write-Host "  cached  $($scene.sceneId)"
         continue
     }
     $source = Join-Path $sceneRoot $scene.relativePath
-    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $source -PathType Leaf)) {
         $failed.Add("$($scene.sceneId) - not found at $source")
         Write-Host "  FAILED  $($scene.sceneId) - not found" -ForegroundColor Red
         continue
     }
-    Copy-FileDoItem -Source $source -Destination $target -Replace -Permanent
+    Copy-FmsFileDoItem -Source $source -Destination $target -Replace -Permanent
     $actual = Get-Sha256 -Path $target
     if ($actual -ne $expected) {
-        Remove-FileDoItem -Path $target -Permanent
+        Remove-FmsFileDoItem -Path $target -Permanent
         $failed.Add("$($scene.sceneId) - SHA-256 mismatch (manifest $expected, file $actual)")
         Write-Host "  FAILED  $($scene.sceneId) - SHA-256 mismatch" -ForegroundColor Red
         continue

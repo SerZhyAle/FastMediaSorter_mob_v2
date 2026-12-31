@@ -87,6 +87,9 @@
     <!-- S1549: the three values the streams landscape layout carried. StreamsActivity absorbs rotation to
          keep inline stream audio alive, so it re-reads them in onConfigurationChanged. -->
     <dimen name="streams_list_side_padding">0dp</dimen>
+    <!-- The streams list reserves this margin plus a button beside its rows, so it is kept narrow: every dp
+         here is taken from the channel names. -->
+    <dimen name="streams_scroll_button_margin">8dp</dimen>
     <dimen name="streams_mini_control_min_height">56dp</dimen>
     <dimen name="streams_media_filter_button_size">40dp</dimen>
     <!-- S2669: curated-collection chip strip paddings - aligns the strip's chips with the control row
@@ -147,6 +150,9 @@
     <!-- S4792: with inline actions the right-hand cluster is up to six 48dp buttons plus the drag handle and the
          capped counter; a narrower cell leaves tvResourceName a zero-width constraint. -->
     <dimen name="resource_row_inline_min_cell_width">640dp</dimen>
+    <!-- FMSAND-5801: minimum width of a single resource row cell in overflow mode so narrow split-screen
+         windows (width > height but < 600dp) fall back to 1 column instead of crushing cards to ~200dp. -->
+    <dimen name="resource_row_min_cell_width">300dp</dimen>
 
     <!-- S3241: padding of the action-bar container (Widget.FastMediaSorter.Bar.Action) whose children
          are 48dp icon buttons, so the container adds breathing room without growing the touch targets. -->
@@ -285,7 +291,7 @@
     <dimen name="browse_cmd_text_size">12sp</dimen>
 
     <!-- Player Activity -->
-    <dimen name="player_cmd_button_size">40dp</dimen>
+    <dimen name="player_cmd_button_size">48dp</dimen>
     <dimen name="player_big_button_height">100dp</dimen>
     <dimen name="player_big_button_top_height">130dp</dimen>
     <!-- Big Buttons Mode: starting value - adjust per S0208 §6.1 / §6.4 device-verify. -->
@@ -293,7 +299,7 @@
     <!-- Big Buttons Mode: overflow popup row height; visually half of player_big_button_height. -->
     <dimen name="player_big_button_overflow_row_height">50dp</dimen>
     <dimen name="player_big_button_top_label_text_size">10sp</dimen>
-    <dimen name="player_cmd_overflow_width">40dp</dimen>
+    <dimen name="player_cmd_overflow_width">48dp</dimen>
     <dimen name="player_cmd_padding_vertical">2dp</dimen>
     <dimen name="player_cmd_padding_top">2dp</dimen>
     <dimen name="player_cmd_padding_horizontal">0dp</dimen>
@@ -330,6 +336,9 @@
     <dimen name="player_lyrics_close_margin_end">64dp</dimen>
     <dimen name="player_lyrics_line_spacing">4dp</dimen>
     <dimen name="elevation_player_overlay">8dp</dimen>
+    <!-- Above elevation_player_overlay: in landscape the audio title band reaches the top corner. -->
+    <dimen name="elevation_player_indicator">12dp</dimen>
+    <dimen name="elevation_player_error_overlay">24dp</dimen>
     <dimen name="elevation_player_controls">16dp</dimen>
 
     <!-- Additional Player Layout Padding -->
@@ -436,7 +445,7 @@
     <dimen name="resource_checkbox_min_size_zero">0dp</dimen>
 
     <!-- Settings Fragments -->
-    <dimen name="settings_fragment_padding">4dp</dimen>
+    <dimen name="settings_fragment_padding">24dp</dimen>
     <dimen name="settings_item_min_height">36dp</dimen>
     <dimen name="settings_item_margin_bottom">2dp</dimen>
     <dimen name="settings_switch_margin_end">10dp</dimen>
@@ -471,6 +480,12 @@
     <!-- S4846: ceiling for a chip-grid dialog (DialogWindowSizer wide = true); larger of this and dialog_max_width wins. -->
     <dimen name="dialog_wide_max_width">560dp</dimen>
     <dimen name="dialog_filter_max_width">520dp</dimen>
+    <!-- Two-column landscape rename: the title column is as wide as its one-word title, the field and
+         the button row take the rest. -->
+    <dimen name="dialog_rename_land_max_width">720dp</dimen>
+    <dimen name="dialog_rename_title_column_min_width">200dp</dimen>
+    <!-- Comfortable upper bound for ListSelectionDialog on tablets so rows do not stretch edge to edge. -->
+    <dimen name="dialog_list_selection_max_width">480dp</dimen>
     <!-- S4835: Material's short-screen side inset, used in every orientation (themes.xml MaterialAlertDialog.FastMediaSorter). -->
     <dimen name="dialog_background_inset_horizontal">10dp</dimen>
     <dimen name="dialog_field_spacing">2dp</dimen>
@@ -481,8 +496,8 @@
     <dimen name="dialog_action_button_gap">16dp</dimen>
     <dimen name="dialog_action_button_min_height_compact">28dp</dimen>
     <dimen name="dialog_action_button_gap_compact">8dp</dimen>
-    <!-- S0684: cancel is shorter than the 56dp confirm (48dp = touch-target floor, never lower); confirm is widened so it reads as the dominant "under-finger" action while cancel stays content-narrow. -->
-    <dimen name="dialog_cancel_button_min_height">48dp</dimen>
+    <!-- Paired cancel/confirm dialog buttons share the same height (56dp); confirm stays wider so it reads as the primary action while cancel stays soft-pink tonal and content-narrow. -->
+    <dimen name="dialog_cancel_button_min_height">56dp</dimen>
     <dimen name="dialog_confirm_button_min_width">120dp</dimen>
     <dimen name="dialog_color_item_size">32dp</dimen>
     <dimen name="dialog_color_grid_spacing">4dp</dimen>
@@ -496,6 +511,8 @@
     <dimen name="dialog_content_height_medium">300dp</dimen>
     <dimen name="dialog_content_min_height">100dp</dimen>
     <dimen name="dialog_list_max_height">300dp</dimen>
+    <!-- Dedicated height cap for My Devices server-devices list so pairing and sign-in actions stay visible. -->
+    <dimen name="exchange_devices_list_max_height">300dp</dimen>
     <dimen name="dialog_icon_button_min_width">48dp</dimen>
     <dimen name="dialog_button_icon_padding">0dp</dimen>
     <dimen name="dialog_button_inset">0dp</dimen>
@@ -655,7 +672,8 @@
     <dimen name="activity_player_unified_tvBackgroundMusicTrack_layout_marginBottom">10dp</dimen>
     <dimen name="activity_player_unified_tvBackgroundMusicTrack_layout_marginStart">10dp</dimen>
     <dimen name="activity_player_unified_tvBackgroundMusicTrack_maxWidth">280dp</dimen>
-    <dimen name="activity_player_unified_tvBackgroundMusicTrack_textSize">12sp</dimen>
+    <dimen name="activity_player_unified_tvBackgroundMusicTrack_minHeight">36dp</dimen>
+    <dimen name="activity_player_unified_tvBackgroundMusicTrack_textSize">13sp</dimen>
     <dimen name="bottom_sheet_binary_file_tvFileName_textSize">18sp</dimen>
     <dimen name="dialog_resource_picker_tvTitle_maxHeight">400dp</dimen>
     <dimen name="dialog_slideshow_settings_tvIntervalLabel_textSize">16sp</dimen>
@@ -830,8 +848,8 @@
     <dimen name="activity_player_unified_translationOverlay_layout_marginEnd">@dimen/layout_spacing_normal</dimen>
     <dimen name="activity_player_unified_translationOverlay_layout_marginStart">@dimen/layout_spacing_normal</dimen>
     <dimen name="activity_player_unified_translationOverlay_layout_marginTop">@dimen/layout_spacing_normal</dimen>
-    <dimen name="activity_player_unified_tvBackgroundMusicTrack_paddingHorizontal">@dimen/layout_spacing_normal</dimen>
-    <dimen name="activity_player_unified_tvBackgroundMusicTrack_paddingVertical">@dimen/layout_spacing_small</dimen>
+    <dimen name="activity_player_unified_tvBackgroundMusicTrack_paddingHorizontal">12dp</dimen>
+    <dimen name="activity_player_unified_tvBackgroundMusicTrack_paddingVertical">6dp</dimen>
     <dimen name="activity_player_unified_tvCountdown_elevation">@dimen/layout_spacing_medium_small</dimen>
     <dimen name="activity_player_unified_tvCountdown_layout_margin">@dimen/layout_spacing_medium</dimen>
     <dimen name="activity_player_unified_tvFileNameOverlay_layout_marginStart">@dimen/layout_spacing_normal</dimen>
@@ -916,7 +934,11 @@
 
     <!-- Now Playing mini bar (III.13) -->
     <dimen name="mini_now_playing_height">56dp</dimen>
+    <dimen name="playback_control_row_padding">8dp</dimen>
     <dimen name="mini_now_playing_artwork">32dp</dimen>
+    <dimen name="mini_now_playing_landscape_height">48dp</dimen>
+    <dimen name="mini_now_playing_landscape_margin">12dp</dimen>
+    <dimen name="mini_now_playing_landscape_title_max_width">220dp</dimen>
 
     <!-- Resource icon composer (S0034) -->
     <dimen name="resource_icon_composite_size">@dimen/icon_tier_48</dimen>
@@ -1021,18 +1043,20 @@
     <dimen name="stopwatch_reading_text_size_max">96sp</dimen>
     <dimen name="stopwatch_reading_text_size_step">2sp</dimen>
 
+    <!-- Stays below text_size_small of every width: that is the upper bound of these buttons, and Android
+         refuses to inflate a view whose upper bound is not above the lower one. -->
+    <dimen name="stopwatch_button_text_size_min">8sp</dimen>
+
     <!-- S5326: both region buttons share one shape and size; the sw600dp file raises them so a tablet
          region is not left with phone-sized controls under a 96sp reading. -->
     <dimen name="stopwatch_region_button_min_width">88dp</dimen>
     <dimen name="stopwatch_region_button_min_height">@dimen/touch_target_min_height</dimen>
     <dimen name="stopwatch_region_button_text_size">@dimen/text_size_normal</dimen>
     <dimen name="stopwatch_region_button_corner_radius">24dp</dimen>
-    <dimen name="stopwatch_lap_text_size">@dimen/text_size_small</dimen>
+    <dimen name="stopwatch_lap_text_size">18sp</dimen>
 
     <dimen name="broadcast_share_qr_size">280dp</dimen>
     <dimen name="broadcast_control_qr_size">160dp</dimen>
-    <!-- S5358: the floating Help button's 48dp target plus its 8dp margin on both sides. -->
-    <dimen name="broadcast_control_help_reserve">64dp</dimen>
 
     <!-- S3275: the broadcast preview pane keeps a fixed height in portrait only - the land twin
          stretches the same pane by weight, so this value exists in exactly one place. -->
@@ -1156,6 +1180,10 @@
     <dimen name="player_first_run_hint_text_size_min">12sp</dimen>
     <dimen name="player_first_run_hint_text_size_max">20sp</dimen>
     <dimen name="player_first_run_hint_text_size_step">1sp</dimen>
+    <dimen name="player_first_run_hint_diagram_width">220dp</dimen>
+    <dimen name="player_first_run_hint_diagram_height">132dp</dimen>
+    <dimen name="player_first_run_hint_diagram_width_land">180dp</dimen>
+    <dimen name="player_first_run_hint_diagram_height_land">108dp</dimen>
     <!-- Video error card: title size and the readable line length of its title and message. -->
     <dimen name="player_video_error_title_text_size">17sp</dimen>
     <dimen name="player_video_error_text_max_width">360dp</dimen>

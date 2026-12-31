@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.cloud.CloudAccountClient
 import com.sza.fastmediasorter.data.cloud.CloudAccountClients
@@ -43,7 +44,7 @@ data class OneDriveFolderPickerState(
 
 sealed class OneDriveFolderPickerEvent {
     data class ShowError(val message: String) : OneDriveFolderPickerEvent()
-    data object FolderSelected : OneDriveFolderPickerEvent()
+    data class FolderSelected(val createdResourceIds: List<Long> = emptyList()) : OneDriveFolderPickerEvent()
 }
 
 @HiltViewModel
@@ -53,6 +54,7 @@ class OneDriveFolderPickerViewModel @Inject constructor(
     private val resourceRepository: ResourceRepository,
     private val settingsRepository: SettingsRepository,
     private val addResourceUseCase: AddResourceUseCase,
+    private val networkStateMonitor: NetworkStateMonitor,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -77,12 +79,11 @@ class OneDriveFolderPickerViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true) }
 
             try {
-                Timber.d("FMSAND-5680: onedrive picker loadFolders named=%s", accountEmail != null)
                 val client = when (val acquired = accountClients.acquire(CloudProvider.ONEDRIVE, accountEmail)) {
                     is CloudAccountClient.Ready -> acquired.client
                     is CloudAccountClient.AuthRequired -> {
                         Timber.e("OneDrive authentication failed for account=${accountEmail ?: "default"}")
-                        _events.send(OneDriveFolderPickerEvent.ShowError(authFailedMessage()))
+                        _events.send(OneDriveFolderPickerEvent.ShowError(offlineOr(authFailedMessage())))
                         _state.update { it.copy(isLoading = false) }
                         return@launch
                     }
@@ -110,14 +111,14 @@ class OneDriveFolderPickerViewModel @Inject constructor(
                     }
                     is CloudResult.Error -> {
                         Timber.e("Failed to load OneDrive folders: ${result.message}")
-                        _events.send(OneDriveFolderPickerEvent.ShowError(genericErrorMessage()))
+                        _events.send(OneDriveFolderPickerEvent.ShowError(offlineOr(genericErrorMessage())))
                         _state.update { it.copy(isLoading = false) }
                     }
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
                 Timber.e(e, "Error loading OneDrive folders")
-                _events.send(OneDriveFolderPickerEvent.ShowError(genericErrorMessage()))
+                _events.send(OneDriveFolderPickerEvent.ShowError(offlineOr(genericErrorMessage())))
                 _state.update { it.copy(isLoading = false) }
             }
         }
@@ -174,8 +175,8 @@ class OneDriveFolderPickerViewModel @Inject constructor(
 
                 val result = addResourceUseCase.addMultiple(listOf(resource))
 
-                result.onSuccess {
-                    _events.send(OneDriveFolderPickerEvent.FolderSelected)
+                result.onSuccess { addResult ->
+                    _events.send(OneDriveFolderPickerEvent.FolderSelected(addResult.createdResourceIds))
                 }.onFailure { e ->
                     Timber.e(e, "Failed to add folder")
                     _events.send(OneDriveFolderPickerEvent.ShowError(genericErrorMessage()))
@@ -214,6 +215,12 @@ class OneDriveFolderPickerViewModel @Inject constructor(
             false
         }
     }
+
+    // Judged after the failure: a token cached earlier may still authenticate with the network off.
+    private fun offlineOr(failureMessage: String): String =
+        if (networkStateMonitor.isInternetAvailable()) failureMessage else offlineMessage()
+
+    private fun offlineMessage(): String = context.getString(R.string.error_network_phone_offline)
 
     private fun alreadyAddedMessage(): String = context.getString(R.string.virtual_resource_already_added)
 

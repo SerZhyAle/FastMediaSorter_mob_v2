@@ -14,8 +14,13 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-docs-translation-freshness.ps1'
@@ -37,8 +42,8 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 
 function Write-TreeFile([string]$root, [string]$rel, [string]$text) {
     $full = Join-Path $root $rel
-    New-Item -ItemType Directory -Force -Path (Split-Path $full) | Out-Null
-    [System.IO.File]::WriteAllText($full, $text, [System.Text.UTF8Encoding]::new($false))
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $full) | Out-Null
+    (Write-FmsFileDoText ($full) ($text) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 $english = '<html><head><title>Заголовок</title></head><body><h1>Sorting files</h1><p>Open the folder and pick a sort order.</p><script>var ru = "Русский";</script></body></html>'
@@ -70,7 +75,7 @@ function Test-Case([string]$name, [string]$recipePage, [string[]]$baseline, [int
         $ok = $code -eq $expectedExit -and (-not $expectedText -or $out.Contains($expectedText))
         Assert-That $name $ok "expected exit $expectedExit '$expectedText', got exit ${code}:`n$out"
     }
-    finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
 }
 
 Write-Host "=== assert-docs-translation-freshness regression suite ===" -ForegroundColor Cyan

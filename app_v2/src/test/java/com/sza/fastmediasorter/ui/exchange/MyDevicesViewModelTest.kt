@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.data.remote.sftp.anywhere.TunnelDirectory
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAddressChange
 import com.sza.fastmediasorter.domain.model.DeviceExchangeEnrollResult
+import com.sza.fastmediasorter.domain.model.DeviceExchangeInvitation
 import com.sza.fastmediasorter.domain.model.DeviceExchangePairingCode
 import com.sza.fastmediasorter.domain.model.DeviceExchangeRemoval
 import com.sza.fastmediasorter.domain.model.DeviceExchangeWelcome
@@ -33,6 +34,7 @@ import com.sza.fastmediasorter.domain.usecase.sftpserver.ManageExchangeProducerU
 import com.sza.fastmediasorter.domain.usecase.wear.ConnectWatchToExchangeEntryUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import com.sza.fastmediasorter.ui.exchange.helpers.MyDevicesDialogManager
+import io.mockk.MockKMatcherScope
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -127,7 +129,7 @@ class MyDevicesViewModelTest {
     @Test
     fun `first contact registration string pin mismatch emits CertificateRefused`() = runTest {
         coEvery {
-            accounts.register(SERVER, LOGIN, SECRET, INVITATION, null, STRING_PIN, true)
+            accounts.register(SERVER, LOGIN, SECRET, oneTimeInvitation(), STRING_PIN, true)
         } returns DeviceExchangeEnrollResult.CertificateNotNamed(STRING_PIN, SERVER_PIN)
         val model = createModel()
         val request = ExchangeSignInRequest(
@@ -178,7 +180,7 @@ class MyDevicesViewModelTest {
         every { remoteControl.firstSignInPrompted } returns flowOf(false)
         every { remoteControl.listening } returns flowOf(false)
         coEvery {
-            accounts.register(SERVER, LOGIN, SECRET, INVITATION, null, STRING_PIN, true)
+            accounts.register(SERVER, LOGIN, SECRET, oneTimeInvitation(), STRING_PIN, true)
         } returns DeviceExchangeEnrollResult.Enrolled(
             DeviceExchangeWelcome(
                 LOGIN,
@@ -422,10 +424,10 @@ class MyDevicesViewModelTest {
     fun `revokeDevice updates server card deviceCount immediately`() = runTest {
         val own = sampleDevice(deviceId = "dev-1", product = "fms-android")
         val other = sampleDevice(deviceId = "dev-2", product = "fms-wear")
+        val dir = DeviceExchangeDirectory(1L, listOf(own, other), emptyList(), emptyList())
         entries.value = listOf(ENTRY)
-        coEvery { accounts.directory(ENTRY) } returns ExchangeServerCall.Done(
-            DeviceExchangeDirectory(1L, listOf(own, other), emptyList(), emptyList()),
-        )
+        coEvery { accounts.directory(ENTRY) } returns ExchangeServerCall.Done(dir)
+        every { observeServerStatus.observeDirectory(ENTRY) } returns flowOf(ExchangeServerCall.Done(dir))
         coEvery { accounts.sealStates(ENTRY, any()) } returns emptyMap()
         coEvery { accounts.revokeDevice(ENTRY, other.deviceId) } returns ExchangeServerCall.Done(Unit)
         val model = createModel()
@@ -629,7 +631,9 @@ class MyDevicesViewModelTest {
                 presentedFingerprint = SERVER_PIN,
             )
             every { diagnose.fromLocal(failure, ENTRY.host) } returns expectedDiagnosis
-            coEvery { accounts.directory(ENTRY) } returns ExchangeServerCall.Unreachable(failure)
+            every { observeServerStatus.observeDirectory(ENTRY) } returns flowOf(
+                ExchangeServerCall.Unreachable(failure),
+            )
             val model = createModel()
 
             model.openDevices(ENTRY)
@@ -703,6 +707,10 @@ class MyDevicesViewModelTest {
         assertEquals(ENTRY, model.lastFailureEntry)
         assertEquals(diagnosis, model.failures.take(1).toList().single())
     }
+
+    // OneTime carries a secret and has no value equality, so a stub has to match its content.
+    private fun MockKMatcherScope.oneTimeInvitation(): DeviceExchangeInvitation =
+        match { (it as? DeviceExchangeInvitation.OneTime)?.value == INVITATION }
 
     private fun sampleDevice(deviceId: String, product: String) = SftpRendezvousDevice(
         deviceId = deviceId,

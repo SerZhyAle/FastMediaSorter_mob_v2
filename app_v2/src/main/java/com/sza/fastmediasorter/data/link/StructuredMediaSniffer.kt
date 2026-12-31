@@ -77,44 +77,27 @@ class StructuredMediaSniffer @Inject constructor(
     }
 
     /**
-     * Parses Instagram's GraphQL post answer (`data.xdt_shortcode_media`). One candidate per slide,
-     * the video when a slide has one, otherwise the image: `display_url` of a video is its poster.
+     * Parses Instagram's logged-out post answer (`data.xig_polaris_media.if_not_gated_logged_out`).
+     * The node has the shape of one `/api/v1/media/{id}/info/` item, so the same traversal
+     * collects one candidate per slide, the video when a slide has one, otherwise the image.
      */
-    fun sniffInstagramGraphqlResponse(json: String, baseUri: String): List<HtmlMediaCandidate> {
-        val media = try {
-            JSONObject(json).optJSONObject("data")?.let { data ->
-                data.optJSONObject("xdt_shortcode_media") ?: data.optJSONObject("shortcode_media")
-            }
+    fun sniffInstagramLoggedOutResponse(json: String, baseUri: String): List<HtmlMediaCandidate> {
+        val post = try {
+            JSONObject(json).optJSONObject("data")
+                ?.optJSONObject("xig_polaris_media")
+                ?.optJSONObject("if_not_gated_logged_out")
         } catch (e: JSONException) {
             Timber.w(e, "ig-graphql-sniffer could not parse the answer")
             null
         }
         val out = mutableListOf<HtmlMediaCandidate>()
-        val edges = media?.optJSONObject("edge_sidecar_to_children")?.optJSONArray("edges")
-        if (edges == null) {
-            collectGraphqlMedia(media, baseUri, out)
-        } else {
-            for (index in 0 until edges.length()) {
-                collectGraphqlMedia(edges.optJSONObject(index)?.optJSONObject("node"), baseUri, out)
-            }
-        }
+        if (post != null) collectThreadPost(post, baseUri, out)
         val unique = out.distinctBy { extractMetaAssetKey(it.url) }
         LinkDownloadTrace.verbose(
             "ig-graphql-sniffer harvested ${unique.size} unique assets" +
                 " baseUri=${LinkDownloadTrace.truncateUrl(baseUri)}",
         )
         return unique
-    }
-
-    private fun collectGraphqlMedia(
-        node: JSONObject?,
-        baseUri: String,
-        out: MutableList<HtmlMediaCandidate>,
-    ) {
-        if (node == null) return
-        val url = node.optString("video_url").takeIf { it.isNotBlank() && it != JSON_NULL_TEXT }
-            ?: node.optString("display_url")
-        addCandidate(out, HtmlMediaCandidate.Source.EMBEDDED_JSON, url, baseUri)
     }
 
     fun sniffEmbeddedJson(rawHtml: String, baseUri: String): List<HtmlMediaCandidate> {
@@ -432,8 +415,5 @@ class StructuredMediaSniffer @Inject constructor(
 
     private companion object {
         val SUPPORTED_TYPES = setOf("VideoObject", "MediaObject", "ImageObject")
-
-        // org.json renders an explicit JSON null as this text through optString.
-        const val JSON_NULL_TEXT = "null"
     }
 }

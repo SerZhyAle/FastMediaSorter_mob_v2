@@ -14,6 +14,15 @@ interface SftpServerNode {
     val lastModified: Long
     val canWrite: Boolean
 
+    /** True when P10a or underlying storage denies mutations on this entry. */
+    val readOnly: Boolean get() = !canWrite
+
+    /** Canonical filesystem path when backed by local storage; null for opaque SAF documents. */
+    val canonicalPath: String? get() = null
+
+    /** True when the underlying filesystem entry is a symbolic link. */
+    val isSymbolicLink: Boolean get() = false
+
     fun listChildren(): List<SftpServerNode>
     fun findChild(name: String): SftpServerNode?
     fun createDirectory(name: String): SftpServerNode?
@@ -25,6 +34,12 @@ interface SftpServerNode {
 
     /** Moves under [newParent] keeping the name; returns the moved node, or null when refused. */
     fun moveTo(newParent: SftpServerNode): SftpServerNode?
+
+    /**
+     * Applies [lastModifiedMillis] (epoch ms) to this entry. Returns false when the underlying
+     * storage does not support changing timestamps; read-only entries throw AccessDeniedException.
+     */
+    fun setLastModified(lastModifiedMillis: Long): Boolean = false
 
     fun openChannel(mode: ChannelMode): SeekableByteChannel
 
