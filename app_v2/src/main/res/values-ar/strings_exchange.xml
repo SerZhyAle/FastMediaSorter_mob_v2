@@ -546,7 +546,11 @@
     <string name="my_devices_dropped_out">خرج هذا الجهاز من أجهزتك المرتبطة ولم يعد قادرًا على التحقق منها. اربطه مرة أخرى لاستعادة الوصول.</string>
     <string name="my_devices_relink">الربط مرة أخرى</string>
     <plurals name="my_devices_drives_count">
+        <item quantity="zero">%1$d من محركات الأقراص</item>
         <item quantity="one">%1$d محرك أقراص</item>
+        <item quantity="two">%1$d من محركات الأقراص</item>
+        <item quantity="few">%1$d محركات أقراص</item>
+        <item quantity="many">%1$d محرك أقراص</item>
         <item quantity="other">%1$d من محركات الأقراص</item>
     </plurals>
     <string name="my_devices_old_records">السجلات القديمة (%1$d)</string>
@@ -554,7 +558,11 @@
     <string name="my_devices_hide_programs">إخفاء برامج %1$s</string>
     <string name="my_devices_expand_programs">عرض البرامج</string>
     <plurals name="exchange_directory_connect_count">
+        <item quantity="zero">توصيل %1$d من المجلدات</item>
         <item quantity="one">توصيل %1$d مجلد</item>
+        <item quantity="two">توصيل %1$d من المجلدات</item>
+        <item quantity="few">توصيل %1$d مجلدات</item>
+        <item quantity="many">توصيل %1$d مجلدًا</item>
         <item quantity="other">توصيل %1$d من المجلدات</item>
     </plurals>
     <string name="exchange_directory_device_empty_computer">لا يوجد شيء متاح على هذا الكمبيوتر بعد. افتح Fast Media Sorter على ذلك الكمبيوتر وشارك المجلدات التي تريد رؤيتها هنا.</string>
@@ -599,15 +607,27 @@
     <string name="my_devices_files_not_open">الملفات غير مفتوحة</string>
     <string name="my_devices_files_not_open_for_device">لا يوجد شيء مفتوح على %1$s حاليًا. افتح Fast Media Sorter على ذلك الجهاز وشارك المجلدات التي تريد رؤيتها هنا.</string>
     <plurals name="my_devices_folders_count">
+        <item quantity="zero">المجلدات: %1$d</item>
         <item quantity="one">%1$d مجلد</item>
+        <item quantity="two">المجلدات: %1$d</item>
+        <item quantity="few">%1$d مجلدات</item>
+        <item quantity="many">%1$d مجلدًا</item>
         <item quantity="other">المجلدات: %1$d</item>
     </plurals>
     <plurals name="my_devices_folders_drives_not_open">
+        <item quantity="zero">المجلدات: %1$d، محركات الأقراص غير مفتوحة</item>
         <item quantity="one">%1$d مجلد، محركات الأقراص غير مفتوحة</item>
+        <item quantity="two">المجلدات: %1$d، محركات الأقراص غير مفتوحة</item>
+        <item quantity="few">%1$d مجلدات، محركات الأقراص غير مفتوحة</item>
+        <item quantity="many">%1$d مجلدًا، محركات الأقراص غير مفتوحة</item>
         <item quantity="other">المجلدات: %1$d، محركات الأقراص غير مفتوحة</item>
     </plurals>
     <plurals name="exchange_directory_offline_account_devices">
+        <item quantity="zero">غير متصل، الأجهزة: %1$d</item>
         <item quantity="one">غير متصل، %1$d جهاز</item>
+        <item quantity="two">غير متصل، الأجهزة: %1$d</item>
+        <item quantity="few">غير متصل، %1$d أجهزة</item>
+        <item quantity="many">غير متصل، %1$d جهازًا</item>
         <item quantity="other">غير متصل، الأجهزة: %1$d</item>
     </plurals>
     <string name="main_filter_show_everything">إظهار الكل</string>

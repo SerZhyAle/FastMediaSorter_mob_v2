@@ -3596,7 +3596,11 @@
     <string name="data_transfer_error_unwritable">تعذّرت الكتابة في هذا الموقع. اختر ملفًا آخر وأعد المحاولة.</string>
     <string name="launcher_screens_wallpaper_title">الشاشات والخلفية</string>
     <plurals name="launcher_screen_count">
+        <item quantity="zero">%1$d شاشة</item>
         <item quantity="one">%1$d شاشة</item>
+        <item quantity="two">%1$d شاشتان</item>
+        <item quantity="few">%1$d شاشات</item>
+        <item quantity="many">%1$d شاشة</item>
         <item quantity="other">%1$d شاشات</item>
     </plurals>
     <string name="dim_clock_overlay_toggle">إظهار الساعة والحالة أثناء خفت الإضاءة</string>

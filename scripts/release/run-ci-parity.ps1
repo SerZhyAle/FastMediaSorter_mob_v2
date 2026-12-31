@@ -19,7 +19,7 @@
       unit-wear     a.ps1 fwu  (wear unit suite)             Verify (wear + lint detectors)
       lint-wear     a.ps1 flw  (wear lintStandardDebug)      Verify (wear + lint detectors)
       unit-phone    a.ps1 fu   (app_v2 unit suite)           Verify (app_v2)
-      lint-phone    a.ps1 fl   (app_v2 lintStandardDebug)    Verify (app_v2)
+      lint-phone    a.ps1 fl   (app_v2 lintStandardDebug)    Lint (app_v2)
 
     EVERY step runs even after a red, as CI runs gradle with --continue: one pass names all the
     reds, where stopping at the first would cost one full pass per defect. The summary prints one
@@ -83,8 +83,8 @@ $plan = @(
     @{ name = 'lint-rules';   ci = 'Verify (wear + lint detectors)';              args = @('-File', 'a.ps1', 'flr') }
     @{ name = 'unit-wear';    ci = 'Verify (wear + lint detectors)';              args = @('-File', 'a.ps1', 'fwu') }
     @{ name = 'lint-wear';    ci = 'Verify (wear + lint detectors)';              args = @('-File', 'a.ps1', 'flw') }
-    @{ name = 'unit-phone';   ci = 'Verify (app_v2 - lint + unit tests + build)'; args = @('-File', 'a.ps1', 'fu') }
-    @{ name = 'lint-phone';   ci = 'Verify (app_v2 - lint + unit tests + build)'; args = @('-File', 'a.ps1', 'fl') }
+    @{ name = 'unit-phone';   ci = 'Verify (app_v2 - unit tests + standard build)'; args = @('-File', 'a.ps1', 'fu') }
+    @{ name = 'lint-phone';   ci = 'Lint (app_v2)';                              args = @('-File', 'a.ps1', 'fl') }
 )
 
 if ($PlanPath) {

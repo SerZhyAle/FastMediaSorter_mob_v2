@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.12 20:13</sub>
+<sub class="doc-stamp">26.12.31 17:53</sub>
 
 # Build vs Release - workflow glossary
 
@@ -30,7 +30,7 @@ Seven GitHub Actions workflows exist, and since S4488 (owner order 2026-10-29: t
 
 | Workflow | Triggers | Fires on a `DEBUG-v0NN` push? |
 |----------|----------|:-----------------------------:|
-| `android-ci.yml` (jobs `verify`, `verify-wear`, `manifest-risk`, `build-flavors`, `release-check`, `notify`; `regenerate-lint-baseline` on manual dispatch only) | push to `main`, manual dispatch. The push is path-filtered to `app_v2/**`, `wear/**`, `gradle/**`, `*.kts`, `gradlew*`, `scripts/**`, `dev/**` and the workflow file itself | No |
+| `android-ci.yml` (jobs `verify`, `lint-app`, `verify-wear`, `manifest-risk`, `build-flavors`, `release-check`, `notify`; `regenerate-lint-baseline` on manual dispatch only) | push to `main`, manual dispatch. The push is path-filtered to `app_v2/**`, `wear/**`, `gradle/**`, `*.kts`, `gradlew*`, `scripts/**`, `dev/**` and the workflow file itself | No |
 | `static-gates.yml` (the fast static batch; job `static-gates`) | push to `main`, manual dispatch. No path filter: the batch reads the whole tracked tree, so a filter would skip gates whose inputs changed (S4057, CHECK-PLACEMENT rule 2). A run there resolves to the Release tier (CI is not an agent shell), so the whole batch runs | No |
 | `maestro-tests.yml` (emulator E2E; job `maestro-tests`) | push to `main` (path-filtered to `app_v2/**`, `wear/**`, `gradle/**`, `*.kts`, `gradlew*`, `maestro/**` and the workflow file), manual dispatch | No |
 | `jekyll-gh-pages.yml` (site deploy; jobs `build`, `deploy`) | push to `main` (path-filtered to the site sources), manual dispatch | No |

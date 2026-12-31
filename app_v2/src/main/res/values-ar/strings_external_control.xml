@@ -257,7 +257,11 @@
     <string name="external_control_summary_targets_of">%1$d متصل من %2$d</string>
     <string name="external_control_list_not_permitted">لا يقبل هذا البرنامج الأوامر من هذا الجهاز. شغّل الاستماع واسمح لهذا الجهاز في إعدادات البرنامج.</string>
     <plurals name="external_control_summary_commands">
+        <item quantity="zero">%1$d أمر</item>
         <item quantity="one">%1$d أمر</item>
+        <item quantity="two">%1$d أمران</item>
+        <item quantity="few">%1$d أوامر</item>
+        <item quantity="many">%1$d أمرًا</item>
         <item quantity="other">%1$d أوامر</item>
     </plurals>
     <string name="external_control_program_streamsplayer_wear">StreamsPlayer للساعة</string>

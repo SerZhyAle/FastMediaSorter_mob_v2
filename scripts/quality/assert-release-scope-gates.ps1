@@ -51,6 +51,7 @@
       - assert-docs-seo-limits (S4895 published documentation titles and descriptions stay under the rule 5 limits)
       - assert-temp-root-inventory     (S3030 every top-level entry of temp/ is declared or ticket-bound)
       - assert-lock-path-coverage      (S3456 every tracked path matches a lock path rule)
+      - assert-no-ignored-sources      (FMSAND-6210 no build input file hidden by an ignore rule)
       - assert-wear-store-boundary     (S3178 both Wear merged manifests vs the store boundary policy)
       - assert-install-trust           (S3451 trust page sections, APK hand-out links, never-does facts)
       - assert-docs-coverage           (S3422 every active feature is mapped to a documentation page)
@@ -386,6 +387,10 @@ $gates = [ordered]@{
     # edit. Release scope: the subject is the repository root, not a changed file, and the cost of
     # a miss is over-serialisation until the release, not a defect a user sees.
     'assert-lock-path-coverage.ps1'    = @('-Quiet')
+    # FMSAND-6210. No file of a build input tree is hidden by an ignore rule. Release scope: its subject is the
+    # whole tree, and the miss shows only on a clean checkout. Left out of $gateInputGroups on purpose: an
+    # ignore rule in any .gitignore can move the verdict.
+    'assert-no-ignored-sources.ps1'    = @('-Gate', '-Quiet')
     # S3178. The two Wear merged manifests against wear/config/store-boundary-policy.json. Release
     # scope on all four Rule 33 criteria: a sensitive permission in the store variant reaches a user
     # only when the Wear bundle is published; its subject is a built artifact rather than a changed

@@ -93,7 +93,9 @@ class SealedRelayProxyTest {
         assertEquals(BroadcastRefusal.ENDED, BroadcastLoopbackRefusals.forPort(proxy.port))
         assertTrue(closedLatch.await(TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS))
         assertTrue(proxy.isClosed)
-        assertTrue(runCatching { playerAnswer(proxy) }.isFailure)
+        // Linux frees the listening port only after the accept thread leaves accept(), so a late connect may
+        // still succeed there; the promise of a closed proxy is that it answers nothing.
+        assertTrue(runCatching { playerAnswer(proxy) }.map { it.isEmpty() }.getOrDefault(true))
         assertEquals(1, opens.get())
     }
 

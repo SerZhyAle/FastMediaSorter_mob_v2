@@ -1,0 +1,8 @@
+# Files under app_v2/src, wear/src, gradle and lint-rules that an ignore rule is MEANT to hide.
+# Read by assert-no-ignored-sources.ps1. One exact repository path per line, the reason after a hash sign.
+# A file the build or the tests need is never listed here: re-include it in .gitignore instead.
+
+app_v2/src/androidTest/assets/test_media/minimal.ts # local instrumentation media, not a build input.
+app_v2/src/debug/assets/test_credentials.json # local test credentials of the debug build.
+app_v2/src/release/res/raw/msal_config.json # production MSAL signing hash, synced by release-worktree-sync.
+app_v2/src/release/res/values/google_oauth.xml # production OAuth client secrets.

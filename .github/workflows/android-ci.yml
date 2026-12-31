@@ -34,12 +34,12 @@ concurrency:
 
 jobs:
   # ─────────────────────────────────────────────
-  # verify = app_v2 lint + unit tests + standard debug build in ONE Gradle call.
-  # Previously these were 3 separate jobs (lint -> unit-tests -> build),
-  # each on a cold runner restoring cache and recompiling standardDebug
-  # from scratch (~3x compile + 2 extra cold setups). Now the sources are
-  # compiled once and shared across lint/test/assemble. --continue runs all
-  # three even if one fails, so every report is still produced.
+  # verify = app_v2 unit tests + standard debug build in one job, so the
+  # sources are compiled once and shared across test and assemble. --continue
+  # runs both even if one fails, so every report is still produced. app_v2
+  # lint was part of this job until FMSAND-6211; it now lives in lint-app: its
+  # report step alone reached 27 minutes (run 52992798598) and the runner
+  # cancelled the job with the unit suite still running.
   #
   # S3074: that merge pays off only INSIDE a module. The wear and lint-rules
   # tasks share no compiled class with app_v2, so sitting in the same
@@ -51,7 +51,7 @@ jobs:
   # runs in parallel, and this ceiling covers one module.
   # ─────────────────────────────────────────────
   verify:
-    name: Verify (app_v2 - lint + unit tests + standard build)
+    name: Verify (app_v2 - unit tests + standard build)
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -77,10 +77,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      # One invocation so lint, the unit suite and assemble share a single configuration +
-      # compile; separate steps would each pay a cold Gradle setup. S1195's pairing of the
-      # detector suite with the lint that enforces it is preserved - it moved to verify-wear
-      # together with the wear tasks, so the detectors still fail a job that runs a lint.
+      # One step so the unit suite and assemble share the compiled classes; separate jobs would each
+      # pay a cold Gradle setup. S1195's pairing of the detector suite with the lint that enforces it
+      # lives in verify-wear, so the detectors still fail a job that runs a lint.
       # -Pfms.unitTestMaxParallelForks=4 (S3074): gradle.properties ships 8, measured in S2851
       # on a 64 GB workstation. ubuntu-latest is 4 vCPU / 16 GB, where 8 forks sit beside a 6 GB
       # Gradle daemon and a 4 GB Kotlin daemon. Both modules read the property through
@@ -95,19 +94,19 @@ jobs:
         run: |
           nohup bash -c 'n=0; while true; do { date -u +%T; free -m | sed -n 2p; ps -eo rss,args --sort=-rss | head -4 | cut -c1-140; } >> "$RUNNER_TEMP/runner-memory.log"; n=$((n+1)); if [ $((n % 10)) -eq 0 ]; then for p in $(pgrep -f "Gradle Test Executor"); do { echo "--- worker pid=$p at $(date -u +%T)"; jcmd "$p" Thread.print 2>&1 | grep -B3 -A12 "com.sza.fastmediasorter" | head -90; } >> "$RUNNER_TEMP/runner-threads.log"; done; fi; sleep 30; done' > /dev/null 2>&1 &
 
-      - name: Lint + build + unit tests (daemon reset before tests)
+      - name: Build + unit tests (daemon reset before tests)
         # S3155: 2, not 4. On JDK 21 the Robolectric SDK 36 workers carry more native memory than the
         # classMethod-failing JDK 17 run ever reached; 4 x 2 GB forks beside the 6 GB and 4 GB daemons
         # got the runner killed with a shutdown signal mid-suite, twice at the same point.
         # S5261: on run 47303715680 attempt 1, even 2 forks beside the 7.65 GB Gradle daemon and the
         # idle 4.25 GB Kotlin compiler daemon hit the 16 GB ubuntu-latest ceiling (attempt 2 peaked at
-        # 15,340 / 15,983 MB, 642 MB available). Compile main + unit tests, lint and assemble first,
+        # 15,340 / 15,983 MB, 642 MB available). Compile main + unit tests and assemble first,
         # stop both daemons to reclaim ~11.9 GB, then run the unit suite on a 3 GB daemon with no
         # Kotlin daemon launched. Preserves --continue behavior so all reports still upload.
         # fms.unitTestLogStarts prints every test as it starts, so a stalled worker names its test.
         run: |
           rc=0
-          ./gradlew :app_v2:lintStandardDebug :app_v2:assembleStandardDebug :app_v2:compileStandardDebugUnitTestKotlin :app_v2:transformStandardDebugUnitTestClassesWithAsm --continue --stacktrace || rc=$?
+          ./gradlew :app_v2:assembleStandardDebug :app_v2:compileStandardDebugUnitTestKotlin :app_v2:transformStandardDebugUnitTestClassesWithAsm --continue --stacktrace || rc=$?
           ./gradlew --stop
           pkill -f '[K]otlinCompileDaemon|[k]otlin-compiler-embeddable' || true
           ./gradlew :app_v2:testStandardDebugUnitTest --continue --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8 --enable-native-access=ALL-UNNAMED" -Pfms.unitTestMaxParallelForks=2 -Pfms.unitTestLogStarts=true || rc=$?
@@ -125,16 +124,6 @@ jobs:
             ${{ runner.temp }}/runner-threads.log
           if-no-files-found: ignore
           retention-days: 7
-
-      - name: Upload lint report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: lint-report
-          path: |
-            app_v2/build/reports/lint-results-*.html
-            app_v2/build/reports/lint-results.xml
-          retention-days: 14
 
       - name: Upload unit test results
         if: always()
@@ -162,9 +151,9 @@ jobs:
       # policy is the refusal - scripts/quality/assert-no-test-retry.ps1 forbids every mechanism that
       # re-runs a failed test to green, which is the cure this ledger replaces.
       #
-      # It does NOT rescue the job, and that is deliberate: the Gradle invocation above is a single
-      # step carrying lint and the assembly as well as the suite, so making this script the verdict
-      # would swallow a lint or packaging failure along with the flake. Exit 2 here means no report
+      # It does NOT rescue the job, and that is deliberate: the step above carries the assembly as
+      # well as the suite, so making this script the verdict would swallow a packaging failure
+      # along with the flake. Exit 2 here means no report
       # was read at all, which on a run that failed earlier is the truth rather than noise.
       - name: Flaky triage against the quarantine ledger
         if: always()
@@ -178,6 +167,55 @@ jobs:
           name: apk-standard-debug
           path: app_v2/build/outputs/apk/standard/debug/*.apk
           retention-days: 7
+
+  # ─────────────────────────────────────────────
+  # lint-app = app_v2 Android lint (FMSAND-6211), split off verify the way S3074
+  # split verify-wear off. No `needs:`, so it runs in parallel and neither job
+  # spends the other's time limit. It compiles standardDebug a second time on its
+  # own runner; that is the price of the unit suite keeping the whole limit of
+  # verify. Every job that was blocked by a lint error through verify names this
+  # job in its own `needs`.
+  # ─────────────────────────────────────────────
+  lint-app:
+    name: Lint (app_v2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle (deps + build cache)
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Fetch prebuilt native AARs
+        run: bash ./scripts/ci/fetch-prebuilt-libs.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Lint app_v2
+        run: ./gradlew :app_v2:lintStandardDebug --continue --stacktrace
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY || 'dpy64e70kqobr6x' }}
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-report
+          path: |
+            app_v2/build/reports/lint-results-*.html
+            app_v2/build/reports/lint-results.xml
+          retention-days: 14
 
   # ─────────────────────────────────────────────
   # verify-wear = the wear module plus the custom lint detectors (S3074). Split
@@ -394,16 +432,16 @@ jobs:
   # ─────────────────────────────────────────────
   # Extra flavors only (lite, photos, legacy). standard is already built in
   # `verify`, so it is no longer rebuilt here. Runs on main push, PRs, and
-  # manual dispatch only (see if: below). needs: verify -> a lint/test failure
-  # short-circuits these expensive builds (fail-fast = saved minutes).
-  # Only app_v2 flavors are built here, so verify alone gates it - verify-wear
-  # compiles nothing this job consumes.
+  # manual dispatch only (see if: below). needs: verify + lint-app -> a test or
+  # lint failure short-circuits these expensive builds (fail-fast = saved minutes).
+  # Only app_v2 flavors are built here, so the two app_v2 jobs gate it -
+  # verify-wear compiles nothing this job consumes.
   # ─────────────────────────────────────────────
   build-flavors:
     name: Build (${{ matrix.flavor }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: verify
+    needs: [ verify, lint-app ]
     if: github.ref_name == 'main' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
@@ -450,12 +488,12 @@ jobs:
   # verified). Left enabled for safety.
   # ─────────────────────────────────────────────
   # This job assembles :wear:assembleStandardRelease too, so a wear failure must
-  # short-circuit it exactly as an app_v2 one does - hence both verify jobs.
+  # short-circuit it exactly as an app_v2 one does - hence both verify jobs and lint-app.
   release-check:
     name: Release Build (ProGuard/R8 check)
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    needs: [ verify, verify-wear ]
+    needs: [ verify, lint-app, verify-wear ]
     if: github.ref_name == 'main' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
 
     steps:
@@ -496,7 +534,7 @@ jobs:
   # regenerate-lint-baseline = delete the old lint-baseline.xml, run lintStandardDebug
   # (which creates a fresh baseline with all current issues), and commit the result.
   # Triggered manually via workflow_dispatch with action=regenerate-lint-baseline.
-  # The regular verify job runs lintStandardDebug with abortOnError=true, which passes
+  # The regular lint jobs run lintStandardDebug with abortOnError=true, which passes
   # only when all issues are in the baseline. When the baseline drifts (new code, new
   # lint checks, or a broken regeneration), this job brings it back in sync from the
   # CI environment where lint runs to completion. S2883.
@@ -511,7 +549,8 @@ jobs:
     name: Regenerate Lint Baseline
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'regenerate-lint-baseline'
-    timeout-minutes: 30
+    # Sized like lint-app: the lint report step alone reached 27 minutes on app_v2 (FMSAND-6211).
+    timeout-minutes: 60
     permissions:
       contents: write
 
@@ -575,7 +614,7 @@ jobs:
     name: Pipeline Status Notification
     runs-on: ubuntu-latest
     if: always()
-    needs: [ verify, verify-wear, build-flavors, release-check ]
+    needs: [ verify, lint-app, verify-wear, build-flavors, release-check ]
     timeout-minutes: 5
 
     steps:
@@ -583,10 +622,11 @@ jobs:
         id: overall
         run: |
           VERIFY="${{ needs.verify.result }}"
+          LINT="${{ needs.lint-app.result }}"
           WEAR="${{ needs.verify-wear.result }}"
           FLAVORS="${{ needs.build-flavors.result }}"
           RELEASE="${{ needs.release-check.result }}"
-          if [[ ("$VERIFY" == "success" || "$VERIFY" == "skipped") && ("$WEAR" == "success" || "$WEAR" == "skipped") && ("$FLAVORS" == "success" || "$FLAVORS" == "skipped") && ("$RELEASE" == "success" || "$RELEASE" == "skipped") ]]; then
+          if [[ ("$VERIFY" == "success" || "$VERIFY" == "skipped") && ("$LINT" == "success" || "$LINT" == "skipped") && ("$WEAR" == "success" || "$WEAR" == "skipped") && ("$FLAVORS" == "success" || "$FLAVORS" == "skipped") && ("$RELEASE" == "success" || "$RELEASE" == "skipped") ]]; then
             echo "status=✅ ALL PASSED" >> "$GITHUB_OUTPUT"
             echo "emoji=✅" >> "$GITHUB_OUTPUT"
           else
@@ -602,6 +642,7 @@ jobs:
             echo "| Job | Result |"
             echo "| --- | ------ |"
             echo "| Verify (app_v2)        | ${{ needs.verify.result }} |"
+            echo "| Lint (app_v2)          | ${{ needs.lint-app.result }} |"
             echo "| Verify (wear+lint-rules) | ${{ needs.verify-wear.result }} |"
             echo "| Build (extra flavors)  | ${{ needs.build-flavors.result }} |"
             echo "| Release check          | ${{ needs.release-check.result }} |"
@@ -611,11 +652,12 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Comment on PR (on failure)
-        if: github.event_name == 'pull_request' && (needs.verify.result == 'failure' || needs.verify-wear.result == 'failure' || needs.build-flavors.result == 'failure' || needs.release-check.result == 'failure')
+        if: github.event_name == 'pull_request' && (needs.verify.result == 'failure' || needs.lint-app.result == 'failure' || needs.verify-wear.result == 'failure' || needs.build-flavors.result == 'failure' || needs.release-check.result == 'failure')
         uses: actions/github-script@v9
         with:
           script: |
             const verify  = '${{ needs.verify.result }}';
+            const lint    = '${{ needs.lint-app.result }}';
             const wear    = '${{ needs.verify-wear.result }}';
             const flavors = '${{ needs.build-flavors.result }}';
             const release = '${{ needs.release-check.result }}';
@@ -625,6 +667,7 @@ jobs:
               '| Job | Result |',
               '| --- | ------ |',
               `| Verify (app_v2)        | ${verify}  |`,
+              `| Lint (app_v2)          | ${lint}    |`,
               `| Verify (wear+detectors)| ${wear}    |`,
               `| Build (extra flavors)  | ${flavors} |`,
               `| Release check          | ${release} |`,

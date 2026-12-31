@@ -46,8 +46,6 @@
     <dimen name="dialog_rename_land_max_width">900dp</dimen>
     <dimen name="dialog_filter_max_width">600dp</dimen>
     <dimen name="dialog_padding_large">40dp</dimen>
-    <dimen name="exchange_directory_list_max_height">540dp</dimen>
-    <dimen name="exchange_directory_landscape_list_max_height">460dp</dimen>
 
     <!-- Item layouts -->
     <dimen name="item_padding">32dp</dimen>

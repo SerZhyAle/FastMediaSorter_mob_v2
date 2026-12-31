@@ -5557,6 +5557,18 @@ scripts/quality/assert-new-string-keys.ps1
   Exit: 0 - no added name is unreferenced, or the strings file is not among the changed files.; 1 - under -Gate: at least one added name is unreferenced and not in the baseline.; 2 - cannot verify: no resolvable HEAD, or git grep failed. Never conflated with 0.
 ```
 
+### assert-no-ignored-sources.ps1
+Gate: no file under a build input tree is hidden from git by an ignore rule unless it is allowlisted.
+
+```
+scripts/quality/assert-no-ignored-sources.ps1
+  Gate: no file under a build input tree is hidden from git by an ignore rule unless it is allowlisted.
+  Params:
+    -Gate          [SwitchParameter]
+    -Quiet         [SwitchParameter]
+  Exit: 0 nothing unlisted is ignored (or reporting only).; 1 under -Gate: at least one unlisted ignored file.; 2 cannot verify - git could not list the files, or the allowlist is missing.
+```
+
 ### assert-no-line-budget.ps1
 S2037: no self-cost estimate column (`Line budget`) in planning output.
 

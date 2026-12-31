@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<network-security-config>
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
     <!-- Pair of xml/network_security_config.xml (Android 7), which adds one bundled trust anchor.
          Change any other rule in both files; never add an inline anchor here. -->
     <!-- S0565: cleartext permitted app-wide so the Трансляции feature can play arbitrary
@@ -37,7 +37,8 @@
     </domain-config>
 
     <!-- Debug builds: trust user CAs globally for easier testing -->
-    <debug-overrides>
+    <!-- Lint counts debug-overrides across this file and its Android 7 pair; each needs its own one. -->
+    <debug-overrides tools:ignore="NetworkSecurityConfig">
         <trust-anchors>
             <certificates src="system" />
             <certificates src="user" />
