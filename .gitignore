@@ -50,6 +50,9 @@ app_v2/src/release/res/values/google_oauth.xml
 !gradle/wrapper/
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
+# FMSAND-6058: Vendored com.sza.build:android-conventions plugin repo (SHA-256 pinned in gradle/android-conventions.sha256)
+!gradle/maven-repo/
+!gradle/maven-repo/**/*.jar
 
 # ============================================================================
 # IDE & EDITOR CONFIGURATIONS

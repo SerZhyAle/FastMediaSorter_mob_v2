@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.core.launcher.composeForGrid
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.domain.launcher.LauncherGadgetVisualProvider
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellKind
 import com.sza.fastmediasorter.domain.model.launcher.LauncherStarterPreview
@@ -44,6 +45,8 @@ class BuildLauncherStarterPreviewUseCase @Inject constructor(
         profile: DeviceProfileType,
         grid: LauncherMeasuredGrid,
         inputs: SeedLauncherDesktopUseCase.StarterSeedInputs? = null,
+        taskbarRows: Int = LauncherStarterPreview.DEFAULT_TASKBAR_ROWS,
+        taskbarPlacement: String = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_BOTTOM,
     ): LauncherStarterPreview? = withContext(ioDispatcher) {
         runCatching {
             val resolvedInputs = inputs ?: seedLauncherDesktop.loadReadOnlyInputs()
@@ -57,6 +60,7 @@ class BuildLauncherStarterPreviewUseCase @Inject constructor(
                 thirdPartyApps = resolvedInputs.thirdPartyApps,
                 resolvableOsShortcuts = resolvedInputs.resolvableOsShortcuts,
                 grid = grid,
+                taskbarPinnedPackages = resolvedInputs.taskbarPinnedPackages,
             )
             val projected = LauncherStarterPreviewProjector.projectScreen0(
                 plan = plan,
@@ -71,6 +75,8 @@ class BuildLauncherStarterPreviewUseCase @Inject constructor(
                 columns = projected.columns,
                 visibleRows = projected.visibleRows,
                 tiles = tiles,
+                taskbarRows = taskbarRows,
+                taskbarPlacement = taskbarPlacement,
             )
         }.onFailure { error ->
             error.rethrowIfCancellation()
@@ -111,6 +117,8 @@ class BuildLauncherStarterPreviewUseCase @Inject constructor(
                 spanH = slot.spanH,
                 isFoldedSection = slot.isFoldedSection,
                 label = label,
+                packedSlotIndex = slot.packedSlotIndex,
+                packedSlotCount = slot.packedSlotCount,
             )
         }
 

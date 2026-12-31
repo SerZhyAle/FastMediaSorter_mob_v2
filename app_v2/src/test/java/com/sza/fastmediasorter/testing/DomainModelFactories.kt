@@ -203,6 +203,7 @@ fun createFileFilter(
     minSizeMb: Float? = null,
     maxSizeMb: Float? = null,
     mediaTypes: Set<MediaType>? = null,
+    showSystemFolders: Boolean = false,
 ): FileFilter = FileFilter(
     nameContains = nameContains,
     minDate = minDate,
@@ -210,6 +211,7 @@ fun createFileFilter(
     minSizeMb = minSizeMb,
     maxSizeMb = maxSizeMb,
     mediaTypes = mediaTypes,
+    showSystemFolders = showSystemFolders,
 )
 
 /**

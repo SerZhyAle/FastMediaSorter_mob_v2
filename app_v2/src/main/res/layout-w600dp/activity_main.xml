@@ -549,13 +549,65 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
+        <!-- Filtered linked-device banner: prominent computer name + visible cross to return to the full list. -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/layoutDeviceFilterBanner"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/main_recycler_margin"
+            android:layout_marginTop="@dimen/token_spacing_4"
+            android:visibility="gone"
+            app:cardBackgroundColor="?attr/colorSecondaryContainer"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/recordingIndicatorContainer"
+            app:strokeWidth="0dp"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="@dimen/token_spacing_4"
+                android:paddingStart="@dimen/margin_medium"
+                android:paddingEnd="@dimen/margin_small">
+
+                <TextView
+                    android:id="@+id/tvDeviceFilterLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                    android:textColor="?attr/colorOnSecondaryContainer"
+                    tools:text="SZAMEDIA" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnClearDeviceFilter"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:contentDescription="@string/main_filter_show_everything"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:text="@string/main_filter_show_everything"
+                    android:textColor="?attr/colorOnSecondaryContainer"
+                    app:icon="@drawable/ic_clear"
+                    app:iconGravity="textStart"
+                    app:iconTint="?attr/colorOnSecondaryContainer" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- S4860: first-run hints (first-step card, Quick Sort marker legend) sit above the list. -->
         <include
             android:id="@+id/mainFirstRunHints"
             layout="@layout/view_main_first_run_hints"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:layout_constraintTop_toBottomOf="@id/recordingIndicatorContainer"
+            app:layout_constraintTop_toBottomOf="@id/layoutDeviceFilterBanner"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
@@ -588,7 +640,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/recordingIndicatorContainer" />
+            app:layout_constraintTop_toBottomOf="@id/layoutDeviceFilterBanner" />
 
         <!-- Empty state view -->
         <TextView

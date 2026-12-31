@@ -235,6 +235,8 @@
         <!-- S0021: Diagnostic FPS overlay (parity with portrait layout). -->
         <TextView android:id="@+id/tvPlayerFpsOverlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:background="@drawable/bg_fps_overlay" android:paddingHorizontal="@dimen/margin_small" android:paddingVertical="2dp" android:textColor="@color/white" android:textSize="@dimen/toggler_desc_text_size" android:elevation="@dimen/elevation_player_overlay" android:focusable="false" android:clickable="false" android:visibility="gone" />
 
+        <include layout="@layout/player_transfer_feedback_bar_content" />
+
     </FrameLayout>
 
     <include layout="@layout/player_search_panel_content" />

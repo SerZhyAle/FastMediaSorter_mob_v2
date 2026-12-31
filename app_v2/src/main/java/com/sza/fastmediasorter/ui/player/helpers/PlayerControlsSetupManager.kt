@@ -524,12 +524,26 @@ class PlayerControlsSetupManager(
         // S4305: the button floats over the edge-to-edge media area, which starts at window y=0 once the
         // command panel (the only status-bar padding carrier) is hidden.
         safeViews.btnDocumentFullscreenExit.applyTopSystemBarInsetMargin(reserveHiddenSideBars = true)
+        keepTextViewerCloseClearOfExitButton()
         safeViews.btnDocumentFullscreenExit.setOnClickListener {
             UserActionLogger.logButtonClick("DocumentFullscreenExit", "PlayerActivity")
             if (!viewModel.state.value.showCommandPanel) {
                 viewModel.toggleCommandPanel()
             }
         }
+    }
+
+    /**
+     * The text viewer's close button shares the top/end corner with the exit button:
+     * it moves past that button and below the status bar.
+     */
+    private fun keepTextViewerCloseClearOfExitButton() {
+        val exit = safeViews.btnDocumentFullscreenExit.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        val close = safeViews.btnCloseTextViewer
+        val params = close.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        params.marginEnd += exit.marginEnd + exit.width
+        close.layoutParams = params
+        close.applyTopSystemBarInsetMargin(reserveHiddenSideBars = true)
     }
 
     /**

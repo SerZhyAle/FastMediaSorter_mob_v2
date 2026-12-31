@@ -1,19 +1,19 @@
 package com.sza.fastmediasorter.wear.domain.usecase
 
-import com.sza.fastmediasorter.domain.streams.facets.StreamBankFetchRetry
-import com.sza.fastmediasorter.domain.streams.facets.StreamFacetFolding
-import com.sza.fastmediasorter.domain.streams.facets.StreamTopicFolding
 import com.sza.fastmediasorter.wear.data.repository.WearFaviconAtlasStore
-import com.sza.fastmediasorter.wear.data.repository.WearStreamCatalogCsvParser
 import com.sza.fastmediasorter.wear.data.repository.WearStreamCollectionsJsonParser
 import com.sza.fastmediasorter.wear.domain.model.CatalogImportResult
 import com.sza.fastmediasorter.wear.domain.model.CatalogPayload
-import com.sza.fastmediasorter.wear.domain.model.WearParsedCatalogEntry
 import com.sza.fastmediasorter.wear.domain.model.WearStreamChannel
 import com.sza.fastmediasorter.wear.domain.model.WearTileKind
 import com.sza.fastmediasorter.wear.domain.repository.WearStreamChannelRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearStreamCollectionRepository
 import com.sza.fastmediasorter.wear.util.warnUnlessCancellation
+import com.sza.streams.catalog.ParsedCatalogEntry
+import com.sza.streams.catalog.StreamBankFetchRetry
+import com.sza.streams.catalog.StreamCatalogCsvParser
+import com.sza.streams.catalog.facets.StreamFacetFolding
+import com.sza.streams.catalog.facets.StreamTopicFolding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -33,7 +33,7 @@ import javax.inject.Inject
  */
 class ImportWearStreamCatalogUseCase @Inject constructor(
     private val okHttpClient: OkHttpClient,
-    private val parser: WearStreamCatalogCsvParser,
+    private val parser: StreamCatalogCsvParser,
     private val classifier: ClassifyWearStreamMediaKindUseCase,
     private val repository: WearStreamChannelRepository,
     private val faviconAtlasStore: WearFaviconAtlasStore,
@@ -235,7 +235,7 @@ class ImportWearStreamCatalogUseCase @Inject constructor(
          * filter as one entry per language and assigned country codes only. Topic goes through the
          * STREAM-BANK 2.4 fold the phone uses, so one bank row shows the same rubric on both devices.
          */
-        internal fun toChannel(entry: WearParsedCatalogEntry, mediaKind: String): WearStreamChannel =
+        internal fun toChannel(entry: ParsedCatalogEntry, mediaKind: String): WearStreamChannel =
             WearStreamChannel(
                 id = UUID.randomUUID().toString(),
                 name = entry.name,

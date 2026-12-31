@@ -8,11 +8,13 @@ import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
 import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.domain.model.SftpRendezvousBroadcast
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDriveMetadata
 import com.sza.fastmediasorter.domain.model.SftpRendezvousPlayPair
 import com.sza.fastmediasorter.domain.model.SftpRendezvousReceiver
 import com.sza.fastmediasorter.domain.model.SftpRendezvousRecord
 import com.sza.fastmediasorter.domain.model.SftpRendezvousRequest
 import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
+import java.math.BigDecimal
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -42,6 +44,8 @@ object SftpRendezvousCodec {
     private const val FILE_PREFIX = "fmsx-"
     private const val FILE_SUFFIX = ".json"
     private const val MAX_PORT = 65_535
+    private const val MAX_VOLUME_LABEL_LEN = 64
+    private const val MAX_CONTROL_CHAR_CODE = 0x1F
 
     private const val KEY_SCHEMA = "schemaVersion"
     private const val KEY_TYPE = "type"
@@ -76,6 +80,12 @@ object SftpRendezvousCodec {
     private const val KEY_PROTECTION = "protection"
     private const val KEY_SCHEME = "scheme"
     private const val KEY_RECYCLE_BIN = "recycleBin"
+    private const val KEY_DRIVE = "drive"
+    private const val KEY_LETTER = "letter"
+    private const val KEY_VOLUME_LABEL = "volumeLabel"
+    private const val KEY_DRIVE_TYPE = "driveType"
+    private const val KEY_FREE_BYTES = "freeBytes"
+    private const val KEY_TOTAL_BYTES = "totalBytes"
     private const val KEY_ACCESS = "access"
     private const val KEY_DESCRIPTOR = "descriptor"
     private const val KEY_ROOT = "root"
@@ -303,6 +313,16 @@ object SftpRendezvousCodec {
         resource.identityRoot?.let { addProperty(KEY_ROOT, it) }
         // Section 73 item JI: emitted only when true so existing rung 1 vectors stay byte-identical.
         if (resource.recycleBin) addProperty(KEY_RECYCLE_BIN, true)
+        // Section 78 item JV: emitted only when non-null so existing rung 1 vectors stay byte-identical.
+        resource.drive?.let { add(KEY_DRIVE, driveBody(it)) }
+    }
+
+    private fun driveBody(drive: SftpRendezvousDriveMetadata) = JsonObject().apply {
+        drive.letter?.let { addProperty(KEY_LETTER, it) }
+        drive.volumeLabel?.let { addProperty(KEY_VOLUME_LABEL, it) }
+        addProperty(KEY_DRIVE_TYPE, drive.driveType)
+        drive.freeBytes?.let { addProperty(KEY_FREE_BYTES, it) }
+        drive.totalBytes?.let { addProperty(KEY_TOTAL_BYTES, it) }
     }
 
     private fun broadcastBody(broadcast: SftpRendezvousBroadcast) = JsonObject().apply {
@@ -401,6 +421,41 @@ object SftpRendezvousCodec {
                 ?.takeIf { open }?.toString(),
             grantId = body.string(KEY_GRANT_ID)?.takeIf(String::isNotBlank),
             recycleBin = body.boolean(KEY_RECYCLE_BIN),
+            drive = (body.get(KEY_DRIVE) as? JsonObject)?.let(::decodeDriveMetadata),
+        )
+    }
+
+    private fun decodeDriveMetadata(obj: JsonObject): SftpRendezvousDriveMetadata {
+        val letter = obj.string(KEY_LETTER)
+            ?.trim()
+            ?.removeSuffix(":\\")
+            ?.removeSuffix(":/")
+            ?.removeSuffix(":")
+            ?.uppercase(Locale.ROOT)
+            ?.takeIf { it.length == 1 && it[0] in 'A'..'Z' }
+        val volumeLabel = obj.string(KEY_VOLUME_LABEL)
+            ?.filter { it.code > MAX_CONTROL_CHAR_CODE }
+            ?.trim()
+            ?.take(MAX_VOLUME_LABEL_LEN)
+            ?.takeIf(String::isNotEmpty)
+        val driveType = obj.string(KEY_DRIVE_TYPE)
+            ?.trim()
+            ?.lowercase(Locale.ROOT)
+            ?.takeIf { it in SftpRendezvousDriveMetadata.KNOWN_DRIVE_TYPES }
+            ?: SftpRendezvousDriveMetadata.DRIVE_TYPE_OTHER
+        val totalBytes = obj.wholeLong(KEY_TOTAL_BYTES)?.takeIf { it > 0L }
+        val rawFreeBytes = obj.wholeLong(KEY_FREE_BYTES)?.takeIf { it >= 0L }
+        val freeBytes = if (rawFreeBytes != null && totalBytes != null && rawFreeBytes > totalBytes) {
+            totalBytes
+        } else {
+            rawFreeBytes
+        }
+        return SftpRendezvousDriveMetadata(
+            letter = letter,
+            volumeLabel = volumeLabel,
+            driveType = driveType,
+            freeBytes = freeBytes,
+            totalBytes = totalBytes,
         )
     }
 
@@ -448,6 +503,19 @@ object SftpRendezvousCodec {
 
     private fun JsonObject.long(key: String): Long? =
         get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
+
+    private fun JsonObject.wholeLong(key: String): Long? {
+        val primitive = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asJsonPrimitive
+            ?: return null
+        return try {
+            val number = BigDecimal(primitive.asString).stripTrailingZeros()
+            if (number.scale() <= 0) number.longValueExact() else null
+        } catch (_: NumberFormatException) {
+            null
+        } catch (_: ArithmeticException) {
+            null
+        }
+    }
 
     private fun JsonObject.boolean(key: String): Boolean =
         get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == true

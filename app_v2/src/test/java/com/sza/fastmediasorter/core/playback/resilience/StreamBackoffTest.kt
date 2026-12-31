@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.core.playback.resilience
 
+import com.sza.streams.catalog.StreamBackoff
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

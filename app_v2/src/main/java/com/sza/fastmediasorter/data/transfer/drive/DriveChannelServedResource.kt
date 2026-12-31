@@ -81,8 +81,14 @@ class DriveChannelServedResource @Inject constructor(
     private suspend fun isPersonalModeActive(selfDeviceId: String): Boolean {
         val directState = circleStore.state(selfDeviceId)
         val directPersonal = directState.mode == CircleMode.PERSONAL && directState.identity != null
-        val outgoing = if (!directPersonal) accountStore.outgoing()?.takeIf { it.mayProduce } else null
-        val outgoingState = outgoing?.let { circleStore.state(it.deviceId) }
-        return directPersonal || (outgoingState?.mode == CircleMode.PERSONAL && outgoingState.identity != null)
+        val outgoingPersonal = !directPersonal &&
+            accountStore.outgoing()?.takeIf { it.mayProduce }?.let { entry ->
+                circleStore.state(entry.deviceId).let { it.mode == CircleMode.PERSONAL && it.identity != null }
+            } == true
+        return directPersonal || outgoingPersonal || accountStore.snapshot().any { entry ->
+            entry.mayProduce && circleStore.state(entry.deviceId).let {
+                it.mode == CircleMode.PERSONAL && it.identity != null
+            }
+        }
     }
 }

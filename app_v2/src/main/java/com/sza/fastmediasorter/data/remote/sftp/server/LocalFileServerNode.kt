@@ -123,6 +123,14 @@ class LocalFileServerNode private constructor(
         }
     }
 
+    override fun setLastModified(lastModifiedMillis: Long): Boolean {
+        val canonical = verifyCurrentConfined()
+        if (effectiveReadOnly(canonical)) {
+            throw AccessDeniedException(canonical.path, null, READ_ONLY_REASON)
+        }
+        return canonical.setLastModified(lastModifiedMillis)
+    }
+
     override fun openChannel(mode: SftpServerNode.ChannelMode): SeekableByteChannel {
         val canonical = verifyCurrentConfined()
         if (mode != SftpServerNode.ChannelMode.READ && effectiveReadOnly(canonical)) {

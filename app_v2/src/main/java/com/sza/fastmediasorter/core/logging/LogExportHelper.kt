@@ -3,6 +3,12 @@ package com.sza.fastmediasorter.core.logging
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.sza.core.diagnostics.DiagnosticBounds
+import com.sza.core.diagnostics.DiagnosticEntryState
+import com.sza.core.diagnostics.DiagnosticEnvironmentFacts
+import com.sza.core.diagnostics.DiagnosticLogSource
+import com.sza.core.diagnostics.DiagnosticReportBuilder
+import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.debug.StrictModeHelper
 import com.sza.fastmediasorter.core.security.PrivateDiagnosticValues
@@ -11,18 +17,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.BufferedOutputStream
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
-import java.io.RandomAccessFile
+import java.util.Date
+import java.util.TimeZone
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
  * Utility to package and export application logs for debugging.
+ *
+ * Keeps collection, consent, FileProvider sharing, stale cache cleanup, and session selection in the
+ * host while delegating report building, redaction-before-bounds, and compaction to `core-diagnostics`.
  */
 object LogExportHelper {
 
@@ -36,13 +48,13 @@ object LogExportHelper {
     const val SELECTION_DIR = "log_selection"
 
     private const val AUTHORITY_SUFFIX = ".fileprovider"
-    private const val MIB = 1024L * 1024L
-    private const val ARCHIVE_FILE_CEILING_BYTES = 16 * MIB
-    private const val ARCHIVE_HEAD_BYTES = 1 * MIB
-    private const val ARCHIVE_TAIL_BYTES = 7 * MIB
-    private const val REDACTED_COPY_PREFIX = "redacted_"
     private const val LINE_END = "\n"
-    private const val UNREADABLE_MARKER = "\n[Diag] ENTRY UNREADABLE | the rest of this file could not be read\n"
+    private val INTERNAL_FACTS = DiagnosticEnvironmentFacts(
+        appId = "internal",
+        appVersion = "1",
+        os = "jvm",
+        generatedUtc = "1970-01-01T00:00:00Z",
+    )
 
     /**
      * Package all log files into the cache ZIP and return a shareable content:// URI, or null when
@@ -67,25 +79,21 @@ object LogExportHelper {
      */
     fun buildArchive(
         context: Context,
-        extraFiles: List<File> = emptyList()
+        extraFiles: List<File> = emptyList(),
     ): LogArchive? = StrictModeHelper.allowDiskIO {
         try {
-            // Extra files sit beside the phone's own set rather than replacing it, and an empty phone
-            // log set no longer means an empty zip - a watch report is worth sending on its own.
-            //
-            // S1806: distinctBy is load-bearing, not tidiness. The set now already contains every
-            // watch report in the log directory, and the notification path passes the report it just
-            // wrote as an extra - the same file twice would make ZipOutputStream throw on the second
-            // entry of that name, losing the whole archive rather than one file.
+            // S1806: distinctBy prevents ZipOutputStream failure when the notification path passes a
+            // watch report that is already listed inside LoggingHelper.getExportableLogFiles.
             val logFiles = (LoggingHelper.getExportableLogFiles(context) + extraFiles)
                 .distinctBy { file -> file.absolutePath }
             if (logFiles.isEmpty()) return@allowDiskIO null
 
             deleteStaleArchives(context.cacheDir)
-            val cacheZip = File(context.cacheDir, DiagnosticArchive.fileName())
+            val now = Date()
+            val cacheZip = File(context.cacheDir, DiagnosticArchive.fileName(now = now))
 
-            val entries = ZipOutputStream(FileOutputStream(cacheZip)).use { zos: ZipOutputStream ->
-                writeEntries(zos, logFiles, context)
+            val entries = BufferedOutputStream(FileOutputStream(cacheZip)).use { out ->
+                writeArchive(out, logFiles, context, now = now)
             }
             LogArchive(cacheZip, entries)
         } catch (e: Exception) {
@@ -131,7 +139,7 @@ object LogExportHelper {
             if (logFiles.isEmpty()) return@withContext ExportResult.NoLogs
 
             context.contentResolver.openOutputStream(destUri)?.use { out ->
-                ZipOutputStream(BufferedOutputStream(out)).use { zos -> writeEntries(zos, logFiles, context) }
+                writeArchive(BufferedOutputStream(out), logFiles, context)
             } ?: return@withContext ExportResult.Error(context.getString(R.string.save_logs_failed))
 
             ExportResult.SaveSuccess
@@ -144,6 +152,114 @@ object LogExportHelper {
     }
 
     /**
+     * Builds a redacted, bounded DIAGNOSTIC-REPORT 0.17 archive via [DiagnosticReportBuilder.buildZip]
+     * and maps its inventory records into host [LogArchiveEntry] items.
+     */
+    internal fun writeArchive(
+        output: OutputStream,
+        files: List<File>,
+        context: Context,
+        now: Date = Date(),
+        bounds: DiagnosticBounds = DiagnosticBounds(),
+        untrustedPredicate: (File) -> Boolean = { file -> !isAppManagedLog(file, context) },
+    ): List<LogArchiveEntry> {
+        val uniqueFiles = files
+            .distinctBy { it.absolutePath }
+            .distinctBy { it.name }
+            .filterNot { it.name == DiagnosticArchive.ENVIRONMENT_ENTRY }
+        val sources = uniqueFiles.map { file ->
+            val sourceBytes = file.length()
+            if (!file.isFile || !file.canRead()) {
+                Timber.w("LogExportHelper: %s is missing or unreadable, named in the inventory", file.name)
+                DiagnosticLogSource.Unreadable(file.name, sourceBytes)
+            } else {
+                DiagnosticLogSource.Text(
+                    name = file.name,
+                    sourceBytes = sourceBytes,
+                    openReader = { file.bufferedReader(Charsets.UTF_8) },
+                    untrustedPreRedaction = untrustedPredicate(file),
+                )
+            }
+        }
+        val result = DiagnosticReportBuilder.buildZip(
+            output = output,
+            product = DiagnosticArchive.PRODUCT,
+            versionName = BuildConfig.VERSION_NAME,
+            nowEpochMillis = now.time,
+            timeZone = TimeZone.getDefault(),
+            facts = DiagnosticArchive.environmentFacts(context, now),
+            logs = sources,
+            bounds = bounds,
+            privateValues = PrivateDiagnosticValues.asCoreValues(),
+        )
+        return result.entries.map { record ->
+            LogArchiveEntry(
+                name = record.name,
+                sourceBytes = record.sourceBytes,
+                state = record.state.toHostState(),
+            )
+        }
+    }
+
+    /**
+     * Redacts [file] through `core-diagnostics` before applying default entry bounds.
+     * Returns true when the entry was compacted.
+     */
+    internal fun writeRedacted(file: File, out: OutputStream): Boolean =
+        writeSingleEntry(file, out, DiagnosticBounds())
+
+    /**
+     * Redacts and bounds [file] through `core-diagnostics`, keeping head and tail around the
+     * `[Diag] LOG COMPACTED` marker when above [ceilingBytes]. Returns true when compacted.
+     */
+    internal fun writeBounded(
+        file: File,
+        out: OutputStream,
+        ceilingBytes: Long = DiagnosticReportBuilder.DEFAULT_MAX_ENTRY_BYTES,
+        headBytes: Long = DiagnosticReportBuilder.DEFAULT_HEAD_BYTES,
+        tailBytes: Long = DiagnosticReportBuilder.DEFAULT_TAIL_BYTES,
+    ): Boolean = writeSingleEntry(
+        file = file,
+        out = out,
+        bounds = DiagnosticBounds(
+            maxEntryBytes = ceilingBytes,
+            headBytes = headBytes,
+            tailBytes = tailBytes,
+        ),
+    )
+
+    private fun writeSingleEntry(file: File, out: OutputStream, bounds: DiagnosticBounds): Boolean {
+        val baos = ByteArrayOutputStream()
+        val result = DiagnosticReportBuilder.buildZip(
+            output = baos,
+            product = DiagnosticArchive.PRODUCT,
+            facts = INTERNAL_FACTS,
+            logs = listOf(
+                DiagnosticLogSource.Text(
+                    name = file.name,
+                    sourceBytes = file.length(),
+                    openReader = { file.bufferedReader(Charsets.UTF_8) },
+                    untrustedPreRedaction = false,
+                ),
+            ),
+            bounds = bounds,
+            privateValues = PrivateDiagnosticValues.asCoreValues(),
+        )
+        ZipInputStream(ByteArrayInputStream(baos.toByteArray())).use { zis ->
+            var entry = zis.nextEntry
+            while (entry != null) {
+                val matched = entry.name == file.name
+                if (matched) {
+                    zis.copyTo(out)
+                }
+                zis.closeEntry()
+                entry = if (matched) null else zis.nextEntry
+            }
+        }
+        return result.entries.any { it.name == file.name && it.state == DiagnosticEntryState.COMPACTED }
+    }
+
+    /**
      * A file name never repeats across exports, so the previous archive (and the fixed-name one older builds
      * wrote) would otherwise stay in the cache forever.
      */
@@ -153,106 +269,24 @@ object LogExportHelper {
         File(cacheDir, SELECTION_DIR).deleteRecursively()
     }
 
-    /** The environment summary leads the archive so a reader finds the build facts before any log line. */
-    private fun writeEntries(zos: ZipOutputStream, files: List<File>, context: Context): List<LogArchiveEntry> {
-        val summary = DiagnosticArchive.environmentSummary(context).toByteArray(Charsets.UTF_8)
-        zos.putNextEntry(ZipEntry(DiagnosticArchive.ENVIRONMENT_ENTRY))
-        zos.write(summary)
-        zos.closeEntry()
-        val environment = LogArchiveEntry(
-            DiagnosticArchive.ENVIRONMENT_ENTRY,
-            summary.size.toLong(),
-            LogEntryState.INCLUDED
-        )
-        return listOf(environment) + files.map { file -> writeEntry(zos, file, context.cacheDir) }
-    }
-
-    /**
-     * DIAGNOSTIC-REPORT 0.16 item 1: one file that cannot be read is named in the inventory instead of failing
-     * the whole archive, and a file that vanished between listing and packing is named instead of skipped.
-     * A read that breaks part-way leaves the bytes already packed and a marker after them.
-     */
-    private fun writeEntry(zos: ZipOutputStream, file: File, scratchDir: File): LogArchiveEntry {
-        val sourceBytes = file.length()
-        if (!file.isFile || !file.canRead()) {
-            Timber.w("LogExportHelper: %s is missing or unreadable, named in the inventory", file.name)
-            return LogArchiveEntry(file.name, sourceBytes, LogEntryState.UNREADABLE)
-        }
-        zos.putNextEntry(ZipEntry(file.name))
-        val state = try {
-            if (writeRedacted(file, zos, scratchDir)) LogEntryState.TRUNCATED else LogEntryState.INCLUDED
-        } catch (e: IOException) {
-            Timber.w(e, "LogExportHelper: %s could not be read, packed up to the failure", file.name)
-            zos.write(UNREADABLE_MARKER.toByteArray(Charsets.UTF_8))
-            LogEntryState.UNREADABLE
-        }
-        zos.closeEntry()
-        return LogArchiveEntry(file.name, sourceBytes, state)
-    }
-
-    /**
-     * DIAGNOSTIC-REPORT section 10 redacts the exchange account values again at export: a line written before
-     * a value became known to [PrivateDiagnosticValues] still carries it. The redacted copy is cut by
-     * [writeBounded] afterwards, because section 8 C puts redaction before truncation; with nothing
-     * registered the file is packed as it is. Returns true when the entry was truncated.
-     */
-    internal fun writeRedacted(file: File, out: OutputStream, scratchDir: File): Boolean {
-        if (PrivateDiagnosticValues.isEmpty) {
-            return writeBounded(file, out)
-        }
-        val copy = File(scratchDir, REDACTED_COPY_PREFIX + file.name)
-        try {
-            copy.bufferedWriter().use { writer ->
-                file.bufferedReader().useLines { lines ->
-                    lines.forEach { line ->
-                        writer.write(PrivateDiagnosticValues.redact(line))
-                        writer.write(LINE_END)
-                    }
-                }
-            }
-            return writeBounded(copy, out)
-        } finally {
-            copy.delete()
+    /** Files written inside the app logs directory are redacted at write time; external extras are untrusted. */
+    private fun isAppManagedLog(file: File, context: Context): Boolean {
+        val logsDir = LoggingHelper.getLogsDirectory(context)
+        return try {
+            val dirPath = logsDir.canonicalPath
+            val filePath = file.canonicalPath
+            filePath.startsWith(dirPath + File.separator) || filePath == dirPath
+        } catch (_: IOException) {
+            file.absolutePath.startsWith(logsDir.absolutePath + File.separator)
         }
     }
 
-    /**
-     * DIAGNOSTIC-REPORT rule 4, archive size guard: a file above [ceilingBytes] is packed as its
-     * head and tail around a `[Diag] LOG TRUNCATED` marker, so the startup context and the recent
-     * failure both survive while the entry stays bounded. Returns true when the file was cut.
-     */
-    internal fun writeBounded(
-        file: File,
-        out: OutputStream,
-        ceilingBytes: Long = ARCHIVE_FILE_CEILING_BYTES,
-        headBytes: Long = ARCHIVE_HEAD_BYTES,
-        tailBytes: Long = ARCHIVE_TAIL_BYTES
-    ): Boolean {
-        val length = file.length()
-        if (length <= ceilingBytes) {
-            FileInputStream(file).use { fis -> fis.copyTo(out) }
-            return false
-        }
-        val dropped = length - headBytes - tailBytes
-        RandomAccessFile(file, "r").use { raf ->
-            copyRange(raf, 0L, headBytes, out)
-            val marker = "\n[Diag] LOG TRUNCATED | dropped_middle_bytes=$dropped" +
-                " | kept_head_bytes=$headBytes | kept_tail_bytes=$tailBytes\n"
-            out.write(marker.toByteArray(Charsets.UTF_8))
-            copyRange(raf, length - tailBytes, tailBytes, out)
-        }
-        return true
-    }
-
-    private fun copyRange(raf: RandomAccessFile, start: Long, count: Long, out: OutputStream) {
-        raf.seek(start)
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        var remaining = count
-        while (remaining > 0) {
-            val read = raf.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-            if (read < 0) break
-            out.write(buffer, 0, read)
-            remaining -= read
-        }
+    private fun DiagnosticEntryState.toHostState(): LogEntryState = when (this) {
+        DiagnosticEntryState.INCLUDED -> LogEntryState.INCLUDED
+        DiagnosticEntryState.COMPACTED -> LogEntryState.TRUNCATED
+        DiagnosticEntryState.OMITTED_OVERSIZED_UNTRUSTED,
+        DiagnosticEntryState.OMITTED_ARCHIVE_CAP,
+        -> LogEntryState.OMITTED
+        DiagnosticEntryState.UNREADABLE -> LogEntryState.UNREADABLE
     }
 }

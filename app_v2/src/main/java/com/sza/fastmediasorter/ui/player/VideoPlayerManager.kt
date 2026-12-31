@@ -154,6 +154,7 @@ class VideoPlayerManager(
             reason: com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason,
             filePath: String,
             isLocalFile: Boolean,
+            technicalDetails: String? = null,
         ) {}
         fun onBdTsFormatError()
 
@@ -922,9 +923,13 @@ class VideoPlayerManager(
                 playerCallback.onBuffering(false)
                 throw e
             } catch (e: Exception) {
-                Timber.e(e, "VideoPlayerManager: Failed to play video")
+                Timber.w(e, "VideoPlayerManager: Failed to play video")
                 playerCallback.onBuffering(false)
-                playerCallback.showError(context.getString(R.string.error_playback_failed))
+                val errorReasonHelper = com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason
+                val reason = errorReasonHelper.fromThrowable(e)
+                val isLocal = errorReasonHelper.isLocalPlayablePath(path)
+                val details = errorReasonHelper.formatThrowableDetails(path, e)
+                playerCallback.onUnplayableMediaError(reason, path, isLocal, details)
             }
         }
     }

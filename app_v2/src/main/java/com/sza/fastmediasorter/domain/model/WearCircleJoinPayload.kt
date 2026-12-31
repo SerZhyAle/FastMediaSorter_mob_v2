@@ -71,6 +71,8 @@ object WearCircleJoinReasons {
     const val NOT_LINKED = "not_linked"
     const val COMPANION_OFF = "companion_off"
     const val BAD_KEY = "bad_key"
+    const val BEHIND = "behind"
+    const val REMOVED = "removed"
 }
 
 /** Result of parsing one incoming [WearCircleJoinPayload]. Never throws. */

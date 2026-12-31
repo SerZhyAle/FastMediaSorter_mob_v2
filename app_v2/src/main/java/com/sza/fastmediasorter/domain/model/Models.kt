@@ -190,9 +190,17 @@ data class FileFilter(
     val maxDate: Long? = null,
     val minSizeMb: Float? = null,
     val maxSizeMb: Float? = null,
-    val mediaTypes: Set<MediaType>? = null
+    val mediaTypes: Set<MediaType>? = null,
+    val showSystemFolders: Boolean = false
 ) : java.io.Serializable {
-    fun isEmpty(): Boolean = nameContains.isNullOrBlank() && minDate == null && maxDate == null && minSizeMb == null && maxSizeMb == null && mediaTypes == null
+    fun isEmpty(): Boolean =
+        nameContains.isNullOrBlank() &&
+            minDate == null &&
+            maxDate == null &&
+            minSizeMb == null &&
+            maxSizeMb == null &&
+            mediaTypes == null &&
+            !showSystemFolders
 
     /**
      * Count active filter criteria for badge display
@@ -211,11 +219,17 @@ data class FileFilter(
         if (!mediaTypes.isNullOrEmpty()) {
             count++
         }
+        if (showSystemFolders) {
+            count++
+        }
         return count
     }
 
     /** Returns true when [file] satisfies all active criteria in this filter. */
     fun matches(file: MediaFile): Boolean {
+        if (!showSystemFolders && SystemFolderPolicy.isSystemFolder(file)) {
+            return false
+        }
         val matchesName = nameContains.isNullOrBlank() ||
             file.name.contains(nameContains, ignoreCase = true)
         val matchesMinDate = minDate == null || file.createdDate >= minDate
@@ -298,6 +312,9 @@ data class MediaResource(
     val exchangeAccount: String? = null,
     val exchangeResourceId: String? = null,
     val exchangeDeviceName: String? = null,
+    // The producer closed this folder or left the account, as opposed to being offline. Read-only overlay from the
+    // peer store: never written back to the database.
+    val isExchangeWithdrawn: Boolean = false,
     // S5115, SOURCE-PIN 0.1 rule 3: the protected state, kept apart from the PIN so that a record
     // which lost its PIN stays locked instead of reading as open.
     val pinRequired: Boolean = false,
@@ -316,6 +333,10 @@ data class MediaResource(
 
     /** True only for a resource imported from a PC Share Manager config (not an exchange or phone QR attach). */
     val isPcCompanionOrigin: Boolean get() = accessNote != null
+
+    /** True when this resource is a remote drive or folder attached from another device via exchange. */
+    val isExchangeRemoteResource: Boolean
+        get() = exchangeAccount != null || !exchangeDeviceName.isNullOrBlank()
 
     /**
      * This imported copy with the PIN state it may impose on [existing] (SOURCE-PIN 0.1 rule 2): a
@@ -421,7 +442,8 @@ object SyntheticResourceIds {
 // S1657 applied to the other two persisted models of this shape.
 data class FileAttributes(
     @SerializedName("readOnly") val readOnly: Boolean = false,
-    @SerializedName("hidden") val hidden: Boolean = false
+    @SerializedName("hidden") val hidden: Boolean = false,
+    @SerializedName("system") val system: Boolean = false
 )
 
 /**

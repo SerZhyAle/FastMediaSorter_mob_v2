@@ -102,8 +102,9 @@ class ExchangeDirectoryRepository internal constructor(
         combine(accounts.entries, reconnect.signal, manualRefresh) { entries, _, _ -> entries }
             .onStart { reconnect.ensureMonitoring() }
             .flatMapLatest { entries ->
-                val sources: List<Flow<SourceAnswer>> = entries.map(::serverSource) + driveSource()
-                combine(sources) { answered -> RawDirectorySnapshot(entries, answered.toList()) }
+                val liveEntries = entries.filter(DeviceExchangeAccountEntry::isLive)
+                val sources: List<Flow<SourceAnswer>> = liveEntries.map(::serverSource) + driveSource()
+                combine(sources) { answered -> RawDirectorySnapshot(liveEntries, answered.toList()) }
             }
             .shareIn(
                 scope = scope,
@@ -151,6 +152,7 @@ class ExchangeDirectoryRepository internal constructor(
             try {
                 reopenOnCircleChange(entry, watcher.watch(entry)).collect { delivered ->
                     backoffMs = INITIAL_RETRY_MS
+                    accounts.recordAnswered(entry.identity)
                     val directory = sealed.open(entry, delivered)
                     emit(
                         SourceAnswer.Ready(

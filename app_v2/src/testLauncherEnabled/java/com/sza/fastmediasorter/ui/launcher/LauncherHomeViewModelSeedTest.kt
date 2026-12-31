@@ -185,4 +185,60 @@ class LauncherHomeViewModelSeedTest {
         dispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(LauncherTaskbarEdge.BOTTOM, viewModel.taskbarEdge.value)
     }
+
+    @Test
+    fun `persistColumns waits for settingsLoaded and expectedTaskbarEdge reflects loaded snapshot`() {
+        val desktopRepository = mockk<com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository>(
+            relaxed = true,
+        )
+        val desktopDependencies = mockk<LauncherDesktopDependencies>(relaxed = true)
+        every { desktopDependencies.desktopRepository } returns desktopRepository
+        val settingsFlow = MutableSharedFlow<AppSettings>()
+        val settingsRepository = mockk<SettingsRepository>()
+        every { settingsRepository.getSettings() } returns settingsFlow
+
+        val viewModel = LauncherHomeViewModel(
+            visibility = mockk(relaxed = true),
+            desktopDependencies = desktopDependencies,
+            taskbarDependencies = mockk(relaxed = true),
+            shortcutDependencies = mockk(relaxed = true),
+            cellMenuDependencies = mockk(relaxed = true),
+            executeCommand = mockk(relaxed = true),
+            settingsRepository = settingsRepository,
+            observeStreams = mockk(relaxed = true),
+            executeScheduledOperation = mockk(relaxed = true),
+            isCameraWallpaperAvailable = mockk(relaxed = true),
+            savedStateHandle = SavedStateHandle(),
+            resolveRouteAvailability = mockk(relaxed = true),
+            powerStateObserver = mockk(relaxed = true),
+        )
+
+        assertEquals(false, viewModel.settingsLoaded.value)
+        assertEquals(null, viewModel.expectedTaskbarEdge(LauncherOrientation.PORTRAIT))
+        viewModel.persistColumns(LauncherOrientation.PORTRAIT, 3)
+        dispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+        io.mockk.coVerify(exactly = 0) { desktopRepository.updateColumns(any(), any()) }
+
+        kotlinx.coroutines.test.runTest {
+            settingsFlow.emit(
+                AppSettings().withLauncher {
+                    copy(
+                        densityFactor = 1.5f,
+                        taskbarPlacement = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_BOTTOM,
+                        taskbarPlacementLandscape = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT,
+                    )
+                },
+            )
+        }
+        dispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(true, viewModel.settingsLoaded.value)
+        assertEquals(1.5f, viewModel.densityFactor.value, 0f)
+        assertEquals(LauncherTaskbarEdge.BOTTOM, viewModel.expectedTaskbarEdge(LauncherOrientation.PORTRAIT))
+        assertEquals(LauncherTaskbarEdge.LEFT, viewModel.expectedTaskbarEdge(LauncherOrientation.LANDSCAPE))
+
+        viewModel.persistColumns(LauncherOrientation.PORTRAIT, 5)
+        dispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+        io.mockk.coVerify(exactly = 1) { desktopRepository.updateColumns(LauncherOrientation.PORTRAIT, 5) }
+    }
 }

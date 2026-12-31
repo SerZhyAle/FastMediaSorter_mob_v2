@@ -32,6 +32,7 @@ import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResumeStateUseCase
 import com.sza.fastmediasorter.domain.usecase.MaterializeFavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.MediaScannerFactory
+import com.sza.fastmediasorter.domain.usecase.PrepareInlineAudioUseCase
 import com.sza.fastmediasorter.domain.usecase.RefreshResourceFileCountsUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveResumeStateUseCase
 import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
@@ -49,12 +50,14 @@ import javax.inject.Inject
 // dependency group, so a dependency added later joins its group instead of the ViewModel constructor.
 
 /**
- * Cloud/remote access - cloud clients, SMB operations, the remote-source availability gate, the
- * companion recovery channels a connection error names and the notice about a Drive folder out of reach.
+ * Cloud/remote access - cloud clients, SMB operations, inline remote audio preparation, the
+ * remote-source availability gate, the companion recovery channels a connection error names and
+ * the notice about a Drive folder out of reach.
  */
 class BrowseRemoteAccessDependencies @Inject constructor(
     val smbClient: Lazy<SmbClient>,
     val smbOperationsUseCase: SmbOperationsUseCase,
+    val prepareInlineAudioUseCase: PrepareInlineAudioUseCase,
     val verifyCloudAccountAuthUseCase: Lazy<VerifyCloudAccountAuthUseCase>,
     val remoteSourceGate: RemoteSourceAvailabilityGate,
     val getDeadCompanionRecoveryChannelsUseCase: GetDeadCompanionRecoveryChannelsUseCase,

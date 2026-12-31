@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.remote.sftp.server
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.Session
+import com.jcraft.jsch.SftpATTRS
 import com.jcraft.jsch.SftpException
 import com.sza.fastmediasorter.data.remote.sftp.PinnedHostKeyRepository
 import org.apache.sshd.common.config.keys.KeyUtils
@@ -24,6 +25,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
+import kotlin.math.abs
 
 /**
  * The SAF-backed file system served end to end: a real MINA SSHD server over [FileServerNode] roots,
@@ -143,10 +145,94 @@ class SftpSafFileSystemServerTest {
     }
 
     @Test
-    fun `a modification time set after upload is accepted and ignored`() {
+    fun `a modification time set after upload is applied and read back within 2 seconds`() {
+        val targetFile = File(photos, "t.txt")
         sftp.put(ByteArrayInputStream("x".toByteArray()), "/Photos/t.txt")
-        sftp.setMtime("/Photos/t.txt", MTIME_SECONDS)
-        assertTrue(File(photos, "t.txt").exists())
+        val targetSec = (System.currentTimeMillis() / MILLIS_PER_SECOND - SECONDS_IN_YEAR).toInt()
+        val attrs = SftpATTRS().apply { setACMODTIME(targetSec, targetSec) }
+        sftp.setStat("/Photos/t.txt", attrs)
+
+        val localSec = targetFile.lastModified() / MILLIS_PER_SECOND
+        val remoteSec = sftp.stat("/Photos/t.txt").mTime.toUInt().toLong()
+        assertTrue(abs(localSec - targetSec.toUInt().toLong()) <= TOLERANCE_SECONDS)
+        assertTrue(abs(remoteSec - targetSec.toUInt().toLong()) <= TOLERANCE_SECONDS)
+    }
+
+    @Test
+    fun `setting modification time in a read-only root is refused and leaves the date unchanged`() {
+        val readOnlyDir = temp.newFolder("ReadOnly")
+        val readOnlyFile = File(readOnlyDir, "ro.txt").apply { writeText("keep") }
+        val originalModified = readOnlyFile.lastModified()
+        val readOnlyServer = startServer(listOf(ReadOnlySftpServerNode(FileServerNode(readOnlyDir))))
+        try {
+            val (roSession, roSftp) = connect(readOnlyServer)
+            try {
+                val targetSec = (System.currentTimeMillis() / MILLIS_PER_SECOND - SECONDS_IN_YEAR).toInt()
+                val attrs = SftpATTRS().apply { setACMODTIME(targetSec, targetSec) }
+                assertThrows(SftpException::class.java) { roSftp.setStat("/ReadOnly/ro.txt", attrs) }
+                assertEquals(originalModified, readOnlyFile.lastModified())
+            } finally {
+                roSftp.disconnect()
+                roSession.disconnect()
+            }
+        } finally {
+            readOnlyServer.second.stop(true)
+        }
+    }
+
+    @Test
+    fun `setting modification time on a provider that cannot apply times returns an error status`() {
+        val noTimeDir = temp.newFolder("NoTime")
+        File(noTimeDir, "n.txt").writeText("keep")
+        val noTimeRoot = object : SftpServerNode by FileServerNode(noTimeDir) {
+            override fun findChild(name: String): SftpServerNode? =
+                FileServerNode(noTimeDir).findChild(name)?.let { child ->
+                    object : SftpServerNode by child {
+                        override fun setLastModified(lastModifiedMillis: Long): Boolean = false
+                    }
+                }
+        }
+        val noTimeServer = startServer(listOf(noTimeRoot))
+        try {
+            val (ntSession, ntSftp) = connect(noTimeServer)
+            try {
+                val targetSec = (System.currentTimeMillis() / MILLIS_PER_SECOND - SECONDS_IN_YEAR).toInt()
+                val attrs = SftpATTRS().apply { setACMODTIME(targetSec, targetSec) }
+                assertThrows(SftpException::class.java) { ntSftp.setStat("/NoTime/n.txt", attrs) }
+            } finally {
+                ntSftp.disconnect()
+                ntSession.disconnect()
+            }
+        } finally {
+            noTimeServer.second.stop(true)
+        }
+    }
+
+    private fun startServer(roots: List<SftpServerNode>): Pair<String, SshServer> {
+        val kp = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }
+            .generateKeyPair()
+        val srv = SshServer.setUpDefaultServer().apply {
+            host = LOOPBACK
+            port = 0
+            keyPairProvider = KeyPairProvider.wrap(kp)
+            passwordAuthenticator = PasswordAuthenticator { user, password, _ -> user == USER && password == PASSWORD }
+            fileSystemFactory = SftpSafFileSystemFactory { _ -> roots }
+            subsystemFactories = listOf(
+                SftpSubsystemFactory.Builder().withFileSystemAccessor(SftpSafFileSystemAccessor).build(),
+            )
+        }
+        srv.start()
+        return KeyUtils.getFingerPrint(kp.public) to srv
+    }
+
+    private fun connect(pair: Pair<String, SshServer>): Pair<Session, ChannelSftp> {
+        val sess = JSch().getSession(USER, LOOPBACK, pair.second.port).apply {
+            setPassword(PASSWORD)
+            hostKeyRepository = PinnedHostKeyRepository(pair.first)
+            connect(TIMEOUT_MS)
+        }
+        val ch = (sess.openChannel("sftp") as ChannelSftp).apply { connect(TIMEOUT_MS) }
+        return sess to ch
     }
 
     private companion object {
@@ -154,6 +240,8 @@ class SftpSafFileSystemServerTest {
         const val USER = "fms"
         const val PASSWORD = "secret-pass"
         const val TIMEOUT_MS = 10_000
-        const val MTIME_SECONDS = 1_700_000_000
+        const val MILLIS_PER_SECOND = 1_000L
+        const val SECONDS_IN_YEAR = 365L * 24L * 60L * 60L
+        const val TOLERANCE_SECONDS = 2L
     }
 }

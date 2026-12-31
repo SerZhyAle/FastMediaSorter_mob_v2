@@ -79,7 +79,11 @@ class ResourceTableAdapter(
             // Italic tells an unknown count from a counted zero without relying on colour, as in the list.
             binding.tvResourceTableFiles.setTypeface(
                 null,
-                if (!isFavoritesEntry && resource.isFileCountUnknown) Typeface.ITALIC else Typeface.NORMAL,
+                if (!isFavoritesEntry && resource.isFileCountUnknown && !resource.isExchangeRemoteResource) {
+                    Typeface.ITALIC
+                } else {
+                    Typeface.NORMAL
+                },
             )
             binding.tvResourceTableContent.text = if (isFavoritesEntry) {
                 ""

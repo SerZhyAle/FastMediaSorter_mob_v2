@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.remote.sftp
 
 import com.jcraft.jsch.ChannelSftp
+import com.jcraft.jsch.SftpATTRS
 import com.jcraft.jsch.SftpException
 import com.sza.fastmediasorter.core.util.InputStreamExt.copyToWithProgress
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
@@ -20,6 +21,7 @@ import java.util.Vector
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 
 /**
  * Data class for file attributes retrieved via SFTP stat()
@@ -73,6 +75,7 @@ class SftpClient @Inject constructor(
     companion object {
         // Connection pool settings
         private const val IDLE_TIMEOUT_MS = 30_000L
+        internal const val DATE_TOLERANCE_SECONDS = 2L
     }
 
     data class SftpConnectionInfo(
@@ -507,21 +510,6 @@ class SftpClient @Inject constructor(
         }
     }
 
-    private class DownloadRequest(
-        val connectionInfo: SftpConnectionInfo,
-        val remotePath: String,
-        val fileSize: Long,
-        val progressCallback: ByteProgressCallback?,
-        val verifyLength: Boolean
-    )
-
-    private fun isRetriableDownloadFailure(ex: Throwable): Boolean =
-        !SftpConnectionPool.stopsReconnect(ex) && (
-            ex is IndexOutOfBoundsException ||
-                (ex is SftpException && (ex.id == ChannelSftp.SSH_FX_FAILURE || ex.id == ChannelSftp.SSH_FX_BAD_MESSAGE)) ||
-                ex is IOException
-            )
-
     private suspend fun downloadAttempt(
         request: DownloadRequest,
         sink: RewindableDownloadSink,
@@ -592,7 +580,9 @@ class SftpClient @Inject constructor(
         inputStream: java.io.InputStream,
         fileSize: Long = 0,
         progressCallback: ByteProgressCallback? = null,
-        verifyLength: Boolean = false
+        verifyLength: Boolean = false,
+        modifiedTimeMs: Long? = null,
+        onDateNotPreserved: (() -> Unit)? = null
     ): Result<Unit> = withConnection(connectionInfo, remotePath, replayable = false) { channel ->
         // S4033: exceptions propagate so SftpConnectionPool drops a dead transport, but this mutation
         // is never replayed - its reply may have been lost after the server already acted.
@@ -608,14 +598,14 @@ class SftpClient @Inject constructor(
                 inputStream.copyTo(outputStream)
             }
         }
-        // S4035: the server may keep a truncated file after a dropped write; a move would then
-        // delete its source, so compare what landed with what was sent.
-        val stored = if (verifyLength) withContext(Dispatchers.IO) { channel.stat(remotePath).size } else sent
-        if (stored != sent) {
-            Result.failure(IOException("SFTP upload length mismatch: $remotePath sent=$sent stored=$stored"))
-        } else {
-            Result.success(Unit)
-        }
+        finalizeUploadedAttributes(
+            channel = channel,
+            remotePath = remotePath,
+            sent = sent,
+            verifyLength = verifyLength,
+            modifiedTimeMs = modifiedTimeMs,
+            onDateNotPreserved = onDateNotPreserved,
+        )
     }
 
     suspend fun stat(
@@ -627,8 +617,8 @@ class SftpClient @Inject constructor(
         Result.success(
             SftpFileAttributes(
                 size = attrs.size,
-                modifiedDate = attrs.mTime * 1000L,
-                accessDate = attrs.aTime * 1000L,
+                modifiedDate = attrs.mTime.toUInt().toLong() * MILLIS_PER_SECOND,
+                accessDate = attrs.aTime.toUInt().toLong() * MILLIS_PER_SECOND,
                 isDirectory = attrs.isDir
             )
         )
@@ -848,3 +838,100 @@ class SftpClient @Inject constructor(
         trackedTransportKeys.clear()
     }
 }
+
+private const val MILLIS_PER_SECOND = 1_000L
+private const val MAX_SFTP_EPOCH_SECONDS = 0xFFFF_FFFFL
+
+private suspend fun finalizeUploadedAttributes(
+    channel: ChannelSftp,
+    remotePath: String,
+    sent: Long,
+    verifyLength: Boolean,
+    modifiedTimeMs: Long?,
+    onDateNotPreserved: (() -> Unit)?,
+): Result<Unit> {
+    val expectedMtimeSec = modifiedTimeMs
+        ?.takeIf { it > 0L }
+        ?.div(MILLIS_PER_SECOND)
+        ?.takeIf { it in 1L..MAX_SFTP_EPOCH_SECONDS }
+
+    val setStatAccepted = if (expectedMtimeSec != null) {
+        val attrs = SftpATTRS().apply {
+            setACMODTIME(expectedMtimeSec.toInt(), expectedMtimeSec.toInt())
+        }
+        try {
+            withContext(Dispatchers.IO) {
+                channel.setStat(escapeJschGlob(remotePath), attrs)
+            }
+            true
+        } catch (e: SftpException) {
+            // Older or restricted servers may refuse SETSTAT; keep the uploaded file and notify once.
+            Timber.w(e, "SFTP SETSTAT mtime rejected for %s (code=%d)", remotePath, e.id)
+            false
+        }
+    } else {
+        true
+    }
+
+    var outcome: Result<Unit> = Result.success(Unit)
+    if (verifyLength || expectedMtimeSec != null) {
+        val storedAttrs = try {
+            withContext(Dispatchers.IO) { channel.stat(remotePath) }
+        } catch (e: SftpException) {
+            if (verifyLength) throw e
+            Timber.w(e, "SFTP post-upload stat failed for %s", remotePath)
+            onDateNotPreserved?.invoke()
+            null
+        } catch (e: IOException) {
+            if (verifyLength) throw e
+            Timber.w(e, "SFTP post-upload stat failed for %s", remotePath)
+            onDateNotPreserved?.invoke()
+            null
+        }
+        if (storedAttrs != null) {
+            // S4035: the server may keep a truncated file after a dropped write; a move would then
+            // delete its source, so compare what landed with what was sent.
+            if (verifyLength && storedAttrs.size != sent) {
+                outcome = Result.failure(
+                    IOException("SFTP upload length mismatch: $remotePath sent=$sent stored=${storedAttrs.size}")
+                )
+            } else if (expectedMtimeSec != null) {
+                val actualMtimeSec = storedAttrs.mTime.toUInt().toLong()
+                if (!setStatAccepted || abs(actualMtimeSec - expectedMtimeSec) > SftpClient.DATE_TOLERANCE_SECONDS) {
+                    Timber.i(
+                        "SFTP upload date not kept for %s: expected=%d actual=%d accepted=%s",
+                        remotePath,
+                        expectedMtimeSec,
+                        actualMtimeSec,
+                        setStatAccepted,
+                    )
+                    onDateNotPreserved?.invoke()
+                }
+            }
+        }
+    }
+    return outcome
+}
+
+// JSch ChannelSftp.setStat runs glob_remote on the path; escape wildcard metacharacters.
+private fun escapeJschGlob(path: String): String = buildString(path.length) {
+    for (ch in path) {
+        if (ch == '\\' || ch == '*' || ch == '?') append('\\')
+        append(ch)
+    }
+}
+
+private class DownloadRequest(
+    val connectionInfo: SftpClient.SftpConnectionInfo,
+    val remotePath: String,
+    val fileSize: Long,
+    val progressCallback: ByteProgressCallback?,
+    val verifyLength: Boolean
+)
+
+private fun isRetriableDownloadFailure(ex: Throwable): Boolean =
+    !SftpConnectionPool.stopsReconnect(ex) && (
+        ex is IndexOutOfBoundsException ||
+            (ex is SftpException && (ex.id == ChannelSftp.SSH_FX_FAILURE || ex.id == ChannelSftp.SSH_FX_BAD_MESSAGE)) ||
+            ex is IOException
+        )

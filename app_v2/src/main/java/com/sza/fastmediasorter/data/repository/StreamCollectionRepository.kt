@@ -3,7 +3,7 @@ package com.sza.fastmediasorter.data.repository
 import com.sza.fastmediasorter.data.local.db.StreamCollectionDao
 import com.sza.fastmediasorter.data.local.db.StreamCollectionEntity
 import com.sza.fastmediasorter.data.local.db.StreamCollectionMemberEntity
-import com.sza.fastmediasorter.data.repository.StreamCollectionsJsonParser.ParsedStreamCollections
+import com.sza.streams.catalog.StreamCollectionsJsonParser.ParsedStreamCollections
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton

@@ -81,6 +81,7 @@ class CircleLocalHandoverActivity : AppCompatActivity() {
                 ),
                 serverScope = incoming.getStringExtra(CircleLocalHandoverContract.EXTRA_SERVER_SCOPE),
                 extraKeys = it.keySet().orEmpty(),
+                needsEnroll = incoming.getBooleanExtra(CircleLocalHandoverContract.EXTRA_NEEDS_ENROLL, false),
             )
         }
         return when (validation) {
@@ -147,6 +148,14 @@ class CircleLocalHandoverActivity : AppCompatActivity() {
                         putExtra(CircleLocalHandoverContract.EXTRA_INVITER_DEVICE_ID, response.inviterDeviceId)
                         putExtra(CircleLocalHandoverContract.EXTRA_INVITER_E2E_KEY, response.inviterE2eKey)
                         putExtra(CircleLocalHandoverContract.EXTRA_JOIN_BOX_JSON, response.joinBoxJson)
+                        if (response.formatVersion == CircleLocalHandoverContract.FORMAT_VERSION_V2) {
+                            putExtra(CircleLocalHandoverContract.EXTRA_ENDPOINT, response.endpoint)
+                            response.certificateFingerprint?.takeIf(String::isNotBlank)?.let {
+                                putExtra(CircleLocalHandoverContract.EXTRA_CERTIFICATE_FINGERPRINT, it)
+                            }
+                            putExtra(CircleLocalHandoverContract.EXTRA_LOGIN, response.login)
+                            putExtra(CircleLocalHandoverContract.EXTRA_PAIRING_CODE, response.pairingCode)
+                        }
                     }
                     setResult(RESULT_OK, data)
                     finish()

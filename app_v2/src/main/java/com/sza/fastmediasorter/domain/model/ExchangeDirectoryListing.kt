@@ -203,6 +203,26 @@ object ExchangeDirectoryRules {
         }
     }
 
+    /**
+     * True when [sourceKey] was read and lists nothing of the computer a row came from. A device record stays in the
+     * account until it is deleted (item AV), so this is a removed computer and not an offline one. A row attached
+     * before its [peerDeviceId] was recorded is matched by [peerName]; with neither, nothing is proven.
+     */
+    fun producerRemoved(
+        listing: ExchangeDirectoryListing,
+        sourceKey: String,
+        peerDeviceId: String?,
+        peerName: String?,
+    ): Boolean {
+        if (sourceKey !in listing.listedSources) return false
+        val known = listing.devices.filter { it.sourceKey == sourceKey }
+        return when {
+            peerDeviceId != null -> known.none { it.deviceId == peerDeviceId }
+            peerName != null -> known.none { it.device?.deviceName == peerName }
+            else -> false
+        }
+    }
+
     private fun grouped(
         source: ExchangeDirectorySource,
         ownDeviceIds: Set<String>,

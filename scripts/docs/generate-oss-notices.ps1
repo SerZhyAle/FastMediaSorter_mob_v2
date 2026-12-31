@@ -29,6 +29,12 @@
     Render into memory and compare against the files on disk. Exit 1 on drift,
     print the differing artifact. Does not write.
 
+.PARAMETER AppPayloadsOnly
+    Leave docs/OPEN_SOURCE*.md and docs/legal/oss-notices.json alone and handle only the per-flavor
+    payloads the app shows. For a licence change made while published documentation is held for
+    release preparation: the app states the fact at once, the pages follow in the documentation
+    window (assert-oss-notices.ps1 reports them as held until then).
+
 .EXAMPLE
     pwsh -NoProfile -File scripts/docs/generate-oss-notices.ps1
     pwsh -NoProfile -File scripts/docs/generate-oss-notices.ps1 -Check
@@ -55,6 +61,7 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
     [string] $Manifest,
     [switch] $Check,
+    [switch] $AppPayloadsOnly,
     [switch] $Quiet
 )
 
@@ -387,8 +394,11 @@ function Write-IfChanged {
 }
 
 $snapshot = New-NoticeSnapshot -Root $RepoRoot -ManifestPath $Manifest
-$rendered = @{ $jsonPath = (($snapshot | ConvertTo-Json -Depth 6) + "`n") }
-foreach ($code in @('en', 'ru', 'uk')) { $rendered[$pages[$code]] = (Format-NoticePage -Snapshot $snapshot -Locale $code) }
+$rendered = @{}
+if (-not $AppPayloadsOnly) {
+    $rendered[$jsonPath] = (($snapshot | ConvertTo-Json -Depth 6) + "`n")
+    foreach ($code in @('en', 'ru', 'uk')) { $rendered[$pages[$code]] = (Format-NoticePage -Snapshot $snapshot -Locale $code) }
+}
 foreach ($flavor in $appRawPaths.Keys) {
     $rendered[$appRawPaths[$flavor]] = ((New-AppNoticePayload -Snapshot $snapshot -Flavor $flavor | ConvertTo-Json -Depth 6) + "`n")
 }

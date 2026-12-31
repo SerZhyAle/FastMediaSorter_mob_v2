@@ -2,8 +2,8 @@ package com.sza.fastmediasorter.ui.streams.helpers
 
 import android.content.Context
 import androidx.core.os.ConfigurationCompat
-import com.sza.fastmediasorter.domain.streams.facets.StreamFacetLabels
 import com.sza.fastmediasorter.ui.dialog.SearchableOptionPickerDialog.Option
+import com.sza.streams.catalog.facets.StreamFacetLabels
 import java.text.Collator
 import java.util.Locale
 

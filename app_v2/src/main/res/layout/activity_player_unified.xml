@@ -311,6 +311,8 @@
             android:visibility="gone"
             tools:text="60 fps" />
 
+        <include layout="@layout/player_transfer_feedback_bar_content" />
+
     </FrameLayout>
 
     <!-- Mini Now Playing bar - shown only while AudioPlaybackService.isRunning == true.

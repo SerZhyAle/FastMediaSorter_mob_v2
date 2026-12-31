@@ -1,8 +1,11 @@
 
-import java.io.FileInputStream
+import com.sza.build.conventions.CodeRule
+import com.sza.build.conventions.PackageFamilyRule
+import com.sza.build.conventions.ReleaseSigning
+import com.sza.build.conventions.SigningLookupSpec
+import com.sza.build.conventions.VersionStamp
 import java.io.File
 import java.time.Duration
-import java.util.Properties
 import org.gradle.api.GradleException
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.tasks.PathSensitivity
@@ -14,6 +17,8 @@ plugins {
     // S3371: SBOM producer for the dependency-admission contour. Task only - no runtime effect.
     alias(libs.plugins.cyclonedx)
     id("org.jetbrains.kotlin.plugin.compose")
+    // FMSAND-6058: shared version-stamping and release-signing guard convention plugin.
+    alias(libs.plugins.sza.android.conventions)
 }
 
 // Versioning is one system across both modules, stamped together by
@@ -36,8 +41,6 @@ plugins {
 //      non-releasable sentinel.
 // The watch takes its separator digit from the shared derivation, so the two modules still differ
 // by exactly the documented rule rather than by two independently written formulas.
-apply(from = rootProject.file("gradle/build-version-stamp.gradle.kts"))
-
 val defaultAppVersionCode = 260901218
 val defaultAppVersionName = "2.60.9012.140"
 
@@ -54,44 +57,62 @@ val unitTestTimeoutMinutes: Long =
 val unitTestMaxParallelForks: Int =
     providers.gradleProperty("fms.unitTestMaxParallelForks").orNull?.toIntOrNull()?.coerceAtLeast(1)
         ?: 1
-val stampedAppVersionCode = extra.properties["fmsStampedWearVersionCode"] as Int?
-val stampedAppVersionName = extra.properties["fmsStampedVersionName"] as String?
-val overrideAppVersionCode = providers.gradleProperty("fms.versionCode").orNull?.let { raw ->
-    raw.toIntOrNull() ?: throw GradleException("Invalid -Pfms.versionCode value: '$raw'")
-}
-val overrideAppVersionName = providers.gradleProperty("fms.versionName").orNull
 
 fun projectSecretsDir(): File {
-    val root = System.getenv("SZA_SECRETS_ROOT")?.takeIf { it.isNotBlank() }
+    val root = providers.environmentVariable("SZA_SECRETS_ROOT").orNull?.takeIf { it.isNotBlank() }
         ?: File(System.getProperty("user.home"), ".sza/secrets").path
     return File(root, "FastMediaSorter_mob_v2")
 }
 
-fun findRootSecretFile(vararg relativePaths: String): File? =
-    relativePaths
-        .asSequence()
-        .flatMap { rel ->
-            val fileName = File(rel).name
-            sequenceOf(File(projectSecretsDir(), fileName), rootProject.file(rel))
-        }
-        .firstOrNull(File::exists)
+// Keep the existing 3-path lookup order while delegating parsing and validation to ReleaseSigning.
+val releaseKeystorePropertiesFile: File? =
+    ReleaseSigning.locate(
+        rootDir = projectSecretsDir(),
+        spec = SigningLookupSpec(
+            rootFileName = ReleaseSigning.DEFAULT_FILE_NAME,
+            allowRootFallback = true,
+        ),
+    ) ?: ReleaseSigning.locate(
+        rootDir = rootProject.projectDir,
+        spec = SigningLookupSpec(
+            rootFileName = ".secrets/keystore.properties",
+            allowRootFallback = true,
+        ),
+    ) ?: ReleaseSigning.locate(
+        rootDir = rootProject.projectDir,
+        spec = SigningLookupSpec(
+            rootFileName = ReleaseSigning.DEFAULT_FILE_NAME,
+            allowRootFallback = true,
+        ),
+    )
+val releaseSigning = releaseKeystorePropertiesFile?.let { file ->
+    ReleaseSigning.load(file, uploadPrefix = "").appSigning
+}
+val hasReleaseKeystore = releaseSigning != null
+// The CI R8 check builds an unsigned release with SKIP_SIGNING=true; without this the
+// missing keystore aborts configuration before R8 ever runs.
+val skipSigning = providers.environmentVariable("SKIP_SIGNING").orNull.equals("true", ignoreCase = true)
 
-fun resolveSiblingPath(baseFile: File, rawPath: String): File {
-    val direct = File(rawPath)
-    return if (direct.isAbsolute) direct else File(baseFile.parentFile, rawPath).normalize()
+val wearVersionFamily = PackageFamilyRule(name = "wear", rule = CodeRule.FIFTEEN_MIN)
+
+androidConventions {
+    family(wearVersionFamily.name, wearVersionFamily.rule)
+    pinVersionNameProperty = "fms.versionName"
+    pinVersionCodeProperty = "fms.versionCode"
+    stableVersionProperty = "fms.stableVersion"
+    sentinelInstant = VersionStamp.instantOfName(defaultAppVersionName)
+    signingLookup = SigningLookupSpec(
+        directoryEnvVar = "SZA_SECRETS_ROOT",
+        rootFileName = ReleaseSigning.DEFAULT_FILE_NAME,
+        allowRootFallback = true,
+    )
+    refuseUnsignedRelease = !skipSigning
+    signingResolvedOverride = { hasReleaseKeystore }
 }
 
+val resolvedWearVersion = androidConventions.resolveVersion(project, wearVersionFamily)
+
 android {
-    val releaseKeystorePropertiesFile = findRootSecretFile(".secrets/keystore.properties", "keystore.properties")
-    val hasReleaseKeystore = releaseKeystorePropertiesFile != null
-    val requestedTasks = gradle.startParameter.taskNames
-    // The CI R8 check builds an unsigned release with SKIP_SIGNING=true; without this the
-    // missing keystore aborts configuration before R8 ever runs.
-    val skipSigning = System.getenv("SKIP_SIGNING").equals("true", ignoreCase = true)
-    val requiresReleaseSigning = !skipSigning && requestedTasks.any {
-        val t = it.lowercase()
-        t.contains("release") && (t.contains("bundle") || t.contains("sign") || t.contains("assemble"))
-    }
 
     namespace = "com.sza.fastmediasorter.wear"
     // S2884: compileSdk 37 - moved together with app_v2 (strategic 3.2 forbids a split between
@@ -114,27 +135,19 @@ android {
         targetSdk = 36
         // Three sources in one order - passed property, in-build stamp when this invocation
         // packages, checked-in sentinel. See the block above the constants for why each exists.
-        versionCode = overrideAppVersionCode ?: stampedAppVersionCode ?: defaultAppVersionCode
-        versionName = overrideAppVersionName ?: stampedAppVersionName ?: defaultAppVersionName
+        versionCode = resolvedWearVersion.code
+        versionName = resolvedWearVersion.name
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
         create("release") {
-            val keystorePropertiesFile = releaseKeystorePropertiesFile
-            if (keystorePropertiesFile != null) {
-                val keystoreProperties = Properties()
-                FileInputStream(keystorePropertiesFile).use { inputStream ->
-                    keystoreProperties.load(inputStream)
-                }
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = resolveSiblingPath(
-                    keystorePropertiesFile,
-                    keystoreProperties["storeFile"] as String
-                )
-                storePassword = keystoreProperties["storePassword"] as String
+            releaseSigning?.let { key ->
+                keyAlias = key.keyAlias
+                keyPassword = key.keyPassword
+                storeFile = key.storeFile
+                storePassword = key.storePassword
             }
         }
     }
@@ -156,15 +169,8 @@ android {
             // Sign wear release with the shared project release key so the published
             // Wear OS asset is sideload-installable (S0394). Same keystore as app_v2 -
             // one pinned fingerprint covers the whole spectrum.
-            if (hasReleaseKeystore) {
+            if (releaseSigning != null) {
                 signingConfig = signingConfigs.getByName("release")
-            } else if (requiresReleaseSigning) {
-                throw GradleException(
-                    "Wear release signing is requested, but keystore.properties is missing in " +
-                    "${projectSecretsDir().path} (SZA_SECRETS_ROOT; legacy .secrets/keystore.properties " +
-                    "or root keystore.properties is still accepted as a fallback). " +
-                    "Create keystore.properties with keyAlias/keyPassword/storeFile/storePassword and ensure storeFile exists."
-                )
             }
         }
     }
@@ -235,15 +241,10 @@ android {
         // with a foreign program, so two copies would diverge silently - the divergence surfaces as a
         // container the other platform refuses, never as a failing build. The package has no Android
         // import at all, which is what makes one source legal in two modules.
-        // S4133: the stream-catalog language and country folds are compiled from app_v2's tree too. The
-        // publisher, the phone and the watch must reduce one raw cell to the same id, and two copies of
-        // the vocabulary tables would drift unnoticed. Like the FD-SEC package it imports nothing from
-        // Android, Hilt or an app package, and must keep it that way.
         // STREAM-MARKS-SYNC: one marks engine for both apps, mounted with its suites. It imports only java,
         // kotlin, coroutines and Gson.
         getByName("main") {
             kotlin.srcDir("../app_v2/src/main/java/com/sza/fastmediasorter/data/security/fdsec")
-            kotlin.srcDir("../app_v2/src/main/java/com/sza/fastmediasorter/domain/streams/facets")
             kotlin.srcDir("../app_v2/src/main/java/com/sza/fastmediasorter/domain/streams/marks")
             // S4240: the DEVICE-EXCHANGE sealing layer - the phone and the watch must seal and open the
             // same bytes, and the package imports only Bouncy Castle and Gson, both on this classpath.
@@ -257,7 +258,6 @@ android {
         // it collides with one of this module's own fixtures.
         getByName("test") {
             kotlin.srcDir("../app_v2/src/test/java/com/sza/fastmediasorter/data/security/fdsec")
-            kotlin.srcDir("../app_v2/src/test/java/com/sza/fastmediasorter/domain/streams/facets")
             kotlin.srcDir("../app_v2/src/test/java/com/sza/fastmediasorter/domain/streams/marks")
             kotlin.srcDir("../app_v2/src/test/java/com/sza/fastmediasorter/data/security/e2e")
             resources.srcDir("../app_v2/src/test/resources")
@@ -489,6 +489,14 @@ dependencies {
     implementation(libs.sza.core.model)
     implementation(libs.sza.core.exchange)
     implementation(libs.sza.core.exchange.android)
+    // FMSAND-6059: the stream catalog, playlist and retry rules both modules read; network, storage and
+    // playback stay in the app.
+    implementation(libs.sza.streams.catalog)
+    // FMSAND-6061: the SOS cadence and siren samples; playback, volume and torch stay in the app.
+    implementation(libs.sza.sos.signal)
+    // FMSAND-6060: shared Wear Compose UI primitives and optional WAVE-PARTICLES backdrop (ANDROID-WEAR-UI-KIT).
+    implementation(libs.sza.wear.kit.core)
+    implementation(libs.sza.wear.kit.backdrop)
 
     // FTP client (S0111 Phase 04)
     implementation(libs.commons.net)

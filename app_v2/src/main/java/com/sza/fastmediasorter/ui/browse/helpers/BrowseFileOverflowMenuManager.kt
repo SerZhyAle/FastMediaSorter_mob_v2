@@ -77,17 +77,25 @@ class BrowseFileOverflowMenuManager @Inject constructor(
             }
         }
 
-        // Basic ops - same gates as the direct buttons.
-        if (menuContext.hasDestinations && settings.enableCopying) {
+        // Basic ops - same gates as the direct buttons and item operation policy.
+        if (menuContext.hasDestinations && settings.enableCopying &&
+            BrowseItemOperationPolicy.supports(BrowseItemOperation.COPY, file)
+        ) {
             entries.topLevel += MenuEntry(context.getString(R.string.copy)) { actions.onCopy(file) }
         }
-        if (menuContext.isWritable && settings.enableMoving) {
+        if (menuContext.isWritable && settings.enableMoving &&
+            BrowseItemOperationPolicy.supports(BrowseItemOperation.MOVE, file)
+        ) {
             entries.topLevel += MenuEntry(context.getString(R.string.move)) { actions.onMove(file) }
         }
-        if (menuContext.isWritable && settings.allowRename) {
+        if (menuContext.isWritable && settings.allowRename &&
+            BrowseItemOperationPolicy.supports(BrowseItemOperation.RENAME, file)
+        ) {
             entries.topLevel += MenuEntry(context.getString(R.string.rename)) { actions.onRename(file) }
         }
-        if (menuContext.isWritable && settings.allowDelete) {
+        if (menuContext.isWritable && settings.allowDelete &&
+            BrowseItemOperationPolicy.supports(BrowseItemOperation.DELETE, file)
+        ) {
             entries.topLevel += MenuEntry(context.getString(R.string.delete)) { actions.onDelete(file) }
         }
 

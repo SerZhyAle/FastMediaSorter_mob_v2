@@ -26,7 +26,6 @@ import com.sza.fastmediasorter.domain.model.ExchangeSettingsGetResult
 import com.sza.fastmediasorter.domain.model.ExchangeSettingsSaveResult
 import com.sza.fastmediasorter.domain.model.ExchangeStreamHealth
 import com.sza.fastmediasorter.domain.model.IntakeTextDispatch
-import com.sza.fastmediasorter.domain.model.LinkedDeviceRowUi
 import com.sza.fastmediasorter.domain.model.MyDevicesDirectorySnapshot
 import com.sza.fastmediasorter.domain.model.MyDevicesPersonalUiState
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
@@ -40,6 +39,7 @@ import com.sza.fastmediasorter.domain.usecase.exchange.ManagePersonalDevicesUseC
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveExchangeServerStatusUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ResolveStandardSettingsSealUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.SaveStandardSettingsUseCase
+import com.sza.fastmediasorter.domain.usecase.exchange.toMyDevicesSnapshot
 import com.sza.fastmediasorter.domain.usecase.intake.DispatchIntakeTextUseCase
 import com.sza.fastmediasorter.domain.usecase.sftpserver.ExchangeProducerLeave
 import com.sza.fastmediasorter.domain.usecase.sftpserver.ManageExchangeProducerUseCase
@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -104,7 +105,15 @@ sealed interface ExchangeServerStatus {
     }
 }
 
-data class ExchangeServerCard(val entry: DeviceExchangeAccountEntry, val status: ExchangeServerStatus) {
+data class ExchangeServerCard(
+    val entry: DeviceExchangeAccountEntry,
+    val status: ExchangeServerStatus,
+    val isStale: Boolean = false,
+) {
+    val isRevoked: Boolean
+        get() = entry.revoked ||
+            (status is ExchangeServerStatus.Failed && status.message == ExchangeMessage.DEVICE_REVOKED)
+
     val needsSignInAgain: Boolean
         get() = status is ExchangeServerStatus.Failed && ExchangeServerStatus.requiresSignInAgain(status.message)
 
@@ -288,15 +297,23 @@ class MyDevicesViewModel internal constructor(
     private val accountActionState = MutableStateFlow<ExchangeAccountActionState>(ExchangeAccountActionState.Idle)
     private val postSignInBannerState = MutableStateFlow<ExchangePostSignInBanner?>(null)
     private val pendingRemoteControlPromptState = MutableStateFlow(false)
+    private val detailsExpandedState = MutableStateFlow(false)
     private var postSignInInitialized = false
     private var remoteControlPromptShown = false
     private var lastFailureEntryValue: DeviceExchangeAccountEntry? = null
+    internal var nowMs: () -> Long = System::currentTimeMillis
 
     val lastFailureEntry: DeviceExchangeAccountEntry?
         get() = lastFailureEntryValue
 
+    val detailsExpanded: StateFlow<Boolean> = detailsExpandedState.asStateFlow()
+
+    fun toggleDetailsExpanded() {
+        detailsExpandedState.update { !it }
+    }
+
     val cards: StateFlow<List<ExchangeServerCard>> = combine(accounts.entries, statuses) { entries, known ->
-        entries.map { entry -> ExchangeServerCard(entry, known[entry.identity] ?: ExchangeServerStatus.Checking) }
+        buildExchangeServerCards(entries, known, nowMs())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     val messages: Flow<MyDevicesMessage> = messageChannel.receiveAsFlow()
@@ -313,13 +330,40 @@ class MyDevicesViewModel internal constructor(
         personal?.pendingSasApproval ?: MutableStateFlow(null)
 
     val personalState: StateFlow<MyDevicesPersonalUiState> = if (personal != null) {
+        val remoteLogWithGrants = combine(
+            remoteControl.recentLog,
+            remoteControl.grants.onStart { emit(emptyList()) },
+            ::Pair,
+        )
         combine(
             accounts.entries,
             personal.circleStateChanges,
             directoriesByIdentity,
-            remoteControl.recentLog,
-        ) { entries, _, dirs, log ->
-            personal.buildPersonalState(entries, dirs, log)
+            remoteLogWithGrants,
+            statuses,
+        ) { entries, _, dirs, (log, grants), statusMap ->
+            val revoked = revokedIdentitiesOf(entries, statusMap)
+            val unreachable = statusMap.entries
+                .filter { (_, status) -> status is ExchangeServerStatus.Offline }
+                .mapTo(HashSet()) { it.key }
+            val failed = statusMap.entries
+                .filter { (_, status) ->
+                    status is ExchangeServerStatus.Offline || status is ExchangeServerStatus.Failed
+                }
+                .mapTo(HashSet()) { it.key }
+            val pending = entries
+                .filter { entry ->
+                    val status = statusMap[entry.identity]
+                    status == null ||
+                        status is ExchangeServerStatus.Checking ||
+                        (status is ExchangeServerStatus.Online && entry.identity !in dirs)
+                }
+                .mapTo(HashSet()) { it.identity }
+            val grantNames = grants.mapNotNull { grant ->
+                grant.deviceName.trim().takeIf(String::isNotEmpty)?.let { grant.key.deviceId to it }
+            }.toMap()
+            val built = personal.buildPersonalState(entries, dirs, log, revoked, unreachable, pending, failed)
+            built.copy(deviceNamesById = grantNames + built.deviceNamesById)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MyDevicesPersonalUiState())
     } else {
         MutableStateFlow(MyDevicesPersonalUiState())
@@ -338,18 +382,10 @@ class MyDevicesViewModel internal constructor(
         launch {
             observeServerStatus.observeLive().collect { snapshot ->
                 latestManaged = snapshot.streamHealth
-                snapshot.tunnelDirectory?.let { td ->
-                    td.directory?.let { dir ->
-                        val snap = MyDevicesDirectorySnapshot(
-                            devices = dir.devices,
-                            resourceDeviceIds = dir.resources.mapTo(HashSet()) { it.deviceId },
-                        )
-                        directoriesByIdentity.update { it + (td.identity to snap) }
-                    }
-                }
                 applyLiveSnapshotToStatuses(
                     snapshot = snapshot,
                     statuses = statuses,
+                    directoriesByIdentity = directoriesByIdentity,
                     offlineFailures = offlineFailures,
                     refreshJobs = refreshJobs,
                     entriesProvider = { accounts.entries.first() },
@@ -391,6 +427,7 @@ class MyDevicesViewModel internal constructor(
                         entry = entry,
                         observeServerStatus = observeServerStatus,
                         statuses = statuses,
+                        directoriesByIdentity = directoriesByIdentity,
                         offlineFailures = offlineFailures,
                         refresh = { refreshStatus(it) },
                     )
@@ -419,17 +456,20 @@ class MyDevicesViewModel internal constructor(
         observeServerStatus.wakeReconnect()
         viewModelScope.launch {
             accounts.entries.first().forEach { entry ->
+                if (entry.revoked) {
+                    offlineFailures.remove(entry.identity)
+                    statuses.update {
+                        it + (entry.identity to ExchangeServerStatus.Failed(ExchangeMessage.DEVICE_REVOKED))
+                    }
+                    return@forEach
+                }
                 val liveDir = observeServerStatus.currentLiveDirectory(entry.identity)
                 if (liveDir != null) {
                     offlineFailures.remove(entry.identity)
-                    val snap = MyDevicesDirectorySnapshot(
-                        devices = liveDir.devices,
-                        resourceDeviceIds = liveDir.resources.mapTo(HashSet()) { it.deviceId },
-                    )
-                    directoriesByIdentity.update { it + (entry.identity to snap) }
+                    directoriesByIdentity.update { it + (entry.identity to liveDir.toMyDevicesSnapshot()) }
                     statuses.update { it + (entry.identity to ExchangeServerStatus.Online(liveDir.devices.size)) }
                 } else {
-                    refreshStatus(entry, showChecking = statuses.value[entry.identity] == null)
+                    refreshStatus(entry, showChecking = statuses.value[entry.identity] !is ExchangeServerStatus.Online)
                 }
             }
         }
@@ -671,7 +711,7 @@ class MyDevicesViewModel internal constructor(
         viewModelScope.launch {
             when (val call = accounts.revokeDevice(entry, device.deviceId)) {
                 is ExchangeServerCall.Done -> {
-                    post(MyDevicesMessage(R.string.exchange_devices_revoked))
+                    messageChannel.trySend(MyDevicesMessage(R.string.exchange_devices_revoked))
                     var updatedCount: Int? = null
                     devicesState.update { state ->
                         if (state is ExchangeDevicesState.Loaded) {
@@ -723,16 +763,16 @@ class MyDevicesViewModel internal constructor(
                 DeviceExchangeAddressChange.TokenNotMoved ->
                     MyDevicesMessage(R.string.exchange_devices_edit_token_not_moved, staysOnScreen = true)
             }
-            post(message)
+            messageChannel.trySend(message)
         }
     }
 
     fun makeOutgoing(entry: DeviceExchangeAccountEntry) {
         viewModelScope.launch {
             val left = producer.makeOutgoing(entry)
-            post(MyDevicesMessage(R.string.exchange_devices_outgoing_done, listOf(entry.host)))
+            messageChannel.trySend(MyDevicesMessage(R.string.exchange_devices_outgoing_done, listOf(entry.host)))
             if (left == ExchangeProducerLeave.LEFT_LOCALLY) {
-                post(MyDevicesMessage(R.string.exchange_devices_left_locally, staysOnScreen = true))
+                messageChannel.trySend(MyDevicesMessage(R.string.exchange_devices_left_locally, staysOnScreen = true))
             }
         }
     }
@@ -745,39 +785,44 @@ class MyDevicesViewModel internal constructor(
         viewModelScope.launch { accounts.setSyncNotes(entry, enabled) }
     }
 
-    fun remove(entry: DeviceExchangeAccountEntry) {
+    fun remove(entry: DeviceExchangeAccountEntry, forgotten: Boolean = false) {
         viewModelScope.launch {
-            val message = when (accounts.remove(entry)) {
-                DeviceExchangeRemoval.REVOKED -> MyDevicesMessage(R.string.exchange_devices_removed)
-                DeviceExchangeRemoval.FORGOTTEN_LOCALLY ->
-                    MyDevicesMessage(R.string.exchange_devices_removed_locally, staysOnScreen = true)
+            val result = accounts.remove(entry)
+            val message = when {
+                forgotten -> MyDevicesMessage(R.string.exchange_devices_forgotten)
+                result == DeviceExchangeRemoval.REVOKED -> MyDevicesMessage(R.string.exchange_devices_removed)
+                else -> MyDevicesMessage(R.string.exchange_devices_removed_locally, staysOnScreen = true)
             }
             refreshJobs.remove(entry.identity)?.cancel()
             offlineFailures.remove(entry.identity)
+            directoriesByIdentity.update { it - entry.identity }
             statuses.update { it - entry.identity }
-            post(message)
+            messageChannel.trySend(message)
         }
     }
 
     fun connectWatch(entry: DeviceExchangeAccountEntry) {
-        post(MyDevicesMessage(R.string.exchange_devices_watch_progress, isProgress = true))
+        messageChannel.trySend(MyDevicesMessage(R.string.exchange_devices_watch_progress, isProgress = true))
         viewModelScope.launch {
             val outcome = connectWatchToEntry(entry)
             if (outcome == WatchExchangeHandoverOutcome.Enrolled) {
                 refreshStatus(entry)
             }
-            post(mapWatchHandoverMessage(outcome))
+            messageChannel.trySend(mapWatchHandoverMessage(outcome))
         }
     }
 
-    fun removeLinkedDevice(row: LinkedDeviceRowUi) {
+    fun removeLinkedDeviceById(entryIdentity: String, deviceId: String, deviceName: String) {
         val personalUseCase = personal ?: return
         viewModelScope.launch {
-            val entry = accounts.entries.first().firstOrNull { it.identity == row.entryIdentity } ?: return@launch
-            val directory = directoriesByIdentity.value[row.entryIdentity]
-            val ok = withContext(ioDispatcher) { personalUseCase.removeLinkedDevice(entry, row, directory) }
+            val entry = accounts.entries.first().firstOrNull { it.identity == entryIdentity } ?: return@launch
+            val directoryDevices = directoriesByIdentity.value[entryIdentity]?.devices
+                ?: (accounts.directory(entry) as? ExchangeServerCall.Done)?.value?.devices.orEmpty()
+            val ok = withContext(ioDispatcher) {
+                personalUseCase.removeLinkedDevice(entry, deviceId, directoryDevices)
+            }
             if (ok) {
-                post(MyDevicesMessage(R.string.my_devices_device_removed, listOf(row.deviceName)))
+                messageChannel.trySend(MyDevicesMessage(R.string.my_devices_device_removed, listOf(deviceName)))
                 refreshStatus(entry, showChecking = false)
             } else {
                 lastFailureEntryValue = entry
@@ -819,11 +864,7 @@ class MyDevicesViewModel internal constructor(
             val status = when (call) {
                 is ExchangeServerCall.Done -> {
                     offlineFailures.remove(entry.identity)
-                    val snap = MyDevicesDirectorySnapshot(
-                        devices = call.value.devices,
-                        resourceDeviceIds = call.value.resources.mapTo(HashSet()) { it.deviceId },
-                    )
-                    directoriesByIdentity.update { it + (entry.identity to snap) }
+                    directoriesByIdentity.update { it + (entry.identity to call.value.toMyDevicesSnapshot()) }
                     ExchangeServerStatus.Online(call.value.devices.size)
                 }
                 is ExchangeServerCall.Unreachable -> {
@@ -841,10 +882,6 @@ class MyDevicesViewModel internal constructor(
             }
             statuses.update { it + (entry.identity to status) }
         }
-    }
-
-    private fun post(message: MyDevicesMessage) {
-        messageChannel.trySend(message)
     }
 
     private companion object {

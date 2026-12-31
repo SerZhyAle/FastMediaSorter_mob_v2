@@ -1,6 +1,6 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
-import com.sza.fastmediasorter.domain.usecase.streams.StreamMediaKindClassifier
+import com.sza.streams.catalog.StreamMediaKindClassifier
 
 /**
  * Decides how the Cast engine should handle a media source by its path.

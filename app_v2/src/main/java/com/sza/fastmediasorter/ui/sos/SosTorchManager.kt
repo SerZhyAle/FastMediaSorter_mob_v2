@@ -2,7 +2,7 @@ package com.sza.fastmediasorter.ui.sos
 
 import android.content.Context
 import com.sza.fastmediasorter.core.screencapture.gesture.DeviceActionHandler
-import com.sza.fastmediasorter.domain.model.sos.SosMorseCadence
+import com.sza.sos.signal.SosMorseCadence
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +66,7 @@ class SosTorchManager @Inject constructor(
      */
     fun start(context: Context) {
         if (scope != null) return
+        Timber.d("FMSAND-6061: strobe start on sos-signal cadence")
         val running = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineName("sos-strobe"))
         scope = running
         running.launch { runCadence(context) }

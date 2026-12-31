@@ -1,5 +1,9 @@
 package com.sza.fastmediasorter.core.playback.resilience
 
+import com.sza.streams.catalog.StreamAudioFailure
+import com.sza.streams.catalog.StreamFailureClass
+import com.sza.streams.catalog.StreamInlineRetryDecision
+import com.sza.streams.catalog.StreamInlineRetryPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

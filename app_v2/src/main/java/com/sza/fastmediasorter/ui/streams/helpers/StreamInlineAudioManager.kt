@@ -31,8 +31,6 @@ import com.sza.fastmediasorter.core.playback.resilience.StreamEndedRule
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
-import com.sza.fastmediasorter.core.playback.resilience.StreamInlineRetryDecision
-import com.sza.fastmediasorter.core.playback.resilience.StreamInlineRetryPolicy
 import com.sza.fastmediasorter.core.playback.resilience.toDetail
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
@@ -45,6 +43,8 @@ import com.sza.fastmediasorter.ui.player.helpers.StreamDataSourceFactoryProvider
 import com.sza.fastmediasorter.ui.streams.StreamTitleFormatter
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
+import com.sza.streams.catalog.StreamInlineRetryDecision
+import com.sza.streams.catalog.StreamInlineRetryPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import timber.log.Timber
 

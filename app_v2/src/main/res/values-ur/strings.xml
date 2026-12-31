@@ -509,8 +509,8 @@
     <string name="tooltip_destinations_title">منازل</string>
     <string name="tooltip_destinations_message">فائلوں کو تیزی سے ترتیب دینے کے لیے کوئیک سورٹ منازل۔ زیادہ سے زیادہ 30 منازل۔ آسان شناخت کے لیے ہر ایک کا ایک نمبر اور رنگ ہے۔</string>
     <string name="tooltip_touch_zones_title">ٹچ زونز</string>
-    <string name="hint_touch_zone_3zone" formatted="false">کمانڈ پینل موڈ\n\nبائیں 20% - پچھلی فائل\nدرمیان 60% - منتخب کریں / اعمال\nدائیں 20% - اگلی فائل\n\nبند کرنے کے لیے کہیں بھی ٹیپ کریں</string>
-    <string name="hint_touch_zone_media">میڈیا پلے بیک موڈ\n\nٹچ زونز صرف اوپری حصے میں فعال ہیں۔\nنچلا حصہ پلیئر کنٹرولز کے لیے مخصوص ہے۔\n\nبند کرنے کے لیے کہیں بھی ٹیپ کریں</string>
+    <string name="hint_touch_zone_3zone" formatted="false">نیویگیٹ کرنے کا طریقہ\n\nبائیں طرف ٹیپ کریں: پچھلا\nدرمیان میں ٹیپ کریں: کارروائیاں\nدائیں طرف ٹیپ کریں: اگلا\n\nبند کرنے کے لیے کہیں بھی ٹیپ کریں</string>
+    <string name="hint_touch_zone_media">نیویگیٹ کرنے کا طریقہ\n\nاوپر بائیں یا دائیں ٹیپ کریں: پچھلا یا اگلا\nنیچے کی پٹی: پلے بیک کنٹرولز\n\nبند کرنے کے لیے کہیں بھی ٹیپ کریں</string>
     <string name="tooltip_touch_zones_message">فل اسکرین موڈ میں اشاراتی کنٹرول کے لیے 9 پوشیدہ زونز (3×3 گرڈ)۔ بائیں/مرکز/دائیں اور اوپر/درمیان/نیچے کے مجموعے نیویگیشن، فائل آپریشنز، اور پینل کنٹرول جیسے مختلف اعمال کو متحرک کرتے ہیں۔</string>
     <string name="tooltip_safe_mode_title">محفوظ موڈ</string>
     <string name="tooltip_safe_mode_message">تباہ کن کارروائیوں سے پہلے تصدیق کریں۔ فعال ہونے پر ایپ فائلیں حذف یا منتقل کرنے سے پہلے تصدیق مانگتی ہے تاکہ غیر ارادی طور پر ڈیٹا ضائع نہ ہو۔</string>
@@ -824,8 +824,6 @@
     <string name="error_folder_not_writable">منتخب کردہ فولڈر لکھنے کے قابل نہیں ہے۔ کوئی دوسرا مقام منتخب کریں۔</string>
     <string name="select_folder_network_hint">اس نیٹ ورک ریسورس سے فائلیں کاپی/منتقل کرنے کے لیے مقامی فولڈر منتخب کریں</string>
     <string name="msg_image_edit_completed">تصویر میں ترمیم مکمل ہو گئی</string>
-    <string name="error_image_load_failed">تصویر لوڈ نہیں ہو سکی۔</string>
-    <string name="error_gif_load_failed">GIF لوڈ نہیں ہو سکی۔</string>
     <string name="msg_failed_reload_image">تصویر دوبارہ لوڈ نہیں ہو سکی۔</string>
     <string name="msg_gif_extracting">فریمز نکالے جا رہے ہیں..</string>
     <string name="msg_gif_extract_success">%1$d فریمز ڈاؤن لوڈز میں محفوظ ہو گئے</string>
@@ -1533,6 +1531,7 @@
     <string name="ext_status_installed">انسٹال شدہ</string>
     <string name="ext_status_available">دستیاب</string>
     <string name="ext_status_downloading">ڈاؤن لوڈ ہو رہا ہے</string>
+    <string name="ext_status_waiting_for_network">نیٹ ورک کا انتظار ہے..</string>
     <string name="ext_status_failed">ناکام</string>
     <string name="ext_downloading_progress">ڈاؤن لوڈ ہو رہا ہے: %d%%</string>
     <string name="ext_ocr_engines_title">OCR انجن</string>
@@ -4046,7 +4045,6 @@
     <string name="sort_short_date_taken_desc">لینے کی تاریخ ↓</string>
     <string name="sort_short_random">بے ترتیب</string>
     <string name="browse_title_selected_count">%1$d منتخب</string>
-    <string name="browse_breadcrumb_root">روٹ</string>
     <string name="settings_sftp_server_failure_local_network">سرور کو آپ کے مقامی نیٹ ورک کے آلات تک رسائی درکار ہے - اس کی اجازت دیں، پھر سرور دوبارہ آن کریں</string>
     <string name="error_companion_unreachable">PC پر شیئر کردہ فولڈر تک رسائی نہیں ہو سکی۔ یقینی بنائیں کہ کمپیوٹر آن ہے اور یہ فولڈر شیئر کر رہا ہے۔ دوسرے نیٹ ورک سے جڑنے کے لیے PC پر Share Manager میں کہیں سے بھی رسائی آن کریں۔</string>
     <string name="error_companion_channel_local_network">اگر PC کا پتہ بدل گیا ہے تو ایپ اسے اس Wi-Fi پر نہیں ڈھونڈ سکتی: مقامی نیٹ ورک کے آلات تک رسائی کی اجازت نہیں ہے۔ ایپ کی اجازتوں میں اس کی اجازت دیں۔</string>
@@ -4144,7 +4142,7 @@
     <string name="streams_resume">جاری رکھیں</string>
     <string name="streams_paused">رکا ہوا</string>
     <string name="streams_unavailable_refused_message">\"%1$s\" کو اس کے سرور نے مسترد کر دیا۔</string>
-    <string name="streams_unavailable_certificate_message">\"%1$s\" اس آلے کی سیکیورٹی جانچ پاس نہیں کر سکا۔</string>
+    <string name="streams_unavailable_certificate_message">\"%1$s\" اس آلے کی سیکیورٹی جانچ میں کامیاب نہیں ہو سکا۔ پہلے اس آلے پر تاریخ اور وقت چیک کریں، پھر اسٹریم لنک چیک کریں۔</string>
     <string name="companion_import_no_access_path_error">اس فائل کا کوئی ایسا پتہ نہیں جس سے ایپ براہِ راست جڑ سکے۔ بھیجنے والے سے کہیں کہ اسے مقامی یا فارورڈ کیے گئے پتے کے ساتھ دوبارہ شیئر کرے۔</string>
     <string name="companion_share_unpinned_error">شیئر کرنے سے پہلے ایک بار اس سرور سے جڑیں - ایپ کو اس کی تصدیق شدہ کلید درکار ہے۔</string>
     <string name="perm_rationale_access_coarse_location">تخمینی مقام ایپ میں آپ کی لی گئی تصاویر میں کوآرڈینیٹس لکھنے کے لیے استعمال ہوتا ہے۔ تصویر شیئر کرنے پر کوآرڈینیٹس ساتھ جاتے ہیں۔ ایپ خود انہیں کہیں نہیں بھیجتی۔</string>
@@ -4195,7 +4193,7 @@
     <string name="wear_face_slot_behavior_shortcut">آئیکن دکھاتا ہے - ٹیپ کرنے سے یہ اسکرین واچ پر کھلتی ہے</string>
     <string name="wear_face_slot_behavior_favourites_count">آئیکن اور تعداد دکھاتا ہے - ٹیپ کرنے سے پسندیدہ کھلتا ہے</string>
     <string name="wear_face_slot_behavior_last_resource">آئیکن اور نام دکھاتا ہے - ٹیپ کرنے سے آخری وسیلہ یا اسٹریم کھلتا ہے</string>
-    <string name="wear_face_slot_behavior_now_playing">آئیکن اور ٹریک کا عنوان دکھاتا ہے - ٹیپ کرنے سے واچ ایپ کی ہوم اسکرین کھلتی ہے</string>
+    <string name="wear_face_slot_behavior_now_playing">آئیکن اور ٹریک کا عنوان دکھاتا ہے - ٹیپ کرنے سے گھڑی پر موجودہ اسٹریم یا فائل کھلتی ہے، نہ ہو تو واچ ایپ کی ہوم اسکرین کھلتی ہے</string>
     <string name="wear_face_slot_behavior_system_readout">آئیکن اور لائیو قدر دکھاتا ہے - ٹیپ پر کوئی عمل نہیں</string>
     <string name="wear_face_slot_behavior_next_alarm">آئیکن اور الارم کا وقت دکھاتا ہے - ٹیپ کرنے سے سسٹم الارم کھلتے ہیں</string>
     <string name="wear_face_slot_behavior_system_screen">آئیکن دکھاتا ہے - ٹیپ کرنے سے سسٹم گھڑی کی اسکرین کھلتی ہے</string>
@@ -5152,4 +5150,22 @@
     <string name="stream_marks_reconnect">یہ سرور چینل سنک آنے سے پہلے منسلک ہوا تھا۔ میرے آلات میں وہی لاگ ان دوبارہ منسلک کریں: آلہ برقرار رہے گا اور اسے اجازت مل جائے گی۔</string>
     <string name="wear_stream_pins_push_own_sync">نہیں بھیجا گیا: گھڑی اپنے سٹریم نشانات اپنے ہی سرور کے ذریعے سنک کرتی ہے۔</string>
     <string name="notes_sync_status_synced_generic">سنک ہو گیا</string>
+    <string name="exchange_standard_settings_no_groups">ترتیبات کا کم از کم ایک گروپ منتخب کریں۔</string>
+    <string name="exchange_standard_settings_save_confirm_title">معیاری کے طور پر محفوظ کریں؟</string>
+    <string name="exchange_standard_settings_save_confirm_message">اس سے ایکسچینج سرور پر موجود پچھلا معیار ان گروپس سے بدل جائے گا:\n\n%1$s</string>
+    <string name="exchange_standard_settings_read_confirm_title">معیاری لوڈ کریں؟</string>
+    <string name="exchange_standard_settings_read_confirm_message">اس سے ان گروپس کے لیے اس آلے پر آپ کی موجودہ ترتیبات بدل جائیں گی:\n\n%1$s</string>
+    <string name="broadcast_failed_camera">اس آلے میں کوئی قابلِ استعمال کیمرا نہیں ہے۔ اس کے بجائے صرف آڈیو نشریہ استعمال کریں۔</string>
+    <string name="webview_unavailable">ویب ویو دستیاب نہیں ہے۔ Android System WebView کو فعال یا اپ ڈیٹ کریں۔</string>
+    <string name="delivery_state_no_space">کافی خالی جگہ نہیں ہے۔ کچھ اسٹوریج خالی کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="broadcast_permission_microphone_background_required">پس منظر میں کیمرا آن رکھنے کے لیے لائیو نشریات کو مائیکروفون تک رسائی درکار ہے</string>
+    <string name="undo_snackbar_copied_single">کاپی ہو گیا: %1$s۔</string>
+    <string name="undo_snackbar_moved_single">منتقل ہو گیا: %1$s۔</string>
+    <string name="undo_snackbar_deleted_single">حذف ہو گیا: %1$s۔</string>
+    <string name="undo_snackbar_renamed_single">نام تبدیل ہو گیا: %1$s۔</string>
+    <string name="filter_show_system_folders">سسٹم فولڈرز دکھائیں</string>
+    <string name="launcher_reset_scroll_more_hint">پیش منظر دیکھنے کے لیے نیچے اسکرول کریں</string>
+    <string name="launcher_gadget_speed_tap_to_enable">GPS فعال کرنے کے لیے ٹیپ کریں</string>
+    <string name="transfer_dates_not_kept_remote">فائل کی تاریخیں برقرار نہیں رہیں - ریموٹ سرور فائل کے اوقات مقرر کرنے کی سہولت نہیں دیتا۔</string>
+    <string name="transfer_dates_not_kept_local">فائل کی تاریخیں برقرار نہیں رہیں - Android اسٹوریج انہیں یہاں تبدیل کرنے کی اجازت نہیں دیتا۔</string>
 </resources>

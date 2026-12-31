@@ -127,12 +127,13 @@ class StreamsControlsPlacementManager(
 
     private fun canFitInToolbar(): Boolean {
         val host = toolbar ?: return false
-        if (host.width <= 0 || host.isLayoutRequested || observedMenuView?.isLayoutRequested == true) {
-            return isInToolbar && host.width > 0
+        return if (host.width <= 0 || host.isLayoutRequested || observedMenuView?.isLayoutRequested == true) {
+            isInToolbar && host.width > 0
+        } else {
+            val clearance = controls.resources.getDimensionPixelSize(R.dimen.margin_medium)
+            val available = host.width - host.paddingLeft - host.paddingRight - nonHostToolbarWidth(host) - clearance
+            desiredHorizontalControlsWidth() <= available
         }
-        val clearance = controls.resources.getDimensionPixelSize(R.dimen.margin_medium)
-        val available = host.width - host.paddingLeft - host.paddingRight - nonHostToolbarWidth(host) - clearance
-        return desiredHorizontalControlsWidth() <= available
     }
 
     private fun nonHostToolbarWidth(host: ViewGroup): Int {

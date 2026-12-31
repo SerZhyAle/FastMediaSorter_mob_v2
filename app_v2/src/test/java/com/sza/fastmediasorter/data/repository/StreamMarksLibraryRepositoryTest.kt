@@ -17,8 +17,8 @@ import com.sza.fastmediasorter.domain.streams.marks.StreamMarksState
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksSyncRecord
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksSyncRun
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksWriter
-import com.sza.fastmediasorter.domain.usecase.streams.StreamMediaKindClassifier
 import com.sza.fastmediasorter.testing.InMemoryRoomRule
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin

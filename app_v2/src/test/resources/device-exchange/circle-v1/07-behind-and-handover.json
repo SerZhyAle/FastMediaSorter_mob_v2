@@ -1,0 +1,669 @@
+{
+  "contract": "DEVICE-EXCHANGE",
+  "version": "1.57",
+  "section": "79",
+  "items": [
+    "JW",
+    "JX",
+    "JY",
+    "JZ"
+  ],
+  "note": "Synthetic test-only keys (00-test-devices.json) and circle secrets. Never use them in production.",
+  "circleId": "24Ns3GBEVMb94CSQCJMrog",
+  "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+  "behind": {
+    "caseIds": [
+      "C17",
+      "C19"
+    ],
+    "remoteControlCases": [
+      "R50",
+      "R52"
+    ],
+    "cases": [
+      {
+        "name": "two-on-old-epoch-one-ahead-first",
+        "localDeviceId": "AKk0ezqEzqIl49NMi8S2bg",
+        "localEpoch": 1,
+        "localCircleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+        "localRemovedDeviceIds": [],
+        "directory": [
+          {
+            "deviceId": "cvICdUgbsDuahhItEKwSOg",
+            "name": "dev-pc-a",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 2,
+              "tag": "qt37SASzRB1SfYjBvKEIGk9z48N9O8GsoTi0HKeKuS0"
+            }
+          },
+          {
+            "deviceId": "AKk0ezqEzqIl49NMi8S2bg",
+            "name": "dev-phone-b",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+            }
+          },
+          {
+            "deviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+            "name": "dev-tablet-c",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BCDGKmv3xM75_tGAMGto-qow3O6mtinTSaWdj4nQf5ejOACT4av0jTN3gdgMcQlcPhOYy6OBwFs1LqI_1q9rHfk"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "bSykXU2jAZuJQnfAlsb0kfQACoGn1tiRhkCw62A2-2A"
+            }
+          }
+        ],
+        "expected": {
+          "verifiedPeersAtLocalEpoch": 1,
+          "behind": true,
+          "relinkNote": true,
+          "mayGiveSecret": false
+        }
+      },
+      {
+        "name": "two-on-old-epoch-one-ahead-second",
+        "localDeviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+        "localEpoch": 1,
+        "localCircleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+        "localRemovedDeviceIds": [],
+        "directory": [
+          {
+            "deviceId": "cvICdUgbsDuahhItEKwSOg",
+            "name": "dev-pc-a",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 2,
+              "tag": "qt37SASzRB1SfYjBvKEIGk9z48N9O8GsoTi0HKeKuS0"
+            }
+          },
+          {
+            "deviceId": "AKk0ezqEzqIl49NMi8S2bg",
+            "name": "dev-phone-b",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+            }
+          },
+          {
+            "deviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+            "name": "dev-tablet-c",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BCDGKmv3xM75_tGAMGto-qow3O6mtinTSaWdj4nQf5ejOACT4av0jTN3gdgMcQlcPhOYy6OBwFs1LqI_1q9rHfk"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "bSykXU2jAZuJQnfAlsb0kfQACoGn1tiRhkCw62A2-2A"
+            }
+          }
+        ],
+        "expected": {
+          "verifiedPeersAtLocalEpoch": 1,
+          "behind": true,
+          "relinkNote": true,
+          "mayGiveSecret": false
+        }
+      },
+      {
+        "name": "ahead-peer-offline",
+        "localDeviceId": "AKk0ezqEzqIl49NMi8S2bg",
+        "localEpoch": 1,
+        "localCircleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+        "localRemovedDeviceIds": [],
+        "directory": [
+          {
+            "deviceId": "cvICdUgbsDuahhItEKwSOg",
+            "name": "dev-pc-a",
+            "online": false,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 2,
+              "tag": "qt37SASzRB1SfYjBvKEIGk9z48N9O8GsoTi0HKeKuS0"
+            }
+          },
+          {
+            "deviceId": "AKk0ezqEzqIl49NMi8S2bg",
+            "name": "dev-phone-b",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+            }
+          },
+          {
+            "deviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+            "name": "dev-tablet-c",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BCDGKmv3xM75_tGAMGto-qow3O6mtinTSaWdj4nQf5ejOACT4av0jTN3gdgMcQlcPhOYy6OBwFs1LqI_1q9rHfk"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "bSykXU2jAZuJQnfAlsb0kfQACoGn1tiRhkCw62A2-2A"
+            }
+          }
+        ],
+        "expected": {
+          "verifiedPeersAtLocalEpoch": 1,
+          "behind": true,
+          "relinkNote": true,
+          "mayGiveSecret": false
+        }
+      },
+      {
+        "name": "current-member-while-every-peer-is-behind",
+        "localDeviceId": "cvICdUgbsDuahhItEKwSOg",
+        "localEpoch": 2,
+        "localCircleSecret": "ndrW8juXDFq-GvobolWudph655wG-2hMLy1V9bxtCIk",
+        "localRemovedDeviceIds": [],
+        "directory": [
+          {
+            "deviceId": "cvICdUgbsDuahhItEKwSOg",
+            "name": "dev-pc-a",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 2,
+              "tag": "qt37SASzRB1SfYjBvKEIGk9z48N9O8GsoTi0HKeKuS0"
+            }
+          },
+          {
+            "deviceId": "AKk0ezqEzqIl49NMi8S2bg",
+            "name": "dev-phone-b",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+            }
+          },
+          {
+            "deviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+            "name": "dev-tablet-c",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BCDGKmv3xM75_tGAMGto-qow3O6mtinTSaWdj4nQf5ejOACT4av0jTN3gdgMcQlcPhOYy6OBwFs1LqI_1q9rHfk"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "bSykXU2jAZuJQnfAlsb0kfQACoGn1tiRhkCw62A2-2A"
+            }
+          }
+        ],
+        "expected": {
+          "verifiedPeersAtLocalEpoch": 0,
+          "behind": false,
+          "relinkNote": false,
+          "mayGiveSecret": true
+        }
+      },
+      {
+        "name": "higher-epoch-only-on-a-removed-device",
+        "localDeviceId": "AKk0ezqEzqIl49NMi8S2bg",
+        "localEpoch": 1,
+        "localCircleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+        "localRemovedDeviceIds": [
+          "7mcPz3ssh_n8B6a0ZGvDbA"
+        ],
+        "directory": [
+          {
+            "deviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+            "name": "dev-removed-d",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 2,
+              "tag": "nTo9TrWAWWZHy5Th_BskOhCv7zdH_zec31xB-EbjT6s"
+            }
+          },
+          {
+            "deviceId": "AKk0ezqEzqIl49NMi8S2bg",
+            "name": "dev-phone-b",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+            }
+          },
+          {
+            "deviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+            "name": "dev-tablet-c",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BCDGKmv3xM75_tGAMGto-qow3O6mtinTSaWdj4nQf5ejOACT4av0jTN3gdgMcQlcPhOYy6OBwFs1LqI_1q9rHfk"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "bSykXU2jAZuJQnfAlsb0kfQACoGn1tiRhkCw62A2-2A"
+            }
+          }
+        ],
+        "expected": {
+          "verifiedPeersAtLocalEpoch": 1,
+          "behind": false,
+          "relinkNote": false,
+          "mayGiveSecret": true
+        }
+      },
+      {
+        "name": "higher-epoch-only-in-another-circle",
+        "localDeviceId": "AKk0ezqEzqIl49NMi8S2bg",
+        "localEpoch": 1,
+        "localCircleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+        "localRemovedDeviceIds": [],
+        "directory": [
+          {
+            "deviceId": "DaP7AuPtUOWsR-lfmbYisg",
+            "name": "dev-rogue-server",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BHhH2wXzk95qCFjuLBy0n3uYA2r1g4ZMS2jL0bYOc_Cxg-v_6GFgqgGTQtbgHY5xpFaWkWXbAwd7HOHxNJBDCLI"
+            },
+            "circle": {
+              "v": 1,
+              "id": "22Mjmton9nxbanWMaJyTJA",
+              "epoch": 5,
+              "tag": "Y969yJ5-mb81hXgHKOQ3S0QvQkrX0A55zb2ofNPSPhk"
+            }
+          },
+          {
+            "deviceId": "AKk0ezqEzqIl49NMi8S2bg",
+            "name": "dev-phone-b",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+            }
+          },
+          {
+            "deviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+            "name": "dev-tablet-c",
+            "online": true,
+            "capabilities": [
+              "e2e-v1",
+              "circle-v1"
+            ],
+            "e2eKey": {
+              "v": 1,
+              "kem": "BCDGKmv3xM75_tGAMGto-qow3O6mtinTSaWdj4nQf5ejOACT4av0jTN3gdgMcQlcPhOYy6OBwFs1LqI_1q9rHfk"
+            },
+            "circle": {
+              "v": 1,
+              "id": "24Ns3GBEVMb94CSQCJMrog",
+              "epoch": 1,
+              "tag": "bSykXU2jAZuJQnfAlsb0kfQACoGn1tiRhkCw62A2-2A"
+            }
+          }
+        ],
+        "expected": {
+          "verifiedPeersAtLocalEpoch": 1,
+          "behind": false,
+          "relinkNote": false,
+          "mayGiveSecret": true
+        }
+      }
+    ]
+  },
+  "handover": {
+    "caseId": "C18",
+    "remoteControlCase": "R51",
+    "joinerDeviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+    "directory": [
+      {
+        "deviceId": "cvICdUgbsDuahhItEKwSOg",
+        "name": "dev-pc-a",
+        "online": true,
+        "capabilities": [
+          "e2e-v1",
+          "circle-v1"
+        ],
+        "e2eKey": {
+          "v": 1,
+          "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE"
+        },
+        "circle": {
+          "v": 1,
+          "id": "24Ns3GBEVMb94CSQCJMrog",
+          "epoch": 3,
+          "tag": "JNQ7KR5Sf-t2xLiD2QR5zIksu3GQH_yP9ehRvgKzefI"
+        }
+      },
+      {
+        "deviceId": "AKk0ezqEzqIl49NMi8S2bg",
+        "name": "dev-phone-b",
+        "online": true,
+        "capabilities": [
+          "e2e-v1",
+          "circle-v1"
+        ],
+        "e2eKey": {
+          "v": 1,
+          "kem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo"
+        },
+        "circle": {
+          "v": 1,
+          "id": "24Ns3GBEVMb94CSQCJMrog",
+          "epoch": 1,
+          "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+        }
+      },
+      {
+        "deviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+        "name": "dev-tablet-c",
+        "online": true,
+        "capabilities": [
+          "e2e-v1",
+          "circle-v1"
+        ],
+        "e2eKey": {
+          "v": 1,
+          "kem": "BCDGKmv3xM75_tGAMGto-qow3O6mtinTSaWdj4nQf5ejOACT4av0jTN3gdgMcQlcPhOYy6OBwFs1LqI_1q9rHfk"
+        }
+      }
+    ],
+    "answers": [
+      {
+        "inviterDeviceId": "AKk0ezqEzqIl49NMi8S2bg",
+        "inviterKem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo",
+        "linkId": "tUKiNVP8b9Y4nsRpz2fSYw",
+        "context": "circle-join:tUKiNVP8b9Y4nsRpz2fSYw",
+        "box": {
+          "v": 1,
+          "from": "AKk0ezqEzqIl49NMi8S2bg",
+          "fromKey": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo",
+          "n": "IA2DfEmNeATBxtU1",
+          "ct": "j4g4vASPo9ofumgfgwu7V7P5Y0GAwT_D1tI3WJCbHOsxVY8khVyFGU77D3SCmHNdnSZ3NO8Ekm8Xyw9lCoLgT0aS_fcVtfMdU7v5XSxdOgP7pm1fx7jhnUN_gB5sxSSqsoGBBaN5DRAGuQ3WAcKvFkmuKeXIiUM48Y-bULRC4OonkOF3Tn_tU_49Pg60B0YIwG-pAvk9GiPQeel42QqPYnlYyywL_Tv1dhQs3SQc9PlirttTeE9xaXr_s-5qF9e4Ho7rlayLwls9p_9SVghaEoF_xK1L1lU",
+          "keys": [
+            {
+              "to": "C20Vfo8GTwPCaJScr6UgGQ",
+              "enc": "BAgpYvR8LsQn4YJXR8gLugB1Y2x-aAifpwIqFlDCrYhDeI92l6Ae91OmEMnK6gAxSpKhqRcvV3RKh_Zi6m5-Hl4",
+              "wk": "hSwtEpw4HPPkFswWzwpWQV1qObZEYM5nMbd_yJiKV36yiXfWqQBVQ4dqDbPagJtd"
+            }
+          ]
+        },
+        "expectedClearPayload": {
+          "v": 1,
+          "linkId": "tUKiNVP8b9Y4nsRpz2fSYw",
+          "method": "local",
+          "circleId": "24Ns3GBEVMb94CSQCJMrog",
+          "epoch": 1,
+          "circleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+          "issuedAt": "2026-12-29T16:00:00Z"
+        }
+      },
+      {
+        "inviterDeviceId": "cvICdUgbsDuahhItEKwSOg",
+        "inviterKem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+        "linkId": "a89wwvNqFhOXNmLvGbzgoQ",
+        "context": "circle-join:a89wwvNqFhOXNmLvGbzgoQ",
+        "box": {
+          "v": 1,
+          "from": "cvICdUgbsDuahhItEKwSOg",
+          "fromKey": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+          "n": "WbM1y4bBxd4d75cR",
+          "ct": "TSQMk3yv9ZXETiUgoNj2cAf7Y58gwRiyGZ53bUF7vookIqnI3SsIt0z1mZzc7VCfeonN8O9Z4LjHqcGm51KuphXVn9OjyZkHQjs4wHXf7pOET3eLXB6hU7iNF1BKFvF3ozb98cZutUtznnTTwQapOQI34LZ4FypUazOszJSx5wBVYHb2i7om3OnXIMPLrzewiDEzLGOEMvHRQ-IJXqNzS9T8PEqJ8e8G58hGuimfOabpUf27_-UDtGlfEuyeJQrkcrOQ8kX_h3AQQXgD_NZUpBA9wfexqGg",
+          "keys": [
+            {
+              "to": "C20Vfo8GTwPCaJScr6UgGQ",
+              "enc": "BAUz-yCftLqVlUFXXRu38YSJLgdKcuhEbRoUhB6Mp-8QY30IkO_JUo2_jW3Zunz9GhizQWHG62XS1CZSXHbyK2M",
+              "wk": "kenR0WgOXFGvR3N70c-vqwcjw0FSRBWOeSBRMaLO0l1LYyfHDjqTVlSljSDO-BAc"
+            }
+          ]
+        },
+        "expectedClearPayload": {
+          "v": 1,
+          "linkId": "a89wwvNqFhOXNmLvGbzgoQ",
+          "method": "local",
+          "circleId": "24Ns3GBEVMb94CSQCJMrog",
+          "epoch": 3,
+          "circleSecret": "ZANTEJ-6aKoLkU7sNbRqv3FAd5VW8LFdgJkfzK92Au4",
+          "issuedAt": "2026-12-29T16:00:00Z"
+        }
+      }
+    ],
+    "orders": [
+      {
+        "name": "dropped-out-answers-first",
+        "order": [
+          "AKk0ezqEzqIl49NMi8S2bg",
+          "cvICdUgbsDuahhItEKwSOg"
+        ],
+        "expectedAcceptedInviterDeviceId": "cvICdUgbsDuahhItEKwSOg",
+        "expectedEpoch": 3
+      },
+      {
+        "name": "current-answers-first",
+        "order": [
+          "cvICdUgbsDuahhItEKwSOg",
+          "AKk0ezqEzqIl49NMi8S2bg"
+        ],
+        "expectedAcceptedInviterDeviceId": "cvICdUgbsDuahhItEKwSOg",
+        "expectedEpoch": 3
+      },
+      {
+        "name": "only-dropped-out-answers",
+        "order": [
+          "AKk0ezqEzqIl49NMi8S2bg"
+        ],
+        "expectedAcceptedInviterDeviceId": null,
+        "expectedEpoch": null
+      }
+    ]
+  },
+  "olderBuildEnroll": {
+    "caseId": "C20",
+    "remoteControlCase": "R53",
+    "deviceId": "AKk0ezqEzqIl49NMi8S2bg",
+    "otherMemberDeviceId": "cvICdUgbsDuahhItEKwSOg",
+    "storedBefore": {
+      "capabilities": [
+        "e2e-v1",
+        "circle-v1"
+      ],
+      "circle": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 1,
+        "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+      }
+    },
+    "steps": [
+      {
+        "name": "older-build-enrolls",
+        "frame": "enroll",
+        "capabilities": [
+          "e2e-v1"
+        ],
+        "expectedStoredCircle": {
+          "v": 1,
+          "id": "24Ns3GBEVMb94CSQCJMrog",
+          "epoch": 1,
+          "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+        },
+        "expectedVerifiedMember": false,
+        "expectedRelinkNoteOnOtherMember": false
+      },
+      {
+        "name": "newer-build-returns",
+        "frame": "enroll",
+        "capabilities": [
+          "e2e-v1",
+          "circle-v1"
+        ],
+        "expectedStoredCircle": {
+          "v": 1,
+          "id": "24Ns3GBEVMb94CSQCJMrog",
+          "epoch": 1,
+          "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+        },
+        "expectedVerifiedMember": true,
+        "expectedRelinkNoteOnOtherMember": false
+      },
+      {
+        "name": "person-leaves",
+        "frame": "circle-record-put",
+        "capabilities": [
+          "e2e-v1",
+          "circle-v1"
+        ],
+        "circle": null,
+        "expectedStoredCircle": null,
+        "expectedVerifiedMember": false,
+        "expectedRelinkNoteOnOtherMember": false
+      }
+    ]
+  }
+}

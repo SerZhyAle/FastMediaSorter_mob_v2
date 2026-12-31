@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.local.db.CryptoHelper
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.exceptions.LocalNetworkPermissionDeniedException
@@ -21,6 +22,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /** Use case for SMB/CIFS, SFTP and FTP network operations */
@@ -34,6 +36,9 @@ class SmbOperationsUseCase @Inject constructor(
     // S0473: usage-statistics sink. Fire-and-forget; no-ops when collection is disabled.
     private val statsSink: StatsSink
 ) {
+    // The exchange directory re-checks every address on each update; a Keystore decryption per check costs far more
+    // than the row read, so a secret already found equal is not decrypted again while its ciphertext stays.
+    private val matchedSecrets = ConcurrentHashMap<String, StoredSecret>()
     
     /** Test SMB connection with given credentials */
     suspend fun testConnection(
@@ -386,25 +391,44 @@ class SmbOperationsUseCase @Inject constructor(
     ): Result<String> = withContext(ioDispatcher) {
         try {
             val existingCredentials = findSameUserRow(TYPE_SFTP, host, port, username)
+            val legacyPlaintextKey = existingCredentials != null &&
+                NetworkCredentialsEntity.isPlaintextSshPrivateKey(existingCredentials.sshPrivateKey)
+            val unchangedId = if (existingCredentials != null && privateKey == null && !legacyPlaintextKey) {
+                existingCredentials.credentialId.takeIf { holdsSecret(existingCredentials, password) }
+            } else {
+                null
+            }
 
-            if (existingCredentials != null) {
-                Timber.d("saveSftpCredentials: Updating existing credentials for $host:$port (id=${existingCredentials.credentialId})")
+            if (unchangedId != null) {
+                Result.success(unchangedId)
+            } else if (existingCredentials != null) {
+                Timber.d(
+                    "saveSftpCredentials: Updating existing credentials for $host:$port " +
+                        "(id=${existingCredentials.credentialId})"
+                )
                 // S0987: non-destructive merge on a host:port credential collision (shared one-row model,
                 // narrowed by S5186 to the same user).
                 // Never null an existing SSH key or clobber a stored secret with a blank - create/import
                 // callers that omit a field must not destroy the field the existing credential already holds.
-                val mergedPrivateKey = privateKey ?: existingCredentials.sshPrivateKey
+                val mergedPrivateKey = if (privateKey != null) {
+                    CryptoHelper.encrypt(privateKey)
+                        ?: return@withContext Result.failure(
+                            IllegalStateException("Failed to encrypt SSH private key")
+                        )
+                } else {
+                    NetworkCredentialsEntity.encryptSshPrivateKeyIfPlaintext(
+                        existingCredentials.sshPrivateKey
+                    )
+                }
                 val mergedEncryptedPassword = when {
                     // Key-auth save: encryptedPassword carries the passphrase for the freshly provided key.
-                    privateKey != null ->
-                        com.sza.fastmediasorter.data.local.db.CryptoHelper.encrypt(password) ?: ""
+                    privateKey != null -> CryptoHelper.encrypt(password) ?: ""
                     // Existing key cred (key wins at connect): keep its passphrase, drop the incoming
                     // password - it would never be used and would corrupt the key's passphrase slot.
                     existingCredentials.sshPrivateKey != null -> existingCredentials.encryptedPassword
                     // Password cred: a blank must not clobber the stored password; an explicit one updates.
                     password.isBlank() -> existingCredentials.encryptedPassword
-                    else -> com.sza.fastmediasorter.data.local.db.CryptoHelper.encrypt(password)
-                        ?: existingCredentials.encryptedPassword
+                    else -> CryptoHelper.encrypt(password) ?: existingCredentials.encryptedPassword
                 }
                 val updatedEntity = existingCredentials.copy(
                     username = username,
@@ -427,6 +451,11 @@ class SmbOperationsUseCase @Inject constructor(
                     shareName = null, // Not used for SFTP
                     sshPrivateKey = privateKey // SSH private key (encrypted)
                 )
+                if (privateKey != null && entity.sshPrivateKey == null) {
+                    return@withContext Result.failure(
+                        IllegalStateException("Failed to encrypt SSH private key")
+                    )
+                }
                 
                 credentialsRepository.insert(entity)
                 Result.success(credentialId)
@@ -656,7 +685,7 @@ class SmbOperationsUseCase @Inject constructor(
                         port = credentials.port,
                         username = credentials.username,
                         password = credentials.password,
-                        privateKey = credentials.sshPrivateKey,
+                        privateKey = credentials.decryptedSshPrivateKey,
                         expectedFingerprint = hostKeyFingerprint
                     )
                     val files = sftpClient.listFiles(connectionInfo, remotePath).getOrDefault(emptyList())
@@ -723,7 +752,7 @@ class SmbOperationsUseCase @Inject constructor(
                         port = credentials.port,
                         username = credentials.username,
                         password = credentials.password,
-                        privateKey = credentials.sshPrivateKey,
+                        privateKey = credentials.decryptedSshPrivateKey,
                         expectedFingerprint = hostKeyFingerprint
                     )
                     trashFolders.forEach { folderName ->
@@ -753,6 +782,21 @@ class SmbOperationsUseCase @Inject constructor(
         }
     }
     
+    /**
+     * True when saving [password] into [stored] would change nothing under the S0987 merge. The ciphertext differs
+     * on every encryption, so the stored secret is compared decrypted; an unreadable one counts as changed.
+     */
+    private fun holdsSecret(stored: NetworkCredentialsEntity, password: String): Boolean {
+        if (stored.sshPrivateKey != null || password.isBlank()) return true
+        val secret = StoredSecret(stored.encryptedPassword, password)
+        val same = matchedSecrets[stored.credentialId] == secret ||
+            CryptoHelper.decrypt(stored.encryptedPassword) == password
+        if (same) matchedSecrets[stored.credentialId] = secret
+        return same
+    }
+
+    private data class StoredSecret(val encrypted: String, val plain: String)
+
     /**
      * S5186: a save on a known server reuses a row only for the same user. Every row of the server is
      * searched, because the first one may belong to another resource whose user must not be rewritten.

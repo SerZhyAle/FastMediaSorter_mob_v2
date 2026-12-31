@@ -401,7 +401,14 @@ object LauncherGridGeometry {
      * previous one rather than at the column it is stored at. Every other cell reports its stored
      * column here, so callers read one field and never have to know which case they are in.
      */
-    data class RenderedCell(val item: LauncherCellUi, val renderRow: Int, val renderCol: Int)
+    data class RenderedCell(
+        val item: LauncherCellUi,
+        val renderRow: Int,
+        val renderCol: Int,
+        val packedSlotIndex: Int = 0,
+        val packedSlotCount: Int = 0,
+        val isFoldedDrawer: Boolean = false,
+    )
 
     /**
      * S1428: the desktop as it is drawn - every cell inside a collapsed section dropped, everything
@@ -423,7 +430,9 @@ object LauncherGridGeometry {
         collapsedSections: Set<String>,
         columns: Int,
     ): List<RenderedCell> {
-        val stored = cells.map { it.cell }
+        // FMSAND-6142: seat overflowing unsectioned head cells at draw time so a transient narrow
+        // column count never permanently rewrites stored anchors.
+        val stored = LauncherCellSeating.seatUnsectioned(cells.map { it.cell }, columns)
         val headerRows = LauncherSectionMembership.headerRows(stored)
         val collapsedHeaderRows = collapsedHeaderRowsOf(stored, collapsedSections)
         val drawnRowOf = { cell: LauncherCell ->
@@ -449,16 +458,21 @@ object LauncherGridGeometry {
             columns = columns,
             renderRowOf = drawnRowOf,
         )
-        return cells.mapNotNull { item ->
-            val drawnRow = drawnRowOf(item.cell) ?: return@mapNotNull null
-            val packedPosition = packed[item.cell.target]
-                ?.takeIf { item.cell.kind == LauncherCellKind.SECTION }
-            val owner = LauncherSectionMembership.ownerOf(item.cell, sections)
+        return cells.mapIndexedNotNull { index, item ->
+            val seatedCell = stored[index]
+            val drawnRow = drawnRowOf(seatedCell) ?: return@mapIndexedNotNull null
+            val packedPosition = packed[seatedCell.target]
+                ?.takeIf { seatedCell.kind == LauncherCellKind.SECTION }
+            val owner = LauncherSectionMembership.ownerOf(seatedCell, sections)
             val packingLift = owner?.target?.let { lifts[it] } ?: 0
             RenderedCell(
                 item = item,
                 renderRow = packedPosition?.row ?: (drawnRow - packingLift).coerceAtLeast(0),
-                renderCol = packedPosition?.col ?: item.cell.colIndex,
+                renderCol = packedPosition?.col ?: seatedCell.colIndex,
+                packedSlotIndex = packedPosition?.slotIndex ?: 0,
+                packedSlotCount = packedPosition?.slotCount ?: 0,
+                isFoldedDrawer = seatedCell.kind == LauncherCellKind.SECTION &&
+                    seatedCell.target in collapsedSections,
             )
         }
             // S1645: reading order, not storage order. The container adds children in this order and
@@ -533,7 +547,15 @@ object LauncherGridGeometry {
         collapsedSections: Set<String>,
         columns: Int = MAX_COLUMNS,
     ): Slot {
-        val stored = cells.map { it.cell }
+        val rawStored = cells.map { it.cell }
+        val stored = LauncherCellSeating.seatUnsectioned(rawStored, columns)
+        val rawFirstHeader = LauncherSectionMembership.headerRows(rawStored).firstOrNull()
+        val seatedFirstHeader = LauncherSectionMembership.headerRows(stored).firstOrNull()
+        val headPush = if (rawFirstHeader != null && seatedFirstHeader != null) {
+            (seatedFirstHeader - rawFirstHeader).coerceAtLeast(0)
+        } else {
+            0
+        }
         val headerRows = LauncherSectionMembership.headerRows(stored)
         val collapsedHeaderRows = collapsedHeaderRowsOf(stored, collapsedSections)
         val drawnRowOf = { cell: LauncherCell ->
@@ -558,14 +580,18 @@ object LauncherGridGeometry {
             renderRowOf = drawnRowOf,
         )
         val unpackedRenderRow = (slot.row + packingLift).coerceAtLeast(0)
-        return slot.copy(
-            row = LauncherSectionMembership.storedRowFor(
-                renderRow = unpackedRenderRow,
-                headerRows = headerRows,
-                collapsedHeaderRows = collapsedHeaderRows,
-                lastSectionEndExclusive = rowsFor(stored),
-            ),
+        val seatedRow = LauncherSectionMembership.storedRowFor(
+            renderRow = unpackedRenderRow,
+            headerRows = headerRows,
+            collapsedHeaderRows = collapsedHeaderRows,
+            lastSectionEndExclusive = rowsFor(stored),
         )
+        val storedRow = if (headPush > 0 && seatedFirstHeader != null && seatedRow >= seatedFirstHeader) {
+            (seatedRow - headPush).coerceAtLeast(0)
+        } else {
+            seatedRow
+        }
+        return slot.copy(row = storedRow)
     }
 
     /**

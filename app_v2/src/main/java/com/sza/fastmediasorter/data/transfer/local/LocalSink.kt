@@ -32,6 +32,15 @@ interface LocalSink {
     suspend fun commit(): Result<String>
 
     /**
+     * Publishes the sink and best-effort applies [lastModifiedMs] (epoch ms) where storage allows.
+     * Invokes [onDateNotPreserved] if the timestamp could not be kept; never fails a committed write.
+     */
+    suspend fun commitWithTimestamp(
+        lastModifiedMs: Long?,
+        onDateNotPreserved: (() -> Unit)? = null,
+    ): Result<String> = commit()
+
+    /**
      * Discard the sink. Best-effort cleanup: closes [outputStream] (swallowing
      * exceptions), removes any partial filesystem entry, and deletes any
      * pending MediaStore record.

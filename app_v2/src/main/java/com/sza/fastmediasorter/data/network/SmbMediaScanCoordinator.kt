@@ -225,6 +225,9 @@ class SmbMediaScanCoordinator(
         path = path,
         isDirectory = isDirectory,
         size = size,
-        lastModified = lastModified
+        lastModified = lastModified,
+        isReadOnly = isReadOnly,
+        isHidden = isHidden,
+        isSystem = isSystem
     )
 }

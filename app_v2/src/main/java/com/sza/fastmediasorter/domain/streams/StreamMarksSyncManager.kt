@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.streams
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
+import com.sza.fastmediasorter.data.local.db.streamIdentity
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeMarksEnvelopes
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStreams
@@ -11,7 +12,6 @@ import com.sza.fastmediasorter.data.streams.StreamMarksAccountItem
 import com.sza.fastmediasorter.data.streams.StreamMarksAccountKind
 import com.sza.fastmediasorter.data.streams.StreamMarksAccountStore
 import com.sza.fastmediasorter.data.streams.StreamMarksLastOutcome
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.streams.marks.MarksFailure
 import com.sza.fastmediasorter.domain.streams.marks.MarksSyncException
@@ -21,6 +21,7 @@ import com.sza.fastmediasorter.domain.streams.marks.StreamMarksRecordStore
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObservePinnedStreamSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.SyncStreamMarksUseCase
+import com.sza.streams.catalog.StreamChannelIdentity
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -222,7 +223,7 @@ class StreamMarksSyncManager @Inject constructor(
             observePinnedStreams().map { sources ->
                 sources.asSequence()
                     .filterNot { it.isBroadcast() }
-                    .map(StreamChannelIdentity::ofSource)
+                    .map { it.streamIdentity() }
                     .distinct()
                     .toList()
             },

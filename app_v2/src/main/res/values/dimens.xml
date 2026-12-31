@@ -333,6 +333,7 @@
     <dimen name="player_lyrics_close_margin_end">64dp</dimen>
     <dimen name="player_lyrics_line_spacing">4dp</dimen>
     <dimen name="elevation_player_overlay">8dp</dimen>
+    <dimen name="elevation_player_error_overlay">24dp</dimen>
     <dimen name="elevation_player_controls">16dp</dimen>
 
     <!-- Additional Player Layout Padding -->
@@ -501,8 +502,6 @@
     <dimen name="dialog_content_height_medium">300dp</dimen>
     <dimen name="dialog_content_min_height">100dp</dimen>
     <dimen name="dialog_list_max_height">300dp</dimen>
-    <!-- FMSAND-5755: dedicated height cap for "From my devices" so tablet overrides do not alter other dialogs. -->
-    <dimen name="exchange_directory_list_max_height">300dp</dimen>
     <!-- Dedicated height cap for My Devices server-devices list so pairing and sign-in actions stay visible. -->
     <dimen name="exchange_devices_list_max_height">300dp</dimen>
     <dimen name="dialog_icon_button_min_width">48dp</dimen>
@@ -922,7 +921,6 @@
          S0924's rotated camera settings dialog (its physical width fills the full long screen axis). -->
     <dimen name="dialog_landscape_max_height">320dp</dimen>
     <dimen name="dialog_landscape_list_max_height">240dp</dimen>
-    <dimen name="exchange_directory_landscape_list_max_height">240dp</dimen>
     <dimen name="dialog_text_max_width">640dp</dimen>
 
     <!-- Now Playing mini bar (III.13) -->
@@ -1168,6 +1166,10 @@
     <dimen name="player_first_run_hint_text_size_min">12sp</dimen>
     <dimen name="player_first_run_hint_text_size_max">20sp</dimen>
     <dimen name="player_first_run_hint_text_size_step">1sp</dimen>
+    <dimen name="player_first_run_hint_diagram_width">220dp</dimen>
+    <dimen name="player_first_run_hint_diagram_height">132dp</dimen>
+    <dimen name="player_first_run_hint_diagram_width_land">180dp</dimen>
+    <dimen name="player_first_run_hint_diagram_height_land">108dp</dimen>
     <!-- Video error card: title size and the readable line length of its title and message. -->
     <dimen name="player_video_error_title_text_size">17sp</dimen>
     <dimen name="player_video_error_text_max_width">360dp</dimen>

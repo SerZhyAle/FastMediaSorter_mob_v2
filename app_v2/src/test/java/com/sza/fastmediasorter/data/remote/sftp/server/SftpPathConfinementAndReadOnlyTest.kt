@@ -14,6 +14,8 @@ import java.nio.file.AccessDeniedException
 import java.nio.file.AccessMode
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.FileTime
+import kotlin.math.abs
 
 /**
  * Security tests for [SftpPathConfinement], [LocalFileServerNode], [SafPathResolver],
@@ -153,7 +155,7 @@ class SftpPathConfinementAndReadOnlyTest {
         val provider = SftpSafFileSystemProvider(resolver)
         val fs = SftpSafFileSystem(provider)
 
-        // Writable area outside Vault permits reads and writes.
+        // Writable area outside Vault permits reads, writes, and modified-time updates.
         val notePath = fs.getPath("/Storage/note.txt")
         provider.checkAccess(notePath, AccessMode.READ, AccessMode.WRITE)
         provider.newByteChannel(
@@ -161,6 +163,8 @@ class SftpPathConfinementAndReadOnlyTest {
             setOf(StandardOpenOption.WRITE, StandardOpenOption.CREATE),
         ).use { it.write(ByteBuffer.wrap("ok".toByteArray())) }
         assertEquals("ok", File(storage, "created.txt").readText())
+        provider.setAttribute(notePath, "basic:lastModifiedTime", FileTime.fromMillis(TEST_MTIME_MS))
+        assertTrue(abs(writableFile.lastModified() - TEST_MTIME_MS) <= TEST_MTIME_TOLERANCE_MS)
 
         // Vault accessed via the WRITABLE Storage mount stays strictly read-only.
         val lockedViaStorage = fs.getPath("/Storage/Vault/locked.txt")
@@ -218,6 +222,9 @@ class SftpPathConfinementAndReadOnlyTest {
         assertThrows(AccessDeniedException::class.java) {
             provider.move(notePath, fs.getPath("/Storage/Vault/moved.txt"))
         }
+        assertThrows(AccessDeniedException::class.java) {
+            provider.setAttribute(lockedViaStorage, "basic:lastModifiedTime", FileTime.fromMillis(TEST_MTIME_MS))
+        }
     }
 
     @Test
@@ -252,5 +259,7 @@ class SftpPathConfinementAndReadOnlyTest {
 
     private companion object {
         const val READ_BUFFER_SIZE = 16
+        const val TEST_MTIME_MS = 1_700_000_000_000L
+        const val TEST_MTIME_TOLERANCE_MS = 2_000L
     }
 }

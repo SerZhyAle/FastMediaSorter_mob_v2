@@ -51,25 +51,40 @@ data class DeviceExchangeAccountEntry(
      * Null on pre-upgrade entries so upgrading never silently renames or re-enrolls them.
      */
     val deviceName: String? = null,
+    /** Epoch ms when this server last returned a valid response (`enroll`, `welcome`, or `directory`). */
+    val lastAnsweredAtMs: Long? = null,
+    /** Persisted when the server answered `hello` with `device-revoked`; cleared on re-enrollment. */
+    val revoked: Boolean = false,
 ) {
 
     /** Host lower-cased, port and login compared case-insensitively (5.1); the device token is kept under it. */
     val identity: String
         get() = host.lowercase(Locale.ROOT) + ":" + port + "/" + login.lowercase(Locale.ROOT)
 
+    /** True while the server has not revoked this device entry. */
+    val isLive: Boolean
+        get() = !revoked
+
+    /** True when [otherHost] (case-insensitive) and [otherPort] match this entry's server endpoint. */
+    fun sameServer(otherHost: String, otherPort: Int): Boolean =
+        host.equals(otherHost, ignoreCase = true) && port == otherPort
+
+    /** True when [other] points to the same exchange server host and port (login may differ). */
+    fun sameServer(other: DeviceExchangeAccountEntry): Boolean = sameServer(other.host, other.port)
+
     /**
      * Whether producer actions - publish, broadcast with its relay upload, cast - may go through this entry (19 item
      * AO): never a `guest` account, which the server refuses them. Receiving stays open to a guest.
      */
     val mayProduce: Boolean
-        get() = accountKind != ACCOUNT_KIND_GUEST
+        get() = !revoked && accountKind != ACCOUNT_KIND_GUEST
 
     /**
      * Whether the clipboard actions may use this entry (22 items BV and CA): never a `guest` account, and only a
      * server that lists `clipboard`. Unknown values count as taking part - the action's own `welcome` decides.
      */
     val takesPartInClipboard: Boolean
-        get() = accountKind != ACCOUNT_KIND_GUEST && (features == null || FEATURE_CLIPBOARD in features)
+        get() = !revoked && accountKind != ACCOUNT_KIND_GUEST && (features == null || FEATURE_CLIPBOARD in features)
 
     /**
      * The server keeps and delivers sealed content (27 item DP). Content goes through a server only when this holds;
@@ -83,12 +98,14 @@ data class DeviceExchangeAccountEntry(
      * server that lists both `notes` and `sealed`, since notes never travel in clear (item FK).
      */
     val takesPartInNotes: Boolean
-        get() = accountKind != ACCOUNT_KIND_GUEST &&
+        get() = !revoked &&
+            accountKind != ACCOUNT_KIND_GUEST &&
             features?.let { FEATURE_NOTES in it && FEATURE_SEALED in it } == true
 
     /** Whether this entry can carry the marks of the stream channels (STREAM-MARKS-SYNC rule 30). */
     val takesPartInStreamMarks: Boolean
-        get() = accountKind != ACCOUNT_KIND_GUEST &&
+        get() = !revoked &&
+            accountKind != ACCOUNT_KIND_GUEST &&
             features?.let { FEATURE_STREAM_MARKS in it && FEATURE_SEALED in it } == true
 
     /**
@@ -96,14 +113,14 @@ data class DeviceExchangeAccountEntry(
      * and only a server that lists `command` together with `sealed`, since a command never travels in clear.
      */
     val acceptsCommands: Boolean
-        get() = accountKind != ACCOUNT_KIND_GUEST && carriesCommands(features)
+        get() = !revoked && accountKind != ACCOUNT_KIND_GUEST && carriesCommands(features)
 
     /**
      * Whether remote schedule requests may use this entry (DEVICE-EXCHANGE 1.15 item FQ): never a `guest`
      * account, and only a server that lists `schedule` together with `sealed`.
      */
     val takesPartInSchedule: Boolean
-        get() = accountKind != ACCOUNT_KIND_GUEST && carriesSchedule(features)
+        get() = !revoked && accountKind != ACCOUNT_KIND_GUEST && carriesSchedule(features)
 
     /** Whether the server keeps a settings standard (1.12 item EO): the actions are shown only when it says so. */
     val offersSettings: Boolean
@@ -114,7 +131,8 @@ data class DeviceExchangeAccountEntry(
      * account, and only a server that lists both `tickets` and `sealed`, since packets never travel in clear.
      */
     val takesPartInTickets: Boolean
-        get() = accountKind != ACCOUNT_KIND_GUEST &&
+        get() = !revoked &&
+            accountKind != ACCOUNT_KIND_GUEST &&
             features?.let { FEATURE_TICKETS in it && FEATURE_SEALED in it } == true
 
     /**
@@ -122,7 +140,8 @@ data class DeviceExchangeAccountEntry(
      * account, and only a server that lists both `files` and `sealed`, since transfers never travel in clear.
      */
     val takesPartInFiles: Boolean
-        get() = accountKind != ACCOUNT_KIND_GUEST &&
+        get() = !revoked &&
+            accountKind != ACCOUNT_KIND_GUEST &&
             features?.let { FEATURE_FILES in it && FEATURE_SEALED in it } == true
 
     /**
@@ -139,6 +158,7 @@ data class DeviceExchangeAccountEntry(
      */
     val circleServerSupport: CircleServerSupport
         get() = when {
+            revoked -> CircleServerSupport.UNKNOWN
             accountKind == ACCOUNT_KIND_GUEST -> CircleServerSupport.GUEST_NOT_PERMITTED
             features == null -> CircleServerSupport.UNKNOWN
             carriesCircle(features) -> CircleServerSupport.SUPPORTED
@@ -152,6 +172,29 @@ data class DeviceExchangeAccountEntry(
     /** P22: member server answered `welcome` without `circle` and `sealed`; caller surfaces quiet update notice. */
     val circleServerNeedsUpdate: Boolean
         get() = circleServerSupport == CircleServerSupport.SERVER_NEEDS_UPDATE
+
+    /** The server address as `host:port`, with IPv6 hosts in brackets so the port stays readable. */
+    fun serverAddress(): String = if (':' in host) "[$host]:$port" else "$host:$port"
+
+    /** Distinguishes two accounts on the same server by naming the login alongside the server address. */
+    fun serverLabel(): String {
+        val hostPort = serverAddress()
+        val trimmedLogin = login.trim()
+        return if (trimmedLogin.isNotEmpty()) "$trimmedLogin - $hostPort" else hostPort
+    }
+
+    /**
+     * True when this server is offline and has not answered for days, or has no recorded answer timestamp yet
+     * while another server is currently online.
+     */
+    fun isStaleServerAt(
+        nowMs: Long,
+        isOffline: Boolean,
+        hasAnotherOnlineServer: Boolean = false,
+    ): Boolean = isOffline && when (val answered = lastAnsweredAtMs) {
+        null -> hasAnotherOnlineServer
+        else -> (nowMs - answered) >= STALE_SERVER_AGE_MS
+    }
 
     /**
      * Human-readable account or server name for novice-facing status lines: prefers [login], falls back to a
@@ -167,7 +210,7 @@ data class DeviceExchangeAccountEntry(
             "pinnedCertificate=${pinnedCertificate?.let { REDACTED }}, autoAttach=$autoAttach, " +
             "publicEndpoint=${publicEndpoint?.let { REDACTED }}, outgoing=$outgoing, pinCapable=$pinCapable, " +
             "features=$features, accountKind=$accountKind, pinnedKey=${pinnedKey?.let { REDACTED }}, " +
-            "syncNotes=$syncNotes)"
+            "syncNotes=$syncNotes, revoked=$revoked)"
 
     companion object {
         const val FEATURE_CLIPBOARD = "clipboard"
@@ -184,6 +227,13 @@ data class DeviceExchangeAccountEntry(
         const val FEATURE_CIRCLE = "circle"
         const val ACCOUNT_KIND_MEMBER = "member"
         const val ACCOUNT_KIND_GUEST = "guest"
+        const val STALE_SERVER_DAYS = 3L
+        private const val HOURS_PER_DAY = 24L
+        private const val MINUTES_PER_HOUR = 60L
+        private const val SECONDS_PER_MINUTE = 60L
+        private const val MILLIS_PER_SECOND = 1_000L
+        const val STALE_SERVER_AGE_MS =
+            STALE_SERVER_DAYS * HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MILLIS_PER_SECOND
 
         private val LOGIN = Regex("[A-Za-z0-9._-]{3,64}")
 

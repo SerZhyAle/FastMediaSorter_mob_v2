@@ -509,8 +509,8 @@
     <string name="tooltip_destinations_title">目标位置</string>
     <string name="tooltip_destinations_message">用于快速整理文件的快速分类目标。最多 30 个目标。每个目标都有编号和颜色，便于识别。</string>
     <string name="tooltip_touch_zones_title">触摸区域</string>
-    <string name="hint_touch_zone_3zone" formatted="false">命令面板模式\n\n左侧 20% - 上一个文件\n中间 60% - 选择/操作\n右侧 20% - 下一个文件\n\n点击任意位置关闭</string>
-    <string name="hint_touch_zone_media">媒体播放模式\n\n触控区域仅在上方区域生效。\n下方区域保留给播放器控件使用。\n\n点击任意位置关闭</string>
+    <string name="hint_touch_zone_3zone" formatted="false">操作方法\n\n点按左侧：上一个\n点按中间：操作\n点按右侧：下一个\n\n点按任意位置关闭</string>
+    <string name="hint_touch_zone_media">操作方法\n\n点按左上方或右上方：上一个或下一个\n底部栏：播放控制\n\n点按任意位置关闭</string>
     <string name="tooltip_touch_zones_message">全屏模式下有9个隐形区域（3×3网格）用于手势控制。左/中/右与上/中/下的组合可触发不同操作，如导航、文件操作和面板控制。</string>
     <string name="tooltip_safe_mode_title">安全模式</string>
     <string name="tooltip_safe_mode_message">在执行破坏性操作前进行确认。启用后，应用会在删除或移动文件前请求确认，以防止意外丢失数据。</string>
@@ -824,8 +824,6 @@
     <string name="error_folder_not_writable">所选文件夹不可写，选择其他位置。</string>
     <string name="select_folder_network_hint">选择一个本地文件夹，用于从此网络资源复制/移动文件</string>
     <string name="msg_image_edit_completed">图片编辑完成</string>
-    <string name="error_image_load_failed">无法加载该图片。</string>
-    <string name="error_gif_load_failed">无法加载该 GIF。</string>
     <string name="msg_failed_reload_image">无法重新加载图片。</string>
     <string name="msg_gif_extracting">正在提取帧..</string>
     <string name="msg_gif_extract_success">已将 %1$d 帧保存到“下载”</string>
@@ -1533,6 +1531,7 @@
     <string name="ext_status_installed">已安装</string>
     <string name="ext_status_available">可用</string>
     <string name="ext_status_downloading">正在下载</string>
+    <string name="ext_status_waiting_for_network">正在等待网络..</string>
     <string name="ext_status_failed">失败</string>
     <string name="ext_downloading_progress">正在下载：%d%%</string>
     <string name="ext_ocr_engines_title">OCR 引擎</string>
@@ -4047,7 +4046,6 @@
     <string name="sort_short_date_taken_desc">拍摄日期 ↓</string>
     <string name="sort_short_random">随机</string>
     <string name="browse_title_selected_count">已选择 %1$d 项</string>
-    <string name="browse_breadcrumb_root">根目录</string>
     <string name="settings_sftp_server_failure_local_network">服务器需要访问您本地网络上的设备 - 请允许，然后重新开启服务器</string>
     <string name="error_companion_unreachable">无法访问电脑上的共享文件夹。请确保电脑已开机并正在共享此文件夹。若从其他网络访问，请在电脑的 Share Manager 中开启“随处访问”。</string>
     <string name="error_companion_channel_local_network">如果电脑的地址已更改，应用无法在此 Wi-Fi 中找到它：不允许访问本地网络上的设备。请在应用权限中允许。</string>
@@ -4145,7 +4143,7 @@
     <string name="streams_resume">继续</string>
     <string name="streams_paused">已暂停</string>
     <string name="streams_unavailable_refused_message">“%1$s” 被其服务器拒绝。</string>
-    <string name="streams_unavailable_certificate_message">“%1$s”未能通过此设备的安全检查。</string>
+    <string name="streams_unavailable_certificate_message">“%1$s”未通过此设备的安全检查。请先检查此设备的日期和时间，然后检查流链接。</string>
     <string name="companion_import_no_access_path_error">此文件没有应用可直接连接的地址。请让发送者用本地地址或转发地址重新分享。</string>
     <string name="companion_share_unpinned_error">分享前请先连接一次此服务器 - 应用需要它的已验证密钥。</string>
     <string name="perm_rationale_access_coarse_location">大致位置用于将坐标写入你在应用中拍摄的照片。分享照片时坐标会随之一起发送。应用本身不会把它们发送到任何地方。</string>
@@ -4196,7 +4194,7 @@
     <string name="wear_face_slot_behavior_shortcut">显示图标 - 点按在手表上打开此屏幕</string>
     <string name="wear_face_slot_behavior_favourites_count">显示图标和数量 - 点按打开收藏夹</string>
     <string name="wear_face_slot_behavior_last_resource">显示图标和名称 - 点按打开上次的资源或流</string>
-    <string name="wear_face_slot_behavior_now_playing">显示图标和曲目标题 - 点按打开手表应用主屏幕</string>
+    <string name="wear_face_slot_behavior_now_playing">显示图标和曲目标题 - 点按打开手表上当前的流或文件，若没有则打开手表应用主屏幕</string>
     <string name="wear_face_slot_behavior_system_readout">显示图标和实时数值 - 无点按操作</string>
     <string name="wear_face_slot_behavior_next_alarm">显示图标和闹钟时间 - 点按打开系统闹钟</string>
     <string name="wear_face_slot_behavior_system_screen">显示图标 - 点按打开系统时钟屏幕</string>
@@ -5154,4 +5152,22 @@
     <string name="stream_marks_reconnect">此服务器是在频道同步功能推出之前连接的。请在“我的设备”中重新连接同一登录账户：设备会保留并获得相应权限。</string>
     <string name="wear_stream_pins_push_own_sync">未发送：手表通过自己的服务器同步频道标记。</string>
     <string name="notes_sync_status_synced_generic">已同步</string>
+    <string name="exchange_standard_settings_no_groups">请至少选择一个设置组。</string>
+    <string name="exchange_standard_settings_save_confirm_title">保存为标准？</string>
+    <string name="exchange_standard_settings_save_confirm_message">这会用以下设置组替换交换服务器上先前的标准：\n\n%1$s</string>
+    <string name="exchange_standard_settings_read_confirm_title">加载标准？</string>
+    <string name="exchange_standard_settings_read_confirm_message">这会替换您在此设备上以下设置组的当前设置：\n\n%1$s</string>
+    <string name="broadcast_failed_camera">此设备没有可用的摄像头。请改用纯音频广播。</string>
+    <string name="webview_unavailable">网页视图不可用。请启用或更新 Android System WebView。</string>
+    <string name="delivery_state_no_space">可用空间不足。请释放一些存储空间后重试。</string>
+    <string name="broadcast_permission_microphone_background_required">实时广播需要麦克风权限才能在后台保持摄像头开启</string>
+    <string name="undo_snackbar_copied_single">已复制：%1$s。</string>
+    <string name="undo_snackbar_moved_single">已移动：%1$s。</string>
+    <string name="undo_snackbar_deleted_single">已删除：%1$s。</string>
+    <string name="undo_snackbar_renamed_single">已重命名：%1$s。</string>
+    <string name="filter_show_system_folders">显示系统文件夹</string>
+    <string name="launcher_reset_scroll_more_hint">向下滚动查看预览</string>
+    <string name="launcher_gadget_speed_tap_to_enable">点按以启用 GPS</string>
+    <string name="transfer_dates_not_kept_remote">未保留文件日期 - 远程服务器不支持设置文件时间。</string>
+    <string name="transfer_dates_not_kept_local">未保留文件日期 - Android 存储不允许在此处更改。</string>
 </resources>

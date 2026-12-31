@@ -23,7 +23,7 @@ class BrowseRecyclerViewManager(
     private val resources: Resources,
     private val callbacks: RecyclerViewCallbacks
 ) {
-    
+
     interface RecyclerViewCallbacks {
         fun onDisplayModeChanged(displayMode: DisplayMode)
         fun updateToggleButton(iconResId: Int, descriptionResId: Int)
@@ -61,8 +61,9 @@ class BrowseRecyclerViewManager(
         const val TABLET_MIN_GRID_SPAN = 3
         const val WIDE_TABLET_WIDTH_DP = 840f
         const val WIDE_TABLET_MIN_GRID_ITEM_WIDTH_DP = 160f
+        const val RETURNED_FOLDER_VIEWPORT_FRACTION = 3
     }
-    
+
     init {
         // Set adapter immediately so RecyclerView never reports "No adapter attached"
         // before Activity's setupViews() block reaches the adapter assignment.
@@ -72,24 +73,25 @@ class BrowseRecyclerViewManager(
     fun initialize() {
         // RecyclerView already configured in Activity setupViews
     }
-    
+
     fun updateDisplayMode(
         mode: DisplayMode,
         iconSize: Int,
         showVideoThumbnails: Boolean,
         isCompactMode: Boolean = false,
-        disableThumbnails: Boolean = false
+        disableThumbnails: Boolean = false,
+        fallbackScrollPosition: Int = RecyclerView.NO_POSITION,
+        returnedFolderPosition: Int = RecyclerView.NO_POSITION
     ) {
-        Timber.d("updateDisplayMode: mode=$mode, iconSize=$iconSize, compact=$isCompactMode, noThumbs=$disableThumbnails")
+        Timber.d(
+            "updateDisplayMode: mode=$mode, iconSize=$iconSize, compact=$isCompactMode, noThumbs=$disableThumbnails"
+        )
 
-        // Save current scroll position before changing layout
-        val currentLayoutManager = recyclerView.layoutManager
-        val scrollPosition = when (currentLayoutManager) {
-            is LinearLayoutManager -> currentLayoutManager.findFirstVisibleItemPosition()
-            is GridLayoutManager -> currentLayoutManager.findFirstVisibleItemPosition()
-            else -> 0
-        }
-        Timber.d("updateDisplayMode: Saved scroll position=$scrollPosition")
+        // Save current scroll position and offset before changing layout
+        val capturedViewport = captureCurrentViewport()
+        Timber.d(
+            "updateDisplayMode: Saved scroll position=${capturedViewport.first}, offset=${capturedViewport.second}"
+        )
 
         // Update adapter mode - always pass full iconSize; compact halving is done inside onBindViewHolder
         adapter.setGridMode(
@@ -114,13 +116,19 @@ class BrowseRecyclerViewManager(
                 val columnCount = calculateListSpanCount(screenWidthDp, isWide)
                 if (columnCount > 1) {
                     Timber.d(
-                        "UI_LAYOUT LIST wDp=${"%.0f".format(screenWidthDp)} fs=${"%.2f".format(resources.configuration.fontScale)} span=$columnCount"
+                        "UI_LAYOUT LIST wDp=${"%.0f".format(
+                            screenWidthDp
+                        )} fs=${"%.2f".format(resources.configuration.fontScale)} span=$columnCount"
                     )
-                    Timber.d("updateDisplayMode: LIST dynamic columns=$columnCount (wide=$isWide, widthDp=$screenWidthDp)")
+                    Timber.d(
+                        "updateDisplayMode: LIST dynamic columns=$columnCount (wide=$isWide, widthDp=$screenWidthDp)"
+                    )
                     resolveLayoutManager(columnCount, asGrid = true)
                 } else {
                     Timber.d(
-                        "UI_LAYOUT LIST wDp=${"%.0f".format(screenWidthDp)} fs=${"%.2f".format(resources.configuration.fontScale)} span=1"
+                        "UI_LAYOUT LIST wDp=${"%.0f".format(
+                            screenWidthDp
+                        )} fs=${"%.2f".format(resources.configuration.fontScale)} span=1"
                     )
                     Timber.d("updateDisplayMode: Using Linear for LIST mode (widthDp=$screenWidthDp)")
                     resolveLayoutManager(spanCount = 1, asGrid = false)
@@ -152,13 +160,14 @@ class BrowseRecyclerViewManager(
             gridRowSpacingAttached = false
         }
 
-        // Restore scroll position after layout manager change
-        if (layoutManagerChanged && scrollPosition >= 0) {
-            recyclerView.post {
-                newLayoutManager.scrollToPosition(scrollPosition)
-                Timber.d("updateDisplayMode: Restored scroll position=$scrollPosition")
-            }
-        }
+        // Restore scroll position after layout manager change, keeping returned folder in view on resize
+        restoreViewportAfterLayoutChange(
+            newLayoutManager = newLayoutManager,
+            layoutManagerChanged = layoutManagerChanged,
+            capturedViewport = capturedViewport,
+            fallbackScrollPosition = fallbackScrollPosition,
+            returnedFolderPosition = returnedFolderPosition
+        )
 
         val managerState = if (layoutManagerChanged) "rebuilt" else "reused"
         Timber.d("updateDisplayMode: Layout manager $managerState as ${newLayoutManager::class.simpleName}")
@@ -187,6 +196,55 @@ class BrowseRecyclerViewManager(
 
     fun cleanup() {
         // Release adapter resources if needed
+    }
+
+    private fun captureCurrentViewport(): Pair<Int, Int> {
+        val currentLayoutManager = recyclerView.layoutManager as? LinearLayoutManager
+        val scrollPosition = currentLayoutManager?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
+        val topOffset = if (scrollPosition >= 0) {
+            currentLayoutManager?.findViewByPosition(scrollPosition)?.let { it.top - recyclerView.paddingTop } ?: 0
+        } else {
+            0
+        }
+        return scrollPosition to topOffset
+    }
+
+    private fun restoreViewportAfterLayoutChange(
+        newLayoutManager: RecyclerView.LayoutManager,
+        layoutManagerChanged: Boolean,
+        capturedViewport: Pair<Int, Int>,
+        fallbackScrollPosition: Int,
+        returnedFolderPosition: Int
+    ) {
+        val (scrollPosition, topOffset) = capturedViewport
+        val effectivePos = if (scrollPosition >= 0) scrollPosition else fallbackScrollPosition
+        if (layoutManagerChanged && effectivePos >= 0) {
+            val effectiveOffset = if (scrollPosition >= 0) topOffset else 0
+            recyclerView.post {
+                if (newLayoutManager is LinearLayoutManager) {
+                    newLayoutManager.scrollToPositionWithOffset(effectivePos, effectiveOffset)
+                    if (returnedFolderPosition >= 0) {
+                        ensureReturnedFolderVisible(newLayoutManager, returnedFolderPosition)
+                    }
+                } else {
+                    newLayoutManager.scrollToPosition(effectivePos)
+                }
+                Timber.d("updateDisplayMode: Restored scroll position=$effectivePos, offset=$effectiveOffset")
+            }
+        } else if (returnedFolderPosition >= 0 && newLayoutManager is LinearLayoutManager) {
+            recyclerView.post {
+                ensureReturnedFolderVisible(newLayoutManager, returnedFolderPosition)
+            }
+        }
+    }
+
+    private fun ensureReturnedFolderVisible(lm: LinearLayoutManager, returnedPosition: Int) {
+        if (returnedPosition < 0 || returnedPosition >= adapter.itemCount) return
+        val first = lm.findFirstVisibleItemPosition()
+        val last = lm.findLastVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION || returnedPosition < first || returnedPosition > last) {
+            lm.scrollToPositionWithOffset(returnedPosition, recyclerView.height / RETURNED_FOLDER_VIEWPORT_FRACTION)
+        }
     }
 
     private fun calculateGridSpanCount(

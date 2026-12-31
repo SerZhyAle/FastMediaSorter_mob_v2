@@ -17,8 +17,9 @@ import dagger.hilt.android.EntryPointAccessors
  *
  * It exists because the platform window cannot host it: that window is assembled by the system from
  * theme attributes and its icon slot accepts a picture, never live text, so a clock on the phone's
- * startup can only be drawn by a surface the app owns. Below Android 12 the base theme suppresses
- * the starting window entirely, and this frame is what those devices get instead of nothing.
+ * startup can only be drawn by a surface the app owns. Below Android 12,
+ * `Theme.FastMediaSorter.Launcher` draws the brand preview window on cold start, and this frame
+ * continues it with the live clock.
  *
  * The beat matches the watch's `BrandFrameScreen`, so both devices hold the brand for the same
  * length; keeping it in one named constant here is what lets it later become a setting without

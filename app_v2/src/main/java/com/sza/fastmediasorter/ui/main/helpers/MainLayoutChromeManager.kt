@@ -653,12 +653,15 @@ class MainLayoutChromeManager(
         // navigation bar - the row then measures as fitting while its last label sits behind the
         // system strip. Padding the bar by the horizontal bars + cutout insets is what makes
         // "available width" mean usable width, and the planner is re-run because that budget changed.
+        // The inset is added to the declared padding: replacing it glued the first button to the screen edge.
+        val barBaseLeft = binding.layoutControlButtons.paddingLeft
+        val barBaseRight = binding.layoutControlButtons.paddingRight
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.layoutControlButtons) { view, insets ->
             val safe = insets.getInsets(
                 androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                     androidx.core.view.WindowInsetsCompat.Type.displayCutout()
             )
-            view.setPadding(safe.left, view.paddingTop, safe.right, view.paddingBottom)
+            view.setPadding(barBaseLeft + safe.left, view.paddingTop, barBaseRight + safe.right, view.paddingBottom)
             applyControlBarOverflow()
             insets
         }
@@ -668,7 +671,8 @@ class MainLayoutChromeManager(
             val navBar = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
             // In landscape the bottom inset is 0, so the debug version label needs its own strip.
             val strip = maxOf(navBar.bottom, VersionOverlayManager.reservedBottomPx(view.context))
-            val bottom = if (binding.layoutMediaTypeLegend.isVisible) 0 else strip
+            val coveredBelow = binding.layoutMediaTypeLegend.isVisible || binding.tvFilterWarning.isVisible
+            val bottom = if (coveredBelow) 0 else strip
             view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottom)
             (view as? android.view.ViewGroup)?.clipToPadding = true
             insets
@@ -682,11 +686,20 @@ class MainLayoutChromeManager(
                 view.paddingLeft,
                 view.paddingTop,
                 view.paddingRight,
-                legendBaseBottom + navBar.bottom,
+                legendBaseBottom + if (binding.tvFilterWarning.isVisible) 0 else navBar.bottom,
             )
             insets
         }
         androidx.core.view.ViewCompat.requestApplyInsets(binding.layoutMediaTypeLegend)
+
+        val warningBaseBottom = binding.tvFilterWarning.paddingBottom
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.tvFilterWarning) { view, insets ->
+            val navBar = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            val strip = maxOf(navBar.bottom, VersionOverlayManager.reservedBottomPx(view.context))
+            view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, warningBaseBottom + strip)
+            insets
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(binding.tvFilterWarning)
     }
 
     /**
@@ -727,10 +740,13 @@ class MainLayoutChromeManager(
      * the device language instead of spelling enum constants.
      */
     fun updateFilterWarning(state: MainState) {
-        val deviceLabel = state.filterByDeviceLabel?.takeIf { it.isNotBlank() }
-            ?: state.filterByResourceIds?.let { activity.getString(R.string.add_resource_my_devices) }
+        val showDeviceBanner = state.filterByResourceIds != null
+        binding.layoutDeviceFilterBanner.isVisible = showDeviceBanner
+        if (showDeviceBanner) {
+            binding.tvDeviceFilterLabel.text = state.filterByDeviceLabel?.takeIf { it.isNotBlank() }
+                ?: activity.getString(R.string.add_resource_my_devices)
+        }
         val parts = listOfNotNull(
-            deviceLabel,
             state.filterByType?.let { types ->
                 joinLabels(types.sortedBy { it.ordinal }.map { FilterResourceDialog.resourceTypeLabelRes(it) })
             },
@@ -742,7 +758,11 @@ class MainLayoutChromeManager(
         if (parts.isNotEmpty()) {
             binding.tvFilterWarning.text = activity.getString(R.string.filters_active, parts.joinToString(" | "))
         }
-        binding.tvFilterWarning.isVisible = parts.isNotEmpty()
+        if (binding.tvFilterWarning.isVisible != parts.isNotEmpty()) {
+            binding.tvFilterWarning.isVisible = parts.isNotEmpty()
+            listOf(binding.rvResources, binding.layoutMediaTypeLegend, binding.tvFilterWarning)
+                .forEach { androidx.core.view.ViewCompat.requestApplyInsets(it) }
+        }
     }
 
     private fun joinLabels(labelRes: List<Int>): String? =
@@ -782,6 +802,7 @@ private fun visibleVerticalBands(
     addIfPresent(binding.mainStreamsPanel.root) { firstVisibleStreamsPanelView(binding) }
     addIfPresent(binding.tabResourceTypes) { activeResourceTabView(binding) }
     addIfPresent(binding.recordingIndicatorContainer.root) { firstVisibleRecordingView(binding) }
+    addIfPresent(binding.layoutDeviceFilterBanner) { firstVisibleDeviceFilterView(binding) }
     addIfPresent(binding.mainFirstRunHints.cardFirstStepHint) { firstVisibleAddFolderView(binding) }
     appendContentBand(binding, tableBand, this)
     if (binding.mainStreamMiniControl.isVisible && binding.btnMainMiniPlayStop.isVisible) {
@@ -856,6 +877,11 @@ private fun firstVisibleRecordingView(binding: ActivityMainBinding): View? {
         ).firstOrNull { it.isVisible && it.isFocusable }
     }
 }
+
+private fun firstVisibleDeviceFilterView(binding: ActivityMainBinding): View? =
+    binding.btnClearDeviceFilter.takeIf {
+        binding.layoutDeviceFilterBanner.isVisible && it.isVisible && it.isFocusable
+    }
 
 private fun firstVisibleAddFolderView(binding: ActivityMainBinding): View? {
     val hints = binding.mainFirstRunHints

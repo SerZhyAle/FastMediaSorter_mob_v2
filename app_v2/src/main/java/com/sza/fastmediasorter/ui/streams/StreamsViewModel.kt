@@ -36,8 +36,6 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.StreamResumeStateRepository
 import com.sza.fastmediasorter.domain.streams.StreamMarksAccountReport
 import com.sza.fastmediasorter.domain.streams.StreamMarksSyncManager
-import com.sza.fastmediasorter.domain.streams.facets.StreamDomainExtractor
-import com.sza.fastmediasorter.domain.streams.facets.StreamLanguageInference
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.SendStreamToWatchUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
@@ -67,6 +65,8 @@ import com.sza.fastmediasorter.domain.usecase.streams.WatchBroadcastStartUseCase
 import com.sza.fastmediasorter.domain.usecase.transfer.SynchronizeFavoritesAndPinnedStreamsUseCase
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicLabelProvider
+import com.sza.streams.catalog.facets.StreamDomainExtractor
+import com.sza.streams.catalog.facets.StreamLanguageInference
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

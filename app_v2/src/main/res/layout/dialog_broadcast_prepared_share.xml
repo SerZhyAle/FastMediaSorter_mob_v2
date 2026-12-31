@@ -2,6 +2,7 @@
 <!-- S4247: hands out a link prepared before the start through the live share panel's channels; scrolls, so no
      landscape variant. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
@@ -23,47 +24,89 @@
             android:adjustViewBounds="true"
             android:contentDescription="@string/broadcast_share_qr_cd" />
 
-        <TextView
-            android:id="@+id/tvPreparedSharePassword"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/groupPreparedSharePassword"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/margin_small"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?attr/colorOnSurface"
-            android:textIsSelectable="true"
+            android:orientation="vertical"
             android:visibility="gone"
-            tools:text="Password: abcd-efgh"
-            tools:visibility="visible" />
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvPreparedSharePassword"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textIsSelectable="true"
+                    tools:text="Password: abcd-efgh" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPreparedShareCopyPassword"
+                    style="@style/Widget.FastMediaSorter.Button.Icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/broadcast_prepared_share_password_copy_cd"
+                    android:nextFocusDown="@+id/btnPreparedShareCopy"
+                    app:icon="@drawable/ic_copy" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/broadcast_prepared_share_password_note"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPreparedShareCopy"
             style="@style/Widget.FastMediaSorter.Button.Tonal"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_small"
             android:minHeight="@dimen/touch_target_min_height"
             android:focusable="true"
+            android:nextFocusUp="@id/btnPreparedShareCopyPassword"
             android:nextFocusDown="@+id/btnPreparedShareSend"
-            android:text="@string/broadcast_share_copy" />
+            android:text="@string/broadcast_share_copy"
+            app:icon="@drawable/ic_copy"
+            app:iconGravity="textStart" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPreparedShareSend"
             style="@style/Widget.FastMediaSorter.Button.Tonal"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_small"
             android:minHeight="@dimen/touch_target_min_height"
             android:focusable="true"
             android:nextFocusUp="@id/btnPreparedShareCopy"
             android:nextFocusDown="@+id/btnPreparedShareFile"
-            android:text="@string/broadcast_share_send_link" />
+            android:text="@string/broadcast_share_send_link"
+            app:icon="@drawable/ic_share"
+            app:iconGravity="textStart" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPreparedShareFile"
             style="@style/Widget.FastMediaSorter.Button.Tonal"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="@dimen/touch_target_min_height"
             android:focusable="true"
             android:nextFocusUp="@id/btnPreparedShareSend"
-            android:text="@string/broadcast_share_export_file" />
+            android:text="@string/broadcast_share_export_file"
+            app:icon="@drawable/ic_export"
+            app:iconGravity="textStart" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

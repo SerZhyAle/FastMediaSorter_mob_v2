@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.ui.image.ImageDisplayUtils
 import com.sza.fastmediasorter.ui.player.helpers.AnimatedImageController
 import com.sza.fastmediasorter.ui.player.helpers.LoadingSource
 import com.sza.fastmediasorter.ui.player.helpers.PlayerLoadingIndicatorCoordinator
+import com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
@@ -41,6 +42,7 @@ internal class ImageLoadingGlideListeners(
 ) {
 
     internal var consumeCacheOnlyUnreachablePath: () -> String? = { null }
+    internal var getModelPath: (Any?) -> String? = { null }
 
     fun createDrawableListener(): RequestListener<Drawable> = object : RequestListener<Drawable> {
         override fun onLoadFailed(
@@ -62,30 +64,10 @@ internal class ImageLoadingGlideListeners(
             if (cacheOnlyPath != null) {
                 getDynamicBackgroundProcessor()?.clear()
                 notifyCacheOnlyUnreachable(cacheOnlyPath)
-            } else if (!ImageLoadingDiagnostics.isNonCriticalNetworkImageError(e)) {
-                val isCancelledRequest = e?.rootCauses.orEmpty().any(::hasCancellationCause)
-                if (isCancelledRequest) {
-                    Timber.w("ImageLoadingManager: Race condition error during fast scrolling")
-                    if (!callback.isDestroyed()) {
-                        callback.showToast(binding.root.context.getString(R.string.image_scroll_too_fast))
-                    }
-                } else {
-                    Timber.e(e, "ImageLoadingManager: Failed to load image")
-                    // LETTERBOX-BARS rule 9: a failed decode shows no bars, never the previous image's.
-                    getDynamicBackgroundProcessor()?.clear()
-                    if (!callback.isDestroyed()) {
-                        // S2151: Glide wraps the real failure, so the root causes are offered ahead of
-                        // the wrapper - classifying the bare GlideException would make every network
-                        // outage look like an unclassifiable defect.
-                        val causes = (e?.rootCauses?.toList() ?: emptyList()) + listOfNotNull(e)
-                        if (!callback.onNetworkMediaLoadFailed(causes)) {
-                            callback.showError(
-                                binding.root.context.getString(R.string.error_image_load_failed),
-                                e,
-                            )
-                        }
-                    }
-                }
+            } else {
+                // LETTERBOX-BARS rule 9: a failed decode shows no bars, never the previous image's.
+                getDynamicBackgroundProcessor()?.clear()
+                handleImageLoadFailure(e, model)
             }
             return false
         }
@@ -155,11 +137,8 @@ internal class ImageLoadingGlideListeners(
             val cacheOnlyPath = consumeCacheOnlyUnreachablePath()
             if (cacheOnlyPath != null) {
                 notifyCacheOnlyUnreachable(cacheOnlyPath)
-            } else if (!callback.isDestroyed() && !ImageLoadingDiagnostics.isNonCriticalNetworkImageError(e)) {
-                val causes = e?.rootCauses.orEmpty() + listOfNotNull(e)
-                if (!callback.onNetworkMediaLoadFailed(causes)) {
-                    callback.showError(binding.root.context.getString(R.string.error_gif_load_failed), e)
-                }
+            } else {
+                handleImageLoadFailure(e, model)
             }
             return false
         }
@@ -247,6 +226,45 @@ internal class ImageLoadingGlideListeners(
                 ?: cacheOnlyPath.substringAfterLast('/').ifBlank { cacheOnlyPath }
             callback.onFolderKnownUnreachable(fileName)
         }
+    }
+
+    private fun handleImageLoadFailure(e: GlideException?, model: Any?) {
+        val currentFile = callback.getCurrentFile()
+        val canSurface = !callback.isDestroyed() && getIsInImageDisplayMode() &&
+            !isStaleModel(model, currentFile?.path)
+        if (!canSurface) {
+            return
+        }
+
+        if (ImageLoadingDiagnostics.isCancelledImageLoad(e)) {
+            Timber.w("ImageLoadingManager: Cancelled image load during fast scrolling")
+            if (e?.rootCauses.orEmpty().any(::hasCancellationCause)) {
+                callback.showToast(binding.root.context.getString(R.string.image_scroll_too_fast))
+            }
+        } else {
+            Timber.e(e, "ImageLoadingManager: Failed to load image")
+            val causes = e?.rootCauses.orEmpty() + listOfNotNull(e)
+            // S2151: only route non-decode errors to network outage detection so unreadable pictures
+            // always show the picture overlay instead of being suppressed or blamed on the server.
+            val handledAsOutage = !ImageLoadingDiagnostics.isDecodeOrCorruptImageError(e) &&
+                callback.onNetworkMediaLoadFailed(causes)
+            if (!handledAsOutage) {
+                val fileName = currentFile?.name?.takeIf { it.isNotBlank() } ?: extractFileName(model)
+                val detailPath = currentFile?.path ?: getModelPath(model) ?: model?.toString().orEmpty()
+                val details = e?.let { VideoPlaybackErrorReason.formatThrowableDetails(detailPath, it) }
+                callback.onImageDecodeError(fileName = fileName, exception = e, technicalDetails = details)
+            }
+        }
+    }
+
+    private fun isStaleModel(model: Any?, currentPath: String?): Boolean {
+        val modelPath = getModelPath(model)
+        return !currentPath.isNullOrBlank() && modelPath != null && modelPath != currentPath
+    }
+
+    private fun extractFileName(model: Any?): String {
+        val raw = getModelPath(model) ?: model?.toString().orEmpty()
+        return VideoPlaybackErrorReason.displayName(raw)
     }
 
     private fun hasCancellationCause(throwable: Throwable): Boolean =

@@ -90,6 +90,7 @@ internal class BrowseFilterDialogManager(
         currentFilter?.maxSizeMb?.let {
             dialogBinding.etMaxSize.setText(activity.getString(R.string.string_format, it.toString()))
         }
+        dialogBinding.rowShowSystemFolders.isChecked = currentFilter?.showSystemFolders == true
 
         val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.filter)
@@ -160,7 +161,8 @@ internal class BrowseFilterDialogManager(
                 maxDate = maxDate,
                 minSizeMb = minSizeText?.toFloatOrNull(),
                 maxSizeMb = maxSizeText?.toFloatOrNull(),
-                mediaTypes = if (allAllowedSelected) null else selectedTypes.ifEmpty { null }
+                mediaTypes = if (allAllowedSelected) null else selectedTypes.ifEmpty { null },
+                showSystemFolders = dialogBinding.rowShowSystemFolders.isChecked
             )
             callbacks.onFilterApplied(if (filter.isEmpty()) null else filter)
             dialog.dismiss()

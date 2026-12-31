@@ -372,7 +372,7 @@ object InternalRouteCatalog {
         Route(
             key = KEY_TAKE_PHOTO_OCR_TRANSLATE,
             labelRes = R.string.screenshot_gesture_action_take_photo_ocr_translate,
-            iconRes = R.drawable.ic_camera_ocr_translate,
+            iconRes = R.drawable.ic_translate,
             intent = AppLaunchPanelRouteIntents::takePhotoOcrTranslate,
             captionRes = R.string.launcher_cell_caption_take_photo_ocr_translate,
         ),

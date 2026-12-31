@@ -10,9 +10,11 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.usecase.exchange.ManagePersonalDevicesUseCase
 import com.sza.fastmediasorter.ui.exchange.MyDevicesActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,14 +27,51 @@ data class JoinedCircleDeviceNotice(
 
 /** Resolved notification payload produced by [CircleJoinNoticeCoalescer]. */
 sealed interface CoalescedJoinNotice {
-    data class Single(val device: JoinedCircleDeviceNotice) : CoalescedJoinNotice
-    data class Multiple(val count: Int, val devices: List<JoinedCircleDeviceNotice>) : CoalescedJoinNotice
+    val devices: List<JoinedCircleDeviceNotice>
+    val computerNames: List<String>
+
+    data class Single(
+        val device: JoinedCircleDeviceNotice,
+        val computerName: String = ManagePersonalDevicesUseCase.extractComputerName(device.deviceName),
+    ) : CoalescedJoinNotice {
+        override val devices: List<JoinedCircleDeviceNotice> get() = listOf(device)
+        override val computerNames: List<String> get() = listOf(computerName)
+    }
+
+    data class Multiple(
+        val count: Int,
+        override val devices: List<JoinedCircleDeviceNotice>,
+        override val computerNames: List<String> = extractDistinctComputers(devices),
+    ) : CoalescedJoinNotice
+}
+
+internal fun extractDistinctComputers(devices: List<JoinedCircleDeviceNotice>): List<String> {
+    val seen = LinkedHashSet<String>()
+    val result = mutableListOf<String>()
+    for (device in devices) {
+        val computer = ManagePersonalDevicesUseCase.extractComputerName(device.deviceName)
+            .ifBlank { device.deviceId }
+        if (seen.add(computer.lowercase(Locale.ROOT))) {
+            result += computer
+        }
+    }
+    return result
+}
+
+internal fun formatJoinNoticeBody(
+    notice: CoalescedJoinNotice,
+    singleTemplate: (String) -> String,
+    multipleTemplate: (Int) -> String,
+): String = if (notice.computerNames.size <= 1) {
+    singleTemplate(notice.computerNames.firstOrNull().orEmpty())
+} else {
+    "${multipleTemplate(notice.computerNames.size)}\n${notice.computerNames.joinToString(", ")}"
 }
 
 /**
- * Pure coalescing state machine for quiet join notifications (`WINDOW.md` 0.29 section 4a, P22).
- * Deduplicates by `(entryIdentity, deviceId)` and coalesces multiple devices joined together
- * into a single count notice until dismissed or opened in "My devices".
+ * Pure coalescing state machine for quiet join notifications (`WINDOW.md` 0.42 section 4a, P22).
+ * Deduplicates by `(entryIdentity, deviceId)`, groups wording by computer name, and chooses
+ * the action by device-record count (Remove only for 1 record, Show for 2+ records).
  */
 class CircleJoinNoticeCoalescer {
     private val pending = LinkedHashMap<String, JoinedCircleDeviceNotice>()
@@ -43,6 +82,16 @@ class CircleJoinNoticeCoalescer {
         val cleanName = deviceName.trim().ifEmpty { deviceId }
         pending[key] = JoinedCircleDeviceNotice(entryIdentity, deviceId, cleanName)
         return snapshotLocked()
+    }
+
+    @Synchronized
+    fun recordAll(items: List<JoinedCircleDeviceNotice>): CoalescedJoinNotice? {
+        for (item in items) {
+            val key = "${item.entryIdentity}|${item.deviceId}"
+            val cleanName = item.deviceName.trim().ifEmpty { item.deviceId }
+            pending[key] = item.copy(deviceName = cleanName)
+        }
+        return if (pending.isEmpty()) null else snapshotLocked()
     }
 
     @Synchronized
@@ -64,15 +113,15 @@ class CircleJoinNoticeCoalescer {
         return if (items.size == 1) {
             CoalescedJoinNotice.Single(items.first())
         } else {
-            CoalescedJoinNotice.Multiple(items.size, items)
+            CoalescedJoinNotice.Multiple(items.size, items, extractDistinctComputers(items))
         }
     }
 }
 
 /**
- * Posts quiet personal-mode join notifications with direct reversal (`WINDOW.md` 0.29 section 4a):
- * - Single join: `notice-device-added` with `notice-device-added-remove` ("Remove").
- * - Multiple joins together: coalesced `notice-devices-added` ("Added to your devices: {n}.").
+ * Posts quiet personal-mode join notifications (`WINDOW.md` 0.42 section 4a):
+ * - Single device record: computer name with `notice-device-added-remove` opening confirmation in My devices.
+ * - Multiple device records (including two programs on one computer): `notice-devices-added-show` opening My devices.
  * - Same-device family program join: `notice-same-pc-joined` with `notice-same-pc-undo` ("Undo").
  */
 @Singleton
@@ -86,6 +135,10 @@ class CircleJoinNotifier @Inject constructor(
         val notice = coalescer.record(entryIdentity, deviceId, deviceName)
         return postCoalesced(notice)
     }
+
+    @SuppressLint("MissingPermission")
+    fun notifyDevicesJoined(devices: List<JoinedCircleDeviceNotice>): Boolean =
+        devices.isNotEmpty() && coalescer.recordAll(devices)?.let(::postCoalesced) == true
 
     @SuppressLint("MissingPermission")
     fun notifySameDeviceJoined(entryIdentity: String, deviceId: String, programName: String): Boolean {
@@ -138,12 +191,11 @@ class CircleJoinNotifier @Inject constructor(
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return false
         ensureChannel()
-        val body = when (notice) {
-            is CoalescedJoinNotice.Single ->
-                context.getString(R.string.notice_device_added, notice.device.deviceName)
-            is CoalescedJoinNotice.Multiple ->
-                context.getString(R.string.notice_devices_added, notice.count)
-        }
+        val body = formatJoinNoticeBody(
+            notice = notice,
+            singleTemplate = { name -> context.getString(R.string.notice_device_added, name) },
+            multipleTemplate = { count -> context.getString(R.string.notice_devices_added, count) },
+        )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(NotificationIcons.STATUS_BAR)
             .setContentTitle(context.getString(R.string.exchange_devices_title))
@@ -155,22 +207,23 @@ class CircleJoinNotifier @Inject constructor(
             .setPriority(NotificationCompat.PRIORITY_LOW)
 
         if (notice is CoalescedJoinNotice.Single) {
-            val removeIntent = PendingIntent.getBroadcast(
+            val confirmRemoveIntent = PendingIntent.getActivity(
                 context,
                 REQUEST_REMOVE_DEVICE,
-                CircleJoinNoticeReceiver.removeDeviceIntent(
+                MyDevicesActivity.createConfirmNoticeRemoveIntent(
                     context = context,
                     entryIdentity = notice.device.entryIdentity,
-                    targetDeviceId = notice.device.deviceId,
+                    deviceId = notice.device.deviceId,
+                    deviceName = notice.device.deviceName,
                 ),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            builder.addAction(0, context.getString(R.string.notice_device_added_remove), removeIntent)
+            builder.addAction(0, context.getString(R.string.notice_device_added_remove), confirmRemoveIntent)
         } else {
             builder.addAction(
                 0,
-                context.getString(R.string.notice_device_added_remove),
-                openMyDevicesIntent(REQUEST_OPEN_MY_DEVICES_REMOVE),
+                context.getString(R.string.notice_devices_added_show),
+                openMyDevicesIntent(REQUEST_OPEN_MY_DEVICES_SHOW),
             )
         }
 
@@ -209,7 +262,7 @@ class CircleJoinNotifier @Inject constructor(
     companion object {
         const val CHANNEL_ID = "circle_device_joined"
         private const val REQUEST_OPEN_MY_DEVICES = 42180
-        private const val REQUEST_OPEN_MY_DEVICES_REMOVE = 42181
+        private const val REQUEST_OPEN_MY_DEVICES_SHOW = 42181
         private const val REQUEST_REMOVE_DEVICE = 42182
         private const val REQUEST_OPEN_SAME_DEVICE = 42183
         private const val REQUEST_UNDO_SAME_DEVICE = 42184

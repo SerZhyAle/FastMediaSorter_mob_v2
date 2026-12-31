@@ -23,8 +23,8 @@ enum class WearExchangeMigrationItemStatus {
 /**
  * Result of migrating one legacy watch exchange entry into [com.sza.core.exchange] stores.
  *
- * [outgoing] and [marksSync] are preserved explicitly because [ExchangeAccountEntry] in
- * `sza-core-exchange:0.1.0` does not store those watch-local flags.
+ * [outgoing] and [marksSync] are preserved explicitly because [ExchangeAccountEntry] does not store
+ * those watch-local flags.
  */
 data class MigratedWearAccount(
     val entry: ExchangeAccountEntry,
@@ -55,7 +55,10 @@ data class MigratedWearExchangeState(
             "failed=$failedAccountCount, allStrictMode=$allStrictMode)"
 }
 
-/** Exposes [WearExchangeE2eStore] through the `sza-core-exchange` key-store interface without key loss. */
+/**
+ * Exposes [WearExchangeE2eStore] through the `sza-core-exchange` key-store interface without key loss.
+ * `core-exchange` ships no persistent key store to `importKey` into, so the keys stay where they are.
+ */
 class BridgedWearCoreE2eKeyStore(
     private val legacy: WearExchangeE2eStore,
 ) : CoreDeviceExchangeE2eKeyStore {
@@ -151,11 +154,10 @@ class LegacyWearExchangeMigrator(
             return WearExchangeMigrationItemStatus.ALREADY_PRESENT
         }
         val legacyToken = legacyEntryStore.token(legacy.identity)?.takeUnless(String::isEmpty)
-            ?: return WearExchangeMigrationItemStatus.ABSENT
-        return if (targetSecretStore.save(coreDeviceEntry, legacyToken)) {
-            WearExchangeMigrationItemStatus.MIGRATED
-        } else {
-            WearExchangeMigrationItemStatus.SAVE_REFUSED
+        return when {
+            legacyToken == null -> WearExchangeMigrationItemStatus.ABSENT
+            targetSecretStore.save(coreDeviceEntry, legacyToken) -> WearExchangeMigrationItemStatus.MIGRATED
+            else -> WearExchangeMigrationItemStatus.SAVE_REFUSED
         }
     }
 

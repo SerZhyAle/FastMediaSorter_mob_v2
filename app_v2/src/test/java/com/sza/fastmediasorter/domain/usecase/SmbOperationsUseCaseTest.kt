@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase
 
+import com.sza.fastmediasorter.data.local.db.CryptoHelper
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
@@ -8,13 +9,18 @@ import com.sza.fastmediasorter.data.network.model.SmbResult
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpEndpointResolver
+import com.sza.fastmediasorter.data.remote.sftp.SftpFileListing
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -27,8 +33,8 @@ import org.junit.Test
 /**
  * JVM coverage for [SmbOperationsUseCase]. Covers connection-test result mapping, share-name
  * parsing, listing/result mapping (including private detectMediaType via [SmbOperationsUseCase.listFiles]),
- * credential lookups, and trash folder discovery/cleanup. Credential-save methods are not covered:
- * they call CryptoHelper.encrypt (Android keystore) on every path.
+ * credential lookups, and trash folder discovery/cleanup. A credential save that
+ * encrypts needs CryptoHelper mocked, because the real one uses the Android Keystore.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SmbOperationsUseCaseTest {
@@ -253,29 +259,57 @@ class SmbOperationsUseCaseTest {
     fun `saveSftpCredentials preserves existing SSH key and passphrase when privateKey null (S0987)`() = runTest {
         coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns
             listOf(sftpKeyCred())
-        val captured = mutableListOf<NetworkCredentialsEntity>()
-        coEvery { credentialsRepository.update(capture(captured)) } returns Unit
 
         val result = useCase.saveSftpCredentials("sftp.host", 22, "u", password = "imported-pw", privateKey = null)
 
-        assertTrue(result.isSuccess)
-        // Key must not be nulled; its passphrase (encryptedPassword) preserved, incoming password dropped.
-        assertEquals("existing-key", captured.first().sshPrivateKey)
-        assertEquals("enc-passphrase", captured.first().encryptedPassword)
+        // Key and its passphrase are preserved and the incoming password dropped, so nothing is left to write.
+        assertEquals("sftp1", result.getOrThrow())
+        coVerify(exactly = 0) { credentialsRepository.update(any()) }
+        coVerify(exactly = 0) { credentialsRepository.insert(any()) }
     }
 
     @Test
     fun `saveSftpCredentials preserves stored password when incoming password blank (S0987)`() = runTest {
         val pwCred = sftpKeyCred().copy(sshPrivateKey = null, encryptedPassword = "enc-pw")
         coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns listOf(pwCred)
-        val captured = mutableListOf<NetworkCredentialsEntity>()
-        coEvery { credentialsRepository.update(capture(captured)) } returns Unit
 
         val result = useCase.saveSftpCredentials("sftp.host", 22, "u", password = "", privateKey = null)
 
-        assertTrue(result.isSuccess)
-        assertEquals("enc-pw", captured.first().encryptedPassword)
-        assertEquals(null, captured.first().sshPrivateKey)
+        assertEquals("sftp1", result.getOrThrow())
+        coVerify(exactly = 0) { credentialsRepository.update(any()) }
+        coVerify(exactly = 0) { credentialsRepository.insert(any()) }
+    }
+
+    @Test
+    fun `saveSftpCredentials writes a password only when it changed and retries a failed write`() = runTest {
+        mockkObject(CryptoHelper)
+        try {
+            // Like AES-GCM, the same text never encrypts to the same value twice.
+            var salt = 0
+            every { CryptoHelper.encrypt(any()) } answers { "${salt++}:" + firstArg<String>() }
+            every { CryptoHelper.decrypt(any()) } answers { firstArg<String>().substringAfter(':') }
+            var row = sftpKeyCred().copy(sshPrivateKey = null, encryptedPassword = "x:old")
+            coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } answers { listOf(row) }
+            var diskFails = true
+            coEvery { credentialsRepository.update(any()) } coAnswers {
+                if (diskFails) {
+                    diskFails = false
+                    error("disk")
+                }
+                row = firstArg()
+            }
+
+            repeat(3) { assertEquals("sftp1", useCase.saveSftpCredentials("sftp.host", 22, "u", "old").getOrThrow()) }
+            coVerify(exactly = 0) { credentialsRepository.update(any()) }
+            verify(exactly = 1) { CryptoHelper.decrypt("x:old") }
+
+            assertTrue(useCase.saveSftpCredentials("sftp.host", 22, "u", "new").isFailure)
+            repeat(3) { assertEquals("sftp1", useCase.saveSftpCredentials("sftp.host", 22, "u", "new").getOrThrow()) }
+            coVerify(exactly = 2) { credentialsRepository.update(any()) }
+            assertEquals("new", row.encryptedPassword.substringAfter(':'))
+        } finally {
+            unmockkObject(CryptoHelper)
+        }
     }
 
     // S5186: a blank password never reaches the keystore, so the insert branch stays JVM-testable too.
@@ -301,13 +335,11 @@ class SmbOperationsUseCaseTest {
         val otherUser = sftpKeyCred().copy(credentialId = "sftp0", username = "other")
         coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns
             listOf(otherUser, sftpKeyCred())
-        val captured = mutableListOf<NetworkCredentialsEntity>()
-        coEvery { credentialsRepository.update(capture(captured)) } returns Unit
 
         val result = useCase.saveSftpCredentials("sftp.host", 22, "u", password = "")
 
         assertEquals("sftp1", result.getOrThrow())
-        assertEquals("sftp1", captured.single().credentialId)
+        coVerify(exactly = 0) { credentialsRepository.update(any()) }
         coVerify(exactly = 0) { credentialsRepository.insert(any()) }
     }
 
@@ -389,5 +421,122 @@ class SmbOperationsUseCaseTest {
         val result = useCase.testSftpConnection("lan-host", 2222, "u", "p")
 
         assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun `saveSftpCredentials encrypts privateKey on update`() = runTest {
+        mockkObject(CryptoHelper)
+        try {
+            val pem = "-----" + "BEGIN OPENSSH PRIVATE KEY-----\nnew\n-----END OPENSSH PRIVATE KEY-----"
+            every { CryptoHelper.encrypt(pem) } returns "enc-new-key"
+            every { CryptoHelper.encrypt("passphrase") } returns "enc-pass"
+            coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns
+                listOf(sftpKeyCred())
+            val updated = mutableListOf<NetworkCredentialsEntity>()
+            coEvery { credentialsRepository.update(capture(updated)) } returns Unit
+
+            val result = useCase.saveSftpCredentials("sftp.host", 22, "u", password = "passphrase", privateKey = pem)
+
+            assertEquals("sftp1", result.getOrThrow())
+            assertEquals("enc-new-key", updated.single().sshPrivateKey)
+            assertEquals("enc-pass", updated.single().encryptedPassword)
+        } finally {
+            unmockkObject(CryptoHelper)
+        }
+    }
+
+    @Test
+    fun `saveSftpCredentials fails without writing when privateKey encryption returns null`() = runTest {
+        mockkObject(CryptoHelper)
+        try {
+            val pem = "-----" + "BEGIN OPENSSH PRIVATE KEY-----\nnew\n-----END OPENSSH PRIVATE KEY-----"
+            every { CryptoHelper.encrypt(pem) } returns null
+            every { CryptoHelper.encrypt("passphrase") } returns "enc-pass"
+            coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns
+                listOf(sftpKeyCred())
+
+            val result = useCase.saveSftpCredentials("sftp.host", 22, "u", password = "passphrase", privateKey = pem)
+
+            assertTrue(result.isFailure)
+            coVerify(exactly = 0) { credentialsRepository.update(any()) }
+        } finally {
+            unmockkObject(CryptoHelper)
+        }
+    }
+
+    @Test
+    fun `saveSftpCredentials encrypts legacy plaintext key when privateKey is null`() = runTest {
+        mockkObject(CryptoHelper)
+        try {
+            val legacyPem = "-----" + "BEGIN OPENSSH PRIVATE KEY-----\nlegacy\n-----END OPENSSH PRIVATE KEY-----"
+            val legacyRow = sftpKeyCred().copy(sshPrivateKey = legacyPem, encryptedPassword = "enc-passphrase")
+            every { CryptoHelper.encrypt(legacyPem) } returns "enc-legacy-key"
+            coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns
+                listOf(legacyRow)
+            val updated = mutableListOf<NetworkCredentialsEntity>()
+            coEvery { credentialsRepository.update(capture(updated)) } returns Unit
+
+            val result = useCase.saveSftpCredentials("sftp.host", 22, "u", password = "", privateKey = null)
+
+            assertEquals("sftp1", result.getOrThrow())
+            assertEquals("enc-legacy-key", updated.single().sshPrivateKey)
+            assertEquals("enc-passphrase", updated.single().encryptedPassword)
+        } finally {
+            unmockkObject(CryptoHelper)
+        }
+    }
+
+    @Test
+    fun `saveSftpCredentials insert fails when privateKey encryption returns null`() = runTest {
+        mockkObject(CryptoHelper)
+        try {
+            val pem = "-----" + "BEGIN OPENSSH PRIVATE KEY-----\nnew\n-----END OPENSSH PRIVATE KEY-----"
+            every { CryptoHelper.encrypt(pem) } returns null
+            every { CryptoHelper.encrypt("pass") } returns "enc-pass"
+            coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns emptyList()
+
+            val result = useCase.saveSftpCredentials("sftp.host", 22, "u", password = "pass", privateKey = pem)
+
+            assertTrue(result.isFailure)
+            coVerify(exactly = 0) { credentialsRepository.insert(any()) }
+        } finally {
+            unmockkObject(CryptoHelper)
+        }
+    }
+
+    @Test
+    fun `checkTrashFolders and cleanupTrash pass decryptedSshPrivateKey to sftpClient`() = runTest {
+        mockkObject(CryptoHelper)
+        try {
+            val decryptedKey = "-----" + "BEGIN OPENSSH PRIVATE KEY-----\nplain\n-----END OPENSSH PRIVATE KEY-----"
+            val cred = sftpKeyCred().copy(sshPrivateKey = "enc-key", encryptedPassword = "")
+            every { CryptoHelper.decrypt("enc-key") } returns decryptedKey
+            coEvery { credentialsRepository.getByCredentialId("sftp1") } returns cred
+            val listInfo = mutableListOf<SftpClient.SftpConnectionInfo>()
+            coEvery { sftpClient.listFiles(capture(listInfo), any()) } returns Result.success(
+                listOf(SftpFileListing("/media/.trash_1", 0L, true, 0L))
+            )
+            val deleteInfo = mutableListOf<SftpClient.SftpConnectionInfo>()
+            coEvery { sftpClient.deleteDirectory(capture(deleteInfo), any()) } returns Result.success(Unit)
+
+            val (hasTrash, folders) = useCase.checkTrashFolders(
+                ResourceType.SFTP,
+                "sftp1",
+                "sftp://sftp.host:22/media"
+            ).getOrThrow()
+            val deleted = useCase.cleanupTrash(
+                ResourceType.SFTP,
+                "sftp1",
+                "sftp://sftp.host:22/media"
+            ).getOrThrow()
+
+            assertTrue(hasTrash)
+            assertEquals(listOf("/media/.trash_1"), folders)
+            assertEquals(1, deleted)
+            assertTrue(listInfo.all { it.privateKey == decryptedKey })
+            assertEquals(decryptedKey, deleteInfo.single().privateKey)
+        } finally {
+            unmockkObject(CryptoHelper)
+        }
     }
 }

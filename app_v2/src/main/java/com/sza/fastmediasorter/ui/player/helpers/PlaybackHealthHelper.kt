@@ -73,7 +73,7 @@ internal fun VideoPlayerManager.checkPlaybackHealth() {
             "$playbackStuckCount/${VideoPlayerManager.MAX_PLAYBACK_STUCK_COUNT}")
 
         if (playbackStuckCount >= VideoPlayerManager.MAX_PLAYBACK_STUCK_COUNT && currentFilePath != null) {
-            Timber.e("VideoPlayerManager: Playback confirmed stuck (white noise), falling back to MediaPlayer")
+            Timber.w("VideoPlayerManager: Playback confirmed stuck (white noise), falling back to MediaPlayer")
             Handler(Looper.getMainLooper()).post {
                 Toast.makeText(
                     context,
@@ -150,13 +150,14 @@ internal fun VideoPlayerManager.playWithMediaPlayer(path: String) {
             playerCallback.onPlaybackEnded()
         }
         player.setOnErrorListener { _, what, extra ->
-            Timber.e("MediaPlayer error: what=$what, extra=$extra, file=$path")
+            Timber.w("MediaPlayer error: what=$what, extra=$extra, file=$path")
             releaseMediaPlayer()
             playerCallback.onBuffering(false)
             playerCallback.onUnplayableMediaError(
                 reason = VideoPlaybackErrorReason.fromMediaPlayerExtra(extra),
                 filePath = path,
                 isLocalFile = true,
+                technicalDetails = VideoPlaybackErrorReason.formatMediaPlayerDetails(path, what, extra),
             )
             true
         }
@@ -185,7 +186,7 @@ private fun VideoPlayerManager.handleMediaPlayerStartFailure(
     path: String,
     error: Exception,
 ) {
-    Timber.e(error, "VideoPlayerManager: MediaPlayer fallback failed for $path")
+    Timber.w(error, "VideoPlayerManager: MediaPlayer fallback failed for $path")
     try {
         candidate?.release()
     } catch (releaseError: IllegalStateException) {
@@ -197,6 +198,7 @@ private fun VideoPlayerManager.handleMediaPlayerStartFailure(
         reason = VideoPlaybackErrorReason.GENERIC,
         filePath = path,
         isLocalFile = true,
+        technicalDetails = VideoPlaybackErrorReason.formatThrowableDetails(path, error),
     )
 }
 

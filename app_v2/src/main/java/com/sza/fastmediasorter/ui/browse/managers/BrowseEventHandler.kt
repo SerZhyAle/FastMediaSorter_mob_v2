@@ -67,7 +67,7 @@ class BrowseEventHandler(
                 Toast.makeText(activity, event.message, Toast.LENGTH_SHORT).show()
             }
             is BrowseEvent.ShowUndoToast -> {
-                val operation = viewModel.state.value.lastOperation
+                val operation = event.operation ?: viewModel.state.value.lastOperation
                 if (operation != null) {
                     errorDisplayManager.showUndoSnackbar(operation)
                 }

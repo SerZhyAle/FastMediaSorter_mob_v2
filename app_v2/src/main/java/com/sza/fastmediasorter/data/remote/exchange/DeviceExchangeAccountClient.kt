@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.sza.core.exchange.circle.CircleFrames
 import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
 import com.sza.fastmediasorter.BuildConfig
+import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateChangedException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateUntrustedException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
@@ -12,6 +13,7 @@ import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnector
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTrust
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelUnavailableException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpRendezvousCodec
+import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeCredential
@@ -71,12 +73,55 @@ class DeviceExchangeSession(
  * Every call blocks on the network and belongs on an IO dispatcher.
  */
 @Singleton
-class DeviceExchangeAccountClient @Inject constructor(
+@Suppress("LongParameterList")
+class DeviceExchangeAccountClient internal constructor(
     private val connector: ExchangeConnector,
     private val tokens: DeviceExchangeTokenStore,
     private val e2eKeys: DeviceExchangeE2eKeyStore,
     private val pins: ExchangePinRecorder,
+    private val liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
+    private val onRevoked: suspend (DeviceExchangeAccountEntry) -> Unit = {},
 ) {
+
+    @Inject
+    constructor(
+        connector: ExchangeConnector,
+        tokens: DeviceExchangeTokenStore,
+        e2eKeys: DeviceExchangeE2eKeyStore,
+        pins: ExchangePinRecorder,
+        liveControl: dagger.Lazy<ExchangeLiveControlRouter>,
+        accountStore: dagger.Lazy<DeviceExchangeAccountStore>,
+        resourceDao: dagger.Lazy<ResourceDao>,
+        circleStore: dagger.Lazy<DeviceExchangeCircleStore>,
+    ) : this(
+        connector = connector,
+        tokens = tokens,
+        e2eKeys = e2eKeys,
+        pins = pins,
+        liveControl = LazyLiveControlAccess(liveControl),
+        onRevoked = { entry ->
+            accountStore.get().markRevoked(entry.identity)
+            resourceDao.get().markExchangeAccountUnavailable(entry.identity)
+            // DEVICE-EXCHANGE 1.63 item KC: retire circle state and E2E key on device-revoked.
+            circleStore.get().forget(entry.deviceId)
+            e2eKeys.forget(entry.deviceId)
+        },
+    )
+
+    private class LazyLiveControlAccess(
+        private val router: dagger.Lazy<ExchangeLiveControlRouter>,
+    ) : ExchangeLiveControlAccess {
+        override fun lookup(identity: String): LiveControlLookup = router.get().lookup(identity)
+
+        override fun lookup(identity: String, deviceId: String?): LiveControlLookup =
+            router.get().lookup(identity, deviceId)
+
+        override suspend fun <T> withControlStream(
+            entry: DeviceExchangeAccountEntry,
+            fallbackOpen: suspend () -> DeviceExchangeSession,
+            block: suspend (LiveControlStream) -> T,
+        ): T = router.get().withControlStream(entry, fallbackOpen, block)
+    }
 
     /**
      * Enrolls [entry] with [credential] and keeps only the device token it gets back. Enrolling a `deviceId`
@@ -152,6 +197,9 @@ class DeviceExchangeAccountClient @Inject constructor(
         connectFailure(e)
     }
 
+    /** True when [entry] currently holds a stored device token in the secret store. */
+    suspend fun hasToken(entry: DeviceExchangeAccountEntry): Boolean = tokens.token(entry) != null
+
     /**
      * Opens a stream authenticated by `hello`. A `device-revoked` refusal forgets the token: it is dead on
      * the server and only a new enrollment helps. A `signed-out` refusal keeps it (19 item AT): the entry stays
@@ -221,7 +269,10 @@ class DeviceExchangeAccountClient @Inject constructor(
     private suspend fun helloFailure(entry: DeviceExchangeAccountEntry, answer: DeviceExchangeEnvelope?): IOException {
         val reason = answer?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_REFUSED }
             ?.string(DeviceExchangeEnvelope.KEY_REASON)
-        if (reason == DeviceExchangeEnvelope.REASON_DEVICE_REVOKED) tokens.forget(entry)
+        if (reason == DeviceExchangeEnvelope.REASON_DEVICE_REVOKED) {
+            tokens.forget(entry)
+            onRevoked(entry)
+        }
         return reason?.let(::DeviceExchangeRefusedException)
             ?: DeviceExchangeWireException("hello was not answered with welcome")
     }
@@ -234,8 +285,8 @@ class DeviceExchangeAccountClient @Inject constructor(
      * @throws IOException when the server cannot be reached, refuses the token or the write fails.
      */
     suspend fun revokeOwnDevice(entry: DeviceExchangeAccountEntry) {
-        openAuthenticated(entry).use { session ->
-            session.send(
+        liveControl.withControlStream(entry, { openAuthenticated(entry) }) { stream ->
+            stream.sendOnly(
                 DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_REVOKE) {
                     addProperty(KEY_DEVICE_ID, entry.deviceId)
                 }
@@ -250,8 +301,8 @@ class DeviceExchangeAccountClient @Inject constructor(
      * @throws IOException when the server cannot be reached, refuses the token or the write fails.
      */
     suspend fun revokeDevice(entry: DeviceExchangeAccountEntry, deviceId: String) {
-        openAuthenticated(entry).use { session ->
-            session.send(
+        liveControl.withControlStream(entry, { openAuthenticated(entry) }) { stream ->
+            stream.sendOnly(
                 DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_REVOKE) { addProperty(KEY_DEVICE_ID, deviceId) }
             )
         }
@@ -259,7 +310,7 @@ class DeviceExchangeAccountClient @Inject constructor(
 
     /**
      * Changes the account password with the old one (19 item AT, amended by 1.43 section 67.4 `keepDevices`)
-     * on a stream of its own. The server answers `password-changed` with a fresh token for this device.
+     * on the shared control stream. The server answers `password-changed` with a fresh token for this device.
      * When [keepDevices] is null, the member is omitted (preserving the legacy default of signing out every
      * other device); only `keepDevices = true` preserves other devices' tokens and active streams.
      *
@@ -273,16 +324,14 @@ class DeviceExchangeAccountClient @Inject constructor(
         newPassword: DeviceExchangeCredential.Password,
         keepDevices: Boolean? = null,
     ) {
-        val token = openAuthenticated(entry).use { session ->
-            session.send(
-                DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_PASSWORD_CHANGE) {
-                    addProperty(KEY_OLD_PASSWORD, oldPassword.value)
-                    addProperty(KEY_NEW_PASSWORD, newPassword.value)
-                    keepDevices?.let { addProperty(DeviceExchangeEnvelope.KEY_KEEP_DEVICES, it) }
-                }
-            )
-            val answer = awaitAnswer(session, PASSWORD_ANSWERS)
-            answer?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_PASSWORD_CHANGED }?.string(KEY_DEVICE_TOKEN)
+        val token = liveControl.withControlStream(entry, { openAuthenticated(entry) }) { stream ->
+            val request = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_PASSWORD_CHANGE) {
+                addProperty(KEY_OLD_PASSWORD, oldPassword.value)
+                addProperty(KEY_NEW_PASSWORD, newPassword.value)
+                keepDevices?.let { addProperty(DeviceExchangeEnvelope.KEY_KEEP_DEVICES, it) }
+            }
+            val answer = stream.request(request, PASSWORD_ANSWERS)
+            answer.takeIf { it.type == DeviceExchangeEnvelope.TYPE_PASSWORD_CHANGED }?.string(KEY_DEVICE_TOKEN)
                 ?: throw answerFailure(answer, DeviceExchangeEnvelope.TYPE_PASSWORD_CHANGED)
         }
         if (!tokens.save(entry, token)) {
@@ -317,11 +366,10 @@ class DeviceExchangeAccountClient @Inject constructor(
     /** Sends `circle-box-list` from [since] and returns the server's `circle-box-queue` answer. */
     suspend fun listCircleBoxes(entry: DeviceExchangeAccountEntry, since: Long = 0L): DeviceExchangeEnvelope {
         require(since >= 0L) { "since must be non-negative" }
-        return openAuthenticated(entry).use { session ->
-            requireCircleFeatures(session)
-            session.send(CircleFrames.boxList(since).toAppEnvelope())
-            val answer = awaitAnswer(session, CIRCLE_QUEUE_ANSWERS)
-            if (answer?.type == DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_QUEUE) {
+        return liveControl.withControlStream(entry, { openAuthenticated(entry) }) { stream ->
+            requireCircleFeatures(stream.welcome)
+            val answer = stream.request(CircleFrames.boxList(since).toAppEnvelope(), CIRCLE_QUEUE_ANSWERS)
+            if (answer.type == DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_QUEUE) {
                 answer
             } else {
                 throw answerFailure(answer, DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_QUEUE)
@@ -343,19 +391,18 @@ class DeviceExchangeAccountClient @Inject constructor(
     private suspend fun sendCircleExpectOk(
         entry: DeviceExchangeAccountEntry,
         envelope: DeviceExchangeEnvelope,
-    ): DeviceExchangeEnvelope = openAuthenticated(entry).use { session ->
-        requireCircleFeatures(session)
-        session.send(envelope)
-        val answer = awaitAnswer(session, CIRCLE_OK_ANSWERS)
-        if (answer?.type == DeviceExchangeEnvelope.TYPE_CIRCLE_OK) {
+    ): DeviceExchangeEnvelope = liveControl.withControlStream(entry, { openAuthenticated(entry) }) { stream ->
+        requireCircleFeatures(stream.welcome)
+        val answer = stream.request(envelope, CIRCLE_OK_ANSWERS)
+        if (answer.type == DeviceExchangeEnvelope.TYPE_CIRCLE_OK) {
             answer
         } else {
             throw answerFailure(answer, DeviceExchangeEnvelope.TYPE_CIRCLE_OK)
         }
     }
 
-    private fun requireCircleFeatures(session: DeviceExchangeSession) {
-        if (!DeviceExchangeAccountEntry.carriesCircle(session.welcome.features)) {
+    private fun requireCircleFeatures(welcome: DeviceExchangeWelcome) {
+        if (!DeviceExchangeAccountEntry.carriesCircle(welcome.features)) {
             throw DeviceExchangeRefusedException(DeviceExchangeEnvelope.REASON_UNSUPPORTED)
         }
     }
@@ -368,14 +415,12 @@ class DeviceExchangeAccountClient @Inject constructor(
      * @throws IOException when the server cannot be reached, refuses the token or answers anything else.
      */
     suspend fun deleteAccount(entry: DeviceExchangeAccountEntry, password: DeviceExchangeCredential.Password) {
-        openAuthenticated(entry).use { session ->
-            session.send(
-                DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_ACCOUNT_DELETE) {
-                    addProperty(KEY_PASSWORD, password.value)
-                }
-            )
-            val answer = awaitAnswer(session, DELETE_ANSWERS)
-            if (answer?.type != DeviceExchangeEnvelope.TYPE_ACCOUNT_DELETED) {
+        liveControl.withControlStream(entry, { openAuthenticated(entry) }) { stream ->
+            val request = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_ACCOUNT_DELETE) {
+                addProperty(KEY_PASSWORD, password.value)
+            }
+            val answer = stream.request(request, DELETE_ANSWERS)
+            if (answer.type != DeviceExchangeEnvelope.TYPE_ACCOUNT_DELETED) {
                 throw answerFailure(answer, DeviceExchangeEnvelope.TYPE_ACCOUNT_DELETED)
             }
         }
@@ -387,17 +432,15 @@ class DeviceExchangeAccountClient @Inject constructor(
             ?: DeviceExchangeWireException("the request was not answered with $expected")
 
     /**
-     * The account's whole directory (7.4) on a stream of its own, which replaces a producer's control stream for
-     * a moment exactly as [requestPairingCode] does.
+     * The account's whole directory (7.4) on the shared control stream (DEVICE-EXCHANGE 1.53 item JS).
      *
      * @throws DeviceExchangeRefusedException when the server refused the request.
      * @throws IOException when the server cannot be reached, refuses the token or answers anything else.
      */
     suspend fun listDirectory(entry: DeviceExchangeAccountEntry): DeviceExchangeDirectory =
-        openAuthenticated(entry).use { session ->
-            session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST))
-            val answer = awaitAnswer(session, DIRECTORY_ANSWERS)
-            when (answer?.type) {
+        liveControl.withControlStream(entry, { openAuthenticated(entry) }) { stream ->
+            val answer = stream.request(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST), DIRECTORY_ANSWERS)
+            when (answer.type) {
                 DeviceExchangeEnvelope.TYPE_DIRECTORY -> DeviceExchangeDirectory.from(answer)
                 DeviceExchangeEnvelope.TYPE_REFUSED -> throw DeviceExchangeRefusedException(
                     answer.string(DeviceExchangeEnvelope.KEY_REASON) ?: REASON_UNKNOWN
@@ -407,29 +450,19 @@ class DeviceExchangeAccountClient @Inject constructor(
         }
 
     /**
-     * Asks [entry]'s server for a one-time pairing code (5.3, 7.4) on a stream of its own. That stream becomes the
-     * device's control stream and so replaces a producer's for a moment (7.3); it closes without `bye`, and the
-     * tunnel manager's reconnect loop takes the control stream back with the published resource carried over.
+     * Asks [entry]'s server for a one-time pairing code (5.3, 7.4) on the shared control stream.
      *
      * @throws DeviceExchangeRefusedException when the server refused the request.
      * @throws IOException when the server cannot be reached, refuses the token or answers anything else.
      */
     suspend fun requestPairingCode(entry: DeviceExchangeAccountEntry): DeviceExchangePairingCode =
-        openAuthenticated(entry).use { session ->
-            session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_PAIRING_REQUEST))
-            pairingAnswer(awaitAnswer(session, PAIRING_ANSWERS))
+        liveControl.withControlStream(entry, { openAuthenticated(entry) }) { stream ->
+            val answer = stream.request(
+                DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_PAIRING_REQUEST),
+                PAIRING_ANSWERS,
+            )
+            pairingAnswer(answer)
         }
-
-    // The new control stream may carry a push meant for the one it replaced; only the answer counts.
-    private fun awaitAnswer(session: DeviceExchangeSession, answers: Set<String>): DeviceExchangeEnvelope? {
-        var answer = session.receive()
-        var skipped = 0
-        while (answer != null && answer.type !in answers && skipped < MAX_UNRELATED_ENVELOPES) {
-            answer = session.receive()
-            skipped++
-        }
-        return answer
-    }
 
     private fun pairingAnswer(answer: DeviceExchangeEnvelope?): DeviceExchangePairingCode {
         val code = answer?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_PAIRING_CODE }?.string(KEY_CODE)
@@ -594,7 +627,6 @@ class DeviceExchangeAccountClient @Inject constructor(
         private const val KEY_RECEIVER = "receiver"
         private const val KEY_CODE = "code"
         private const val KEY_EXPIRES_AT = "expiresAt"
-        private const val MAX_UNRELATED_ENVELOPES = 8
         private const val INITIAL_ANSWER_TIMEOUT_MS = 15_000
         private val PAIRING_ANSWERS =
             setOf(DeviceExchangeEnvelope.TYPE_PAIRING_CODE, DeviceExchangeEnvelope.TYPE_REFUSED)

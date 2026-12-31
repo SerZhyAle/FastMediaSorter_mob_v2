@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeviceExchangeAccountStoreTest {
@@ -253,6 +255,72 @@ class DeviceExchangeAccountStoreTest {
         assertEquals(emptyList<DeviceExchangeAccountEntry>(), store.snapshot())
     }
 
+    @Test
+    fun `lastAnsweredAtMs round-trips, defaults to null, and throttles updates`() = runTest {
+        store.put(entry(HOST_A, LOGIN_ONE, DEVICE_1))
+        assertNull(store.entry(entry(HOST_A, LOGIN_ONE, DEVICE_1).identity)?.lastAnsweredAtMs)
+
+        val identity = entry(HOST_A, LOGIN_ONE, DEVICE_1).identity
+        val firstTime = 1_760_000_000_000L
+        store.recordAnswered(identity, firstTime)
+        assertEquals(firstTime, store.entry(identity)?.lastAnsweredAtMs)
+
+        // Inside the throttle window: timestamp stays unchanged.
+        store.recordAnswered(identity, firstTime + HALF_HOUR_MS)
+        assertEquals(firstTime, store.entry(identity)?.lastAnsweredAtMs)
+
+        // After the throttle window: timestamp updates and survives re-read.
+        val laterTime = firstTime + ONE_HOUR_MS
+        store.recordAnswered(identity, laterTime)
+        assertEquals(laterTime, DeviceExchangeAccountStore(dataStore).entry(identity)?.lastAnsweredAtMs)
+    }
+
+    @Test
+    fun `revoked round-trips and defaults to false when absent`() = runTest {
+        dataStore.edit {
+            it[stringPreferencesKey(ENTRIES_KEY)] =
+                """[{"host":"$HOST_A","port":8443,"login":"$LOGIN_ONE","deviceId":"$DEVICE_1"}]"""
+        }
+        assertFalse(store.snapshot().single().revoked)
+
+        val identity = store.snapshot().single().identity
+        store.markRevoked(identity)
+        val reloaded = DeviceExchangeAccountStore(dataStore).entry(identity)
+        assertTrue(reloaded?.revoked == true)
+        assertFalse(reloaded?.isLive == true)
+        assertNull(store.outgoing())
+    }
+
+    @Test
+    fun `markRevoked clears outgoing and syncNotes and promotes next live producing entry`() = runTest {
+        val first = entry(HOST_A, LOGIN_ONE, DEVICE_1)
+        val second = entry(HOST_A, LOGIN_TWO, DEVICE_2)
+        store.put(first)
+        store.put(second)
+        store.setSyncNotes(first.identity, true)
+
+        store.markRevoked(first.identity)
+
+        val held = store.snapshot()
+        assertTrue(held[0].revoked)
+        assertFalse(held[0].outgoing)
+        assertFalse(held[0].syncNotes)
+        assertFalse(held[1].revoked)
+        assertTrue(held[1].outgoing)
+        assertEquals(DEVICE_2, store.outgoing()?.deviceId)
+    }
+
+    @Test
+    fun `all-revoked list leaves no entry outgoing`() = runTest {
+        val first = entry(HOST_A, LOGIN_ONE, DEVICE_1)
+        store.put(first)
+
+        store.markRevoked(first.identity)
+
+        assertNull(store.outgoing())
+        assertFalse(store.snapshot().single().outgoing)
+    }
+
     private fun entry(host: String, login: String, deviceId: String, autoAttach: Boolean = false) =
         DeviceExchangeAccountEntry(
             host = host,
@@ -285,5 +353,7 @@ class DeviceExchangeAccountStoreTest {
         const val PIN = "SHA256:47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"
         const val RENEWED_PIN = "SHA256:renewedLeafFingerprint"
         const val KEY = "SHA256:publicKeyFingerprint"
+        const val HALF_HOUR_MS = 30L * 60L * 1_000L
+        const val ONE_HOUR_MS = 60L * 60L * 1_000L
     }
 }

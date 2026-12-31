@@ -33,8 +33,6 @@ import com.sza.fastmediasorter.core.playback.resilience.StreamEndedOutcome
 import com.sza.fastmediasorter.core.playback.resilience.StreamEndedRule
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
-import com.sza.fastmediasorter.core.playback.resilience.StreamServiceRetryDecision
-import com.sza.fastmediasorter.core.playback.resilience.StreamServiceRetryPolicy
 import com.sza.fastmediasorter.core.playback.resilience.toReason
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
@@ -70,6 +68,8 @@ import com.sza.fastmediasorter.ui.player.helpers.createAudioPlaceholderNotificat
 import com.sza.fastmediasorter.ui.player.helpers.createAudioResumePendingIntent
 import com.sza.fastmediasorter.ui.player.helpers.createPlaybackRenderersFactory
 import com.sza.fastmediasorter.widget.AudioNowPlayingSnapshotStore
+import com.sza.streams.catalog.StreamServiceRetryDecision
+import com.sza.streams.catalog.StreamServiceRetryPolicy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

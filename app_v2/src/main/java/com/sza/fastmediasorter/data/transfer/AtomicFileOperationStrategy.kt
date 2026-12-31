@@ -206,8 +206,12 @@ class AtomicFileOperationStrategy(
                 return Result.success(Unit)
             }
 
+            val sourceModified = oldFile.lastModified()
             FileInputStream(oldFile).use { input ->
                 newFile.writeSynced { output -> input.copyTo(output) }
+            }
+            if (sourceModified > 0L) {
+                newFile.setLastModified(sourceModified)
             }
 
             if (!oldFile.delete()) {

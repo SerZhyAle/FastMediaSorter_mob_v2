@@ -39,6 +39,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -66,6 +67,7 @@ class ExchangeReceiverControlStreams internal constructor(
     private val networkReconnectSignal: StateFlow<Long> = NO_SIGNAL,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     private val tunnelOwner: (String, String) -> Boolean = { _, _ -> false },
+    private val onBeforeOpenControl: suspend (String, String) -> Unit = { _, _ -> },
 ) {
 
     @Inject
@@ -74,6 +76,7 @@ class ExchangeReceiverControlStreams internal constructor(
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         networkStateMonitor: NetworkStateMonitor,
         tunnel: dagger.Lazy<SftpServerTunnelManager>,
+        controlRouter: dagger.Lazy<ExchangeLiveControlRouter>,
     ) : this(
         client = client,
         ioDispatcher = ioDispatcher,
@@ -81,6 +84,7 @@ class ExchangeReceiverControlStreams internal constructor(
         onLoopStart = networkStateMonitor::ensureMonitoring,
         networkReconnectSignal = networkStateMonitor.reconnectSignal,
         tunnelOwner = { identity, deviceId -> tunnel.get().ownsControl(identity, deviceId) },
+        onBeforeOpenControl = { identity, deviceId -> controlRouter.get().yieldOnDemand(identity, deviceId) },
     )
 
     private val mutableEvents = MutableSharedFlow<ExchangeControlEvent>(extraBufferCapacity = EVENT_BUFFER)
@@ -98,6 +102,19 @@ class ExchangeReceiverControlStreams internal constructor(
     private val sessionGates = ConcurrentHashMap<String, ExchangeControlRequestGate>()
     private val lentGates = ConcurrentHashMap<String, ExchangeControlRequestGate>()
     private val managedIdentities = ConcurrentHashMap.newKeySet<String>()
+    private val mutableOwnedIdentities = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Identities currently managed by this receiver holder (connecting or connected). */
+    val ownedIdentities: StateFlow<Set<String>> = mutableOwnedIdentities.asStateFlow()
+
+    private val mutableLiveDirectories = MutableStateFlow<Map<String, DeviceExchangeDirectory>>(emptyMap())
+
+    /** Latest live directory received on each active receive-only control stream. */
+    val liveDirectories: StateFlow<Map<String, DeviceExchangeDirectory>> = mutableLiveDirectories.asStateFlow()
+
+    private val directoryStates = ConcurrentHashMap<String, DeviceExchangeDirectoryState>()
+    private val directoryObserverCounts = ConcurrentHashMap<String, AtomicInteger>()
+    private val subscribedIdentities = ConcurrentHashMap.newKeySet<String>()
     private val connectedSince = ConcurrentHashMap<String, Long>()
     private val connectedEntries = ConcurrentHashMap<String, DeviceExchangeAccountEntry>()
     private val lentIds = MutableStateFlow<Set<String>>(emptySet())
@@ -128,7 +145,7 @@ class ExchangeReceiverControlStreams internal constructor(
                 keys
             }
             removed.forEach { identity ->
-                managedIdentities.remove(identity)
+                setManagedIdentity(identity, owned = false)
                 release(identity)
                 mutableStreamHealth.update { it - identity }
             }
@@ -162,10 +179,51 @@ class ExchangeReceiverControlStreams internal constructor(
     fun carriesCircle(identity: String): Boolean =
         DeviceExchangeAccountEntry.carriesCircle((lent[identity] ?: sessions[identity])?.welcome?.features)
 
+    /** True while this holder owns the control stream for [identity] or [deviceId]. */
+    fun ownsControl(identity: String, deviceId: String? = null): Boolean = when {
+        identity in managedIdentities -> true
+        deviceId == null -> false
+        else -> {
+            val matchesLoop = synchronized(loopsLock) {
+                activeLoops.values.any { it.key.deviceId == deviceId }
+            }
+            matchesLoop || connectedEntries.values.any { it.deviceId == deviceId }
+        }
+    }
+
     /** Returns the live control stream or connecting state for [identity]. */
-    fun lookupControl(identity: String): LiveControlLookup {
-        (lentGates[identity] ?: sessionGates[identity])?.let { return LiveControlLookup.Live(it) }
-        return if (identity in managedIdentities) LiveControlLookup.Connecting else LiveControlLookup.None
+    fun lookupControl(identity: String): LiveControlLookup = lookupControl(identity, null)
+
+    /** Returns the live control stream or connecting state for [identity] or [deviceId]. */
+    fun lookupControl(identity: String, deviceId: String?): LiveControlLookup {
+        val gate = lentGates[identity] ?: sessionGates[identity] ?: deviceId?.let { id ->
+            val matched = connectedEntries.entries.firstOrNull { it.value.deviceId == id }?.key
+            matched?.let { lentGates[it] ?: sessionGates[it] }
+        }
+        return when {
+            gate != null -> LiveControlLookup.Live(gate)
+            ownsControl(identity, deviceId) -> LiveControlLookup.Connecting
+            else -> LiveControlLookup.None
+        }
+    }
+
+    /** Registers a directory observer for [entry] so its live stream sends `list` and `subscribe`. */
+    fun registerDirectoryObserver(entry: DeviceExchangeAccountEntry) {
+        val count = directoryObserverCounts.computeIfAbsent(entry.identity) { AtomicInteger(0) }.incrementAndGet()
+        val session = lent[entry.identity] ?: sessions[entry.identity]
+        if (session != null && count > 0 && subscribedIdentities.add(entry.identity)) {
+            sendQuietly(session, LIST)
+            sendQuietly(session, SUBSCRIBE)
+        }
+    }
+
+    /** Unregisters a previously registered directory observer for [identity]. */
+    fun unregisterDirectoryObserver(identity: String) {
+        val counter = directoryObserverCounts[identity] ?: return
+        val next = counter.decrementAndGet()
+        if (next <= 0) {
+            counter.compareAndSet(next, 0)
+        }
     }
 
     /** Routes an envelope read on a lent directory stream to any pending request gate. */
@@ -204,18 +262,31 @@ class ExchangeReceiverControlStreams internal constructor(
             matched.map { it.key to it.value.job }
         }
         toStop.forEach { (matchedIdentity, job) ->
-            managedIdentities.remove(matchedIdentity)
+            setManagedIdentity(matchedIdentity, owned = false)
             dropWithoutBye(matchedIdentity)
             job.cancel()
         }
         if (toStop.none { it.first == identity }) {
-            managedIdentities.remove(identity)
+            setManagedIdentity(identity, owned = false)
             dropWithoutBye(identity)
+        }
+    }
+
+    private fun setManagedIdentity(identity: String, owned: Boolean) {
+        if (owned) {
+            managedIdentities.add(identity)
+            mutableOwnedIdentities.update { it + identity }
+        } else {
+            managedIdentities.remove(identity)
+            mutableOwnedIdentities.update { it - identity }
         }
     }
 
     private fun dropWithoutBye(identity: String) {
         mutableStreamHealth.update { it - identity }
+        subscribedIdentities.remove(identity)
+        directoryStates.remove(identity)
+        mutableLiveDirectories.update { it - identity }
         sessionGates.remove(identity)?.close()
         sessions.remove(identity)?.close()
         connectedSince.remove(identity)
@@ -278,7 +349,7 @@ class ExchangeReceiverControlStreams internal constructor(
             }
             wanted.forEach { (identity, entry) ->
                 if (identity !in activeLoops && !tunnelOwner(entry.identity, entry.deviceId)) {
-                    managedIdentities.add(identity)
+                    setManagedIdentity(identity, owned = true)
                     activeLoops[identity] = RunningLoop(
                         StreamKey(entry),
                         scope.launch(ioDispatcher) { loop(entry) },
@@ -287,13 +358,13 @@ class ExchangeReceiverControlStreams internal constructor(
             }
         }
         toRelease.forEach { (identity, job) ->
-            managedIdentities.remove(identity)
+            setManagedIdentity(identity, owned = false)
             release(identity)
             mutableStreamHealth.update { it - identity }
             job.cancel()
         }
         toRelinquish.forEach { (identity, job) ->
-            managedIdentities.remove(identity)
+            setManagedIdentity(identity, owned = false)
             dropWithoutBye(identity)
             job.cancel()
         }
@@ -392,6 +463,7 @@ class ExchangeReceiverControlStreams internal constructor(
         }
 
     private suspend fun openAndServe(entry: DeviceExchangeAccountEntry): Outcome = try {
+        onBeforeOpenControl(entry.identity, entry.deviceId)
         val session = client.openAuthenticated(entry, ExchangeKeepalivePacer.FOREGROUND_PROPOSED_SECONDS)
         // Released while the connect was in flight: the read below would otherwise block on a stream nobody wants.
         if (!currentCoroutineContext().isActive) {
@@ -473,7 +545,12 @@ class ExchangeReceiverControlStreams internal constructor(
                 if (!sendQuietly(session, KEEPALIVE)) {
                     Outcome.SHORT_WELCOMED
                 } else {
-                    if (shouldSubscribeToDirectory(session.welcome)) sendQuietly(session, SUBSCRIBE)
+                    val wantDirectory = shouldSubscribeToDirectory(session.welcome) ||
+                        (directoryObserverCounts[entry.identity]?.get() ?: 0) > 0
+                    if (wantDirectory && subscribedIdentities.add(entry.identity)) {
+                        sendQuietly(session, LIST)
+                        sendQuietly(session, SUBSCRIBE)
+                    }
                     keepalive = launch { keepalive(session, pacer) }
                     offlineWatch = launchInternetLossWatch(this, entry, session)
                     sessionGates[entry.identity] = gate
@@ -488,6 +565,9 @@ class ExchangeReceiverControlStreams internal constructor(
             } finally {
                 offlineWatch?.cancel()
                 keepalive?.cancel()
+                subscribedIdentities.remove(entry.identity)
+                directoryStates.remove(entry.identity)
+                mutableLiveDirectories.update { it - entry.identity }
                 sessionGates.remove(entry.identity, gate)
                 gate.close()
                 sessions.remove(entry.identity, session)
@@ -536,6 +616,14 @@ class ExchangeReceiverControlStreams internal constructor(
                 val refusedOutcome = if (envelope.type == DeviceExchangeEnvelope.TYPE_REFUSED) {
                     onRefused(entry, envelope, gate)
                 } else {
+                    updateDirectoryState(
+                        identity = entry.identity,
+                        session = session,
+                        envelope = envelope,
+                        directoryStates = directoryStates,
+                        liveDirectories = mutableLiveDirectories,
+                        listEnvelope = LIST,
+                    )
                     if (!gate.onEnvelope(envelope)) deliver(entry, envelope)
                     null
                 }
@@ -603,6 +691,9 @@ class ExchangeReceiverControlStreams internal constructor(
 
     private fun release(identity: String) {
         mutableStreamHealth.update { it - identity }
+        subscribedIdentities.remove(identity)
+        directoryStates.remove(identity)
+        mutableLiveDirectories.update { it - identity }
         sessionGates.remove(identity)?.close()
         val session = sessions.remove(identity) ?: return
         connectedSince.remove(identity)
@@ -610,20 +701,6 @@ class ExchangeReceiverControlStreams internal constructor(
         sendQuietly(session, BYE)
         session.close()
     }
-
-    private fun sendQuietly(session: DeviceExchangeSession, envelope: DeviceExchangeEnvelope): Boolean = try {
-        session.send(envelope)
-        true
-    } catch (e: IOException) {
-        Timber.i(e, "ExchangeReceiverControlStreams: %s write failed", envelope.type)
-        false
-    }
-
-    // Subscribe to directory changes on notes+sealed member entries so a newly joined notes device triggers reseal.
-    private fun shouldSubscribeToDirectory(welcome: DeviceExchangeWelcome): Boolean =
-        DeviceExchangeAccountEntry.FEATURE_NOTES in welcome.features &&
-            DeviceExchangeAccountEntry.FEATURE_SEALED in welcome.features &&
-            welcome.accountKind != DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST
 
     // What reaches the server: an entry whose welcome merely refreshed a remembered field keeps its stream.
     private data class StreamKey(val identity: String, val deviceId: String, val pinnedCertificate: String?) {
@@ -664,6 +741,7 @@ class ExchangeReceiverControlStreams internal constructor(
             DeviceExchangeEnvelope.TYPE_CIRCLE_SAS_ABORT,
         )
         val KEEPALIVE = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_KEEPALIVE)
+        val LIST = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST)
         val SUBSCRIBE = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_SUBSCRIBE)
         val BYE = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_BYE)
         val PERMANENT_REFUSALS = setOf(
@@ -673,5 +751,47 @@ class ExchangeReceiverControlStreams internal constructor(
             DeviceExchangeEnvelope.REASON_VERSION_UNSUPPORTED,
             DeviceExchangeEnvelope.REASON_ID_COLLISION,
         )
+    }
+}
+
+private fun sendQuietly(session: DeviceExchangeSession, envelope: DeviceExchangeEnvelope): Boolean = try {
+    session.send(envelope)
+    true
+} catch (e: IOException) {
+    Timber.i(e, "ExchangeReceiverControlStreams: %s write failed", envelope.type)
+    false
+}
+
+// Subscribe to directory changes on notes or circle sealed member entries for resealing and member refresh.
+private fun shouldSubscribeToDirectory(welcome: DeviceExchangeWelcome): Boolean =
+    (
+        DeviceExchangeAccountEntry.FEATURE_NOTES in welcome.features ||
+            DeviceExchangeAccountEntry.FEATURE_CIRCLE in welcome.features
+        ) &&
+        DeviceExchangeAccountEntry.FEATURE_SEALED in welcome.features &&
+        welcome.accountKind != DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST
+
+private fun updateDirectoryState(
+    identity: String,
+    session: DeviceExchangeSession,
+    envelope: DeviceExchangeEnvelope,
+    directoryStates: ConcurrentHashMap<String, DeviceExchangeDirectoryState>,
+    liveDirectories: MutableStateFlow<Map<String, DeviceExchangeDirectory>>,
+    listEnvelope: DeviceExchangeEnvelope,
+) {
+    if (envelope.type == DeviceExchangeEnvelope.TYPE_DIRECTORY) {
+        val state = DeviceExchangeDirectoryState.of(DeviceExchangeDirectory.from(envelope))
+        directoryStates[identity] = state
+        liveDirectories.update { it + (identity to state.directory) }
+    } else if (envelope.type == DeviceExchangeEnvelope.TYPE_CHANGED) {
+        val held = directoryStates[identity] ?: return
+        when (val outcome = held.apply(DeviceExchangeChanged.from(envelope))) {
+            is DeviceExchangeDirectoryState.Outcome.Applied -> {
+                directoryStates[identity] = outcome.state
+                liveDirectories.update { it + (identity to outcome.state.directory) }
+            }
+            DeviceExchangeDirectoryState.Outcome.Gap -> sendQuietly(session, listEnvelope)
+            DeviceExchangeDirectoryState.Outcome.Stale -> Unit
+        }
     }
 }

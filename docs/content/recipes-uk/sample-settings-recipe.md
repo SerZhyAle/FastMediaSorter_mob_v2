@@ -7,7 +7,6 @@ category_slug: settings
 ticket: S2962
 recipe_number: "02"
 canonical_url: documentation/sample-settings-recipe-uk.html
-noindex: true
 ingredients:
   - Fast Media Sorter & Organizer, встановлений на телефоні, планшеті або Android TV.
   - Доступ до екрана Налаштувань через значок шестерні.

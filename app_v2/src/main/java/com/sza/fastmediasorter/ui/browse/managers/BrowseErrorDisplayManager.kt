@@ -1,7 +1,9 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
 import android.app.Activity
+import android.content.Context
 import android.view.View
+import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
@@ -197,36 +199,70 @@ class BrowseErrorDisplayManager(
     fun showUndoSnackbar(operation: UndoOperation) {
         if (activity.isFinishing || activity.isDestroyed) return
 
-        val count = operation.sourceFiles.size
-        val description = when (operation.type) {
-            FileOperationType.DELETE -> {
-                TransferDoneMessage.format(activity, FileOperationType.DELETE, count)
-            }
-            FileOperationType.COPY -> {
-                val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"
-                activity.resources.getQuantityString(
-                    R.plurals.msg_copy_success_count_plural,
-                    count,
-                    count,
-                    destination
-                )
-            }
-            FileOperationType.MOVE -> {
-                val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"
-                TransferDoneMessage.movedTo(activity, count, destination)
-            }
-            FileOperationType.RENAME -> {
-                activity.getString(R.string.renamed_n_files, count)
-            }
-            // ARCHIVE is a destination-picker-only operation type (no undo snackbar).
-            FileOperationType.ARCHIVE -> return
-        }
+        val description = formatUndoDescription(activity, operation) ?: return
 
-        Snackbar.make(rootView, description, Snackbar.LENGTH_LONG)
-            .setAction(activity.getString(R.string.undo).uppercase()) {
+        val snackbar = Snackbar.make(rootView, description, UNDO_SNACKBAR_DURATION_MS)
+            .setAction(activity.getString(R.string.undo)) {
                 onUndoRequested()
             }
-            .setAnchorView(anchorView)
-            .show()
+        if (anchorView.isVisible) {
+            snackbar.setAnchorView(anchorView)
+        }
+        snackbar.show()
+    }
+
+    companion object {
+        internal const val UNDO_SNACKBAR_DURATION_MS = 5_000
+
+        internal fun extractDisplayName(rawPath: String): String {
+            val trimmed = rawPath.trimEnd('/')
+            val afterSlash = trimmed.substringAfterLast('/')
+            val decoded = afterSlash.substringAfterLast("%2F").substringAfterLast("%2f")
+            return decoded.ifBlank { afterSlash }
+        }
+
+        internal fun formatUndoDescription(context: Context, operation: UndoOperation): String? {
+            if (operation.type == FileOperationType.ARCHIVE) return null
+            val singleItemPath = operation.sourceFiles.singleOrNull()?.takeIf { operation.sourceDirectories.isEmpty() }
+                ?: operation.sourceDirectories.singleOrNull()?.takeIf { operation.sourceFiles.isEmpty() }
+            val singleName = singleItemPath?.let(::extractDisplayName)?.takeIf { it.isNotBlank() }
+            return if (singleName != null) {
+                formatSingleItemUndo(context, operation.type, singleName)
+            } else {
+                formatMultiItemUndo(context, operation)
+            }
+        }
+
+        private fun formatSingleItemUndo(context: Context, type: FileOperationType, name: String): String? =
+            when (type) {
+                FileOperationType.COPY -> context.getString(R.string.undo_snackbar_copied_single, name)
+                FileOperationType.MOVE -> context.getString(R.string.undo_snackbar_moved_single, name)
+                FileOperationType.DELETE -> context.getString(R.string.undo_snackbar_deleted_single, name)
+                FileOperationType.RENAME -> context.getString(R.string.undo_snackbar_renamed_single, name)
+                FileOperationType.ARCHIVE -> null
+            }
+
+        private fun formatMultiItemUndo(context: Context, operation: UndoOperation): String? {
+            val count = (operation.sourceFiles.size + operation.sourceDirectories.size).coerceAtLeast(1)
+            return when (operation.type) {
+                FileOperationType.DELETE ->
+                    TransferDoneMessage.format(context, FileOperationType.DELETE, count)
+                FileOperationType.COPY -> {
+                    val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"
+                    context.resources.getQuantityString(
+                        R.plurals.msg_copy_success_count_plural,
+                        count,
+                        count,
+                        destination
+                    )
+                }
+                FileOperationType.MOVE -> {
+                    val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"
+                    TransferDoneMessage.movedTo(context, count, destination)
+                }
+                FileOperationType.RENAME -> context.getString(R.string.renamed_n_files, count)
+                FileOperationType.ARCHIVE -> null
+            }
+        }
     }
 }

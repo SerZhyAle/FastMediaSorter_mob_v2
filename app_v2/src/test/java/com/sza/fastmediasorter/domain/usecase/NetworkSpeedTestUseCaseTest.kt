@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
+import com.sza.fastmediasorter.data.local.db.CryptoHelper
+import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.model.SmbResult
@@ -13,7 +15,10 @@ import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.testing.createMediaResource
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -155,5 +160,43 @@ class NetworkSpeedTestUseCaseTest {
         val events = useCase.runSpeedTest(resource).toList()
 
         assertTrue(events.any { it is NetworkSpeedTestUseCase.SpeedTestStatus.Error })
+    }
+
+    @Test
+    fun `sftp speed test passes decryptedSshPrivateKey to sftpClient`() = runTest {
+        mockkObject(CryptoHelper)
+        try {
+            val decryptedKey = "-----" + "BEGIN OPENSSH PRIVATE KEY-----\nplain\n-----END OPENSSH PRIVATE KEY-----"
+            val creds = NetworkCredentialsEntity(
+                credentialId = "sftp-c1",
+                type = "SFTP",
+                server = "host",
+                port = 22,
+                username = "u",
+                encryptedPassword = "",
+                sshPrivateKey = "enc-key"
+            )
+            every { CryptoHelper.decrypt("enc-key") } returns decryptedKey
+            coEvery { smbOps.getSftpCredentials("sftp-c1") } returns Result.success(creds)
+            val uploadInfo = mutableListOf<SftpClient.SftpConnectionInfo>()
+            coEvery { sftpClient.uploadFile(capture(uploadInfo), any(), any(), any()) } returns Result.success(Unit)
+            val downloadInfo = mutableListOf<SftpClient.SftpConnectionInfo>()
+            coEvery { sftpClient.downloadFile(capture(downloadInfo), any(), any(), any()) } returns
+                Result.success(Unit)
+            coEvery { sftpClient.deleteFile(any(), any()) } returns Result.success(Unit)
+            val resource = createMediaResource(
+                type = ResourceType.SFTP,
+                path = "sftp://host:22/media",
+                credentialsId = "sftp-c1"
+            )
+
+            val events = useCase.runSpeedTest(resource).toList()
+
+            assertTrue(events.last() is NetworkSpeedTestUseCase.SpeedTestStatus.Complete)
+            assertEquals(decryptedKey, uploadInfo.single().privateKey)
+            assertEquals(decryptedKey, downloadInfo.single().privateKey)
+        } finally {
+            unmockkObject(CryptoHelper)
+        }
     }
 }

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/margin_medium"
+    android:layout_marginTop="@dimen/margin_small"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/layoutStaleServersToggle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/touch_target_min_height"
+        android:nextFocusRight="@id/btnStaleServerRemove"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/margin_small">
+
+        <TextView
+            android:id="@+id/textStaleServersTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <ImageView
+            android:id="@+id/iconStaleServersChevron"
+            android:layout_width="@dimen/icon_tier_24"
+            android:layout_height="@dimen/icon_tier_24"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_expand_more"
+            app:tint="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnStaleServerRemove"
+        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/margin_small"
+        android:clickable="true"
+        android:focusable="true"
+        android:minHeight="@dimen/touch_target_min_height"
+        android:nextFocusLeft="@id/layoutStaleServersToggle"
+        android:text="@string/my_devices_remove"
+        android:visibility="gone" />
+</LinearLayout>

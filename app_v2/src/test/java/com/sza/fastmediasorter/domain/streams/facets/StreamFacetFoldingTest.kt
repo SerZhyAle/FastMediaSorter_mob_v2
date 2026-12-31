@@ -1,5 +1,8 @@
 package com.sza.fastmediasorter.domain.streams.facets
 
+import com.sza.streams.catalog.facets.StreamFacetFolding
+import com.sza.streams.catalog.facets.StreamFacetTables
+import com.sza.streams.catalog.facets.StreamFacetVocabulary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -76,7 +79,7 @@ class StreamFacetFoldingTest {
 
     @Test
     fun `the ISO 639-2 table maps three-letter codes onto vocabulary languages without collisions`() {
-        val lines = codeLines(StreamFacetTables.ISO_639_2_TABLE)
+        val lines = codeLines(table("ISO_639_2_TABLE"))
         val pairs = lines.map { it.substringBefore(' ') to it.substringAfter(' ') }
         val codes3 = pairs.map { it.first }
         val threeLetter = Regex("^[a-z]{3}$")
@@ -84,7 +87,7 @@ class StreamFacetFoldingTest {
         assertEquals("duplicate three-letter code", codes3.size, codes3.toSet().size)
         val unknown = pairs.map { it.second }.filter { it !in StreamFacetVocabulary.languageNamesByCode }
         assertEquals("table points outside the vocabulary", emptyList<String>(), unknown)
-        val extension = codeLines(StreamFacetTables.ISO_639_3_EXTENSION_TABLE).map { it.substringBefore(' ') }
+        val extension = codeLines(table("ISO_639_3_EXTENSION_TABLE")).map { it.substringBefore(' ') }
         assertEquals("table repeats an extension code", emptySet<String>(), codes3.toSet() intersect extension.toSet())
         val unreachable = StreamFacetVocabulary.languageNamesByCode.keys.filter { code ->
             code !in RETIRED_COLLECTIVE_CODES && pairs.none { it.second == code }
@@ -94,6 +97,10 @@ class StreamFacetFoldingTest {
 
     private fun codeLines(table: String): List<String> =
         table.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
+
+    // The library keeps its raw tables internal; reflection reads them so drift from the publisher still fails here.
+    private fun table(name: String): String =
+        StreamFacetTables::class.java.getField(name).get(null) as String
 
     @Test
     fun `a three-letter code folds to the language it names and a collective code to nothing`() {
@@ -107,7 +114,7 @@ class StreamFacetFoldingTest {
     @Test
     fun `every alias points at a vocabulary language`() {
         val canonical = StreamFacetVocabulary.canonicalLanguages
-        val dangling = StreamFacetTables.LANGUAGE_ALIAS_TABLE.lineSequence()
+        val dangling = table("LANGUAGE_ALIAS_TABLE").lineSequence()
             .map(String::trim)
             .filter(String::isNotEmpty)
             .flatMap { it.substringAfter('|').split(',') }
@@ -119,7 +126,7 @@ class StreamFacetFoldingTest {
     @Test
     fun `every country alias points at an assigned code`() {
         val assigned = StreamFacetVocabulary.assignedCountries
-        val dangling = StreamFacetTables.COUNTRY_ALIAS_TABLE.lineSequence()
+        val dangling = table("COUNTRY_ALIAS_TABLE").lineSequence()
             .map(String::trim)
             .filter(String::isNotEmpty)
             .map { it.substringAfter('|') }
@@ -138,12 +145,12 @@ class StreamFacetFoldingTest {
         assumeTrue("publisher module not reachable from the test working directory", script != null)
         val text = script!!.readText(Charsets.UTF_8).replace("\r\n", "\n")
         val pairs = mapOf(
-            "FacetIso6391" to StreamFacetTables.ISO_639_1_TABLE,
-            "FacetIso6392" to StreamFacetTables.ISO_639_2_TABLE,
-            "FacetIso6393Extension" to StreamFacetTables.ISO_639_3_EXTENSION_TABLE,
-            "FacetLanguageAliases" to StreamFacetTables.LANGUAGE_ALIAS_TABLE,
-            "FacetAssignedCountries" to StreamFacetTables.ASSIGNED_COUNTRY_TABLE,
-            "FacetCountryAliases" to StreamFacetTables.COUNTRY_ALIAS_TABLE,
+            "FacetIso6391" to table("ISO_639_1_TABLE"),
+            "FacetIso6392" to table("ISO_639_2_TABLE"),
+            "FacetIso6393Extension" to table("ISO_639_3_EXTENSION_TABLE"),
+            "FacetLanguageAliases" to table("LANGUAGE_ALIAS_TABLE"),
+            "FacetAssignedCountries" to table("ASSIGNED_COUNTRY_TABLE"),
+            "FacetCountryAliases" to table("COUNTRY_ALIAS_TABLE"),
         )
         pairs.forEach { (variable, kotlinTable) ->
             val match = Regex("\\\$script:$variable = @'\\n(.*?)\\n'@", RegexOption.DOT_MATCHES_ALL).find(text)

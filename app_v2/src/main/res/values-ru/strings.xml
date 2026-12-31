@@ -577,8 +577,8 @@
     <string name="tooltip_destinations_title">Назначения</string>
     <string name="tooltip_destinations_message">Назначения быстрой сортировки для быстрой организации файлов. До 30 назначений. У каждого свой номер и цвет, чтобы их легко различать.</string>
     <string name="tooltip_touch_zones_title">Сенсорные зоны</string>
-    <string name="hint_touch_zone_3zone" formatted="false">Режим командной панели\n\nЛевые 20% - Предыдущий файл\nЦентр 60% - Выбор / Действия\nПравые 20% - Следующий файл\n\nНажмите в любом месте для закрытия</string>
-    <string name="hint_touch_zone_media">Режим воспроизведения медиа\n\nСенсорные зоны активны только в верхней части.\nНижняя часть зарезервирована для элементов управления плеера.\n\nНажмите в любом месте для закрытия</string>
+    <string name="hint_touch_zone_3zone" formatted="false">Как управлять\n\nНажатие слева: предыдущий\nНажатие в центре: действия\nНажатие справа: следующий\n\nНажмите в любом месте, чтобы закрыть</string>
+    <string name="hint_touch_zone_media">Как управлять\n\nНажатие сверху слева или справа: назад и вперёд\nНижняя панель: кнопки плеера\n\nНажмите в любом месте, чтобы закрыть</string>
     <string name="tooltip_touch_zones_message">9 невидимых зон (сетка 3×3) для управления жестами в полноэкранном режиме. Комбинации Лево/Центр/Право и Верх/Середина/Низ вызывают различные действия: навигация, операции с файлами, управление панелями.</string>
     <string name="tooltip_safe_mode_title">Безопасный режим</string>
     <string name="tooltip_safe_mode_message">Подтверждение перед деструктивными операциями. При включении приложение запрашивает подтверждение перед удалением или перемещением файлов во избежание случайной потери данных.</string>
@@ -912,8 +912,6 @@
 
     <!-- Player Messages -->
     <string name="msg_image_edit_completed">Редактирование изображения завершено</string>
-    <string name="error_image_load_failed">Не удалось загрузить изображение.</string>
-    <string name="error_gif_load_failed">Не удалось загрузить GIF.</string>
     <string name="msg_failed_reload_image">Не удалось перезагрузить изображение.</string>
 
     <!-- GIF Editor -->
@@ -3193,7 +3191,7 @@
     <string name="launcher_translator_empty">Введите или вставьте текст для перевода.</string>
     <string name="launcher_translator_unavailable">Эта пара языков недоступна без сети.</string>
     <string name="launcher_translator_attribution">Перевод Google</string>
-    <string name="launcher_translator_direction">%1$s на %2$s</string>
+    <string name="launcher_translator_direction">%1$s -&gt; %2$s</string>
     <string name="launcher_section_widgets">Гаджеты</string>
     <string name="launcher_section_resources">Ресурсы</string>
     <string name="launcher_section_android_apps">Приложения</string>
@@ -3839,7 +3837,7 @@
     <string name="shortcut_broadcast_long">Вещание</string>
     <string name="tile_broadcast_label">Вещание</string>
     <string name="widget_broadcast_label">Вещание</string>
-    <string name="broadcast_share_send_link">Отправить</string>
+    <string name="broadcast_share_send_link">Поделиться ссылкой</string>
     <string name="broadcast_share_send_chooser_title">Отправить ссылку на вещание</string>
     <string name="wear_settings_disable_animations_desc">Отключает анимации интерфейса на часах</string>
     <string name="wear_companion_summary_none">Ничего не включено</string>
@@ -4510,7 +4508,6 @@
     <string name="sort_short_date_taken_desc">Дата снимка ↓</string>
     <string name="sort_short_random">Случайно</string>
     <string name="browse_title_selected_count">выбрано: %1$d</string>
-    <string name="browse_breadcrumb_root">Корень</string>
     <string name="settings_sftp_server_failure_local_network">Серверу нужен доступ к устройствам в локальной сети - разрешите его и включите сервер снова</string>
     <string name="error_companion_unreachable">Не удалось открыть общую папку на ПК. Убедитесь, что компьютер включён и открывает доступ к этой папке. Из другой сети включите доступ отовсюду в Share Manager на ПК.</string>
     <string name="error_companion_channel_local_network">Если адрес ПК изменился, приложение не найдёт его в этой сети Wi-Fi: доступ к устройствам локальной сети не разрешён. Разрешите его в разрешениях приложения.</string>
@@ -4662,7 +4659,7 @@
     <string name="wear_face_slot_behavior_shortcut">Показывает значок - нажатие открывает этот экран на часах</string>
     <string name="wear_face_slot_behavior_favourites_count">Показывает значок и число - нажатие открывает «Избранное»</string>
     <string name="wear_face_slot_behavior_last_resource">Показывает значок и имя - нажатие открывает последний ресурс или канал</string>
-    <string name="wear_face_slot_behavior_now_playing">Показывает значок и название трека - нажатие открывает главный экран часов</string>
+    <string name="wear_face_slot_behavior_now_playing">Показывает значок и название трека - нажатие открывает текущий поток или файл на часах, а если его нет - главный экран часов</string>
     <string name="wear_face_slot_behavior_system_readout">Показывает значок и текущее значение - без действия при нажатии</string>
     <string name="wear_face_slot_behavior_next_alarm">Показывает значок и время будильника - нажатие открывает системные будильники</string>
     <string name="wear_face_slot_behavior_system_screen">Показывает значок - нажатие открывает системный экран часов</string>
@@ -5668,4 +5665,18 @@
     <string name="webview_unavailable">Веб-просмотр недоступен. Включите или обновите Android System WebView.</string>
     <string name="delivery_state_no_space">Не хватает свободного места. Освободите память и повторите.</string>
     <string name="broadcast_permission_microphone_background_required">Для вещания нужен доступ к микрофону, чтобы камера работала в фоне</string>
+    <string name="undo_snackbar_copied_single">Скопировано: %1$s.</string>
+    <string name="undo_snackbar_moved_single">Перемещено: %1$s.</string>
+    <string name="undo_snackbar_deleted_single">Удалено: %1$s.</string>
+    <string name="undo_snackbar_renamed_single">Переименовано: %1$s.</string>
+    <string name="filter_show_system_folders">Показывать системные папки</string>
+    <string name="launcher_reset_scroll_more_hint">Прокрутите вниз для предпросмотра</string>
+    <string name="launcher_gadget_speed_tap_to_enable">Нажмите, чтобы включить GPS</string>
+    <string name="transfer_dates_not_kept_remote">Даты файлов не сохранились - удалённый сервер не поддерживает установку времени файлов.</string>
+    <string name="transfer_dates_not_kept_local">Даты файлов не сохранились - хранилище Android не позволяет менять их здесь.</string>
+    <string name="log_review_entry_omitted">Пропущено из-за лимита размера или очистки</string>
+    <string name="broadcast_prepared_share_password_note">Отправьте пароль отдельно от ссылки</string>
+    <string name="broadcast_prepared_share_password_copy_cd">Копировать пароль</string>
+    <string name="broadcast_prepared_share_link_copied">Ссылка скопирована</string>
+    <string name="widget_broadcast_description">Запуск прямой трансляции с камеры или звука с рабочего стола</string>
 </resources>

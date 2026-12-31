@@ -216,6 +216,66 @@ class SendWatchCircleJoinUseCaseTest {
         assertTrue(delivered)
     }
 
+    @Test
+    fun `behind phone refuses deliverToWatch and auto-join without admitting watch`() = runTest {
+        val phoneLegacyKey = LegacyE2eDeviceKey.generate()
+        val watchCoreKey = E2eDeviceKey.generate()
+        val circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { 3 })
+        val epoch1 = CircleIdentity(circleId, ByteArray(CircleCrypto.SECRET_LENGTH) { 4 }, epoch = 1L)
+        val circleStore = InMemoryCircleStore(
+            mutableMapOf(PHONE_DEVICE_ID to CircleMembershipState.strict().link(epoch1, emptyMap())),
+        )
+        val e2eKeyStore = mockk<DeviceExchangeE2eKeyStore> {
+            coEvery { existing(PHONE_DEVICE_ID) } returns phoneLegacyKey
+        }
+        val accounts = mockk<DeviceExchangeAccountRepository> {
+            every { entries } returns MutableStateFlow(listOf(entry))
+        }
+        var sentCount = 0
+        val gateway = object : WearCircleHandoverGateway {
+            override suspend fun isSupported(): Boolean = true
+            override suspend fun sendCircleJoin(
+                nodeId: String,
+                payload: WearCircleJoinPayload,
+            ): WearCircleHandoverDelivery {
+                sentCount++
+                return WearCircleHandoverDelivery.Sent
+            }
+        }
+        val aheadPeer = com.sza.fastmediasorter.domain.model.SftpRendezvousDevice(
+            deviceId = "AHEADPEER000000000001",
+            deviceName = "PC",
+            product = "fms-windows",
+            productVersion = null,
+            platform = "windows",
+            roles = emptyList(),
+            presence = com.sza.fastmediasorter.domain.model.SftpRendezvousDevice.PRESENCE_ONLINE,
+            updatedAtMs = FIXED_NOW_MS,
+            writtenAtMs = FIXED_NOW_MS,
+            ttlSeconds = 60L,
+            circle = com.sza.core.exchange.directory.DeviceExchangeCircleRecord(
+                version = 1,
+                id = circleId,
+                epoch = 2L,
+                tag = "ahead-tag",
+            ),
+        )
+        val useCase = SendWatchCircleJoinUseCase(
+            circleStore = circleStore,
+            e2eKeyStore = e2eKeyStore,
+            e2eRepository = mockk(relaxed = true),
+            accounts = accounts,
+            gateway = gateway,
+            nowMs = { FIXED_NOW_MS },
+            random = E2eRandom.secure,
+            directoryProvider = { listOf(aheadPeer) },
+        )
+        val delivery = useCase.deliverToWatch(entry, "node-1", WATCH_DEVICE_ID, watchCoreKey.kem)
+        assertEquals(WearCircleHandoverDelivery.Failed(WearCircleJoinReasons.BEHIND), delivery)
+        assertEquals(0, sentCount)
+        assertNull(circleStore.existing(PHONE_DEVICE_ID)?.trusted?.get(WATCH_DEVICE_ID))
+    }
+
     private class InMemoryCircleStore(
         private val map: MutableMap<String, CircleMembershipState> = linkedMapOf(),
     ) : DeviceExchangeCircleStore {

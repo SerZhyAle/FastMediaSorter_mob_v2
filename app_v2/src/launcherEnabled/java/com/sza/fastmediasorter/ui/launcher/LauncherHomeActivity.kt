@@ -77,6 +77,7 @@ import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarPlacementManag
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTrayManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTrayPermissionManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherWallpaperManager
+import com.sza.fastmediasorter.ui.launcher.helpers.hasHorizontalDesktopSwipeAction
 import com.sza.fastmediasorter.ui.launcher.helpers.resolveDesktopSwipeAction
 import com.sza.fastmediasorter.ui.launcher.tray.LauncherTrayCallbacks
 import com.sza.fastmediasorter.ui.main.helpers.ResourceVrCinemaLaunchManager
@@ -133,6 +134,8 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
 
     /** S2384: set by the double tap while its ACTION_DOWN is still being dispatched. */
     private var screenOffTakenByDoubleTap = false
+
+    private var desktopGestureCancelledChildren = false
 
     // S2737: null until the policy has been applied once, which is also the point the binding is safe to
     // touch - the re-assert on focus return reads it and must not run before that first pass.
@@ -465,6 +468,10 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
     /** Gadgets reach the desktop only through the one launch guard every other surface shares. */
     private val gadgetHost = object : LauncherGadgetHost {
         override fun run(command: LauncherCellCommand) = viewModel.run(command)
+
+        override fun requestSensorPermission(gadgetKey: String, onResult: () -> Unit) {
+            sensorPermissionManager.requestPermission(gadgetKey, onResult)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -539,6 +546,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
             lifecycleOwner = this,
             root = binding.launcherRoot,
             onEdge = taskbarManager::setEdge,
+            onEdgeApplied = geometryManager::onTaskbarEdgeApplied,
         )
         attachScrollThumb()
         attachEditMode()
@@ -628,6 +636,11 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
                     desktopBounds.contains(event.rawX.toInt(), event.rawY.toInt()) &&
                     !binding.launcherDesktop.hasGadgetAtScreenPosition(event.rawX, event.rawY)
             },
+            isHorizontalSwipeAllowedAtStart = { event ->
+                binding.launcherDesktop.allowsHorizontalSwipeAtScreenPosition(
+                    binding.launcherGridScroll, binding.launcherPageIndicator, event.rawX, event.rawY,
+                )
+            },
             onSwipe = { direction, startedOnRightHalf ->
                 val settings = viewModel.launcherDesktopSettings.value
                 lifecycleScope.launch {
@@ -641,31 +654,33 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
                         LauncherAllAppsGestureManager.DesktopSwipeDirection.RIGHT ->
                             settings.launcherDesktopSwipeRightAction to settings.launcherDesktopSwipeRightPayload
                     }
-                    val routedAction = if (startedOnRightHalf && isNotificationShadeDownSwipe(direction, action)) {
-                        LauncherDesktopSwipeAction.EdgeGestureAction(
-                            ScreenshotGestureAction.OPEN_QUICK_SETTINGS,
-                        )
+                    val routed = if (startedOnRightHalf && isNotificationShadeDownSwipe(direction, action)) {
+                        LauncherDesktopSwipeAction.EdgeGestureAction(ScreenshotGestureAction.OPEN_QUICK_SETTINGS)
                     } else {
                         action
                     }
-                    val resolvedAction = resolveDesktopSwipeAction(
-                        direction,
-                        pagingManager.activeScreenIndex,
-                        settings.launcherScreenCount,
-                        routedAction,
+                    val resolved = resolveDesktopSwipeAction(
+                        direction, pagingManager.activeScreenIndex, settings.launcherScreenCount, routed,
                     )
-                    swipeActionHandler.handle(resolvedAction, payload)
+                    swipeActionHandler.handle(resolved, payload)
                 }
             },
             onDoubleTap = {
-                val lockEnabled = viewModel.launcherDesktopSettings.value.launcherDesktopDoubleTapLockEnabled
-                if (lockEnabled) {
+                if (viewModel.launcherDesktopSettings.value.launcherDesktopDoubleTapLockEnabled) {
                     screenLockManager.turnScreenOff()
                     // S2384: the gesture must end here for the hierarchy - see endGestureForChildren.
                     screenOffTakenByDoubleTap = true
                 }
             },
-        )
+        ).apply {
+            isHorizontalDirectionAvailable = { direction ->
+                val s = viewModel.launcherDesktopSettings.value
+                hasHorizontalDesktopSwipeAction(
+                    direction, pagingManager.activeScreenIndex, s.launcherScreenCount,
+                    s.launcherDesktopSwipeLeftAction, s.launcherDesktopSwipeRightAction,
+                )
+            }
+        }
     }
 
     private fun isNotificationShadeDownSwipe(
@@ -731,6 +746,8 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
             lifecycleOwner = this,
             scrollView = binding.launcherGridScroll,
             thumb = binding.launcherScrollThumb,
+            cellSizePx = { binding.launcherDesktop.currentCellSize() },
+            isSnapEnabled = { !viewModel.editMode.value },
         ).attach()
     }
 
@@ -774,6 +791,9 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
         collectOnLifecycle(viewModel.densityFactor) {
             geometryManager.applyGridGeometry()
             applyLauncherChromeSizing()
+        }
+        collectOnLifecycle(viewModel.settingsLoaded) { loaded ->
+            if (loaded) geometryManager.onSettingsLoaded()
         }
         collectOnLifecycle(viewModel.sections.collapsed) {
             geometryManager.renderDesktop(pagingManager.activeScreenIndex)
@@ -1102,18 +1122,33 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
         if (ev != null && ::idleScreenOffManager.isInitialized) {
             idleScreenOffManager.onUserInput()
         }
-        val consumedByOverlay = ev != null && consumeTouchForBlackScreen(ev)
-        if (consumedByOverlay) {
-            return true
-        }
-        if (ev != null) {
-            desktopGestureManager?.onTouchEvent(ev)
-        }
-        return if (ev != null && screenOffTakenByDoubleTap) {
-            screenOffTakenByDoubleTap = false
-            endGestureForChildren(ev)
-        } else {
-            super.dispatchTouchEvent(ev)
+        return when {
+            ev != null && consumeTouchForBlackScreen(ev) -> true
+            ev == null -> super.dispatchTouchEvent(null)
+            else -> {
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                    desktopGestureCancelledChildren = false
+                }
+                val consumedByDesktop = desktopGestureManager?.onTouchEvent(ev) == true
+                val ended = ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL
+                when {
+                    screenOffTakenByDoubleTap -> {
+                        screenOffTakenByDoubleTap = false
+                        desktopGestureCancelledChildren = true
+                        endGestureForChildren(ev)
+                    }
+                    consumedByDesktop -> {
+                        val wasCancelled = desktopGestureCancelledChildren
+                        desktopGestureCancelledChildren = !ended
+                        if (!wasCancelled) endGestureForChildren(ev) else true
+                    }
+                    desktopGestureCancelledChildren -> {
+                        if (ended) desktopGestureCancelledChildren = false
+                        true
+                    }
+                    else -> super.dispatchTouchEvent(ev)
+                }
+            }
         }
     }
 

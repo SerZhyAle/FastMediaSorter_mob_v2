@@ -78,7 +78,7 @@ internal class VideoPlayerErrorHandler(
             manager.retryHandler.postDelayed(manager.retryRunnable!!, EOF_RETRY_DELAY_MS)
             return true
         } else if (isEOFException) {
-            Timber.e("VideoPlayerManager: EOFException - max retries exceeded")
+            Timber.w("VideoPlayerManager: EOFException - max retries exceeded")
         }
 
         // Honest log levels for recoverable / gracefully-handled error classes. Each of these is
@@ -102,7 +102,7 @@ internal class VideoPlayerErrorHandler(
         } else if (isSeekIndexFailureClass) {
             Timber.w("VideoPlayerManager: seek index failure - errorCode=${error.errorCode}, will recover playback in place")
         } else {
-            Timber.e(error, "VideoPlayerManager: Playback error - errorCode=${error.errorCode}")
+            Timber.w(error, "VideoPlayerManager: Playback error - errorCode=${error.errorCode}")
         }
 
         if (manager.playerCallback.isActivityDestroyed()) return true
@@ -201,7 +201,12 @@ internal class VideoPlayerErrorHandler(
             val reason = VideoPlaybackErrorReason.fromPlaybackException(error)
             Timber.w("VideoPlayerManager: unplayable media (%s, local=%s) for %s", reason, isLocalPath, currentPath)
             manager.playerCallback.onBuffering(false)
-            manager.playerCallback.onUnplayableMediaError(reason, currentPath, isLocalPath)
+            manager.playerCallback.onUnplayableMediaError(
+                reason = reason,
+                filePath = currentPath,
+                isLocalFile = isLocalPath,
+                technicalDetails = VideoPlaybackErrorReason.formatTechnicalDetails(currentPath, error),
+            )
             return true
         }
 

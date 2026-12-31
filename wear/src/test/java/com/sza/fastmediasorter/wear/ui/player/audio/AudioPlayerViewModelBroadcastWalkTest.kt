@@ -25,6 +25,7 @@ import com.sza.fastmediasorter.wear.domain.repository.PlaybackSetManager
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMediaManager
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.usecase.WalkWearBroadcastEndpointsUseCase
+import com.sza.fastmediasorter.wear.service.helpers.WearPlayerHandoff
 import com.sza.fastmediasorter.wear.ui.player.common.PlayerFileOperationsManager
 import com.sza.fastmediasorter.wear.ui.player.helpers.StreamPlaybackSessionFactory
 import com.sza.fastmediasorter.wear.ui.player.helpers.StreamPlaybackSessionManager
@@ -279,7 +280,9 @@ class AudioPlayerViewModelBroadcastWalkTest {
                     // A relaxed mock answers currentSet.value with a bare Object, which init's set sync cannot cast.
                     playbackSetManager = PlaybackSetManager(),
                     networkAudioCopies = mockk(relaxed = true),
-                    exoPlayer = exoPlayer,
+                    initialPlayer = exoPlayer,
+                    playerProvider = { mockk(relaxed = true) },
+                    playerHandoff = WearPlayerHandoff(),
                     publishPlaybackStateUseCase = mockk(relaxed = true),
                     context = context,
                     toggleFavoriteUseCase = mockk(relaxed = true),

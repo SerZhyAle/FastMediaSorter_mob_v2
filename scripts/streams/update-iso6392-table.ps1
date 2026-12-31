@@ -15,10 +15,12 @@
     terminological code each become one line `<code3> <code2>`, sorted by code. The canonical name is read
     through the ISO 639-1 table at lookup time, so a name lives in one place.
 
-    The table body and its two provenance comment lines are rewritten, in the same text, in
-    scripts/streams/modules/StreamPublisher.Facets.ps1 (`$script:FacetIso6392`) and in
-    app_v2/.../domain/streams/facets/StreamFacetTables.kt (`ISO_639_2_TABLE`); nothing else in either file
-    is touched. A rerun on the same list changes nothing, the retrieval date included.
+    The table body and its two provenance comment lines are rewritten in
+    scripts/streams/modules/StreamPublisher.Facets.ps1 (`$script:FacetIso6392`); nothing else in the file is
+    touched. A rerun on the same list changes nothing, the retrieval date included.
+
+    The apps read the same table from the pinned `com.sza.streams:streams-catalog` artifact, whose source is
+    the sza-android-core repository. A changed table reaches them through a new version of that artifact.
 
 .PARAMETER SourceFile
     A local copy of the list. When omitted the list is downloaded from -Url.
@@ -27,7 +29,7 @@
     Where the list is downloaded from. Defaults to the Library of Congress location.
 
 .PARAMETER RepoRoot
-    The repository root the two table files are read from. Defaults to the root this script sits under.
+    The repository root the table file is read from. Defaults to the root this script sits under.
 
 .PARAMETER RetiredCodes
     Two-letter codes the vocabulary keeps although the list no longer maps them to a three-letter code
@@ -35,17 +37,17 @@
     vocabulary must appear in the list.
 
 .PARAMETER Check
-    Write nothing; exit 1 when either file differs from what a rewrite would produce.
+    Write nothing; exit 1 when the file differs from what a rewrite would produce.
 
 .EXAMPLE
     pwsh -NoProfile -File scripts/streams/update-iso6392-table.ps1
 
 .NOTES
     Exit codes (CLAUDE.md Rule 7):
-      0  both table files hold what the list produces (written, or unchanged; with -Check, unchanged).
+      0  the table file holds what the list produces (written, or unchanged; with -Check, unchanged).
       1  the list is inconsistent with the vocabulary (a vocabulary code absent from it, a duplicate or
          extension-colliding three-letter code), a table block is missing, or -Check found a difference.
-      2  could not verify: the list could not be downloaded or read, or a table file is absent.
+      2  could not verify: the list could not be downloaded or read, or the table file is absent.
 #>
 [CmdletBinding()]
 param(
@@ -64,15 +66,11 @@ $ErrorActionPreference = 'Stop'
 
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $modulePath = Join-Path $RepoRoot 'scripts/streams/modules/StreamPublisher.Facets.ps1'
-$kotlinPath = Join-Path $RepoRoot `
-    'app_v2/src/main/java/com/sza/fastmediasorter/domain/streams/facets/StreamFacetTables.kt'
 $sourceLabel = ($Url -replace '^https?://(www\.)?', '')
 
-foreach ($path in @($modulePath, $kotlinPath)) {
-    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
-        Write-Host "update-iso6392-table: COULD NOT VERIFY - table file not found: $path"
-        exit 2
-    }
+if (-not (Test-FmsFileDoPath -LiteralPath $modulePath)) {
+    Write-Host "update-iso6392-table: COULD NOT VERIFY - table file not found: $modulePath"
+    exit 2
 }
 
 $listPath = $SourceFile
@@ -148,9 +146,7 @@ function Get-FileState {
 $today = (Get-Date).ToString('yyyy-MM-dd')
 $targets = @(
     @{ Path = $modulePath; Name = 'StreamPublisher.Facets.ps1'; Comment = '#'
-       Pattern = "(?<=\`$script:FacetIso6392 = @'\r?\n)(.*?)(?='@)" },
-    @{ Path = $kotlinPath; Name = 'StreamFacetTables.kt'; Comment = '//'
-       Pattern = '(?<=internal const val ISO_639_2_TABLE = """\r?\n)(.*?)(?=""")' }
+       Pattern = "(?<=\`$script:FacetIso6392 = @'\r?\n)(.*?)(?='@)" }
 )
 
 $results = @()

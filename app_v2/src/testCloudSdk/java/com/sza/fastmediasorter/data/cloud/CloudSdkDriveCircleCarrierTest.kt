@@ -322,6 +322,71 @@ class CloudSdkDriveCircleCarrierTest {
         assertNotNull(circleStore.existing(JOINER_ID))
     }
 
+    @Test
+    fun `processSecretBoxes refreshes Drive directory members and adopts rotation in one call`() = runTest {
+        val repo = FakeTransferRepo()
+        val circleStore = InMemoryCircleStore()
+        val keyStore = StaticKeyStore(mapOf(JOINER_ID to joinerLegacyKey))
+        val carrier = CloudSdkDriveCircleCarrier(repo, circleStore, keyStore)
+
+        // Joiner starts with empty trusted set; inviter is only present in Drive directory snapshot.
+        circleStore.save(JOINER_ID, CircleMembershipState.strict().link(epoch1Identity, emptyMap()))
+
+        val inviterState = CircleMembershipState.strict().link(
+            epoch1Identity,
+            mapOf(JOINER_ID to joinerSelf.key.kem, OUTSIDER_ID to outsiderSelf.key.kem),
+        )
+        val coreDirectory = listOf(
+            coreRecord(INVITER_ID, inviterSelf.key.kem, epoch1Identity),
+            coreRecord(JOINER_ID, joinerSelf.key.kem, epoch1Identity),
+            coreRecord(OUTSIDER_ID, outsiderSelf.key.kem, epoch1Identity),
+        )
+        val validManifest = publishRotationBox(
+            carrier,
+            RotationBoxSpec(
+                state = inviterState,
+                targetDeviceId = OUTSIDER_ID,
+                directory = coreDirectory,
+                sender = inviterSelf,
+                packetId = "sb_drive_refresh_2",
+                epoch = EPOCH_TWO,
+            ),
+        )
+        val driveDirectory = listOf(
+            deviceOf(
+                INVITER_ID,
+                inviterSelf.key.kem,
+                CircleCrypto.record(epoch1Identity, driveScope, INVITER_ID, inviterSelf.key.publicKey),
+            ),
+            deviceOf(
+                JOINER_ID,
+                joinerSelf.key.kem,
+                CircleCrypto.record(epoch1Identity, driveScope, JOINER_ID, joinerSelf.key.publicKey),
+            ),
+            deviceOf(
+                OUTSIDER_ID,
+                outsiderSelf.key.kem,
+                CircleCrypto.record(epoch1Identity, driveScope, OUTSIDER_ID, outsiderSelf.key.publicKey),
+            ),
+        )
+
+        val outcome = carrier.processSecretBoxes(
+            deviceId = JOINER_ID,
+            entries = listOf(CrossDevicePacketEntry(validManifest, "f_drive_refresh_2", NOW_MS)),
+            serverNowMs = NOW_MS,
+            directory = driveDirectory,
+        ).getOrThrow()
+
+        assertEquals(1, outcome.adoptedCount)
+        assertEquals(0, outcome.rejectedCount)
+        assertEquals(EPOCH_TWO, outcome.state.identity?.epoch)
+        assertEquals(1L, outcome.state.previousIdentity?.epoch)
+        assertTrue(INVITER_ID in outcome.state.trusted)
+        assertTrue(OUTSIDER_ID in outcome.state.removedDeviceIds)
+        assertEquals(listOf("sb_drive_refresh_2"), outcome.deletedPacketIds)
+        assertEquals(1L, circleStore.existing(JOINER_ID)?.previousIdentity?.epoch)
+    }
+
     private data class RotationBoxSpec(
         val state: CircleMembershipState,
         val targetDeviceId: String,

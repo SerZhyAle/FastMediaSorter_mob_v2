@@ -108,7 +108,7 @@ object ScreenshotGestureActionCatalog {
             GestureActionGroup.CAMERA,
             R.string.screenshot_gesture_action_take_photo_ocr_translate,
             R.string.gesture_action_explain_take_photo_ocr_translate,
-            R.drawable.ic_camera_ocr_translate,
+            R.drawable.ic_translate,
         )
         ScreenshotGestureAction.START_VIDEO_RECORDING -> GestureActionMeta(
             GestureActionGroup.CAMERA,

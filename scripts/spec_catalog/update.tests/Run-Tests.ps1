@@ -16,12 +16,15 @@
 # barrier itself (PositionalBinding = $false) rather than any single field, so it cannot rot the
 # same way as the param blocks grow.
 #
-# What this runner touches (it is NOT hermetic):
-#   * The subject ticket's statusNote and `updated` timestamp move. The prior note is captured up
-#     front and restored per record in a finally block - never a whole-journal restore, because that
-#     form silently reverts a sibling session's write under parallel /spec-do sessions (S1490).
-#   * Every case passes -Status <the subject's CURRENT status>, so no lifecycle transition ever
-#     happens and the suite is idempotent across repeated runs.
+# What this runner touches (hermetic since FMSAND-6121):
+#   * A throwaway sandbox under temp/scratch/S1504-update-binding-<runId> selected via
+#     SZA_PROJECT_ROOT, holding its own .sza-profile.json, CLAUDE.md, PLAN/spec-catalog.jsonl
+#     (an In Progress record for $SubjectId), and a sample Timber.d probe in app_v2/src/ProbeSample.kt.
+#     The live catalog is never read or mutated, so an archived live ticket (TASK-FLOW 0.52
+#     archive-reason gate) cannot fail Case C or the cleanup restore.
+#   * The harness update.ps1, insert.ps1, select.ps1 and _lib.ps1 are resolved from the SAME
+#     harness root before SZA_PROJECT_ROOT is overridden, and invoked directly rather than through
+#     the forwarders (which pin SZA_PROJECT_ROOT back to the repo root, S2520).
 #
 # Usage:  pwsh -NoProfile -File scripts/spec_catalog/update.tests/Run-Tests.ps1
 #         pwsh -NoProfile -File .../Run-Tests.ps1 -SubjectId S0223   # any live catalog id
@@ -48,11 +51,47 @@ $pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
-$updatePs1 = Join-Path $repoRoot 'scripts/spec_catalog/update.ps1'
-$insertPs1 = Join-Path $repoRoot 'scripts/spec_catalog/insert.ps1'
-$selectPs1 = Join-Path $repoRoot 'scripts/spec_catalog/select.ps1'
-$catalog = Join-Path $repoRoot 'PLAN/spec-catalog.jsonl'
-$probeHelper = Join-Path $repoRoot 'scripts/quality/lib/ticket-acceptance-probes.ps1'
+# Resolve harness scripts before overriding SZA_PROJECT_ROOT (forwarders overwrite it, S2520).
+. (Join-Path $repoRoot 'scripts/spec_catalog/_status-sets.ps1')
+$harnessSpecDir = Split-Path (Get-SzaHarnessScript 'spec_catalog/update.ps1') -Parent
+$updatePs1 = Join-Path $harnessSpecDir 'update.ps1'
+$insertPs1 = Join-Path $harnessSpecDir 'insert.ps1'
+$selectPs1 = Join-Path $harnessSpecDir 'select.ps1'
+$harnessLib = Join-Path $harnessSpecDir '_lib.ps1'
+$probeHelper = Join-Path $harnessSpecDir 'lib/ticket-acceptance-probes.ps1'
+
+$runId = [Guid]::NewGuid().ToString().Substring(0, 8)
+$sandboxRoot = Join-Path $repoRoot "temp/scratch/S1504-update-binding-$runId"
+$catalog = Join-Path $sandboxRoot 'PLAN/spec-catalog.jsonl'
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
+try {
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'PLAN') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'temp') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'app_v2/src') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'wear/src') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $sandboxRoot '.sza-profile.json') -Force
+    [IO.File]::WriteAllText((Join-Path $sandboxRoot 'CLAUDE.md'), "# sandbox`n", $utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $sandboxRoot "PLAN/${SubjectId}_bugfix-statusnote-quotes-corrupt-catalog.md"), "# $SubjectId`n`n**Status:** In Progress`n`n## 1. Goal`n`nsandbox`n", $utf8NoBom)
+    $seedRecord = [ordered]@{
+        id       = $SubjectId
+        name     = 'bugfix-statusnote-quotes-corrupt-catalog'
+        status   = 'In Progress'
+        priority = 50
+        tier     = 3
+        file     = "PLAN/${SubjectId}_bugfix-statusnote-quotes-corrupt-catalog.md"
+        created  = '2026-08-08'
+        updated  = '2026-08-08 00:00'
+    } | ConvertTo-Json -Compress
+    [IO.File]::WriteAllText($catalog, "$seedRecord`n", $utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $sandboxRoot 'app_v2/src/ProbeSample.kt'), "Timber.d(`"${SubjectId}: sample acceptance probe`")`n", $utf8NoBom)
+} catch {
+    Write-Error "update binding tests: COULD NOT PREPARE SANDBOX - $($_.Exception.Message)" -ErrorAction Continue
+    exit 2
+}
+
+$prevProjectRoot = $env:SZA_PROJECT_ROOT
+$env:SZA_PROJECT_ROOT = $sandboxRoot
 
 $script:pass = 0
 $script:fail = 0
@@ -136,7 +175,7 @@ try {
     Write-Host "C2: explicit acceptance-probe contracts are checked before write" -ForegroundColor Yellow
     . $probeHelper
     $active = @((Get-FmsFileDoContent -LiteralPath $catalog | ForEach-Object { $_ | ConvertFrom-Json }) | ForEach-Object { $_.id })
-    $candidates = @(Get-TimberProbeTemplates -SourceRoots @((Join-Path $repoRoot 'app_v2/src'), (Join-Path $repoRoot 'wear/src')) |
+    $candidates = @(Get-TimberProbeTemplates -SourceRoots @((Join-Path $sandboxRoot 'app_v2/src'), (Join-Path $sandboxRoot 'wear/src')) |
         Where-Object { $_.Ticket -in $active } | Select-Object -First 1)
     # S2372: indexing `[0]` on an empty pipeline threw "Index was outside the bounds of the array" and
     # took the whole suite down whenever the tree carried no active temporary probe - a tree state,
@@ -164,7 +203,7 @@ try {
     # --- D: the write-time net. Even if some future caller finds a new way to smuggle a fragment
     # into `name`, Assert-Record refuses it before it reaches disk. ---
     Write-Host "D: Assert-Record refuses a name carrying quote/backslash/control chars" -ForegroundColor Yellow
-    . (Join-Path $repoRoot 'scripts/spec_catalog/_lib.ps1')
+    . $harnessLib
     $template = [pscustomobject]@{
         id = 'S9999'; name = 'legit-slug-name'; status = 'Draft'; priority = 50
         file = 'PLAN/S9999_legit-slug-name.md'; created = '2026-08-08'; updated = '2026-08-08 00:00'
@@ -191,21 +230,9 @@ try {
     Assert-That "E3 no record created" ((Get-LineCount $catalog) -eq $catBefore) "catalog grew by $((Get-LineCount $catalog) - $catBefore)"
 }
 finally {
-    # Per record, never the whole journal (S1490): restoring a backup of spec-catalog.jsonl would
-    # revert whatever a sibling session wrote while this suite ran.
-    if ($null -ne $priorNote) {
-        & $pwshExe -NoProfile -File $updatePs1 -Id $SubjectId -Status $subjectStatus -StatusNote $priorNote | Out-Null
-    } else {
-        & $pwshExe -NoProfile -File $updatePs1 -Id $SubjectId -Status $subjectStatus -StatusNote '' | Out-Null
-    }
-    if ($null -ne $candidateId) {
-        if ($null -ne $candidatePriorNote) {
-            & $pwshExe -NoProfile -File $updatePs1 -Id $candidateId -Status $candidateStatus -StatusNote $candidatePriorNote | Out-Null
-        } else {
-            & $pwshExe -NoProfile -File $updatePs1 -Id $candidateId -Status $candidateStatus -StatusNote '' | Out-Null
-        }
-    }
-    Write-Host "subject restored ($SubjectId status note)" -ForegroundColor DarkGray
+    if ($null -eq $prevProjectRoot) { Remove-Item Env:SZA_PROJECT_ROOT -ErrorAction SilentlyContinue }
+    else { $env:SZA_PROJECT_ROOT = $prevProjectRoot }
+    Remove-Item -LiteralPath $sandboxRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host ""

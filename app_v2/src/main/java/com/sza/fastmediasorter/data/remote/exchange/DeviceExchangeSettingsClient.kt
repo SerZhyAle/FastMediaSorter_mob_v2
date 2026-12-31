@@ -26,9 +26,19 @@ fun interface ExchangeSettingsSealingSource {
  * sealed to the account's own devices when the caller passes a [ExchangeSettingsSealingSource].
  */
 @Singleton
-class DeviceExchangeSettingsClient @Inject constructor(
-    private val accountClient: DeviceExchangeAccountClient
+class DeviceExchangeSettingsClient internal constructor(
+    private val accountClient: DeviceExchangeAccountClient,
+    private val liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
 ) {
+
+    @Inject
+    constructor(
+        accountClient: DeviceExchangeAccountClient,
+        liveControl: ExchangeLiveControlRouter,
+    ) : this(
+        accountClient = accountClient,
+        liveControl = liveControl as ExchangeLiveControlAccess,
+    )
 
     /** A null [sealing] keeps the clear `formatVersion` 1; a present one sends `formatVersion` 2 or nothing. */
     suspend fun saveStandard(
@@ -47,16 +57,14 @@ class DeviceExchangeSettingsClient @Inject constructor(
         payloadJson: String,
         sealing: ExchangeSettingsSealingSource?,
         timestamp: String
-    ): ExchangeSettingsSaveResult {
-        var session: DeviceExchangeSession? = null
-        return try {
-            session = accountClient.openAuthenticated(entry)
+    ): ExchangeSettingsSaveResult = try {
+        liveControl.withControlStream(entry, { accountClient.openAuthenticated(entry) }) { stream ->
             val wire = if (sealing == null) {
                 WirePayload(ExchangeSettingsEnvelopes.CURRENT_FORMAT_VERSION, payloadJson)
             } else {
-                when (val sealed = sealedPayload(session, payloadJson, sealing)) {
+                when (val sealed = sealedPayload(stream, payloadJson, sealing)) {
                     is Sealed.Ready -> sealed.wire
-                    is Sealed.Unavailable -> return ExchangeSettingsSaveResult.NotSent(sealed.message)
+                    is Sealed.Unavailable -> return@withControlStream ExchangeSettingsSaveResult.NotSent(sealed.message)
                 }
             }
             val envelope = ExchangeSettingsEnvelopes.buildSaveStandardEnvelope(
@@ -65,35 +73,29 @@ class DeviceExchangeSettingsClient @Inject constructor(
                 payloadJson = wire.settingsPayload,
                 timestamp = timestamp
             )
-            session.send(envelope)
-            val answer = session.receive() ?: throw IOException("Server closed connection without answer")
+            val answer = stream.request(envelope, SAVE_ANSWERS)
             saveResultOf(answer, sealed = sealing != null)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IOException) {
-            Timber.w(e, "Exchange saveStandard IO error")
-            ExchangeSettingsSaveResult.Error(e)
-        } catch (e: IllegalStateException) {
-            Timber.w(e, "Exchange saveStandard state error")
-            ExchangeSettingsSaveResult.Error(e)
-        } finally {
-            session?.close()
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        Timber.w(e, "Exchange saveStandard IO error")
+        ExchangeSettingsSaveResult.Error(e)
+    } catch (e: IllegalStateException) {
+        Timber.w(e, "Exchange saveStandard state error")
+        ExchangeSettingsSaveResult.Error(e)
     }
 
     suspend fun getStandard(
         entry: DeviceExchangeAccountEntry,
         sealing: ExchangeSettingsSealingSource,
         appId: String = ExchangeSettingsEnvelopes.APP_ID_FMS_A
-    ): ExchangeSettingsGetResult {
-        var session: DeviceExchangeSession? = null
-        return try {
-            session = accountClient.openAuthenticated(entry)
+    ): ExchangeSettingsGetResult = try {
+        liveControl.withControlStream(entry, { accountClient.openAuthenticated(entry) }) { stream ->
             val envelope = ExchangeSettingsEnvelopes.buildGetStandardEnvelope(appId)
-            session.send(envelope)
-            val answer = session.receive() ?: throw IOException("Server closed connection without answer")
+            val answer = stream.request(envelope, GET_ANSWERS)
             when (answer.type) {
-                ExchangeSettingsEnvelopes.TYPE_SETTINGS_STANDARD_PAYLOAD -> readPayload(session, answer, sealing)
+                ExchangeSettingsEnvelopes.TYPE_SETTINGS_STANDARD_PAYLOAD -> readPayload(stream, answer, sealing)
                 DeviceExchangeEnvelope.TYPE_REFUSED -> {
                     val reason = answer.string(DeviceExchangeEnvelope.KEY_REASON) ?: "unknown"
                     val message = answer.string(ExchangeSettingsEnvelopes.KEY_MESSAGE)
@@ -106,17 +108,15 @@ class DeviceExchangeSettingsClient @Inject constructor(
                     )
                 }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IOException) {
-            Timber.w(e, "Exchange getStandard IO error")
-            ExchangeSettingsGetResult.Error(e)
-        } catch (e: IllegalStateException) {
-            Timber.w(e, "Exchange getStandard state error")
-            ExchangeSettingsGetResult.Error(e)
-        } finally {
-            session?.close()
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        Timber.w(e, "Exchange getStandard IO error")
+        ExchangeSettingsGetResult.Error(e)
+    } catch (e: IllegalStateException) {
+        Timber.w(e, "Exchange getStandard state error")
+        ExchangeSettingsGetResult.Error(e)
     }
 
     private class WirePayload(val formatVersion: Int, val settingsPayload: String)
@@ -128,15 +128,15 @@ class DeviceExchangeSettingsClient @Inject constructor(
 
     // Item GY: a sealed save is made only against a server that lists the feature; nothing falls back to clear.
     private suspend fun sealedPayload(
-        session: DeviceExchangeSession,
+        stream: LiveControlStream,
         payloadJson: String,
         source: ExchangeSettingsSealingSource
     ): Sealed {
-        val features = session.welcome.features
+        val features = stream.welcome.features
         val offered = DeviceExchangeAccountEntry.FEATURE_SETTINGS_SEALED in features &&
             DeviceExchangeAccountEntry.FEATURE_SEALED in features
         if (!offered) return Sealed.Unavailable(ExchangeMessage.SERVER_NO_E2E)
-        val devices = listDevices(session)
+        val devices = listDevices(stream)
         val sealing = source.sealingFor(devices)
         val settingsPayload = ExchangeSealedSettings.seal(payloadJson, sealing, devices)
         return when {
@@ -146,10 +146,9 @@ class DeviceExchangeSettingsClient @Inject constructor(
         }
     }
 
-    private fun listDevices(session: DeviceExchangeSession): List<SftpRendezvousDevice> {
-        session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST))
-        val answer = DeviceExchangeNotesClient.awaitAnswer(session, DIRECTORY_ANSWERS)
-            ?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
+    private suspend fun listDevices(stream: LiveControlStream): List<SftpRendezvousDevice> {
+        val answer = stream.request(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST), DIRECTORY_ANSWERS)
+            .takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
             ?: throw DeviceExchangeWireException("list was not answered with a directory")
         return DeviceExchangeDirectory.from(answer).devices
     }
@@ -172,7 +171,7 @@ class DeviceExchangeSettingsClient @Inject constructor(
         }
 
     private suspend fun readPayload(
-        session: DeviceExchangeSession,
+        stream: LiveControlStream,
         answer: DeviceExchangeEnvelope,
         source: ExchangeSettingsSealingSource
     ): ExchangeSettingsGetResult {
@@ -186,7 +185,7 @@ class DeviceExchangeSettingsClient @Inject constructor(
             ExchangeSettingsEnvelopes.CURRENT_FORMAT_VERSION ->
                 clearResult(formatVersion, settingsPayload, payload.updatedAt, sealed = false)
             ExchangeSettingsEnvelopes.FORMAT_VERSION_SEALED -> {
-                val sealing = source.sealingFor(listDevices(session))
+                val sealing = source.sealingFor(listDevices(stream))
                 when (val opened = ExchangeSealedSettings.open(settingsPayload, sealing)) {
                     is SealedSettingsOpening.Opened ->
                         ExchangeSettingsGetResult.Success(formatVersion, opened.clearJson, payload.updatedAt, true)
@@ -227,5 +226,13 @@ class DeviceExchangeSettingsClient @Inject constructor(
 
     private companion object {
         val DIRECTORY_ANSWERS = setOf(DeviceExchangeEnvelope.TYPE_DIRECTORY, DeviceExchangeEnvelope.TYPE_REFUSED)
+        val SAVE_ANSWERS = setOf(
+            ExchangeSettingsEnvelopes.TYPE_SETTINGS_SAVED,
+            DeviceExchangeEnvelope.TYPE_REFUSED,
+        )
+        val GET_ANSWERS = setOf(
+            ExchangeSettingsEnvelopes.TYPE_SETTINGS_STANDARD_PAYLOAD,
+            DeviceExchangeEnvelope.TYPE_REFUSED,
+        )
     }
 }

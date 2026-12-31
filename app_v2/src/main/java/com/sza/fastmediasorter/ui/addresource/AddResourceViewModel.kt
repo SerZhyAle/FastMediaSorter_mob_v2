@@ -338,7 +338,7 @@ class AddResourceViewModel @Inject constructor(
                         ResourceType.SFTP -> {
                             smbOperationsUseCaseLazy.getSftpCredentials(credentialsId).onSuccess { creds ->
                                 username = creds.username
-                                sshKey = creds.sshPrivateKey
+                                sshKey = creds.decryptedSshPrivateKey
                                 // password column doubles as key passphrase when a private key is stored
                                 if (creds.sshPrivateKey != null) {
                                     sshPassphrase = creds.password

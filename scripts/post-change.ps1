@@ -137,10 +137,9 @@ param(
     # S4488: judge and stop. No catalog sync, no dev-log row, no stamp - the release pre-flight's use of
     # this facade, and the fast-tier command's (.ps1 ff).
     [switch]$GatesOnly,
-    # FMSAND-5698: skip script-suite-regression. assert-release-tier-closure.ps1 passes it - over the
-    # whole release diff the suite run was close to a full sweep (15+ min on release 52), and the
-    # owner moved it to the nightly readiness pass (scripts/release/run-readiness-pass.ps1).
-    [switch]$SkipScriptSuites
+    # FMSAND-5698: skip script-suite-regression (nightly readiness pass owns it); FMSAND-6122: -LockReason names the code-lock holder.
+    [switch]$SkipScriptSuites,
+    [string]$LockReason = ''
 )
 
 $fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"

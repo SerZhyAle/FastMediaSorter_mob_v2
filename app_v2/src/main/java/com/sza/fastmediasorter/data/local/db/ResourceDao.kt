@@ -7,12 +7,16 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import kotlinx.coroutines.flow.Flow
 
 @Dao
+@Suppress("TooManyFunctions") // Room requires one method per SQL query/insert conflict strategy.
 abstract class ResourceDao {
     
     // --- Main Table Operations ---
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     protected abstract suspend fun insertResource(resource: ResourceEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    protected abstract suspend fun insertResourceIgnore(resource: ResourceEntity): Long
     
     @Update
     protected abstract suspend fun updateResource(resource: ResourceEntity)
@@ -63,7 +67,20 @@ abstract class ResourceDao {
     // Hand-rolled FTS statements here used to run *after* the content row had already been
     // deleted/updated, which SQLite documents as undefined for external-content tables.
 
-    open suspend fun insert(resource: ResourceEntity): Long = insertResource(resource)
+    open suspend fun insert(resource: ResourceEntity): Long {
+        val account = resource.exchangeAccount
+        val exchangeId = resource.exchangeResourceId
+        return if (resource.id == 0L && account != null && exchangeId != null) {
+            val insertedId = insertResourceIgnore(resource)
+            if (insertedId != -1L) {
+                insertedId
+            } else {
+                getByExchangeBinding(account, exchangeId)?.id ?: -1L
+            }
+        } else {
+            insertResource(resource)
+        }
+    }
 
     open suspend fun update(resource: ResourceEntity) = updateResource(resource)
 
@@ -211,6 +228,14 @@ abstract class ResourceDao {
     /** An entry's address was edited in place: its attachments follow it (contract item AA). */
     @Query("UPDATE resources SET exchange_account = :to WHERE exchange_account = :from")
     abstract suspend fun rebindExchangeAccount(from: String, to: String): Int
+
+    /** Marks every resource bound to a revoked, removed, or orphaned exchange account unavailable. */
+    @Query("UPDATE resources SET isAvailable = 0 WHERE exchange_account = :account AND isAvailable = 1")
+    abstract suspend fun markExchangeAccountUnavailable(account: String): Int
+
+    /** Rebinds a single attached resource to a live exchange account and resource id. */
+    @Query("UPDATE resources SET exchange_account = :toAccount, exchange_resource_id = :toResourceId WHERE id = :id")
+    abstract suspend fun rebindExchangeResource(id: Long, toAccount: String, toResourceId: String): Int
 
     /**
      * Batch-update displayOrder for a reordered list in a single transaction.

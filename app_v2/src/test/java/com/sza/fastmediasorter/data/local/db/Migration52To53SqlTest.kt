@@ -1,7 +1,7 @@
 package com.sza.fastmediasorter.data.local.db
 
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.testing.InMemoryRoomRule
+import com.sza.streams.catalog.StreamChannelIdentity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

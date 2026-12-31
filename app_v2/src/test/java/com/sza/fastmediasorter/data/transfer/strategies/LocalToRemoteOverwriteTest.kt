@@ -116,7 +116,7 @@ class LocalToRemoteOverwriteTest {
     private fun givenSftpExists(answer: Result<Boolean>) {
         coEvery { sftpClient.exists(any(), "/dir/shot.jpg") } returns answer
         coEvery {
-            sftpClient.uploadFile(any(), any(), any<InputStream>(), any(), any(), any())
+            sftpClient.uploadFile(any(), any(), any<InputStream>(), any(), any(), any(), any(), any())
         } returns Result.success(Unit)
     }
 
@@ -134,7 +134,7 @@ class LocalToRemoteOverwriteTest {
 
     private fun verifySftpUploads(count: Int) {
         coVerify(exactly = count) {
-            sftpClient.uploadFile(any(), any(), any<InputStream>(), any(), any(), any())
+            sftpClient.uploadFile(any(), any(), any<InputStream>(), any(), any(), any(), any(), any())
         }
     }
 

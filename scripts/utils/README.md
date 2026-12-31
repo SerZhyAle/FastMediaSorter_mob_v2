@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.25 02:08</sub>
+<sub class="doc-stamp">26.12.30 13:12</sub>
 
 # Utility Scripts
 
@@ -108,3 +108,4 @@ Test logs and reports are saved to `temp/`.
 
 - `get-delivery-version.ps1` - prints the version of the last noLegal debug APK for the canon's `build-deliver`.
 - `export-anywhere-descriptor-vectors.ps1` - generates deterministic `ANYWHERE-ACCESS` `descriptor-v2` conformance vectors for the test resource and shared contracts catalog.
+- `restore-sza-core-diagnostics.ps1` - restores and verifies SHA-256 pinned `com.sza.core:core-diagnostics` Maven artifacts in `gradle/maven-repo`.

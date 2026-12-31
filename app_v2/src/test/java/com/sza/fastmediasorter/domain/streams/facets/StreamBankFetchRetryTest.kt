@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.streams.facets
 
-import com.sza.fastmediasorter.domain.streams.facets.StreamBankFetchRetry.Attempt
+import com.sza.streams.catalog.StreamBankFetchRetry
+import com.sza.streams.catalog.StreamBankFetchRetry.Attempt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async

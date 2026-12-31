@@ -92,5 +92,6 @@ interface DriveCircleCarrier {
         deviceId: String,
         entries: List<CrossDevicePacketEntry>,
         serverNowMs: Long,
+        directory: List<SftpRendezvousDevice> = emptyList(),
     ): Result<DriveCircleSecretBatchOutcome>
 }

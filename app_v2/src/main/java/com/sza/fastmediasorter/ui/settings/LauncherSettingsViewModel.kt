@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.core.launcher.LauncherMeasuredGrid
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.DeviceProfile
 import com.sza.fastmediasorter.domain.model.DeviceProfileType
+import com.sza.fastmediasorter.domain.model.launcher.LauncherSettings
 import com.sza.fastmediasorter.domain.model.launcher.LauncherStarterPreview
 import com.sza.fastmediasorter.domain.usecase.ApplyProfilePresetUseCase
 import com.sza.fastmediasorter.domain.usecase.launcher.BuildLauncherStarterPreviewUseCase
@@ -68,12 +70,24 @@ class LauncherSettingsViewModel @Inject constructor(
             .onFailure { it.rethrowIfCancellation() }
             .getOrNull()
 
+    /** Returns fresh-install launcher settings for [type] without persisting any change. */
+    suspend fun freshInstallLauncherSettings(type: DeviceProfileType): LauncherSettings =
+        applyProfilePresetUseCase.freshInstallSettingsFor(type).launcher
+
     /** Builds a Screen-0 preview for [profile] and [grid], returning null on failure. */
     suspend fun buildStarterPreview(
         profile: DeviceProfileType,
         grid: LauncherMeasuredGrid,
         inputs: SeedLauncherDesktopUseCase.StarterSeedInputs?,
-    ): LauncherStarterPreview? = buildLauncherStarterPreviewUseCase.build(profile, grid, inputs)
+        taskbarRows: Int = LauncherStarterPreview.DEFAULT_TASKBAR_ROWS,
+        taskbarPlacement: String = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_BOTTOM,
+    ): LauncherStarterPreview? = buildLauncherStarterPreviewUseCase.build(
+        profile = profile,
+        grid = grid,
+        inputs = inputs,
+        taskbarRows = taskbarRows,
+        taskbarPlacement = taskbarPlacement,
+    )
 
     /** True when either orientation already has a seeded launcher desktop on disk. */
     suspend fun hasSeededDesktop(): Boolean = getLauncherDesktopSeededUseCase()

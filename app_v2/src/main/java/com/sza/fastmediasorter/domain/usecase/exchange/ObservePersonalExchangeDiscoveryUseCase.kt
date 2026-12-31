@@ -45,9 +45,11 @@ class ObservePersonalExchangeDiscoveryUseCase @Inject constructor(
 
     private suspend fun hasActiveDiscoveryEntry(entries: List<DeviceExchangeAccountEntry>): Boolean =
         entries.any { entry ->
-            entry.autoAttach || circleStore.state(entry.deviceId).let { state ->
-                state.mode == CircleMode.PERSONAL && state.identity != null
-            }
+            entry.isLive && (
+                entry.autoAttach || circleStore.state(entry.deviceId).let { state ->
+                    state.mode == CircleMode.PERSONAL && state.identity != null
+                }
+                )
         }
 
     private companion object {

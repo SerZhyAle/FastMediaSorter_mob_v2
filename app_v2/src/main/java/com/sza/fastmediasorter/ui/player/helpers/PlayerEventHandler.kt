@@ -37,6 +37,9 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
         activity.finish()
     }
 
+    /** True when an error or recovery dialog managed by this handler is currently on screen. */
+    internal fun isErrorDialogShowing(): Boolean = activeDialog?.isShowing == true
+
     /** Must be called from PlayerActivity.onDestroy() to clean up open dialogs. */
     fun onDestroy() {
         activeDialog?.dismiss()
@@ -116,6 +119,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
     }
 
     fun showError(message: String, throwable: Throwable? = null) {
+        activity.dismissHintOverlayForError()
         val presentationDone = finishSequencer.beginPresentation()
         val isInPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
             activity.isInPictureInPictureMode
@@ -159,6 +163,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
     }
 
     fun showErrorWithAction(message: String, actionLabel: String, onAction: () -> Unit) {
+        activity.dismissHintOverlayForError()
         val presentationDone = finishSequencer.beginPresentation()
         val isInPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
             activity.isInPictureInPictureMode
@@ -202,6 +207,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
 
     fun showFileNotFound(fileName: String) {
         if (activity.isFinishing || activity.isDestroyed) return
+        activity.dismissHintOverlayForError()
         try {
             val dialog = MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.file_not_found_title)
@@ -222,6 +228,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
      * redacted Copy report, Keep, and ownership-gated Hide or confirmed Delete.
      */
     private fun showStreamUnavailable(event: PlayerViewModel.PlayerEvent.ShowStreamUnavailable) {
+        activity.dismissHintOverlayForError()
         val isInPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
             activity.isInPictureInPictureMode
         if (isInPip) {
@@ -268,6 +275,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
         gone: Boolean,
         folderUnreachable: Boolean = false,
     ) {
+        activity.dismissHintOverlayForError()
         val isInPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
             activity.isInPictureInPictureMode
         if (isInPip) {
@@ -337,6 +345,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
             Timber.w("showUnsupportedFormatError: Activity is finishing/destroyed, skipping dialog")
             return
         }
+        activity.dismissHintOverlayForError()
 
         activity.lifecycleScope.launch {
             val settings = activity.viewModel.getSettings()

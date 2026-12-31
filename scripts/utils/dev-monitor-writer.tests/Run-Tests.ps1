@@ -1,4 +1,5 @@
 #requires -Version 7.0
+# Parallel: serial
 <#
 .SYNOPSIS
     Contract suite for scripts/utils/dev-monitor-writer.ps1 and scripts/utils/dev-monitor-html.ps1
@@ -286,22 +287,20 @@ try {
     $pidAgain = $null
     try { $pidAgain = (Get-FmsFileDoContent -LiteralPath (Join-Path $fixture 'writer.pid') -Raw | ConvertFrom-Json).pid } catch { $pidAgain = $null }
     Assert-That 'second start says already running and keeps the pid' ($again.Code -eq 0 -and $again.Text -match 'already running' -and $pidInfo -and $pidAgain -eq $pidInfo.pid) "exit=$($again.Code) $($again.Text)"
-    # Polled to a deadline instead of sleeping exactly one interval: a tick costs the collector
-    # 0.2-1.0 s on an idle tree but was measured at 5.1 s with three runner instances and a hundred
-    # agents in the chat window, so a flat 3 s sleep asserted that a BUSY machine is a broken writer
-    # - the case failed once and passed on the immediate re-run (2026-09-10), which is the worst
-    # shape a gate can have. The deadline is generous because what is under test is that the loop
-    # ticks at all, never how fast it ticks.
+    # Polled to a deadline instead of sleeping exactly one interval: Get-DevMonitorSnapshot was
+    # measured at 11.6 s on an idle tree with 192 context-signal files (and 5.1 s under earlier load),
+    # so a short deadline asserts that a busy machine is a broken writer. The deadline is generous
+    # because what is under test is that the loop ticks at all, never how fast it ticks.
     $d1 = Read-Data (Join-Path $fixture 'snapshot.js')
     $d2 = $d1
-    $tickDeadline = (Get-Date).AddSeconds(30)
+    $tickDeadline = (Get-Date).AddSeconds(90)
     while ((Get-Date) -lt $tickDeadline) {
         Start-Sleep -Milliseconds 500
         $probe = Read-Data (Join-Path $fixture 'snapshot.js')
         if ($null -ne $probe -and $null -ne $d1 -and $probe.writer.tick -gt $d1.writer.tick) { $d2 = $probe; break }
         if ($null -ne $probe) { $d2 = $probe }
     }
-    Assert-That 'the tick grows while the writer runs, state running' ($null -ne $d1 -and $null -ne $d2 -and $d2.writer.tick -gt $d1.writer.tick -and $d2.writer.state -eq 'running') "t1=$($d1.writer.tick) t2=$($d2.writer.tick) waited up to 30s"
+    Assert-That 'the tick grows while the writer runs, state running' ($null -ne $d1 -and $null -ne $d2 -and $d2.writer.tick -gt $d1.writer.tick -and $d2.writer.state -eq 'running') "t1=$($d1.writer.tick) t2=$($d2.writer.tick) waited up to 90s"
     Assert-That 'no staging file is left between ticks' (@(Get-FmsFileDoChildItem -LiteralPath $fixture -Filter '*.tmp-*' -File).Count -eq 0) ''
     $st1 = Invoke-Writer @('-Status', '-OutDir', $fixture)
     Assert-That '-Status reports the running writer' ($st1.Code -eq 0 -and $st1.Text -match 'running, pid') $st1.Text

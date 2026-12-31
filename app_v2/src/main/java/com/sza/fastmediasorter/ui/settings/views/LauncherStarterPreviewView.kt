@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellKind
 import com.sza.fastmediasorter.domain.model.launcher.LauncherStarterPreview
 import com.sza.fastmediasorter.domain.model.launcher.LauncherStarterPreviewTile
@@ -130,13 +131,22 @@ class LauncherStarterPreviewView @JvmOverloads constructor(
             return
         }
         val aspect = model.columns.toFloat() / model.visibleRows.toFloat().coerceAtLeast(1f)
-        val taskbarPx = TASKBAR_HEIGHT_DP * density + TASKBAR_GAP_DP * density
-        val gridHeightBudget = (desiredMaxH - taskbarPx - paddingTop - paddingBottom).coerceAtLeast(density)
-        val availableWidth = (maxW - paddingLeft - paddingRight).coerceAtLeast(1).toFloat()
-        val fittedGridWidth = min(availableWidth, gridHeightBudget * aspect)
-        val fittedGridHeight = fittedGridWidth / aspect
-        val totalHeight = (fittedGridHeight + taskbarPx + paddingTop + paddingBottom).toInt()
-            .coerceAtMost(desiredMaxH)
+        val rows = safeTaskbarRows(model)
+        val isVertical = isVerticalTaskbar(model.taskbarPlacement)
+        val taskbarPx = TASKBAR_HEIGHT_DP * rows * density + TASKBAR_GAP_DP * density
+        val totalHeight = if (isVertical) {
+            val gridWidthBudget = (maxW - taskbarPx - paddingLeft - paddingRight).coerceAtLeast(density)
+            val gridHeightBudget = (desiredMaxH - paddingTop - paddingBottom).toFloat().coerceAtLeast(density)
+            val fittedGridWidth = min(gridWidthBudget, gridHeightBudget * aspect)
+            val fittedGridHeight = fittedGridWidth / aspect
+            (fittedGridHeight + paddingTop + paddingBottom).toInt().coerceAtMost(desiredMaxH)
+        } else {
+            val gridHeightBudget = (desiredMaxH - taskbarPx - paddingTop - paddingBottom).coerceAtLeast(density)
+            val availableWidth = (maxW - paddingLeft - paddingRight).coerceAtLeast(1).toFloat()
+            val fittedGridWidth = min(availableWidth, gridHeightBudget * aspect)
+            val fittedGridHeight = fittedGridWidth / aspect
+            (fittedGridHeight + taskbarPx + paddingTop + paddingBottom).toInt().coerceAtMost(desiredMaxH)
+        }
         setMeasuredDimension(maxW, resolveSize(totalHeight, heightMeasureSpec))
     }
 
@@ -156,15 +166,35 @@ class LauncherStarterPreviewView @JvmOverloads constructor(
         val contentTop = paddingTop.toFloat()
         val contentW = (width - paddingLeft - paddingRight).toFloat().coerceAtLeast(1f)
         val contentH = (height - paddingTop - paddingBottom).toFloat().coerceAtLeast(1f)
-        val taskbarH = (TASKBAR_HEIGHT_DP * density).coerceAtMost(contentH * TASKBAR_MAX_RATIO)
+        val rows = safeTaskbarRows(model)
+        val placement = model.taskbarPlacement
+        val isVertical = isVerticalTaskbar(placement)
         val pad = FRAME_INNER_PADDING_DP * density
         val aspect = model.columns.toFloat() / model.visibleRows.toFloat().coerceAtLeast(1f)
-        val gridMaxH = (contentH - taskbarH - pad * FRAME_VERTICAL_PADDING_MULTIPLIER).coerceAtLeast(1f)
-        val gridMaxW = (contentW - pad * FRAME_HORIZONTAL_PADDING_MULTIPLIER).coerceAtLeast(1f)
-        val gridW = min(gridMaxW, gridMaxH * aspect)
-        val gridH = gridW / aspect
-        val frameW = gridW + pad * FRAME_HORIZONTAL_PADDING_MULTIPLIER
-        val frameH = gridH + taskbarH + pad * FRAME_VERTICAL_PADDING_MULTIPLIER
+
+        val taskbarThickness: Float
+        val gridW: Float
+        val gridH: Float
+        val frameW: Float
+        val frameH: Float
+        if (isVertical) {
+            taskbarThickness = (TASKBAR_HEIGHT_DP * rows * density).coerceAtMost(contentW * TASKBAR_MAX_RATIO)
+            val gridMaxW = (contentW - taskbarThickness - pad * FRAME_VERTICAL_PADDING_MULTIPLIER).coerceAtLeast(1f)
+            val gridMaxH = (contentH - pad * FRAME_HORIZONTAL_PADDING_MULTIPLIER).coerceAtLeast(1f)
+            gridW = min(gridMaxW, gridMaxH * aspect)
+            gridH = gridW / aspect
+            frameW = gridW + taskbarThickness + pad * FRAME_VERTICAL_PADDING_MULTIPLIER
+            frameH = gridH + pad * FRAME_HORIZONTAL_PADDING_MULTIPLIER
+        } else {
+            taskbarThickness = (TASKBAR_HEIGHT_DP * rows * density).coerceAtMost(contentH * TASKBAR_MAX_RATIO)
+            val gridMaxH = (contentH - taskbarThickness - pad * FRAME_VERTICAL_PADDING_MULTIPLIER).coerceAtLeast(1f)
+            val gridMaxW = (contentW - pad * FRAME_HORIZONTAL_PADDING_MULTIPLIER).coerceAtLeast(1f)
+            gridW = min(gridMaxW, gridMaxH * aspect)
+            gridH = gridW / aspect
+            frameW = gridW + pad * FRAME_HORIZONTAL_PADDING_MULTIPLIER
+            frameH = gridH + taskbarThickness + pad * FRAME_VERTICAL_PADDING_MULTIPLIER
+        }
+
         val frameLeft = contentLeft + (contentW - frameW) / HALF_DIVISOR
         val frameTop = contentTop + (contentH - frameH) / HALF_DIVISOR
         frameRect.set(frameLeft, frameTop, frameLeft + frameW, frameTop + frameH)
@@ -173,32 +203,68 @@ class LauncherStarterPreviewView @JvmOverloads constructor(
         canvas.drawRoundRect(frameRect, frameRadius, frameRadius, frameFillPaint)
         canvas.drawRoundRect(frameRect, frameRadius, frameRadius, frameStrokePaint)
 
-        val gridLeft = frameLeft + pad
-        val gridTop = frameTop + pad
+        val gap = pad * TASKBAR_TOP_GAP_FACTOR
+        val gridLeft = if (placement == AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT) {
+            frameLeft + pad + taskbarThickness + gap
+        } else {
+            frameLeft + pad
+        }
+        val gridTop = if (placement == AppSettings.LAUNCHER_TASKBAR_PLACEMENT_TOP) {
+            frameTop + pad + taskbarThickness + gap
+        } else {
+            frameTop + pad
+        }
         val cellSize = gridW / model.columns.coerceAtLeast(1)
+
+        val compactRows = model.tiles
+            .groupBy { it.renderRow }
+            .filterValues { rowTiles -> rowTiles.isNotEmpty() && rowTiles.all { it.isFoldedSection } }
+            .keys
 
         canvas.save()
         canvas.clipRect(gridLeft, gridTop, gridLeft + gridW, gridTop + gridH)
         for (tile in model.tiles) {
-            drawTile(canvas, tile, gridLeft, gridTop, cellSize)
+            drawTile(canvas, tile, gridLeft, gridTop, gridW, cellSize, compactRows)
         }
         canvas.restore()
 
-        drawTaskbar(canvas, frameLeft + pad, gridTop + gridH + pad * TASKBAR_TOP_GAP_FACTOR, gridW, taskbarH)
+        when (placement) {
+            AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT ->
+                drawTaskbar(canvas, frameLeft + pad, gridTop, taskbarThickness, gridH, rows, vertical = true)
+            AppSettings.LAUNCHER_TASKBAR_PLACEMENT_RIGHT ->
+                drawTaskbar(canvas, gridLeft + gridW + gap, gridTop, taskbarThickness, gridH, rows, vertical = true)
+            AppSettings.LAUNCHER_TASKBAR_PLACEMENT_TOP ->
+                drawTaskbar(canvas, gridLeft, frameTop + pad, gridW, taskbarThickness, rows, vertical = false)
+            else ->
+                drawTaskbar(canvas, gridLeft, gridTop + gridH + gap, gridW, taskbarThickness, rows, vertical = false)
+        }
     }
 
+    @Suppress("LongParameterList")
     private fun drawTile(
         canvas: Canvas,
         tile: LauncherStarterPreviewTile,
         gridLeft: Float,
         gridTop: Float,
+        gridW: Float,
         cellSize: Float,
+        compactRows: Set<Int>,
     ) {
         val inset = cellSize * TILE_INSET_RATIO
-        val left = gridLeft + tile.renderCol * cellSize + inset
-        val top = gridTop + tile.renderRow * cellSize + inset
-        val right = gridLeft + (tile.renderCol + tile.spanW) * cellSize - inset
-        val bottom = gridTop + (tile.renderRow + tile.spanH) * cellSize - inset
+        val rawLeft = if (tile.packedSlotCount > 0) {
+            gridLeft + (gridW * tile.packedSlotIndex) / tile.packedSlotCount
+        } else {
+            gridLeft + tile.renderCol * cellSize
+        }
+        val rawRight = if (tile.packedSlotCount > 0) {
+            gridLeft + (gridW * (tile.packedSlotIndex + 1)) / tile.packedSlotCount
+        } else {
+            gridLeft + (tile.renderCol + tile.spanW) * cellSize
+        }
+        val left = rawLeft + inset
+        val right = rawRight - inset
+        val top = gridTop + previewRowTop(tile.renderRow, cellSize, compactRows) + inset
+        val bottom = gridTop + previewRowTop(tile.renderRow + tile.spanH, cellSize, compactRows) - inset
         if (right <= left || bottom <= top) return
         tileRect.set(left, top, right, bottom)
         when {
@@ -207,6 +273,14 @@ class LauncherStarterPreviewView @JvmOverloads constructor(
             tile.kind == LauncherCellKind.GADGET -> drawGadgetCard(canvas, tileRect, tile, cellSize)
             else -> drawShortcutTile(canvas, tileRect, tile)
         }
+    }
+
+    private fun previewRowTop(row: Int, cellSize: Float, compactRows: Set<Int>): Float {
+        var total = 0f
+        for (index in 0 until row.coerceAtLeast(0)) {
+            total += if (index in compactRows) cellSize * COMPACT_DRAWER_ROW_HEIGHT_RATIO else cellSize
+        }
+        return total
     }
 
     private fun drawFoldedDrawer(canvas: Canvas, rect: RectF, tile: LauncherStarterPreviewTile) {
@@ -311,20 +385,37 @@ class LauncherStarterPreviewView @JvmOverloads constructor(
         top: Float,
         width: Float,
         height: Float,
+        rows: Int,
+        vertical: Boolean,
     ) {
         taskbarRect.set(left, top, left + width, top + height)
-        val radius = height / TASKBAR_RADIUS_DIVISOR
+        val minorAxis = min(width, height)
+        val radius = minorAxis / TASKBAR_RADIUS_DIVISOR
         canvas.drawRoundRect(taskbarRect, radius, radius, taskbarFillPaint)
 
-        val dotRadius = (height * TASKBAR_DOT_RATIO).coerceAtLeast(MIN_DOT_PX)
-        val cy = taskbarRect.centerY()
-        val spacing = width / (TASKBAR_PLACEHOLDER_COUNT + 1)
+        val bandThickness = if (vertical) width / rows else height / rows
+        val dotRadius = (bandThickness * TASKBAR_DOT_RATIO).coerceAtLeast(MIN_DOT_PX)
+        val alongSpacing = (if (vertical) height else width) / (TASKBAR_PLACEHOLDER_COUNT + 1)
         dotPaint.color = colorOnSurfaceVariant
-        for (i in 1..TASKBAR_PLACEHOLDER_COUNT) {
-            val cx = left + spacing * i
-            canvas.drawCircle(cx, cy, dotRadius, dotPaint)
+        for (row in 0 until rows) {
+            val bandCenter = (if (vertical) left else top) + bandThickness * (row + HALF_FACTOR)
+            for (i in 1..TASKBAR_PLACEHOLDER_COUNT) {
+                val along = (if (vertical) top else left) + alongSpacing * i
+                if (vertical) {
+                    canvas.drawCircle(bandCenter, along, dotRadius, dotPaint)
+                } else {
+                    canvas.drawCircle(along, bandCenter, dotRadius, dotPaint)
+                }
+            }
         }
     }
+
+    private fun safeTaskbarRows(model: LauncherStarterPreview): Int =
+        model.taskbarRows.coerceIn(AppSettings.MIN_LAUNCHER_TASKBAR_ROWS, AppSettings.MAX_LAUNCHER_TASKBAR_ROWS)
+
+    private fun isVerticalTaskbar(placement: String): Boolean =
+        placement == AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT ||
+            placement == AppSettings.LAUNCHER_TASKBAR_PLACEMENT_RIGHT
 
     private fun drawEllipsizedText(
         canvas: Canvas,
@@ -372,6 +463,7 @@ class LauncherStarterPreviewView @JvmOverloads constructor(
         const val FRAME_STROKE_DP = 1.2f
         const val TILE_STROKE_DP = 0.8f
         const val TILE_INSET_RATIO = 0.07f
+        const val COMPACT_DRAWER_ROW_HEIGHT_RATIO = 0.62f
         const val SECTION_MAX_HEIGHT_RATIO = 0.72f
         const val SECTION_OPEN_HEIGHT_RATIO = 0.62f
         const val SECTION_TEXT_RATIO = 0.34f

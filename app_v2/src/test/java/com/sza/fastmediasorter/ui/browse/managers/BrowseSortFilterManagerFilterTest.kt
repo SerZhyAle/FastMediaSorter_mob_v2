@@ -121,6 +121,23 @@ class BrowseSortFilterManagerFilterTest {
         assertEquals(listOf("beta"), manager.filterForDisplay(batch).map { it.name })
     }
 
+    @Test
+    fun `default filter hides system folders and toggling showSystemFolders restores them from cache`() {
+        val systemDir = file("\$Recycle.Bin").copy(isDirectory = true)
+        val normalDir = file("Photos").copy(isDirectory = true)
+        MediaFilesCacheManager.setCachedList(resourceId, listOf(systemDir, normalDir))
+
+        assertEquals(listOf("Photos"), manager.filterForDisplay(listOf(systemDir, normalDir)).map { it.name })
+
+        manager.setFilter(FileFilter(showSystemFolders = true))
+        assertEquals(listOf("\$Recycle.Bin", "Photos"), state.value.mediaFiles.map { it.name })
+        assertEquals(0, loadCalls)
+
+        manager.setFilter(null)
+        assertEquals(listOf("Photos"), state.value.mediaFiles.map { it.name })
+        assertEquals(0, loadCalls)
+    }
+
     private fun resource(): MediaResource = mockk(relaxed = true) {
         every { id } returns resourceId
     }

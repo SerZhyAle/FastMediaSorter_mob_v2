@@ -4,6 +4,7 @@ import com.sza.core.exchange.circle.CircleMembershipState
 import com.sza.core.exchange.circle.CircleMode
 import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.remote.exchange.CircleKnownMembers
 import com.sza.fastmediasorter.data.remote.exchange.CircleMembershipManager
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
@@ -86,6 +87,15 @@ class ManageAccessModeUseCase internal constructor(
                 if (!circleStore.save(entry.deviceId, next)) {
                     allSaved = false
                     continue
+                }
+                val newIdentity = next.identity
+                if (targetMode == CircleMode.PERSONAL && current.identity == null && newIdentity != null) {
+                    circleStore.saveKnownMembers(
+                        entry.deviceId,
+                        CircleKnownMembers(newIdentity.circleId, seeded = true, memberDeviceIds = emptySet()),
+                    )
+                } else {
+                    circleStore.clearKnownMembers(entry.deviceId)
                 }
             }
             publishRecordBestEffort(entry, next)

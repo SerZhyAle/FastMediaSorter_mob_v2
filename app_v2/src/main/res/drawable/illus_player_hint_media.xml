@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="132dp"
+    android:viewportWidth="220"
+    android:viewportHeight="132">
+    <!-- Upper 75% shows left/right tap zones; bottom 25% is reserved for playback controls. -->
+    <path
+        android:fillColor="@color/player_hint_diagram_accent"
+        android:pathData="M10,6 H60 V94 H6 V12 Q6,6 10,6 Z" />
+    <path
+        android:fillColor="@color/player_hint_diagram_accent"
+        android:pathData="M160,6 H210 Q214,6 214,12 V94 H160 Z" />
+    <path
+        android:fillColor="@color/player_hint_diagram_controls"
+        android:pathData="M6,94 H214 V120 Q214,126 208,126 H12 Q6,126 6,120 Z" />
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M12,6 H208 A6,6 0 0,1 214,12 V120 A6,6 0 0,1 208,126 H12 A6,6 0 0,1 6,120 V12 A6,6 0 0,1 12,6 Z"
+        android:strokeWidth="2"
+        android:strokeColor="@color/white" />
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M60,6 V94 M160,6 V94 M6,94 H214"
+        android:strokeWidth="1.5"
+        android:strokeColor="@color/player_hint_diagram_surface" />
+    <!-- Left chevron -->
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M38,40 L26,50 L38,60"
+        android:strokeWidth="3"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Right chevron -->
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M182,40 L194,50 L182,60"
+        android:strokeWidth="3"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Bottom seek bar and play triangle -->
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M24,110 H196"
+        android:strokeWidth="2.5"
+        android:strokeColor="@color/player_hint_diagram_surface"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@color/transparent"
+        android:pathData="M24,110 H96"
+        android:strokeWidth="2.5"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@color/white"
+        android:pathData="M106,102 L120,110 L106,118 Z" />
+</vector>

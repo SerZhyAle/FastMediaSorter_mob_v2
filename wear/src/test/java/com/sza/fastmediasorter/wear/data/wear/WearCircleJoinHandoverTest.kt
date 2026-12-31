@@ -197,6 +197,109 @@ class WearCircleJoinHandoverTest {
         )
     }
 
+    @Test
+    fun `rejects behind join box without storing or publishing`() = runTest {
+        val e2eStore = FakeWearExchangeE2eStore()
+        val watchCoreKey = checkNotNull(e2eStore.keyFor(WATCH_DEVICE_ID)).toCoreDeviceKey()
+        val phoneKey = E2eDeviceKey.generate()
+        val circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { 6 })
+        val secret1 = ByteArray(CircleCrypto.SECRET_LENGTH) { 1 }
+        val linkId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { 44 })
+        val circleStore = InMemoryWearCircleStore()
+        val coordinator = mockk<WearExchangeCircleCoordinator>(relaxed = true) {
+            io.mockk.every { directoryDevicesForHandover(watchEntry) } returns listOf(aheadPeer(circleId, phoneKey))
+        }
+        val receiver = createReceiver(e2eStore, circleStore, coordinator)
+
+        val staleAck = receiver.acceptCircleJoin(
+            buildWatchJoinPayload("req-stale", linkId, phoneKey, watchCoreKey, circleId, secret1, epoch = 1L),
+        )
+        assertFalse(staleAck.joined)
+        assertEquals(WearCircleJoinReasons.BEHIND, staleAck.reason)
+        assertNull(circleStore.existing(WATCH_DEVICE_ID))
+        coVerify(exactly = 0) { coordinator.publishIfLive(any()) }
+    }
+
+    @Test
+    fun `behind watch rejects same epoch and accepts strictly higher epoch`() = runTest {
+        val e2eStore = FakeWearExchangeE2eStore()
+        val watchCoreKey = checkNotNull(e2eStore.keyFor(WATCH_DEVICE_ID)).toCoreDeviceKey()
+        val phoneKey = E2eDeviceKey.generate()
+        val circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { 6 })
+        val secret1 = ByteArray(CircleCrypto.SECRET_LENGTH) { 1 }
+        val secret3 = ByteArray(CircleCrypto.SECRET_LENGTH) { 3 }
+        val linkId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { 44 })
+        val circleStore = InMemoryWearCircleStore().apply {
+            save(
+                WATCH_DEVICE_ID,
+                CircleMembershipState.strict().link(CircleIdentity(circleId, secret1, epoch = 1L), emptyMap()),
+            )
+        }
+        val coordinator = mockk<WearExchangeCircleCoordinator>(relaxed = true) {
+            io.mockk.every { directoryDevicesForHandover(watchEntry) } returns listOf(aheadPeer(circleId, phoneKey))
+        }
+        val receiver = createReceiver(e2eStore, circleStore, coordinator)
+
+        val sameEpochAck = receiver.acceptCircleJoin(
+            buildWatchJoinPayload("req-same", linkId, phoneKey, watchCoreKey, circleId, secret1, epoch = 1L),
+        )
+        assertFalse(sameEpochAck.joined)
+        assertEquals(WearCircleJoinReasons.BEHIND, sameEpochAck.reason)
+
+        val currentAck = receiver.acceptCircleJoin(
+            buildWatchJoinPayload("req-current", linkId, phoneKey, watchCoreKey, circleId, secret3, epoch = 3L),
+        )
+        assertTrue(currentAck.joined)
+        assertEquals(3L, circleStore.existing(WATCH_DEVICE_ID)?.identity?.epoch)
+        coVerify(exactly = 1) { coordinator.publishIfLive(watchEntry) }
+    }
+
+    private fun aheadPeer(circleId: String, phoneKey: E2eDeviceKey) =
+        com.sza.fastmediasorter.wear.data.exchange.WearDirectoryDevice(
+            deviceId = "AHEADPC000000000000001",
+            name = "PC",
+            product = "fms-windows",
+            isOnline = true,
+            kem = phoneKey.kem,
+            sealsCapable = true,
+            circleCapable = true,
+            circle = com.sza.core.exchange.directory.DeviceExchangeCircleRecord(
+                version = 1,
+                id = circleId,
+                epoch = 3L,
+                tag = "ahead-tag",
+            ),
+        )
+
+    @Suppress("LongParameterList")
+    private fun buildWatchJoinPayload(
+        requestId: String,
+        linkId: String,
+        phoneKey: E2eDeviceKey,
+        watchCoreKey: E2eDeviceKey,
+        circleId: String,
+        secret: ByteArray,
+        epoch: Long,
+    ): WearCircleJoinPayload {
+        val box = CircleJoinBox.seal(
+            identity = CircleIdentity(circleId, secret, epoch = epoch),
+            contextRef = linkId,
+            method = CircleJoinBox.METHOD_WATCH,
+            proof = null,
+            self = E2eSelf(PHONE_DEVICE_ID, phoneKey),
+            joiner = E2eRecipient(WATCH_DEVICE_ID, watchCoreKey.publicKey),
+            nowMs = FIXED_NOW_MS,
+        )
+        return WearCircleJoinPayload(
+            requestId = requestId,
+            linkId = linkId,
+            watchDeviceId = WATCH_DEVICE_ID,
+            phoneDeviceId = PHONE_DEVICE_ID,
+            phoneE2eKem = phoneKey.kem,
+            boxJson = box.toString(),
+        )
+    }
+
     private fun createReceiver(
         e2eStore: FakeWearExchangeE2eStore,
         circleStore: WearExchangeCircleStore,

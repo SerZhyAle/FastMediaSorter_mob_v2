@@ -374,7 +374,7 @@ the only writer of this block and the only script that reads that API.
 
 <!-- s2272:measured:vitals:begin -->
 
-**Verdict:** `insufficient-data` - measured 2026-12-20 (UTC), window 2026-11-22..2026-12-19 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
+**Verdict:** `insufficient-data` - measured 2026-12-31 (UTC), window 2026-12-02..2026-12-29 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
 
 | Finding | Scope | Value | Band | Colour | Distinct users |
 |---------|-------|-------|------|--------|----------------|
@@ -386,16 +386,16 @@ the only writer of this block and the only script that reads that API.
 Google anomalies in the window: none.
 
 Top error issues by distinct users (5):
-- `APPLICATION_NOT_RESPONDING` androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder at `Input dispatching timed out` - 1 users, 6 reports, last versionCode 261112175 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/4973f43d832111cb3ab08b3f52aa3823/details)
-  - `"main" tid=1 Runnable`
-  - `at androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder (OpReorderer.java:214)`
-  - `at androidx.recyclerview.widget.OpReorderer.reorderOps (OpReorderer.java:33)`
-  - `at androidx.recyclerview.widget.AdapterHelper.preProcess (AdapterHelper.java:93)`
-  - `at androidx.recyclerview.widget.RecyclerView.processAdapterUpdatesAndSetAnimationFlags (RecyclerView.java:4278)`
-  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
-  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
-  - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
-  - `at android.view.View.layout (View.java:25856)`
+- `CRASH` com.sza.fastmediasorter.core.ui.BaseActivity.getBinding at `java.lang.IllegalStateException` - 2 users, 2 reports, last versionCode 261216164 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/03f20fe852d22f1145ced679d1110700/details)
+  - `Exception java.lang.IllegalStateException:`
+  - `at com.sza.fastmediasorter.core.ui.BaseActivity.getBinding (BaseActivity.kt:85)`
+  - `at com.sza.fastmediasorter.ui.player.PlayerActivity.onConfigurationChanged$lambda$0 (PlayerActivity.java:749)`
+  - `at android.os.Handler.handleCallback (Handler.java:1029)`
+  - `at android.os.Handler.dispatchMessage (Handler.java:107)`
+  - `at android.os.Looper.loopOnce (Looper.java:274)`
+  - `at android.os.Looper.loop (Looper.java:369)`
+  - `at android.app.ActivityThread.main (ActivityThread.java:10090)`
+  - `at java.lang.reflect.Method.invoke`
 - `APPLICATION_NOT_RESPONDING` java.util.ArrayList.get at `Input dispatching timed out` - 1 users, 1 reports, last versionCode 261112175 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/67b37ff95f56fca91f654d69bc6d7c9f/details)
   - `"main" tid=1 Runnable`
   - `at java.util.ArrayList.get (ArrayList.java:434)`
@@ -406,7 +406,7 @@ Top error issues by distinct users (5):
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
   - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
-- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 1 users, 7 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
+- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 1 users, 5 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -426,7 +426,7 @@ Top error issues by distinct users (5):
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
   - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
-- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 1 users, 29 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
+- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 1 users, 20 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`

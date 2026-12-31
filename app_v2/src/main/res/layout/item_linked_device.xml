@@ -14,19 +14,46 @@
         android:orientation="vertical"
         android:padding="@dimen/margin_medium">
 
-        <TextView
-            android:id="@+id/textLinkedDeviceName"
+        <LinearLayout
+            android:id="@+id/layoutLinkedDeviceHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/textLinkedDeviceSubtitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_tiny"
-            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/textLinkedDeviceName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+
+                <TextView
+                    android:id="@+id/textLinkedDeviceSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_tiny"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnLinkedDeviceExpand"
+                style="@style/Widget.FastMediaSorter.SettingsIconTarget"
+                android:clickable="true"
+                android:contentDescription="@string/my_devices_expand_programs"
+                android:focusable="true"
+                android:src="@drawable/ic_expand_more"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/textLinkedDeviceNotice"
@@ -37,62 +64,37 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/layoutLinkedDeviceActions"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLinkedDeviceOpenFiles"
+            style="@style/Widget.FastMediaSorter.Button.Filled"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:clickable="true"
+            android:focusable="true"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:nextFocusUp="@id/btnLinkedDeviceExpand"
+            android:text="@string/my_devices_open_files"
+            app:icon="@drawable/ic_folder" />
+
+        <LinearLayout
+            android:id="@+id/layoutLinkedDeviceDetails"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_small">
+            android:layout_marginTop="@dimen/margin_small"
+            android:orientation="vertical"
+            android:visibility="gone">
 
-            <androidx.constraintlayout.helper.widget.Flow
-                android:id="@+id/flowLinkedDeviceActions"
-                android:layout_width="0dp"
+            <com.google.android.material.divider.MaterialDivider
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:constraint_referenced_ids="btnLinkedDeviceOpenFiles,btnLinkedDeviceControl,btnLinkedDeviceRemove"
-                app:flow_horizontalBias="0"
-                app:flow_horizontalGap="@dimen/token_spacing_8"
-                app:flow_horizontalStyle="packed"
-                app:flow_verticalAlign="top"
-                app:flow_verticalGap="@dimen/token_spacing_8"
-                app:flow_wrapMode="chain"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                android:layout_marginBottom="@dimen/margin_small" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLinkedDeviceOpenFiles"
-                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/containerLinkedDevicePrograms"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:nextFocusRight="@id/btnLinkedDeviceControl"
-                android:text="@string/my_devices_open_files"
-                app:icon="@drawable/ic_folder" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLinkedDeviceControl"
-                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:nextFocusLeft="@id/btnLinkedDeviceOpenFiles"
-                android:nextFocusRight="@id/btnLinkedDeviceRemove"
-                android:text="@string/my_devices_control"
-                app:icon="@drawable/ic_exchange_mono" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLinkedDeviceRemove"
-                style="@style/Widget.FastMediaSorter.SettingsButton.Text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:nextFocusLeft="@id/btnLinkedDeviceControl"
-                android:text="@string/my_devices_remove" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
+                android:orientation="vertical" />
+        </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

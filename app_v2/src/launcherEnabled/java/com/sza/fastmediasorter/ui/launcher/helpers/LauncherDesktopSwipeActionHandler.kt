@@ -19,6 +19,23 @@ internal fun resolveDesktopSwipeAction(
     else -> configuredAction
 }
 
+internal fun hasHorizontalDesktopSwipeAction(
+    direction: LauncherAllAppsGestureManager.DesktopSwipeDirection,
+    screenIndex: Int,
+    screenCount: Int,
+    leftAction: LauncherDesktopSwipeAction,
+    rightAction: LauncherDesktopSwipeAction,
+): Boolean {
+    val configured = when (direction) {
+        LauncherAllAppsGestureManager.DesktopSwipeDirection.LEFT -> leftAction
+        LauncherAllAppsGestureManager.DesktopSwipeDirection.RIGHT -> rightAction
+        else -> return false
+    }
+    val resolved = resolveDesktopSwipeAction(direction, screenIndex, screenCount, configured)
+    return resolved !is LauncherDesktopSwipeAction.EdgeGestureAction ||
+        resolved.action != ScreenshotGestureAction.DO_NOT_USE
+}
+
 /**
  * Routes actions configured for directional swipes on the launcher desktop.
  *

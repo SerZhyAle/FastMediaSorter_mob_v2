@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeLocalFailure
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.ExchangeServerCall
 import com.sza.fastmediasorter.domain.model.ExchangeStreamHealth
+import com.sza.fastmediasorter.domain.model.MyDevicesDirectorySnapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -48,28 +49,38 @@ class ObserveExchangeServerStatusUseCase @Inject constructor(
         val tunnelDirectory: TunnelDirectory?,
         val internetAvailable: Boolean,
         val reconnectSignal: Long,
+        val receiverDirectories: Map<String, DeviceExchangeDirectory> = emptyMap(),
     )
 
-    fun observeLive(): Flow<ExchangeLiveStatusSnapshot> = combine(
-        tunnel.streamHealth,
-        receivers.streamHealth,
-        tunnel.liveDirectory,
-        networkStateMonitor.internetAvailable,
-        networkStateMonitor.reconnectSignal,
-    ) { tunnelHealth, receiverHealth, directory, online, reconnect ->
-        val merged = if (tunnelHealth == null) {
-            receiverHealth
-        } else {
-            receiverHealth + tunnelHealth
+    fun observeLive(): Flow<ExchangeLiveStatusSnapshot> {
+        val streamState = combine(
+            tunnel.streamHealth,
+            receivers.streamHealth,
+            tunnel.liveDirectory,
+            receivers.liveDirectories,
+        ) { tunnelHealth, receiverHealth, directory, rxDirs ->
+            val merged = if (tunnelHealth == null) {
+                receiverHealth
+            } else {
+                receiverHealth + tunnelHealth
+            }
+            Triple(merged, directory, rxDirs)
         }
-        ExchangeLiveStatusSnapshot(
-            streamHealth = merged,
-            tunnelDirectory = directory,
-            internetAvailable = online,
-            reconnectSignal = reconnect,
-        )
-    }.onStart {
-        networkStateMonitor.ensureMonitoring()
+        return combine(
+            streamState,
+            networkStateMonitor.internetAvailable,
+            networkStateMonitor.reconnectSignal,
+        ) { (merged, directory, rxDirs), online, reconnect ->
+            ExchangeLiveStatusSnapshot(
+                streamHealth = merged,
+                tunnelDirectory = directory,
+                internetAvailable = online,
+                reconnectSignal = reconnect,
+                receiverDirectories = rxDirs,
+            )
+        }.onStart {
+            networkStateMonitor.ensureMonitoring()
+        }
     }
 
     /**
@@ -87,9 +98,10 @@ class ObserveExchangeServerStatusUseCase @Inject constructor(
             }
             .onStart { networkStateMonitor.ensureMonitoring() }
 
-    /** Latest live directory held by the outgoing tunnel for [identity], or null if none is active. */
+    /** Latest live directory held by the outgoing tunnel or receiver stream for [identity], or null if none. */
     fun currentLiveDirectory(identity: String): DeviceExchangeDirectory? =
         tunnel.liveDirectory.value?.takeIf { it.identity == identity }?.directory
+            ?: receivers.liveDirectories.value[identity]
 
     /** Current control-stream health for [identity], or null when no background stream tracks it. */
     fun currentStreamHealth(identity: String): ExchangeStreamHealth? =
@@ -187,3 +199,12 @@ class ObserveExchangeServerStatusUseCase @Inject constructor(
         const val WATCH_RETRY_MULTIPLIER = 2L
     }
 }
+
+fun DeviceExchangeDirectory.toMyDevicesSnapshot(): MyDevicesDirectorySnapshot =
+    MyDevicesDirectorySnapshot(
+        devices = devices,
+        resourceDeviceIds = resources.mapTo(HashSet()) { it.deviceId },
+        resourceCountsByDeviceId = resources.groupingBy { it.deviceId }.eachCount(),
+        driveCountsByDeviceId = resources.filter { it.isDrive }.groupingBy { it.deviceId }.eachCount(),
+        folderCountsByDeviceId = resources.filter { !it.isDrive }.groupingBy { it.deviceId }.eachCount(),
+    )

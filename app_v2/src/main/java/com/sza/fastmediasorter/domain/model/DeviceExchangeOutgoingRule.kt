@@ -16,7 +16,9 @@ object DeviceExchangeOutgoingRule {
         val outgoing = entries.indexOfFirst { it.outgoing }
         val target = when {
             outgoing >= 0 && entries[outgoing].mayProduce -> outgoing
-            else -> entries.indexOfFirst { it.mayProduce }.takeIf { it >= 0 } ?: outgoing
+            else -> entries.indexOfFirst { it.mayProduce }.takeIf { it >= 0 }
+                ?: outgoing.takeIf { it >= 0 && !entries[it].revoked }
+                ?: -1
         }
         val unchanged = entries.withIndex().all { (i, entry) -> entry.outgoing == (i == target) }
         return if (unchanged) entries else entries.mapIndexed { i, entry -> entry.copy(outgoing = i == target) }

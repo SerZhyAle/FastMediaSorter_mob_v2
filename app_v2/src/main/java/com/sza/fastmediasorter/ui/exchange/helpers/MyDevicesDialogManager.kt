@@ -528,9 +528,7 @@ class MyDevicesDialogManager(
 
     fun confirmRemove(entry: DeviceExchangeAccountEntry) {
         MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive)
-            .setTitle(
-                activity.getString(R.string.exchange_devices_remove_title, ExchangeServerCardAdapter.address(entry))
-            )
+            .setTitle(R.string.exchange_devices_sign_out_title)
             .setMessage(R.string.exchange_devices_remove_message)
             .setPositiveButton(R.string.exchange_devices_menu_sign_out) { _, _ -> viewModel.remove(entry) }
             .setNegativeButton(R.string.cancel, null)

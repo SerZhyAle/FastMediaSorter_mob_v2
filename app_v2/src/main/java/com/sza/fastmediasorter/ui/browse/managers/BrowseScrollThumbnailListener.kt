@@ -16,6 +16,7 @@ class BrowseScrollThumbnailListener(
     private val onScrollButtonsUpdate: (Int) -> Unit,
     private val onScrollStateChanged: (Int, Int) -> Unit = { _, _ -> },
     private val onScrolledDelta: (Int, Int) -> Unit = { _, _ -> },
+    private val onVisibleRangeChanged: (Int, Int) -> Unit = { _, _ -> },
 ) : RecyclerView.OnScrollListener() {
 
     override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -31,6 +32,7 @@ class BrowseScrollThumbnailListener(
                         Timber.d("Scroll ended: loading visible thumbnails [$firstVisible..$lastVisible]")
                         adapter.loadVisibleThumbnails(firstVisible, lastVisible)
                         adapter.loadVisibleAudioMetadata(firstVisible, lastVisible)
+                        onVisibleRangeChanged(firstVisible, lastVisible)
                     }
                 }
                 onScrollButtonsUpdate(adapter.itemCount)

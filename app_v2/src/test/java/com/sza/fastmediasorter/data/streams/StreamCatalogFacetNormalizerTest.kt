@@ -1,7 +1,8 @@
 package com.sza.fastmediasorter.data.streams
 
-import com.sza.fastmediasorter.domain.streams.facets.StreamTopicFolding
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicRubricCatalog
+import com.sza.streams.catalog.StreamCatalogFacetNormalizer
+import com.sza.streams.catalog.facets.StreamTopicFolding
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

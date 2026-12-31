@@ -21,6 +21,7 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.OutputStream
 import javax.inject.Inject
+import kotlin.math.abs
 
 /**
  * Production implementation of [LocalDestinationWriter].
@@ -311,6 +312,23 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
             }
         }
 
+        override suspend fun commitWithTimestamp(
+            lastModifiedMs: Long?,
+            onDateNotPreserved: (() -> Unit)?,
+        ): Result<String> {
+            val result = commit()
+            if (result.isSuccess && lastModifiedMs != null && lastModifiedMs > 0L) {
+                val kept = withContext(Dispatchers.IO) {
+                    applyMediaStoreTimestamp(context, itemUri, lastModifiedMs)
+                }
+                if (!kept) {
+                    Timber.w("MediaStoreSink: Android storage did not preserve modified time for %s", itemUri)
+                    onDateNotPreserved?.invoke()
+                }
+            }
+            return result
+        }
+
         override suspend fun abort() {
             withContext(Dispatchers.IO + NonCancellable) {
                 runCatching { outputStream.close() }
@@ -343,6 +361,24 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
             )
         }
 
+        override suspend fun commitWithTimestamp(
+            lastModifiedMs: Long?,
+            onDateNotPreserved: (() -> Unit)?,
+        ): Result<String> {
+            val result = commit()
+            if (result.isSuccess && lastModifiedMs != null && lastModifiedMs > 0L) {
+                val kept = withContext(Dispatchers.IO) {
+                    runCatching { file.setLastModified(lastModifiedMs) }.getOrDefault(false) &&
+                        abs(file.lastModified() - lastModifiedMs) <= DATE_TOLERANCE_MS
+                }
+                if (!kept) {
+                    Timber.w("FileSystemSink: storage did not preserve modified time for %s", file.absolutePath)
+                    onDateNotPreserved?.invoke()
+                }
+            }
+            return result
+        }
+
         override suspend fun abort() {
             withContext(Dispatchers.IO + NonCancellable) {
                 runCatching { outputStream.close() }
@@ -350,6 +386,60 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
                     Timber.w("FileSystemSink.abort: failed to delete ${file.absolutePath}")
                 }
             }
+        }
+    }
+
+    private companion object {
+        const val DATE_TOLERANCE_MS = 2_000L
+        const val MILLIS_PER_SECOND = 1_000L
+
+        fun applyMediaStoreTimestamp(context: Context, itemUri: Uri, lastModifiedMs: Long): Boolean {
+            val dataPath = runCatching {
+                context.contentResolver.query(
+                    itemUri,
+                    arrayOf(MediaStore.MediaColumns.DATA),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
+                }
+            }.getOrNull()
+
+            if (!dataPath.isNullOrBlank()) {
+                val file = File(dataPath)
+                if (file.exists()) {
+                    runCatching { file.setLastModified(lastModifiedMs) }
+                }
+            }
+
+            runCatching {
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DATE_MODIFIED, lastModifiedMs / MILLIS_PER_SECOND)
+                }
+                context.contentResolver.update(itemUri, values, null, null)
+            }
+
+            if (!dataPath.isNullOrBlank()) {
+                val fileMod = File(dataPath).lastModified()
+                if (fileMod > 0L && abs(fileMod - lastModifiedMs) <= DATE_TOLERANCE_MS) {
+                    return true
+                }
+            }
+
+            val storedDateSec = runCatching {
+                context.contentResolver.query(
+                    itemUri,
+                    arrayOf(MediaStore.MediaColumns.DATE_MODIFIED),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+                }
+            }.getOrNull()
+            return storedDateSec != null &&
+                abs(storedDateSec * MILLIS_PER_SECOND - lastModifiedMs) <= DATE_TOLERANCE_MS
         }
     }
 }

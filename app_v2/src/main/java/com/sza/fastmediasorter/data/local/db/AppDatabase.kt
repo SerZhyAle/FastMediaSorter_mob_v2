@@ -43,7 +43,7 @@ import com.sza.fastmediasorter.data.input.InputBindingEntity
         StreamHiddenChannelEntity::class,
         AutoSortRuleEntity::class
     ],
-    version = 68,
+    version = 69,
     // Export the schema JSON (committed under app_v2/schemas/) so future migrations can be
     // validated and the schema diff is reviewable. Arms the migration-test guard (S0731).
     exportSchema = true

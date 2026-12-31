@@ -97,8 +97,13 @@
     <string name="playback_control_low_speed_mute_cancel">Ton behalten</string>
     <string name="player_video_error_title">Datei kann nicht abgespielt werden</string>
     <string name="player_video_error_decoder">Der Video-Decoder dieses Geräts konnte diese Datei nicht abspielen. Öffne sie in einem anderen Player oder springe zur nächsten Datei.</string>
-    <string name="player_video_error_unsupported">Dieses Dateiformat wird auf diesem Gerät nicht unterstützt. Öffne die Datei in einem anderen Player oder springe zur nächsten Datei.</string>
-    <string name="player_video_error_corrupt">Diese Datei scheint beschädigt zu sein oder hat ein unbekanntes Format. Öffne sie in einem anderen Player oder springe zur nächsten Datei.</string>
-    <string name="player_video_error_network_unsupported">Dieses Dateiformat wird hier nicht unterstützt. Kopiere die Datei in einen lokalen Ordner, um sie in einem anderen Player zu öffnen, oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_unsupported">Diese Art von Video wird hier nicht unterstützt.</string>
+    <string name="player_video_error_corrupt">Diese Datei scheint beschädigt zu sein. Öffne sie mit einer anderen App oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_network_unsupported">Diese Art von Video wird hier nicht unterstützt.</string>
     <string name="player_video_error_generic">Diese Datei konnte auf diesem Gerät nicht abgespielt werden. Öffne sie in einem anderen Player oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_network_io">Die Datei konnte nicht von ihrer Quelle gelesen werden. Prüfe die Verbindung oder versuche es später erneut.</string>
+    <string name="player_video_error_corrupt_remote">Diese Datei scheint beschädigt zu sein. Springe zur nächsten Datei oder öffne die Details.</string>
+    <string name="player_image_error_corrupt">Dieses Bild kann nicht angezeigt werden, die Datei ist möglicherweise beschädigt.</string>
+    <string name="player_image_error_title">Bild kann nicht angezeigt werden</string>
+    <string name="player_video_error_open_external">Mit anderer App öffnen</string>
 </resources>

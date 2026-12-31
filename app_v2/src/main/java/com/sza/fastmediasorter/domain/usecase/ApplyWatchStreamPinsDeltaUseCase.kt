@@ -1,8 +1,8 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.domain.model.WearStreamPinsDeltaPayload
+import com.sza.streams.catalog.StreamChannelIdentity
 import timber.log.Timber
 import javax.inject.Inject
 

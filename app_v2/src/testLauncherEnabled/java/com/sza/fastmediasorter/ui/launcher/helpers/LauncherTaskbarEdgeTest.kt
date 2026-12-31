@@ -37,10 +37,76 @@ class LauncherTaskbarEdgeTest {
         assertEquals(0 to 0, LauncherTaskbarManager.recentsRemainderPadding(0, SLOT_WIDTH_PX))
     }
 
+    @Test
+    fun `pinnedRemainderPadding clips only when pinned items overflow the strip`() {
+        assertEquals(
+            9 to 10,
+            LauncherTaskbarManager.pinnedRemainderPadding(
+                S21_RECENTS_WIDTH_PX,
+                SLOT_WIDTH_PX,
+                FOUR_ITEMS,
+                SINGLE_TRACK,
+            ),
+        )
+        assertEquals(
+            0 to 0,
+            LauncherTaskbarManager.pinnedRemainderPadding(S21_RECENTS_WIDTH_PX, SLOT_WIDTH_PX, TWO_ITEMS, SINGLE_TRACK),
+        )
+        assertEquals(
+            0 to 0,
+            LauncherTaskbarManager.pinnedRemainderPadding(TWO_SLOTS_WIDTH_PX, SLOT_WIDTH_PX, FOUR_ITEMS, SINGLE_TRACK),
+        )
+        assertEquals(
+            0 to 0,
+            LauncherTaskbarManager.pinnedRemainderPadding(S21_RECENTS_WIDTH_PX, SLOT_WIDTH_PX, FOUR_ITEMS, TWO_TRACKS),
+        )
+        assertEquals(
+            9 to 10,
+            LauncherTaskbarManager.pinnedRemainderPadding(S21_RECENTS_WIDTH_PX, SLOT_WIDTH_PX, FIVE_ITEMS, TWO_TRACKS),
+        )
+        assertEquals(
+            0 to 0,
+            LauncherTaskbarManager.pinnedRemainderPadding(S21_RECENTS_WIDTH_PX, SLOT_WIDTH_PX, NO_ITEMS, SINGLE_TRACK),
+        )
+        assertEquals(
+            0 to 0,
+            LauncherTaskbarManager.pinnedRemainderPadding(NARROW_STRIP_PX, SLOT_WIDTH_PX, FOUR_ITEMS, SINGLE_TRACK),
+        )
+        assertEquals(
+            0 to 0,
+            LauncherTaskbarManager.pinnedRemainderPadding(0, SLOT_WIDTH_PX, FOUR_ITEMS, SINGLE_TRACK),
+        )
+        assertEquals(
+            0 to 0,
+            LauncherTaskbarManager.pinnedRemainderPadding(S21_RECENTS_WIDTH_PX, SLOT_WIDTH_PX, FOUR_ITEMS, NO_TRACKS),
+        )
+    }
+
+    @Test
+    fun `shouldShowRecents hides recents strip when empty or editing or disabled`() {
+        assertTrue(LauncherTaskbarManager.shouldShowRecents(settingEnabled = true, editing = false, hasRecents = true))
+        assertFalse(
+            LauncherTaskbarManager.shouldShowRecents(settingEnabled = true, editing = false, hasRecents = false),
+        )
+        assertFalse(
+            LauncherTaskbarManager.shouldShowRecents(settingEnabled = true, editing = true, hasRecents = true),
+        )
+        assertFalse(
+            LauncherTaskbarManager.shouldShowRecents(settingEnabled = false, editing = false, hasRecents = true),
+        )
+    }
+
     private companion object {
         const val S21_RECENTS_WIDTH_PX = 307
         const val SLOT_WIDTH_PX = 144
         const val TWO_SLOTS_WIDTH_PX = 288
         const val NARROW_STRIP_PX = 100
+        const val NO_ITEMS = 0
+        const val TWO_ITEMS = 2
+        const val FOUR_ITEMS = 4
+        const val FIVE_ITEMS = 5
+        const val NO_TRACKS = 0
+        const val SINGLE_TRACK = 1
+        const val TWO_TRACKS = 2
     }
 }

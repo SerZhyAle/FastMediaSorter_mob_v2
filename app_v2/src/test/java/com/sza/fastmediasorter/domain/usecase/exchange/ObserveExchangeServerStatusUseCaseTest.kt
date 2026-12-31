@@ -38,6 +38,7 @@ class ObserveExchangeServerStatusUseCaseTest {
     private val tunnelHealth = MutableStateFlow<Pair<String, ExchangeStreamHealth>?>(null)
     private val receiverHealth = MutableStateFlow<Map<String, ExchangeStreamHealth>>(emptyMap())
     private val tunnelDir = MutableStateFlow<TunnelDirectory?>(null)
+    private val receiverDirs = MutableStateFlow<Map<String, DeviceExchangeDirectory>>(emptyMap())
     private val tunnelOwnedIdentity = MutableStateFlow<String?>(null)
     private val internetAvailable = MutableStateFlow(true)
     private val reconnectSignal = MutableStateFlow(0L)
@@ -49,6 +50,7 @@ class ObserveExchangeServerStatusUseCaseTest {
     }
     private val receivers = mockk<ExchangeReceiverControlStreams>(relaxed = true) {
         every { streamHealth } returns receiverHealth
+        every { liveDirectories } returns receiverDirs
     }
     private val networkStateMonitor = mockk<NetworkStateMonitor>(relaxed = true) {
         every { internetAvailable } returns this@ObserveExchangeServerStatusUseCaseTest.internetAvailable
@@ -67,7 +69,9 @@ class ObserveExchangeServerStatusUseCaseTest {
         )
         tunnelHealth.value = OUTGOING_ID to ExchangeStreamHealth.Connected
         val dir = DeviceExchangeDirectory(1L, emptyList(), emptyList(), emptyList())
+        val rxDir = DeviceExchangeDirectory(4L, listOf(peerDevice(paused = false)), emptyList(), emptyList())
         tunnelDir.value = TunnelDirectory(OUTGOING_ID, dir)
+        receiverDirs.value = mapOf(OTHER_ID to rxDir)
         internetAvailable.value = false
         reconnectSignal.value = 3L
 
@@ -77,6 +81,7 @@ class ObserveExchangeServerStatusUseCaseTest {
         assertEquals(ExchangeStreamHealth.Connected, snapshot.streamHealth[OUTGOING_ID])
         assertEquals(ExchangeStreamHealth.Connected, snapshot.streamHealth[OTHER_ID])
         assertEquals(TunnelDirectory(OUTGOING_ID, dir), snapshot.tunnelDirectory)
+        assertEquals(mapOf(OTHER_ID to rxDir), snapshot.receiverDirectories)
         assertEquals(false, snapshot.internetAvailable)
         assertEquals(3L, snapshot.reconnectSignal)
     }

@@ -32,8 +32,8 @@ import javax.inject.Singleton
 
 /**
  * Watch Keystore-backed storage for per-device `circle-v1` membership state (`circleId`, `circleSecret`,
- * `epoch`, `epochBoxHash`, `CircleMode`, trusted/removed sets). Strictly excluded from backups, exports,
- * Wear DataItems, and logs (DEVICE-EXCHANGE 1.43 section 67.3).
+ * `epoch`, `epochBoxHash`, `previousIdentity`, `CircleMode`, trusted/removed sets). Strictly excluded from
+ * backups, exports, Wear DataItems, and logs (DEVICE-EXCHANGE 1.43 section 67.3, 1.53 item JO).
  */
 interface WearExchangeCircleStore {
 
@@ -53,6 +53,12 @@ interface WearExchangeCircleStore {
 
     /** Erases all stored circle state for [deviceId]. */
     suspend fun forget(deviceId: String)
+
+    /** Local-only devices evicted in a concurrent tie-breaker awaiting follow-up rotation `E' -> E'+1` (1.63 KD). */
+    suspend fun pendingEvictionDeviceIds(deviceId: String): Set<String> = emptySet()
+
+    /** Persists [deviceIds] encrypted in local circle storage; clears the key when empty. */
+    suspend fun savePendingEvictionDeviceIds(deviceId: String, deviceIds: Set<String>): Boolean = true
 }
 
 /**
@@ -100,11 +106,33 @@ class KeystoreWearExchangeCircleStore internal constructor(
     override suspend fun forget(deviceId: String) {
         mutex.withLock {
             withContext(ioDispatcher) {
-                preferences.edit().remove(prefKey(deviceId)).commit()
+                preferences.edit()
+                    .remove(prefKey(deviceId))
+                    .remove(pendingEvictionPrefKey(deviceId))
+                    .commit()
             }
         }
         mutableStateChanges.tryEmit(deviceId)
     }
+
+    override suspend fun pendingEvictionDeviceIds(deviceId: String): Set<String> = mutex.withLock {
+        withContext(ioDispatcher) {
+            val stored = preferences.getString(pendingEvictionPrefKey(deviceId), null) ?: return@withContext emptySet()
+            decryptString(stored)?.let(::decodePendingEvictions).orEmpty()
+        }
+    }
+
+    override suspend fun savePendingEvictionDeviceIds(deviceId: String, deviceIds: Set<String>): Boolean =
+        mutex.withLock {
+            // Do not emit mutableStateChanges: pending evictions are internal tie-breaker bookkeeping.
+            withContext(ioDispatcher) {
+                if (deviceIds.isEmpty()) {
+                    preferences.edit().remove(pendingEvictionPrefKey(deviceId)).commit()
+                } else {
+                    encryptString(pendingEvictionPrefKey(deviceId), encodePendingEvictions(deviceIds))
+                }
+            }
+        }
 
     private fun encryptString(key: String, raw: String): Boolean {
         val plaintext = raw.toByteArray(Charsets.UTF_8)
@@ -120,26 +148,48 @@ class KeystoreWearExchangeCircleStore internal constructor(
         }
     }
 
-    private fun decryptState(stored: String): CircleMembershipState? {
+    private fun decryptState(stored: String): CircleMembershipState? =
+        decryptString(stored)?.let(::decodeState)
+
+    private fun decryptString(stored: String): String? {
         val separator = stored.indexOf(SEPARATOR)
-        if (separator <= 0 || separator >= stored.length - 1) return null
-        val ivText = stored.substring(0, separator)
-        val ctText = stored.substring(separator + 1)
-        val plaintext = try {
-            cipher.decrypt(E2eBytes.fromB64url(ctText), E2eBytes.fromB64url(ivText))
-        } catch (e: GeneralSecurityException) {
-            Timber.w(e, "Wear circle store: Keystore decryption failed, failing closed to STRICT")
-            return null
-        } catch (e: IllegalArgumentException) {
-            Timber.w(e, "Wear circle store: malformed ciphertext encoding, failing closed to STRICT")
-            return null
+        return if (separator > 0 && separator < stored.length - 1) {
+            val ivText = stored.substring(0, separator)
+            val ctText = stored.substring(separator + 1)
+            val plaintext = try {
+                cipher.decrypt(E2eBytes.fromB64url(ctText), E2eBytes.fromB64url(ivText))
+            } catch (e: GeneralSecurityException) {
+                Timber.w(e, "Wear circle store: Keystore decryption failed, failing closed to STRICT")
+                null
+            } catch (e: IllegalArgumentException) {
+                Timber.w(e, "Wear circle store: malformed ciphertext encoding, failing closed to STRICT")
+                null
+            }
+            plaintext?.let { bytes ->
+                try {
+                    String(bytes, Charsets.UTF_8)
+                } finally {
+                    bytes.fill(0)
+                }
+            }
+        } else {
+            null
         }
-        val raw = try {
-            String(plaintext, Charsets.UTF_8)
-        } finally {
-            plaintext.fill(0)
-        }
-        return decodeState(raw)
+    }
+
+    private fun encodePendingEvictions(deviceIds: Set<String>): String = JsonObject().apply {
+        addProperty(FIELD_VERSION, SCHEMA_VERSION)
+        add(FIELD_PENDING_EVICTIONS, stringArray(deviceIds))
+    }.toString()
+
+    private fun decodePendingEvictions(raw: String): Set<String> {
+        val root = try {
+            JsonParser.parseString(raw).takeIf(JsonElement::isJsonObject)?.asJsonObject
+        } catch (e: JsonParseException) {
+            Timber.w(e, "Wear circle store: unreadable pending-evictions JSON")
+            null
+        }?.takeIf { it.intOrNull(FIELD_VERSION) == SCHEMA_VERSION }
+        return root?.stringList(FIELD_PENDING_EVICTIONS)?.toSet().orEmpty()
     }
 
     private fun encodeState(state: CircleMembershipState): String = JsonObject().apply {
@@ -151,6 +201,9 @@ class KeystoreWearExchangeCircleStore internal constructor(
             addProperty(FIELD_EPOCH, identity.epoch)
             identity.epochBoxHash?.let { addProperty(FIELD_EPOCH_BOX_HASH, E2eBytes.b64url(it)) }
         }
+        state.previousIdentity?.let { previous ->
+            add(FIELD_PREVIOUS_IDENTITY, encodeIdentity(previous))
+        }
         add(
             FIELD_TRUSTED,
             JsonObject().apply { state.trusted.forEach { (id, kem) -> addProperty(id, kem) } },
@@ -160,47 +213,92 @@ class KeystoreWearExchangeCircleStore internal constructor(
         add(FIELD_REJECTED_BOX_IDS, stringArray(state.rejectedBoxIds))
     }.toString()
 
+    private fun encodeIdentity(identity: CircleIdentity): JsonObject = JsonObject().apply {
+        addProperty(FIELD_CIRCLE_ID, identity.circleId)
+        addProperty(FIELD_CIRCLE_SECRET, E2eBytes.b64url(identity.secret))
+        addProperty(FIELD_EPOCH, identity.epoch)
+        identity.epochBoxHash?.let { addProperty(FIELD_EPOCH_BOX_HASH, E2eBytes.b64url(it)) }
+    }
+
     private fun decodeState(raw: String): CircleMembershipState? {
         val root = try {
             JsonParser.parseString(raw).takeIf(JsonElement::isJsonObject)?.asJsonObject
         } catch (e: JsonParseException) {
             Timber.w(e, "Wear circle store: unreadable JSON state")
             null
-        } ?: return null
-        if (root.intOrNull(FIELD_VERSION) != SCHEMA_VERSION) return null
-        val mode = root.stringOrNull(FIELD_MODE)?.let { name ->
-            CircleMode.entries.firstOrNull { it.name == name }
-        } ?: return null
-        val identity = decodeIdentity(root)
-        if (mode == CircleMode.PERSONAL && identity == null) return null
-        return CircleMembershipState.restore(
-            mode = mode,
-            identity = identity,
-            trusted = root.stringMap(FIELD_TRUSTED),
-            removedDeviceIds = root.stringList(FIELD_REMOVED).toSet(),
-            epochRemovals = root.stringList(FIELD_EPOCH_REMOVALS).toSet(),
-            rejectedBoxIds = root.stringList(FIELD_REJECTED_BOX_IDS),
-        )
+        }
+        val mode = if (root != null && root.intOrNull(FIELD_VERSION) == SCHEMA_VERSION) {
+            root.stringOrNull(FIELD_MODE)?.let { name ->
+                CircleMode.entries.firstOrNull { it.name == name }
+            }
+        } else {
+            null
+        }
+        val identity = if (root != null && mode != null) decodeIdentity(root) else null
+        val previousIdentity = root?.let(::decodePreviousIdentity)
+        val missingPersonalIdentity = mode == CircleMode.PERSONAL && identity == null
+        val invalidPrevious = root?.let(::hasInvalidPreviousIdentity) == true && previousIdentity == null
+        val stateInvalid = root == null || mode == null
+        val payloadInvalid = missingPersonalIdentity || invalidPrevious
+        return if (stateInvalid || payloadInvalid) {
+            null
+        } else {
+            CircleMembershipState.restore(
+                mode = mode,
+                identity = identity,
+                trusted = root.stringMap(FIELD_TRUSTED),
+                removedDeviceIds = root.stringList(FIELD_REMOVED).toSet(),
+                epochRemovals = root.stringList(FIELD_EPOCH_REMOVALS).toSet(),
+                rejectedBoxIds = root.stringList(FIELD_REJECTED_BOX_IDS),
+                previousIdentity = previousIdentity,
+            )
+        }
+    }
+
+    private fun hasInvalidPreviousIdentity(root: JsonObject): Boolean {
+        val element = root.get(FIELD_PREVIOUS_IDENTITY) ?: return false
+        return !element.isJsonNull
+    }
+
+    private fun decodePreviousIdentity(root: JsonObject): CircleIdentity? {
+        val element = root.get(FIELD_PREVIOUS_IDENTITY)
+        return when {
+            element == null || element.isJsonNull -> null
+            element.isJsonObject -> decodeIdentity(element.asJsonObject)
+            else -> {
+                Timber.w("Wear circle store: invalid previousIdentity field type")
+                null
+            }
+        }
     }
 
     private fun decodeIdentity(root: JsonObject): CircleIdentity? {
-        val circleId = root.stringOrNull(FIELD_CIRCLE_ID) ?: return null
-        val secretText = root.stringOrNull(FIELD_CIRCLE_SECRET) ?: return null
-        val epoch = root.longOrNull(FIELD_EPOCH) ?: return null
+        val circleId = root.stringOrNull(FIELD_CIRCLE_ID)
+        val secretText = root.stringOrNull(FIELD_CIRCLE_SECRET)
+        val epoch = root.longOrNull(FIELD_EPOCH)
         val hashText = root.stringOrNull(FIELD_EPOCH_BOX_HASH)
-        return try {
-            val secret = CircleCrypto.decode(secretText, CircleCrypto.SECRET_LENGTH)
-            val hash = hashText?.let { CircleCrypto.decode(it, CircleCrypto.SECRET_LENGTH) }
-            CircleIdentity(circleId, secret, epoch, hash)
-        } catch (e: IllegalArgumentException) {
-            Timber.w(e, "Wear circle store: invalid stored identity fields")
+        return if (circleId == null || secretText == null || epoch == null) {
             null
+        } else {
+            try {
+                val secret = CircleCrypto.decode(secretText, CircleCrypto.SECRET_LENGTH)
+                val hash = hashText?.let { CircleCrypto.decode(it, CircleCrypto.SECRET_LENGTH) }
+                CircleIdentity(circleId, secret, epoch, hash)
+            } catch (e: IllegalArgumentException) {
+                Timber.w(e, "Wear circle store: invalid stored identity fields")
+                null
+            }
         }
     }
 
     private fun prefKey(deviceId: String): String {
         val digest = E2eBytes.sha256(E2eBytes.utf8(deviceId)).copyOf(KEY_HASH_BYTES)
         return KEY_PREFIX + E2eBytes.hex(digest)
+    }
+
+    private fun pendingEvictionPrefKey(deviceId: String): String {
+        val digest = E2eBytes.sha256(E2eBytes.utf8(deviceId)).copyOf(KEY_HASH_BYTES)
+        return PENDING_EVICTION_KEY_PREFIX + E2eBytes.hex(digest)
     }
 
     private fun stringArray(values: Collection<String>): JsonArray =
@@ -229,6 +327,7 @@ class KeystoreWearExchangeCircleStore internal constructor(
         const val PREFS_NAME = "wear_exchange_circle_v1"
         private const val KEY_ALIAS = "fms-wear-exchange-circle-v1"
         private const val KEY_PREFIX = "wear_exchange_circle_"
+        private const val PENDING_EVICTION_KEY_PREFIX = "wear_exchange_circle_pending_eviction_"
         private const val KEY_HASH_BYTES = 8
         private const val CHANGE_BUFFER = 16
         private const val SEPARATOR = ':'
@@ -240,9 +339,11 @@ class KeystoreWearExchangeCircleStore internal constructor(
         private const val FIELD_CIRCLE_SECRET = "circleSecret"
         private const val FIELD_EPOCH = "epoch"
         private const val FIELD_EPOCH_BOX_HASH = "epochBoxHash"
+        private const val FIELD_PREVIOUS_IDENTITY = "previousIdentity"
         private const val FIELD_TRUSTED = "trusted"
         private const val FIELD_REMOVED = "removedDeviceIds"
         private const val FIELD_EPOCH_REMOVALS = "epochRemovals"
         private const val FIELD_REJECTED_BOX_IDS = "rejectedBoxIds"
+        private const val FIELD_PENDING_EVICTIONS = "pendingEvictionDeviceIds"
     }
 }

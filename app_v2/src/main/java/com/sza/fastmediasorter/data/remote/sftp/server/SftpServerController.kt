@@ -414,9 +414,16 @@ class SftpServerController @Inject constructor(
     }
 
     private suspend fun isPersonalModeActive(): Boolean {
-        val outgoing = accountStore.outgoing()?.takeIf { it.mayProduce } ?: return false
-        val state = circleStore.state(outgoing.deviceId)
-        return state.mode == CircleMode.PERSONAL && state.identity != null
+        val outgoing = accountStore.outgoing()?.takeIf { it.mayProduce }
+        if (outgoing != null) {
+            val state = circleStore.state(outgoing.deviceId)
+            if (state.mode == CircleMode.PERSONAL && state.identity != null) return true
+        }
+        return accountStore.snapshot().any { entry ->
+            entry.mayProduce && circleStore.state(entry.deviceId).let {
+                it.mode == CircleMode.PERSONAL && it.identity != null
+            }
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.O)

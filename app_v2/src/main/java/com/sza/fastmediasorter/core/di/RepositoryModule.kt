@@ -12,7 +12,9 @@ import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTokenStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangePinRecorder
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePeerStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
+import com.sza.fastmediasorter.data.remote.exchange.PreferencesExchangeResourcePeerStore
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.DefaultExchangeTunnelRouter
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnector
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelRouter
@@ -343,6 +345,12 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindExchangeResourcePinStore(impl: KeystoreExchangeResourcePinStore): ExchangeResourcePinStore
+
+    @Binds
+    @Singleton
+    abstract fun bindExchangeResourcePeerStore(
+        impl: PreferencesExchangeResourcePeerStore,
+    ): ExchangeResourcePeerStore
 
     @Binds
     @Singleton

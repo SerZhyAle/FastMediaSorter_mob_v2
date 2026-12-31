@@ -4,7 +4,7 @@
 # ISO 639-3 extension), one entry per language; a non-blank cell in which nothing is recognized becomes
 # `english`; a blank cell stays blank. A two-letter or three-letter code (ISO 639-2, bibliographic or
 # terminological, or an extension code) used as a name folds to the language it names (item P.3). `country`
-# holds an officially assigned ISO 3166-1 alpha-2 code or is blank. The Kotlin side (domain/streams/facets)
+# holds an officially assigned ISO 3166-1 alpha-2 code or is blank. The Kotlin side (com.sza.streams:streams-catalog)
 # implements the same tables, and both are held to app_v2/src/test/resources/streams/facet-golden.tsv.
 #
 # Canonical language names are fixed by the table below and never read from the platform: platform English

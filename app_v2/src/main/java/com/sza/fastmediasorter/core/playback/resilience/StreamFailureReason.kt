@@ -1,5 +1,8 @@
 package com.sza.fastmediasorter.core.playback.resilience
 
+import com.sza.streams.catalog.StreamAudioFailure
+import com.sza.streams.catalog.StreamFailureClass
+
 /**
  * The failure class an inline audio dialog names in user words (STREAM-BANK 2.10, `06` section 2.5):
  * unreachable, refused by the server, untrusted certificate, undecodable on this device - never an

@@ -4,28 +4,43 @@
     android:id="@+id/firstRunHintOverlay"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#CC000000"
+    android:background="@color/player_first_run_hint_scrim"
     android:clickable="true"
+    android:elevation="20dp"
     android:focusable="true"
-    android:visibility="gone"
-    android:elevation="20dp">
+    android:visibility="gone">
 
-    <!-- Autosize keeps the whole hint on screen at the largest font scale instead of clipping
-         its top and bottom. The view stays non-clickable so taps still reach the overlay's dismiss listener. -->
-    <TextView
-        android:id="@+id/tvFirstRunHintText"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:text="@string/welcome_description_3"
-        android:textColor="#FFFFFF"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        android:gravity="center"
-        android:padding="@dimen/token_spacing_32"
-        android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="@dimen/player_first_run_hint_text_size_min"
-        android:autoSizeMaxTextSize="@dimen/player_first_run_hint_text_size_max"
-        android:autoSizeStepGranularity="@dimen/player_first_run_hint_text_size_step" />
+    <!-- Keep the inner card non-clickable so taps anywhere dismiss the overlay. -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_margin="@dimen/token_spacing_24"
+        android:background="@drawable/bg_player_hint_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/token_spacing_24">
+
+        <ImageView
+            android:id="@+id/ivFirstRunHintDiagram"
+            android:layout_width="@dimen/player_first_run_hint_diagram_width_land"
+            android:layout_height="@dimen/player_first_run_hint_diagram_height_land"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/illus_player_hint_3zone" />
+
+        <TextView
+            android:id="@+id/tvFirstRunHintText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_large"
+            android:gravity="start|center_vertical"
+            android:text="@string/hint_touch_zone_3zone"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
+            android:textColor="@color/white" />
+
+    </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnDismissFirstRunHint"

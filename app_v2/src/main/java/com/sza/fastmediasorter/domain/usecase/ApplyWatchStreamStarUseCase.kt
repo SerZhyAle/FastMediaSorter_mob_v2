@@ -3,8 +3,8 @@ package com.sza.fastmediasorter.domain.usecase
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.data.local.db.toStreamFavorite
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.domain.repository.FavoritesRepository
+import com.sza.streams.catalog.StreamChannelIdentity
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 

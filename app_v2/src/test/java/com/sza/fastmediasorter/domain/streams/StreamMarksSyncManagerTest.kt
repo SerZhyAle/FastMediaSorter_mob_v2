@@ -8,7 +8,6 @@ import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStrea
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
 import com.sza.fastmediasorter.data.streams.StreamMarksAccountSources
 import com.sza.fastmediasorter.data.streams.StreamMarksAccountStore
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.streams.marks.MarksAccountCursor
 import com.sza.fastmediasorter.domain.streams.marks.MarksFailure
@@ -23,6 +22,7 @@ import com.sza.fastmediasorter.domain.streams.marks.StreamMarksSyncRecord
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObservePinnedStreamSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.SyncStreamMarksUseCase
+import com.sza.streams.catalog.StreamChannelIdentity
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

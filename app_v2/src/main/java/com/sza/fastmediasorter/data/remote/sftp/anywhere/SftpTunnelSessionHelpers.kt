@@ -180,13 +180,19 @@ private suspend fun bootstrapServedSession(
     val session = control.session
     val source = ctx.deps.source
     source.rememberWelcome(entry, session.welcome)
-    control.serverSeals = session.welcome.features?.contains(DeviceExchangeAccountEntry.FEATURE_SEALED) == true
+    control.serverSeals = DeviceExchangeAccountEntry.FEATURE_SEALED in session.welcome.features
     control.serverCommands = DeviceExchangeAccountEntry.carriesCommands(session.welcome.features)
     control.serverSchedule = DeviceExchangeAccountEntry.carriesSchedule(session.welcome.features)
-    control.record = record
+    // Pick up a share started while openAuthenticated was in flight without reconnecting.
+    val effectiveRecord = record ?: ctx.access.share()?.let { target ->
+        source.producer()
+            ?.takeIf { it.entry.identity == entry.identity }
+            ?.let { source.shareRecord(it, target.localPort, target.hosts) }
+    }
+    control.record = effectiveRecord
     control.entry = entry
     ctx.state.clearGranted()
-    record?.let {
+    effectiveRecord?.let {
         session.send(publishEnvelope(source.sealedRecord(entry, it, control.serverSeals, null).record))
         control.resourceId = it.resourceId
         sendGrantsOnControl(control, true, source, ctx.access.share(), ctx.access.broadcast())
@@ -203,7 +209,7 @@ private suspend fun bootstrapServedSession(
         ctx.state.channels.announceBroadcast(control, it, sealed, ctx.access.broadcast)
     } == true
     if (started) sendGrantsOnControl(control, false, source, ctx.access.share(), ctx.access.broadcast())
-    if (record == null && !control.serverSeals && !started) sendQuietly(session, TUNNEL_KEEPALIVE)
+    if (effectiveRecord == null && !control.serverSeals && !started) sendQuietly(session, TUNNEL_KEEPALIVE)
     ctx.state.emitControlEvent(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
     return started
 }
@@ -296,7 +302,8 @@ private fun handleOpenTunnel(
     ctx: TunnelSessionContext,
 ) {
     val id = envelope.string(DeviceExchangeAccountClient.KEY_TUNNEL_ID) ?: return
-    val port = tunnelPort(envelope, sharePort, ctx.access.broadcast())
+    val effectiveSharePort = ctx.access.share()?.localPort ?: sharePort
+    val port = tunnelPort(envelope, effectiveSharePort, ctx.access.broadcast())
     val broadcastId = envelope.string(DeviceExchangeAccountClient.KEY_BROADCAST_ID)
     val tls = broadcastId?.let(ctx.deps.source::tunnelTls)
     when {

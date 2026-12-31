@@ -64,10 +64,10 @@ class BrowseUtilityManager(
             else -> " (${context.getString(R.string.counting)})"
         }
 
-        // Show breadcrumb in subfolder mode, otherwise show normalized resource path
-        val pathDisplay = state.currentPath?.takeIf { state.isSubfolderMode }?.let {
-            buildBreadcrumb(state)
-        } ?: buildRootPathDisplay(resource, state.isCloudResource)
+        // In subfolder mode the breadcrumb starts with the resource itself, so it replaces the name.
+        val inSubfolderMode = state.isSubfolderMode && state.currentPath != null
+        val title = if (inSubfolderMode) buildBreadcrumb(state, resource) else resource.name
+        val pathDisplay = if (inSubfolderMode) "" else buildRootPathDisplay(resource, state.isCloudResource)
 
         // "All files" is the resource's promise; without all-files access only the media rows come
         // back, and the strip under the list says so - the label has to name what is delivered.
@@ -82,7 +82,7 @@ class BrowseUtilityManager(
         // S0906: pathDisplay is blank for a cloud resource at root (no meaningful hierarchical
         // path to show) - omit its bullet segment instead of leaving a dangling "• •".
         val pathSegment = pathDisplay.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""
-        return "${resource.name}$fileCount$pathSegment$modeLabel$selected"
+        return "$title$fileCount$pathSegment$modeLabel$selected"
     }
 
     private fun reachableTypesLabel(): String {
@@ -123,15 +123,15 @@ class BrowseUtilityManager(
 
     /**
      * Builds a breadcrumb string for subfolder navigation.
-     * Example: "Root > Photos > 2024"
+     * Example: "SZAMEDIA > Photos > 2024"; the computer name leads for a resource shared by another device.
      */
     // S0906: reads the real folder-name stack tracked on BrowseState instead of re-deriving
     // a name from currentPath - a path segment is not a folder name for cloud resources
     // (opaque provider id).
-    private fun buildBreadcrumb(state: BrowseState): String {
-        val rootLabel = context.getString(R.string.browse_breadcrumb_root)
-        val parts = state.folderNameStack + listOfNotNull(state.currentFolderName)
-        return "📁 " + listOf(rootLabel).plus(parts).joinToString(" > ")
+    private fun buildBreadcrumb(state: BrowseState, resource: MediaResource): String {
+        val device = resource.exchangeDeviceName?.takeIf { it.isNotBlank() }
+        val folders = state.folderNameStack + listOfNotNull(state.currentFolderName)
+        return (listOfNotNull(device, resource.name) + folders).joinToString(" > ")
     }
 }
 
@@ -148,5 +148,6 @@ internal fun isActiveUserFilter(filter: FileFilter?, resource: MediaResource?): 
         filter.maxDate != null ||
         filter.minSizeMb != null ||
         filter.maxSizeMb != null ||
-        hasTypeFilter
+        hasTypeFilter ||
+        filter.showSystemFolders
 }

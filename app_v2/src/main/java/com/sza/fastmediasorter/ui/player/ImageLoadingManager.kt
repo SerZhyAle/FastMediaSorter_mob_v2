@@ -78,6 +78,9 @@ class ImageLoadingManager(
         fun isDestroyed(): Boolean
         fun releasePlayer()
         fun showError(message: String, exception: Throwable? = null)
+        fun onImageDecodeError(fileName: String, exception: Throwable?, technicalDetails: String? = null) {
+            showError(getString(R.string.player_image_error_corrupt), exception)
+        }
         fun showToast(message: String)
         fun getWindowManager(): android.view.WindowManager
         fun onAudioMetadataLoaded(metadata: com.sza.fastmediasorter.domain.model.AudioMetadata, originatingPath: String)
@@ -1040,6 +1043,7 @@ class ImageLoadingManager(
                 cacheOnlyUnreachablePath = null
                 pending
             }
+            getModelPath = { model -> (model as? NetworkFileData)?.path }
         }
     }
 

@@ -71,6 +71,8 @@ object WearCircleJoinReasons {
     const val NOT_LINKED = "not_linked"
     const val COMPANION_OFF = "companion_off"
     const val BAD_KEY = "bad_key"
+    const val BEHIND = "behind"
+    const val REMOVED = "removed"
 }
 
 /** Result of parsing one incoming [WearCircleJoinPayload]. Never throws. */
@@ -91,16 +93,14 @@ object WearCircleJoinCodec {
     fun parse(bytes: ByteArray): WearCircleJoinParseResult {
         val payload = runCatching {
             gson.fromJson(String(bytes, Charsets.UTF_8), WearCircleJoinPayload::class.java)
-        }.getOrNull() ?: return WearCircleJoinParseResult.Malformed
-        val requestId: String? = payload.requestId
-        if (requestId.isNullOrBlank()) return WearCircleJoinParseResult.Malformed
-        if (payload.formatVersion != WearCircleJoinPayload.FORMAT_VERSION) {
-            return WearCircleJoinParseResult.UnsupportedVersion(payload.formatVersion, requestId)
-        }
-        return if (payload.isComplete()) {
-            WearCircleJoinParseResult.Parsed(payload)
-        } else {
-            WearCircleJoinParseResult.Malformed
+        }.getOrNull()
+        val requestId: String? = payload?.requestId
+        return when {
+            payload == null || requestId.isNullOrBlank() -> WearCircleJoinParseResult.Malformed
+            payload.formatVersion != WearCircleJoinPayload.FORMAT_VERSION ->
+                WearCircleJoinParseResult.UnsupportedVersion(payload.formatVersion, requestId)
+            payload.isComplete() -> WearCircleJoinParseResult.Parsed(payload)
+            else -> WearCircleJoinParseResult.Malformed
         }
     }
 
@@ -122,12 +122,17 @@ object WearCircleJoinCodec {
     fun parseAutoJoinRequest(bytes: ByteArray): WearCircleAutoJoinRequest? {
         val req = runCatching {
             gson.fromJson(String(bytes, Charsets.UTF_8), WearCircleAutoJoinRequest::class.java)
-        }.getOrNull() ?: return null
-        if (req.formatVersion != WearCircleAutoJoinRequest.FORMAT_VERSION) return null
-        val required: List<String?> = listOf(req.requestId, req.entryIdentity, req.watchDeviceId, req.watchE2eKem)
-        if (required.any { it.isNullOrBlank() }) return null
-        if (CircleCrypto.decodeKem(req.watchE2eKem) == null) return null
-        return req
+        }.getOrNull()
+        val required: List<String?> = if (req != null) {
+            listOf(req.requestId, req.entryIdentity, req.watchDeviceId, req.watchE2eKem)
+        } else {
+            emptyList()
+        }
+        val valid = req != null &&
+            req.formatVersion == WearCircleAutoJoinRequest.FORMAT_VERSION &&
+            required.none { it.isNullOrBlank() } &&
+            CircleCrypto.decodeKem(req.watchE2eKem) != null
+        return if (valid) req else null
     }
 
     fun serializeAutoJoinRequest(request: WearCircleAutoJoinRequest): ByteArray =
@@ -140,11 +145,11 @@ object WearCircleJoinCodec {
 
     private fun WearCircleJoinPayload.isComplete(): Boolean {
         val required: List<String?> = listOf(requestId, linkId, watchDeviceId, phoneDeviceId, phoneE2eKem, boxJson)
-        if (required.any { it.isNullOrBlank() }) return false
-        if (CircleCrypto.decodeOrNull(linkId, CircleCrypto.CIRCLE_ID_LENGTH) == null) return false
-        if (CircleCrypto.decodeKem(phoneE2eKem) == null) return false
         val isJsonObj = runCatching { JsonParser.parseString(boxJson) }
             .getOrNull()?.takeIf(JsonElement::isJsonObject) != null
-        return isJsonObj
+        return required.none { it.isNullOrBlank() } &&
+            CircleCrypto.decodeOrNull(linkId, CircleCrypto.CIRCLE_ID_LENGTH) != null &&
+            CircleCrypto.decodeKem(phoneE2eKem) != null &&
+            isJsonObj
     }
 }

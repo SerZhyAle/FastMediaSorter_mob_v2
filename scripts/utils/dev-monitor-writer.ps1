@@ -234,9 +234,9 @@ if ($Stop) {
         exit 0
     }
     (Write-FmsFileDoText ($stopPath) ('stop') ($utf8NoBom))
-    # A tick was measured at 5 s on a loaded tree; a shorter floor kills a healthy writer mid-tick and
+    # A tick was measured at 11.6 s on an idle tree; a shorter floor kills a healthy writer mid-tick and
     # loses its final 'stopped' snapshot.
-    $wait = [math]::Max(15, 3 * [int]$info.intervalSeconds)
+    $wait = [math]::Max(30, 3 * [int]$info.intervalSeconds)
     $deadline = (Get-Date).AddSeconds($wait)
     while ((Get-Date) -lt $deadline -and (Test-WriterAlive -Info $info)) { Wait-FmsFileDoDuration -Milliseconds 250 }
     if (Test-WriterAlive -Info $info) {
@@ -311,14 +311,14 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host ("dev-monitor-writer: the launcher failed ({0}):`n{1}" -f $LASTEXITCODE, $launch.Trim()) -ForegroundColor Red
     exit 1
 }
-$deadline = (Get-Date).AddSeconds(15)
+$deadline = (Get-Date).AddSeconds(45)
 $seen = $false
 while ((Get-Date) -lt $deadline) {
     if ((Test-FmsFileDoPath -LiteralPath $dataPath) -and (Test-WriterAlive -Info (Read-WriterPid))) { $seen = $true; break }
     Wait-FmsFileDoDuration -Milliseconds 250
 }
 if (-not $seen) {
-    Write-Host ("dev-monitor-writer: the writer did not produce a first snapshot within 15 s. Launcher said:`n{0}" -f $launch.Trim()) -ForegroundColor Red
+    Write-Host ("dev-monitor-writer: the writer did not produce a first snapshot within 45 s. Launcher said:`n{0}" -f $launch.Trim()) -ForegroundColor Red
     exit 1
 }
 $info = Read-WriterPid

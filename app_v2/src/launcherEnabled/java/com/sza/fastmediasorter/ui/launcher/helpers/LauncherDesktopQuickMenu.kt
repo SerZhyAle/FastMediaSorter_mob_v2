@@ -1,9 +1,11 @@
 package com.sza.fastmediasorter.ui.launcher.helpers
 
+import android.graphics.Rect
 import android.view.View
 import android.widget.ListPopupWindow
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.NestedScrollView
 import com.sza.fastmediasorter.R
 
 /**
@@ -51,6 +53,12 @@ class LauncherDesktopQuickMenu(
     private val onLockChanges: () -> Unit,
 ) {
 
+    internal data class PopupPlacement(
+        val horizontalOffsetPx: Int,
+        val verticalOffsetPx: Int,
+        val maxHeightPx: Int,
+    )
+
     private var window: ListPopupWindow? = null
 
     /**
@@ -93,17 +101,29 @@ class LauncherDesktopQuickMenu(
         )
         val adapter = LauncherAppShortcutAdapter(context, rows)
         val popupWidthPx = context.resources.getDimensionPixelSize(R.dimen.launcher_shortcut_popup_width)
+        // Anchor to the visible scroll viewport so offsets stay bounded above the taskbar on tablets.
+        val hostAnchor = (anchor.parent as? NestedScrollView) ?: anchor
         val popup = ListPopupWindow(context)
-        popup.anchorView = anchor
+        popup.anchorView = hostAnchor
         // Modal so D-pad, keyboard and mouse focus enter the list instead of staying on the desktop.
         popup.isModal = true
         popup.width = popupWidthPx
-        popup.horizontalOffset = xPx + POPUP_GAP_PX
-        popup.verticalOffset = verticalOffsetPx(
+        val bgPadding = Rect()
+        popup.background?.getPadding(bgPadding)
+        val menuHeightPx = estimateMenuHeightPx(adapter, popupWidthPx, rows.size) + bgPadding.top + bgPadding.bottom
+        val placement = resolvePlacement(
             anchor = anchor,
+            hostAnchor = hostAnchor,
+            xPx = xPx,
             yPx = yPx,
-            menuHeightPx = estimateMenuHeightPx(adapter, popupWidthPx, rows.size),
+            popupWidthPx = popupWidthPx,
+            menuHeightPx = menuHeightPx,
         )
+        popup.horizontalOffset = placement.horizontalOffsetPx
+        popup.verticalOffset = placement.verticalOffsetPx
+        if (placement.maxHeightPx != ListPopupWindow.WRAP_CONTENT) {
+            popup.height = placement.maxHeightPx
+        }
         popup.setAdapter(adapter)
         popup.setOnItemClickListener { _, _, position, _ ->
             popup.dismiss()
@@ -114,27 +134,52 @@ class LauncherDesktopQuickMenu(
         popup.show()
     }
 
-    /**
-     * Below the press point by default; above it when the system-bar safe area (Rule 17) leaves less
-     * room below than the menu needs and more room above than below (S2181) - without this, a press
-     * near the bottom edge opens a menu whose last row lands under the nav bar/taskbar, unreachable.
-     */
-    private fun verticalOffsetPx(anchor: View, yPx: Int, menuHeightPx: Int): Int {
-        val insets = ViewCompat.getRootWindowInsets(anchor)?.getInsets(
+    private fun resolvePlacement(
+        anchor: View,
+        hostAnchor: View,
+        xPx: Int,
+        yPx: Int,
+        popupWidthPx: Int,
+        menuHeightPx: Int,
+    ): PopupPlacement {
+        val anchorPos = IntArray(2)
+        val hostPos = IntArray(2)
+        anchor.getLocationInWindow(anchorPos)
+        hostAnchor.getLocationInWindow(hostPos)
+        val visibleRect = Rect()
+        val hasVisibleRect = hostAnchor.getGlobalVisibleRect(visibleRect)
+        val rootView = anchor.rootView
+        val insets = ViewCompat.getRootWindowInsets(hostAnchor)?.getInsets(
             WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
         )
-        val topSafePx = insets?.top ?: 0
-        val bottomSafePx = insets?.bottom ?: 0
-        val spaceBelowPx = anchor.height - bottomSafePx - yPx
-        val spaceAbovePx = yPx - topSafePx
-        val opensAbove = spaceBelowPx < menuHeightPx + POPUP_GAP_PX && spaceAbovePx > spaceBelowPx
-        // ListPopupWindow measures its drop from the anchor's bottom edge, and the anchor here is the
-        // whole desktop canvas - so the press position is that height minus where the finger landed.
-        return if (opensAbove) {
-            yPx - anchor.height - menuHeightPx - POPUP_GAP_PX
-        } else {
-            yPx - anchor.height + POPUP_GAP_PX
-        }
+        val safeLeft = maxOf(
+            if (hasVisibleRect) visibleRect.left else hostPos[0],
+            insets?.left ?: 0,
+        )
+        val safeTop = maxOf(
+            if (hasVisibleRect) visibleRect.top else hostPos[1],
+            insets?.top ?: 0,
+        )
+        val safeRight = minOf(
+            if (hasVisibleRect) visibleRect.right else hostPos[0] + hostAnchor.width,
+            (rootView.width - (insets?.right ?: 0)).takeIf { it > 0 } ?: Int.MAX_VALUE,
+        )
+        val safeBottom = minOf(
+            if (hasVisibleRect) visibleRect.bottom else hostPos[1] + hostAnchor.height,
+            (rootView.height - (insets?.bottom ?: 0)).takeIf { it > 0 } ?: Int.MAX_VALUE,
+        )
+        return computePopupPlacement(
+            pressWindowX = anchorPos[0] + xPx,
+            pressWindowY = anchorPos[1] + yPx,
+            hostLeft = hostPos[0],
+            hostBottom = hostPos[1] + hostAnchor.height,
+            safeLeft = safeLeft,
+            safeTop = safeTop,
+            safeRight = safeRight,
+            safeBottom = safeBottom,
+            popupWidthPx = popupWidthPx,
+            menuHeightPx = menuHeightPx,
+        )
     }
 
     /**
@@ -157,8 +202,47 @@ class LauncherDesktopQuickMenu(
         window = null
     }
 
-    private companion object {
+    internal companion object {
         /** Enough to clear the fingertip without detaching the menu from the square it belongs to. */
         const val POPUP_GAP_PX = 8
+
+        @Suppress("LongParameterList")
+        fun computePopupPlacement(
+            pressWindowX: Int,
+            pressWindowY: Int,
+            hostLeft: Int,
+            hostBottom: Int,
+            safeLeft: Int,
+            safeTop: Int,
+            safeRight: Int,
+            safeBottom: Int,
+            popupWidthPx: Int,
+            menuHeightPx: Int,
+        ): PopupPlacement {
+            val availableHeight = (safeBottom - safeTop).coerceAtLeast(1)
+            val effectiveMenuHeight = menuHeightPx.coerceAtMost(availableHeight)
+            val spaceBelow = safeBottom - pressWindowY
+            val spaceAbove = pressWindowY - safeTop
+            val opensAbove = spaceBelow < effectiveMenuHeight + POPUP_GAP_PX && spaceAbove >= spaceBelow
+            val rawTop = if (opensAbove) {
+                pressWindowY - effectiveMenuHeight - POPUP_GAP_PX
+            } else {
+                pressWindowY + POPUP_GAP_PX
+            }
+            val maxTop = maxOf(safeTop, safeBottom - effectiveMenuHeight)
+            val clampedTop = rawTop.coerceIn(safeTop, maxTop)
+            val maxLeft = maxOf(safeLeft, safeRight - popupWidthPx)
+            val desiredLeft = (pressWindowX + POPUP_GAP_PX).coerceIn(safeLeft, maxLeft)
+            val maxHeightPx = if (menuHeightPx > availableHeight) {
+                availableHeight
+            } else {
+                ListPopupWindow.WRAP_CONTENT
+            }
+            return PopupPlacement(
+                horizontalOffsetPx = desiredLeft - hostLeft,
+                verticalOffsetPx = clampedTop - hostBottom,
+                maxHeightPx = maxHeightPx,
+            )
+        }
     }
 }

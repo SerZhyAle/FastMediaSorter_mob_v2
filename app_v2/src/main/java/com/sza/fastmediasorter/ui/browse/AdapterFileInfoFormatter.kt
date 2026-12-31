@@ -42,6 +42,13 @@ object AdapterFileInfoFormatter {
     /** Short date (no time) in the user's measurement system for compact grid tile metadata. */
     fun formatShortDate(context: Context, millis: Long): String = formatMoment(context, Quantity.Date(millis))
 
+    private fun formatFolderChildCount(context: Context, childCount: Int?): String = when {
+        // Remote folders arrive with null until lazy visible counting resolves them; never show "Empty folder".
+        childCount == null -> ""
+        childCount == 0 -> context.getString(R.string.empty_folder)
+        else -> context.resources.getQuantityString(R.plurals.folder_item_count_plural, childCount, childCount)
+    }
+
     private fun formatMoment(context: Context, moment: Quantity): String {
         val entryPoint = seam(context)
         val text = entryPoint.quantityFormatter().format(moment, entryPoint.unitSystemProvider().value)
@@ -51,12 +58,7 @@ object AdapterFileInfoFormatter {
     /** Compact single-line metadata for grid tiles: item count for folders, size and short date for files. */
     fun buildGridMetaLine(context: Context, file: MediaFile): String {
         if (file.isDirectory) {
-            val count = file.childCount ?: 0
-            return if (count == 0) {
-                context.getString(R.string.empty_folder)
-            } else {
-                context.resources.getQuantityString(R.plurals.folder_item_count_plural, count, count)
-            }
+            return formatFolderChildCount(context, file.childCount)
         }
         val sizeSegment = if (file.size > 0) formatFileSize(context, file.size) else null
         val dateMillis = file.exifDateTime ?: file.createdDate.takeIf { it > 0L }
@@ -115,12 +117,7 @@ object AdapterFileInfoFormatter {
     /** Rich info line: resolution/duration for media, item count for folders, size+date otherwise. */
     fun buildFileInfo(context: Context, file: MediaFile): String {
         if (file.isDirectory) {
-            val count = file.childCount ?: 0
-            return if (count == 0) {
-                context.getString(R.string.empty_folder)
-            } else {
-                context.resources.getQuantityString(R.plurals.folder_item_count_plural, count, count)
-            }
+            return formatFolderChildCount(context, file.childCount)
         }
 
         val legacyInfo = buildLegacyFileInfo(context, file)

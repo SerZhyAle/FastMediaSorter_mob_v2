@@ -492,9 +492,9 @@ class LauncherGridGeometryTest {
             ui(cell(row = 3, col = 2, target = "shortcutD")),
         )
 
-        // On 4 columns: secA+secB share row 0, secC sits on row 1 (lift 1), secD sits on drawn row 2.
+        // On 4 columns: secA, secB and secC share row 0 in equal slots (lift 2), secD sits on drawn row 1.
         val stored = LauncherGridGeometry.storedSlotFor(
-            slot = LauncherGridGeometry.Slot(row = 2, col = 2),
+            slot = LauncherGridGeometry.Slot(row = 1, col = 2),
             cells = cells,
             collapsedSections = setOf("secA", "secB", "secC"),
             columns = 4,

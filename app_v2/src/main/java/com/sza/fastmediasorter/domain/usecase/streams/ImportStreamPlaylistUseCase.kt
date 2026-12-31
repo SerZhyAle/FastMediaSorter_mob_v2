@@ -2,12 +2,13 @@ package com.sza.fastmediasorter.domain.usecase.streams
 
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
-import com.sza.fastmediasorter.data.repository.M3uPlaylistParser
-import com.sza.fastmediasorter.data.repository.M3uPlaylistParser.ParsedStreamEntry
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
-import com.sza.fastmediasorter.data.util.PlaylistDuplicateKey
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.streams.catalog.M3uPlaylistParser
+import com.sza.streams.catalog.M3uPlaylistParser.ParsedStreamEntry
+import com.sza.streams.catalog.PlaylistDuplicateKey
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

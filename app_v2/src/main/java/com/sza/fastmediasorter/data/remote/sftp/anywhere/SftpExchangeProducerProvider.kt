@@ -359,14 +359,18 @@ class SftpExchangeProducerProvider private constructor(
         }
     }
 
-    override suspend fun outgoingEntry(): DeviceExchangeAccountEntry? = accounts.outgoing()
+    override suspend fun outgoingEntry(): DeviceExchangeAccountEntry? = accounts.outgoing()?.takeIf { it.isLive }
 
     override suspend fun producer(): SftpExchangeProducer? {
         val config = settings.snapshot()
-        val entry = accounts.outgoing()?.takeIf { it.mayProduce }
-        val active = entry != null && (config.enabled || isPersonalAutoPublishActive(entry))
-        return if (active && SftpShareId.isValid(config.shareId)) {
-            SftpExchangeProducer(requireNotNull(entry), config.shareId)
+        val outgoing = accounts.outgoing()?.takeIf { it.mayProduce }
+        val entry = when {
+            config.enabled -> outgoing
+            outgoing != null && isPersonalAutoPublishActive(outgoing) -> outgoing
+            else -> accounts.snapshot().firstOrNull { it.mayProduce && isPersonalAutoPublishActive(it) }
+        }
+        return if (entry != null && SftpShareId.isValid(config.shareId)) {
+            SftpExchangeProducer(entry, config.shareId)
         } else {
             null
         }

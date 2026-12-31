@@ -421,6 +421,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Restore the standard window theme after Theme.FastMediaSorter.Launcher drew the cold-start brand window.
+        setTheme(R.style.Theme_FastMediaSorter)
         super.onCreate(savedInstanceState)
         if (forwardedBeforeContent) return
         VersionOverlayManager.attachIfEnabled(this)
@@ -651,6 +653,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             this,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
+                    if (viewModel.state.value.filterByResourceIds != null) {
+                        viewModel.clearFilters()
+                        return
+                    }
                     moveTaskToBack(true)
                 }
             }
@@ -948,9 +954,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         if (position < 0) {
             return
         }
-        binding.rvResources.post {
-            binding.rvResources.scrollToPosition(position)
-            val holder = binding.rvResources.findViewHolderForAdapterPosition(position)
+        // Local value: a posted block must not read `binding` after onDestroy nulls it (FMSAND-6169).
+        val recycler = binding.rvResources
+        recycler.post {
+            recycler.scrollToPosition(position)
+            val holder = recycler.findViewHolderForAdapterPosition(position)
             val view = holder?.itemView
             view?.requestFocus()
         }
@@ -1244,6 +1252,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
         binding.btnToggleView.setOnClickListenerDebounced {
             viewModel.cycleResourceViewMode(tablePane.isTableEligible())
+        }
+
+        binding.btnClearDeviceFilter.setOnClickListenerDebounced {
+            viewModel.clearFilters()
+        }
+        binding.tvFilterWarning.setOnClickListenerDebounced {
+            viewModel.clearListFilters()
         }
 
         // Enable item animations for add/remove/move operations

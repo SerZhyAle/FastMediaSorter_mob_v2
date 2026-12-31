@@ -235,10 +235,14 @@ try {
         $specPath = Join-Path $repoRoot ($row.file -replace '/', '\')
         if (-not (Test-FmsFileDoPath -LiteralPath $specPath)) { continue }
         $note = if ($row.PSObject.Properties.Name -contains 'statusNote') { [string]$row.statusNote } else { '' }
-        $ids = @(Get-BlockerLinks -SpecText ((Read-FmsFileDoText ($specPath))) -StatusNote $note -SelfId $row.id)
-        # A live BlockByOtherTask resolving no blocker is exactly what the gate refuses and what the
-        # picker skips - the two must classify it identically, whichever way it falls.
-        if ($ids.Count -eq 0) { $disagree++ }
+        $specText = Read-FmsFileDoText ($specPath)
+        $ids = @(Get-BlockerLinks -SpecText $specText -StatusNote $note -SelfId $row.id)
+        $qualified = if (Get-Command -Name 'Get-QualifiedBlockerLinks' -ErrorAction SilentlyContinue) {
+            @(Get-QualifiedBlockerLinks -SpecText $specText -StatusNote $note)
+        } else { @() }
+        # A live BlockByOtherTask resolving no blocker (local or cross-repo) is exactly what the gate
+        # refuses and what the picker skips - the two must classify it identically, whichever way it falls.
+        if ($ids.Count -eq 0 -and $qualified.Count -eq 0) { $disagree++ }
     }
     Assert-That 'every live BlockByOtherTask carries a resolvable blocker' ($disagree -eq 0) "$disagree record(s) resolve none"
 

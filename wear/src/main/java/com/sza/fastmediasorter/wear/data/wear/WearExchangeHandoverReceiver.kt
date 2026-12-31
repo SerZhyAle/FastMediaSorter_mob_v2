@@ -4,13 +4,18 @@ import android.content.Context
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.wearable.Wearable
 import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.sza.core.exchange.android.WearExchangeHandoverAck
 import com.sza.core.exchange.android.WearExchangeHandoverCodec
 import com.sza.core.exchange.android.WearExchangeHandoverParseResult
 import com.sza.core.exchange.android.WearExchangeHandoverPayload
 import com.sza.core.exchange.android.WearExchangeHandoverReasons
+import com.sza.core.exchange.circle.CircleHandover
 import com.sza.core.exchange.circle.CircleJoinBox
+import com.sza.core.exchange.circle.CircleJoined
+import com.sza.core.exchange.circle.CircleMembershipState
+import com.sza.core.exchange.circle.CircleMode
 import com.sza.core.exchange.e2e.E2eBytes
 import com.sza.core.exchange.e2e.E2eSelf
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeAccountRepository
@@ -18,6 +23,7 @@ import com.sza.fastmediasorter.wear.data.exchange.WearExchangeCircleCoordinator
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeCircleStore
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeE2eStore
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEnrollResult
+import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntry
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntryStore
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeFailureClassifier
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeJoin
@@ -98,49 +104,98 @@ class WearExchangeHandoverReceiver internal constructor(
      */
     internal suspend fun acceptCircleJoin(payload: WearCircleJoinPayload): WearCircleJoinAck {
         val entry = entryStore.all().firstOrNull { it.deviceId == payload.watchDeviceId }
-            ?: return circleRefusal(payload.requestId, WearCircleJoinReasons.ENTRY_NOT_FOUND)
-        val watchKey = e2eStore.existing(entry.deviceId)
-            ?: return circleRefusal(payload.requestId, WearCircleJoinReasons.VERIFICATION_FAILED)
+        val watchKey = entry?.let { e2eStore.existing(it.deviceId) }
         val box = runCatching { JsonParser.parseString(payload.boxJson) }
             .getOrNull()?.takeIf(JsonElement::isJsonObject)?.asJsonObject
-            ?: return circleRefusal(payload.requestId, WearCircleJoinReasons.MALFORMED)
+        return when {
+            entry == null -> circleRefusal(payload.requestId, WearCircleJoinReasons.ENTRY_NOT_FOUND)
+            watchKey == null -> circleRefusal(payload.requestId, WearCircleJoinReasons.VERIFICATION_FAILED)
+            box == null -> circleRefusal(payload.requestId, WearCircleJoinReasons.MALFORMED)
+            else -> applyVerifiedCircleJoin(
+                payload = payload,
+                entry = entry,
+                self = E2eSelf(entry.deviceId, watchKey.toCoreDeviceKey()),
+                box = box,
+            )
+        }
+    }
 
+    private suspend fun applyVerifiedCircleJoin(
+        payload: WearCircleJoinPayload,
+        entry: WearExchangeEntry,
+        self: E2eSelf,
+        box: JsonObject,
+    ): WearCircleJoinAck {
         val currentTrusted = e2eStore.trusted(entry.deviceId)
         val currentState = circleStore.state(entry.deviceId)
         val pinnedPhoneKey = currentTrusted[payload.phoneDeviceId] ?: currentState.trusted[payload.phoneDeviceId]
-        if (pinnedPhoneKey != null && pinnedPhoneKey != payload.phoneE2eKem) {
+        val keyChanged = pinnedPhoneKey != null && pinnedPhoneKey != payload.phoneE2eKem
+        val joined = if (keyChanged) {
             Timber.w("Wear circle-join: phone key mismatch against pinned key")
-            return circleRefusal(payload.requestId, WearCircleJoinReasons.KEY_CHANGED)
+            null
+        } else {
+            val expectedPhoneKey = pinnedPhoneKey ?: payload.phoneE2eKem
+            CircleJoinBox.open(
+                box = box,
+                contextRef = payload.linkId,
+                method = CircleJoinBox.METHOD_WATCH,
+                self = self,
+                trustsSender = { deviceId, publicKey ->
+                    deviceId == payload.phoneDeviceId && E2eBytes.b64url(publicKey) == expectedPhoneKey
+                },
+                verifyProof = { _, proof -> proof == null },
+            )
         }
-        val expectedPhoneKey = pinnedPhoneKey ?: payload.phoneE2eKem
-        val self = E2eSelf(entry.deviceId, watchKey.toCoreDeviceKey())
-        val joined = CircleJoinBox.open(
-            box = box,
-            contextRef = payload.linkId,
-            method = CircleJoinBox.METHOD_WATCH,
-            self = self,
-            trustsSender = { deviceId, publicKey ->
-                deviceId == payload.phoneDeviceId && E2eBytes.b64url(publicKey) == expectedPhoneKey
-            },
-            verifyProof = { _, proof -> proof == null },
-        ) ?: return circleRefusal(payload.requestId, WearCircleJoinReasons.VERIFICATION_FAILED)
+        return when {
+            keyChanged -> circleRefusal(payload.requestId, WearCircleJoinReasons.KEY_CHANGED)
+            joined == null -> circleRefusal(payload.requestId, WearCircleJoinReasons.VERIFICATION_FAILED)
+            else -> persistVerifiedCircleJoin(payload, entry, currentTrusted, currentState, joined)
+        }
+    }
 
-        val updatedTrusted = currentTrusted + (joined.senderDeviceId to joined.senderKem)
+    private suspend fun persistVerifiedCircleJoin(
+        payload: WearCircleJoinPayload,
+        entry: WearExchangeEntry,
+        currentTrusted: Map<String, String>,
+        currentState: CircleMembershipState,
+        joined: CircleJoined,
+    ): WearCircleJoinAck {
+        val coreDirectory = circleCoordinator.directoryDevicesForHandover(entry)
+            .map(WearExchangeCircleCoordinator::toCoreDeviceRecord)
+        val selected = CircleHandover.selectBest(
+            candidates = listOf(joined),
+            selfId = entry.deviceId,
+            directory = coreDirectory,
+            currentIdentity = currentState.identity?.takeIf { currentState.mode == CircleMode.PERSONAL },
+            removedDeviceIds = currentState.removedDeviceIds,
+        )
+        if (selected == null) {
+            Timber.i(
+                "Wear circle-join: rejected behind join box (link=%s)",
+                WearCircleJoinCodec.hashLogId(payload.linkId),
+            )
+            return circleRefusal(payload.requestId, WearCircleJoinReasons.BEHIND)
+        }
+        val updatedTrusted = currentTrusted + (selected.senderDeviceId to selected.senderKem)
         e2eStore.saveTrusted(entry.deviceId, updatedTrusted)
         val linkedState = currentState.link(
-            identity = joined.identity,
-            members = mapOf(joined.senderDeviceId to joined.senderKem),
+            identity = selected.identity,
+            members = mapOf(selected.senderDeviceId to selected.senderKem),
         )
-        if (!circleStore.save(entry.deviceId, linkedState)) {
-            return circleRefusal(payload.requestId, WearCircleJoinReasons.NOT_STORED)
+        val saved = circleStore.save(entry.deviceId, linkedState)
+        if (saved) {
+            Timber.i(
+                "Wear circle-join: linked at epoch %d (link=%s)",
+                selected.identity.epoch,
+                WearCircleJoinCodec.hashLogId(payload.linkId),
+            )
+            circleCoordinator.publishIfLive(entry)
         }
-        Timber.i(
-            "Wear circle-join: linked at epoch %d (link=%s)",
-            joined.identity.epoch,
-            WearCircleJoinCodec.hashLogId(payload.linkId),
-        )
-        circleCoordinator.publishIfLive(entry)
-        return WearCircleJoinAck(requestId = payload.requestId, joined = true)
+        return if (saved) {
+            WearCircleJoinAck(requestId = payload.requestId, joined = true)
+        } else {
+            circleRefusal(payload.requestId, WearCircleJoinReasons.NOT_STORED)
+        }
     }
 
     private suspend fun take(payload: WearExchangeHandoverPayload): WearExchangeHandoverAck =

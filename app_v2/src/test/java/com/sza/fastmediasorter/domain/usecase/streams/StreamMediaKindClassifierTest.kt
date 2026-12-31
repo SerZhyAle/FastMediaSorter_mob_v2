@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase.streams
 
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -13,8 +13,8 @@ import com.sza.fastmediasorter.data.local.db.StreamQualityMemoryEntity
 import com.sza.fastmediasorter.data.local.db.StreamSourceDao
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.local.db.StreamUserStateDao
-import com.sza.fastmediasorter.data.util.PlaylistDuplicateKey
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
+import com.sza.streams.catalog.PlaylistDuplicateKey
+import com.sza.streams.catalog.StreamChannelIdentity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

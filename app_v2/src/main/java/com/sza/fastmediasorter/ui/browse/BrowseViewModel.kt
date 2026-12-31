@@ -20,6 +20,11 @@ import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.model.UndoOperation
+import com.sza.fastmediasorter.domain.usecase.PrepareInlineAudioUseCase.InlineAudioException
+import com.sza.fastmediasorter.ui.browse.managers.BrowseFolderCountManager
+import com.sza.fastmediasorter.ui.browse.managers.BrowseNavigationManager
+import com.sza.fastmediasorter.ui.browse.managers.BrowseResourceLoadManager
+import com.sza.fastmediasorter.ui.browse.undo.BrowseUndoManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -113,7 +118,7 @@ class BrowseViewModel @Inject constructor(
         com.sza.fastmediasorter.ui.browse.selection.BrowseSelectionManager(savedStateHandle)
 
     // Undo management
-    private val undoManager = com.sza.fastmediasorter.ui.browse.undo.BrowseUndoManager(
+    private val undoManager: BrowseUndoManager = BrowseUndoManager(
         context = context,
         statsSink = persistedState.statsSink,
         fileOperationUseCase = contentAuthoringUseCases.fileOperationUseCase,
@@ -131,7 +136,7 @@ class BrowseViewModel @Inject constructor(
                 sendEvent(BrowseEvent.ShowMessage(message))
             }
             override fun showUndoToast(operationType: String) {
-                sendEvent(BrowseEvent.ShowUndoToast(operationType))
+                sendEvent(BrowseEvent.ShowUndoToast(operationType, undoManager.undoState.value.lastOperation))
             }
             override fun showError(message: String, details: String?, exception: Throwable?) {
                 sendEvent(BrowseEvent.ShowError(message, details, exception))
@@ -217,7 +222,7 @@ class BrowseViewModel @Inject constructor(
     )
     
     // Subfolder navigation management (delegated to BrowseNavigationManager)
-    private val navigationManager = com.sza.fastmediasorter.ui.browse.managers.BrowseNavigationManager(
+    private val navigationManager: BrowseNavigationManager = BrowseNavigationManager(
         context = context,
         scope = viewModelScope,
         ioDispatcher = ioDispatcher,
@@ -229,6 +234,24 @@ class BrowseViewModel @Inject constructor(
         cancelLoad = { resourceLoadManager.cancelLoad(loadFilesJob) },
         onLoadMediaFiles = { resourceLoadManager.loadMediaFiles() },
         onLoadResource = { resourceLoadManager.loadResource() }
+    ).also { manager ->
+        manager.sizeFilterFor = { contentDiscovery.resolveScanFilterUseCase(it, getSettings()).sizeFilter }
+    }
+
+    private val folderCountManager: BrowseFolderCountManager = BrowseFolderCountManager(
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        stateFlow = state,
+        mediaScannerFactory = contentDiscovery.mediaScannerFactory,
+        callbacks = object : BrowseFolderCountManager.Callbacks {
+            override fun updateState(transform: (BrowseState) -> BrowseState) {
+                this@BrowseViewModel.updateState(transform)
+            }
+            override fun onCountResolved(parentPath: String, folderPath: String, count: Int) {
+                navigationManager.updateCachedFolderChildCount(parentPath, folderPath, count)
+            }
+            override fun showHiddenFiles(): Boolean = settings.value.showHiddenFiles
+        }
     )
 
     // File observer management (delegated to BrowseFileObserverManager)
@@ -283,15 +306,60 @@ class BrowseViewModel @Inject constructor(
     // --- Inline Audio Player (delegated to BrowseInlineAudioManager) ---
     private val audioManager = com.sza.fastmediasorter.ui.browse.managers.BrowseInlineAudioManager(
         context = context,
-        smbClient = remoteAccess.smbClient,
-        smbOperationsUseCase = remoteAccess.smbOperationsUseCase,
+        prepareInlineAudioUseCase = remoteAccess.prepareInlineAudioUseCase,
         saveResumeStateUseCase = persistedState.saveResumeStateUseCase,
         windowIdProvider = windowIdProvider,
         scope = viewModelScope,
         stateFlow = state,
-        onNavigateToFolder = { path -> enterFolder(path) }
+        onNavigateToFolder = { path -> enterFolder(path) },
+        onPlaybackError = ::handleInlineAudioError,
+        ioDispatcher = ioDispatcher,
     )
     val inlinePlayerState: StateFlow<InlinePlayerState> = audioManager.inlinePlayerState
+
+    private fun handleInlineAudioError(throwable: Throwable) {
+        when {
+            BrowseFriendlyErrorResolver.isLocalNetworkPermissionDenied(throwable) ->
+                sendEvent(BrowseEvent.ShowLocalNetworkPermissionRequired)
+            BrowseFriendlyErrorResolver.isPinRefused(throwable) -> {
+                val resource = state.value.resource
+                if (resource != null) {
+                    sendEvent(BrowseEvent.RequestResourcePin(resource.id, resource.name))
+                } else {
+                    sendEvent(BrowseEvent.ShowError(BrowseFriendlyErrorResolver.message(context, throwable)))
+                }
+            }
+            throwable is InlineAudioException.MissingCredentials ->
+                sendEvent(
+                    BrowseEvent.ShowError(
+                        message = context.getString(R.string.player_credentials_missing),
+                        exception = throwable,
+                    )
+                )
+            throwable is InlineAudioException.InvalidPath ||
+                throwable is InlineAudioException.UnsupportedScheme ||
+                throwable is InlineAudioException.UnsupportedFormat ||
+                throwable is InlineAudioException.PlaybackFailed ->
+                sendEvent(
+                    BrowseEvent.ShowError(
+                        message = context.getString(R.string.error_playback_failed),
+                        exception = throwable,
+                    )
+                )
+            throwable is java.io.FileNotFoundException ->
+                sendEvent(
+                    BrowseEvent.ShowError(
+                        message = context.getString(R.string.error_file_not_found),
+                        exception = throwable,
+                    )
+                )
+            else -> {
+                val message = BrowseFriendlyErrorResolver.peerUnreachableMessage(context, throwable)
+                    ?: BrowseFriendlyErrorResolver.message(context, throwable)
+                sendEvent(BrowseEvent.ShowError(message = message, exception = throwable))
+            }
+        }
+    }
 
     // --- Archive / Extraction (delegated to BrowseArchiveManager) ---
     private val archiveManager = com.sza.fastmediasorter.ui.browse.managers.BrowseArchiveManager(
@@ -462,7 +530,7 @@ class BrowseViewModel @Inject constructor(
     )
 
     // --- Resource / Media-file loading pipeline (delegated to BrowseResourceLoadManager) ---
-    private val resourceLoadManager = com.sza.fastmediasorter.ui.browse.managers.BrowseResourceLoadManager(
+    private val resourceLoadManager: BrowseResourceLoadManager = BrowseResourceLoadManager(
         context = context,
         updateResourceUseCase = contentAuthoringUseCases.updateResourceUseCase,
         cachedFileListRepository = contentDiscovery.cachedFileListRepository,
@@ -495,6 +563,10 @@ class BrowseViewModel @Inject constructor(
         shouldStopScanRef = shouldStopScan,
         loadFavorites = { stateSyncManager.loadFavorites() },
         onFilesLoadedSaveAndEnrich = { resource, files ->
+            if (state.value.isSubfolderMode) {
+                val activePath = state.value.currentPath ?: resource.path
+                navigationManager.seedDirectoryCache(activePath, files)
+            }
             if (resource.rememberFileList) {
                 try {
                     contentDiscovery.cachedFileListRepository.saveCachedFiles(resource.id, files)
@@ -544,7 +616,10 @@ class BrowseViewModel @Inject constructor(
         stateFlow = state,
         updateState = { update -> updateState(update) },
         resourceId = resourceId,
-        invalidateDirectoryCache = { navigationManager.invalidateDirectoryCache() },
+        invalidateDirectoryCache = {
+            folderCountManager.clearCache()
+            navigationManager.invalidateDirectoryCache()
+        },
         onFilesRemoved = { paths -> selectionManager.onFilesRemoved(paths) },
         onFilePathChanged = { oldPath, newPath -> selectionManager.onFilePathChanged(oldPath, newPath) }
     )
@@ -650,7 +725,19 @@ class BrowseViewModel @Inject constructor(
     }
 
     init {
+        navigationManager.attachSavedStateHandle(savedStateHandle)
+        navigationManager.onFolderChanging = { folderCountManager.cancelAll() }
+        navigationManager.filterForDisplay = { files -> sortFilterManager.filterForDisplay(files) }
+        sortFilterManager.activeDirectoryFilesProvider = {
+            val st = state.value
+            if (st.isSubfolderMode) {
+                navigationManager.getCachedDirectoryFiles(st.currentPath ?: st.resource?.path)
+            } else {
+                null
+            }
+        }
         refreshManager.reloadCurrentSubfolder = { path ->
+            folderCountManager.clearCache()
             navigationManager.invalidateDirectoryCache()
             launchSubfolderReload(path)
         }
@@ -748,6 +835,7 @@ class BrowseViewModel @Inject constructor(
         loadResourceJob?.cancel()
         reloadFilesJob?.cancel()
         navigationManager.cancelDirectoryLoad()
+        folderCountManager.clearCache()
         stopButtonTimerJob?.cancel()
         auxManager.cancelAll()
         shouldStopScan.set(true) // Graceful stop flag for any in-flight scanner
@@ -799,6 +887,13 @@ class BrowseViewModel @Inject constructor(
 
     fun reloadFiles(clearList: Boolean = false, syncMediaStore: Boolean = true) {
         clearError()
+        folderCountManager.clearCache()
+        val reloadFolderPath = if (clearList) {
+            state.value.resource?.path
+        } else {
+            state.value.currentPath ?: state.value.resource?.path
+        }
+        navigationManager.prepareRestoreForFolder(reloadFolderPath)
         updateState { st ->
             st.copy(unreachableState = st.unreachableState?.copy(alertDismissed = true))
         }
@@ -839,6 +934,7 @@ class BrowseViewModel @Inject constructor(
         shouldStopScan.set(true)
         reloadFilesJob?.cancel()
         navigationManager.cancelDirectoryLoad()
+        folderCountManager.cancelAll()
         auxManager.cancelPlayerWarmup()
         
         // For network resources (or forced cancel e.g. onStop), kill the job
@@ -852,17 +948,17 @@ class BrowseViewModel @Inject constructor(
         }
     }
 
-    fun navigateToFolder(folderPath: String) {
+    fun navigateToFolder(folderPath: String, parentScrollPosition: FolderScrollPosition? = null) {
         // The owner of the set is selectionManager; the navigation manager resets only the screen copy.
         selectionManager.clearSelection()
-        enterFolder(folderPath)
+        enterFolder(folderPath, parentScrollPosition)
     }
 
     /** Resume restores a saved subfolder together with its saved selection, so it must not clear. */
-    private fun enterFolder(folderPath: String) {
+    private fun enterFolder(folderPath: String, parentScrollPosition: FolderScrollPosition? = null) {
         // S0120: track folder-enter events for BRW-sort endurance analysis
         MemoryEnduranceTracker.checkpoint("FOLDER_ENTER", "BRW-sort")
-        navigationManager.navigateToFolder(folderPath)
+        navigationManager.navigateToFolder(folderPath, parentScrollPosition)
     }
 
     fun navigateBack(): Boolean {
@@ -874,15 +970,20 @@ class BrowseViewModel @Inject constructor(
     fun enableSubfolderMode() = navigationManager.enableSubfolderMode()
     fun disableSubfolderMode() = navigationManager.disableSubfolderMode()
 
+    fun onVisibleRangeChanged(firstVisible: Int, lastVisible: Int) =
+        folderCountManager.requestVisibleCounts(firstVisible, lastVisible)
+
     private fun loadResource(forceRescan: Boolean = false) {
         loadResourceJob?.cancel()
         navigationManager.cancelDirectoryLoad()
+        folderCountManager.cancelAll()
         resourceLoadManager.loadResource(forceRescan)
     }
 
     private fun loadMediaFiles() {
         loadFilesJob?.cancel()
         navigationManager.cancelDirectoryLoad()
+        folderCountManager.cancelAll()
         resourceLoadManager.loadMediaFiles()
     }
 
@@ -1025,6 +1126,12 @@ class BrowseViewModel @Inject constructor(
     
     fun saveScrollPosition(position: Int) = resourceStateManager.saveScrollPosition(position)
 
+    fun saveFolderScrollPosition(position: FolderScrollPosition) =
+        navigationManager.saveFolderScrollPosition(position)
+
+    fun getSavedFolderScrollPosition(folderPath: String? = null): FolderScrollPosition? =
+        navigationManager.getSavedScrollPosition(folderPath)
+
     fun clearResumeState() = resourceStateManager.clearResumeState()
 
     fun createMediaFileFromFile(file: java.io.File): MediaFile = fileListMutationManager.createMediaFileFromFile(file)
@@ -1067,11 +1174,11 @@ class BrowseViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     
     suspend fun isSubfolderModeEnabled(): Boolean = navigationManager.isSubfolderModeEnabled()
-    fun navigateToFolder(folder: MediaFile) {
+    fun navigateToFolder(folder: MediaFile, parentScrollPosition: FolderScrollPosition? = null) {
         // S0120: track folder-enter events for BRW-sort endurance analysis
         MemoryEnduranceTracker.checkpoint("FOLDER_ENTER", "BRW-sort")
         if (folder.isDirectory) selectionManager.clearSelection()
-        navigationManager.navigateToFolder(folder)
+        navigationManager.navigateToFolder(folder, parentScrollPosition)
     }
     fun canNavigateUp(): Boolean = navigationManager.canNavigateUp()
     fun navigateUp(): Boolean {

@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.BrowseUnreachableState
 import com.sza.fastmediasorter.ui.browse.cache.BrowseCacheManager
 import com.sza.fastmediasorter.ui.browse.loading.BrowseLoadingManager
+import com.sza.fastmediasorter.ui.browse.normalizeBrowseFolderKey
 import com.sza.fastmediasorter.ui.main.ResourceAdapter
 import com.sza.fastmediasorter.util.VirtualPathUtils
 import dagger.Lazy
@@ -251,6 +252,7 @@ class BrowseResourceLoadManager(
                         updateState {
                             it.copy(
                                 mediaFiles = filterForDisplay(filtered),
+                                mediaFilesPath = normalizeBrowseFolderKey(it.currentPath ?: effectiveResource.path),
                                 totalFileCount = filtered.size,
                                 unreachableState = cachedUnreachableState(resource),
                             )
@@ -316,6 +318,7 @@ class BrowseResourceLoadManager(
                         updateState {
                             it.copy(
                                 mediaFiles = visibleFiles,
+                                mediaFilesPath = normalizeBrowseFolderKey(it.currentPath ?: resource.path),
                                 totalFileCount = reconciledFiles.size,
                                 unreachableState = cachedUnreachableState(resource),
                             )
@@ -662,6 +665,7 @@ class BrowseResourceLoadManager(
                 this@BrowseResourceLoadManager.updateState {
                     it.copy(
                         mediaFiles = filterForDisplay(mediaFiles),
+                        mediaFilesPath = normalizeBrowseFolderKey(it.currentPath ?: originalResource.path),
                         loadingProgress = loadingProgress,
                         totalFileCount = totalFileCount,
                         isScanCancellable = isScanCancellable,

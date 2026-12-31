@@ -136,6 +136,7 @@ object BackupSettingsKeys {
         "image_size_max",
         "image_size_min",
         "video_size_max",
+        "video_size_max_lifted",
         "video_size_min",
         // ProgramsSettingsStore
         "embedded_game_enabled",

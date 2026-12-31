@@ -22,7 +22,6 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.menu.StreamMenuAction
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.databinding.ItemStreamSourceBinding
-import com.sza.fastmediasorter.domain.streams.facets.StreamFacetLabels
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.RecordStreamPlayOutcomeUseCase
 import com.sza.fastmediasorter.ui.browse.InlinePlaybackAnimator
@@ -31,6 +30,7 @@ import com.sza.fastmediasorter.ui.player.helpers.LanguageFlagFormatter
 import com.sza.fastmediasorter.ui.streams.helpers.StreamBroadcastEndpointManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamSignal
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicRubricCatalog
+import com.sza.streams.catalog.facets.StreamFacetLabels
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch

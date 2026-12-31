@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import java.util.UUID
 import javax.inject.Inject
 

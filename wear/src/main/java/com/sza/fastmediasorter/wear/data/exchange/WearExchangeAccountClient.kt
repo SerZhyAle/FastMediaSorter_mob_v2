@@ -57,6 +57,15 @@ class WearExchangeAccountClient @Inject constructor(
      * @throws IOException when the server cannot be reached, refuses the token or the write fails.
      */
     fun revokeOwnDevice(entry: WearExchangeEntry, token: String, productVersion: String) {
+        revokeDevice(entry, token, productVersion, entry.deviceId)
+    }
+
+    /**
+     * `hello`, then `revoke` with [targetDeviceId], then the stream closes without `bye` (7.4).
+     *
+     * @throws IOException when the server cannot be reached, refuses the token or the write fails.
+     */
+    fun revokeDevice(entry: WearExchangeEntry, token: String, productVersion: String, targetDeviceId: String) {
         connector.connect(entry.host, entry.port, entry.pinnedCertificate, entry.pinnedKey).use { stream ->
             WearExchangeFrameCodec.write(stream.output, helloEnvelope(entry, token, productVersion))
             val answer = WearExchangeFrameCodec.read(stream.input)
@@ -67,7 +76,7 @@ class WearExchangeAccountClient @Inject constructor(
                 stream.output,
                 WearExchangeEnvelope.of(
                     WearExchangeEnvelope.TYPE_REVOKE
-                ) { addProperty(KEY_DEVICE_ID, entry.deviceId) },
+                ) { addProperty(KEY_DEVICE_ID, targetDeviceId) },
             )
         }
     }

@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.exchange.helpers
 
 import android.content.Context
+import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.UnitSystemEntryPoint
 import com.sza.fastmediasorter.domain.model.Quantity
@@ -157,6 +158,40 @@ object ExchangeTimeFormatter {
                 code,
                 until,
             )
+        }
+    }
+
+    @StringRes
+    fun offlinePresenceResId(bucket: LastSeenBucket, supportsCommandV1: Boolean): Int =
+        if (supportsCommandV1) {
+            when (bucket) {
+                LastSeenBucket.TODAY -> R.string.exchange_devices_offline_seen_today
+                LastSeenBucket.YESTERDAY -> R.string.exchange_devices_offline_seen_yesterday
+                LastSeenBucket.OTHER_DATE -> R.string.exchange_devices_offline_seen_date
+            }
+        } else {
+            when (bucket) {
+                LastSeenBucket.TODAY -> R.string.exchange_devices_seen_today
+                LastSeenBucket.YESTERDAY -> R.string.exchange_devices_seen_yesterday
+                LastSeenBucket.OTHER_DATE -> R.string.exchange_devices_seen_date
+            }
+        }
+
+    fun formatOfflinePresence(
+        context: Context,
+        lastSeenMs: Long,
+        supportsCommandV1: Boolean,
+        nowMs: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String {
+        val bucket = classifyLastSeen(lastSeenMs, nowMs, zone)
+        val resId = offlinePresenceResId(bucket, supportsCommandV1)
+        val time = formatMoment(context, Quantity.Instant(lastSeenMs))
+        return if (bucket == LastSeenBucket.OTHER_DATE) {
+            val date = formatMoment(context, Quantity.Date(lastSeenMs))
+            context.getString(resId, date, time)
+        } else {
+            context.getString(resId, time)
         }
     }
 

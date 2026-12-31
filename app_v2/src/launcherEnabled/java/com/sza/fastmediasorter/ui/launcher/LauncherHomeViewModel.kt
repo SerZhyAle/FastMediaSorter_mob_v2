@@ -171,9 +171,36 @@ class LauncherHomeViewModel @Inject constructor(
     val launcherDesktopSettings: StateFlow<AppSettings> = settingsRepository.getSettings()
         .stateIn(viewModelScope, SharingStarted.Eagerly, settingsDefaults)
 
-    val densityFactor: StateFlow<Float> = settingsRepository.getSettings()
-        .map { it.launcherDensityFactor }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, settingsDefaults.launcherDensityFactor)
+    @Volatile
+    private var loadedSettingsSnapshot: AppSettings? = null
+    private val _settingsLoaded = MutableStateFlow(false)
+    val settingsLoaded: StateFlow<Boolean> = _settingsLoaded.asStateFlow()
+
+    private val _densityFactor = MutableStateFlow(settingsDefaults.launcherDensityFactor)
+    val densityFactor: StateFlow<Float> = _densityFactor.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            settingsRepository.getSettings().collect { settings ->
+                loadedSettingsSnapshot = settings
+                _densityFactor.value = settings.launcherDensityFactor
+                _settingsLoaded.value = true
+            }
+        }
+    }
+
+    /**
+     * FMSAND-6142: synchronous target taskbar edge from the persisted settings snapshot, or null
+     * until DataStore has emitted its first value.
+     */
+    fun expectedTaskbarEdge(orientation: LauncherOrientation): LauncherTaskbarEdge? {
+        val settings = loadedSettingsSnapshot ?: return null
+        val token = when (orientation) {
+            LauncherOrientation.PORTRAIT -> settings.launcherTaskbarPlacement
+            LauncherOrientation.LANDSCAPE -> settings.launcherTaskbarPlacementLandscape
+        }
+        return LauncherTaskbarEdge.fromToken(token)
+    }
 
     /**
      * S1904: how opaque a gadget's backdrop is drawn at rest. S1748 stored the setting and showed it in
@@ -987,6 +1014,7 @@ class LauncherHomeViewModel @Inject constructor(
      * taskbar move right after a rotation - cannot both read the same previous count.
      */
     fun persistColumns(orientation: LauncherOrientation, columns: Int) {
+        if (!_settingsLoaded.value) return
         _desktopColumns.value = columns
         viewModelScope.launch {
             columnsWriteMutex.withLock {

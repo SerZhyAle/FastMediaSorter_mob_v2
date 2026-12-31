@@ -61,7 +61,13 @@ class WearExchangeAccountRepository @Inject constructor(
         val held = store.all()
         val fresh = WearExchangeEntry(join.host, join.port, join.login, WearExchangeEntry.newDeviceId(), null)
         val previous = held.firstOrNull { it.identity == fresh.identity }
-        val candidate = (previous ?: fresh).copy(
+        // DEVICE-EXCHANGE 1.63 item KC: re-enrolling after revocation or circle participation mints a fresh identity.
+        val replaceIdentity = previous != null && (
+            store.token(previous.identity) == null ||
+                circleStore.existing(previous.deviceId)?.identity != null
+            )
+        val candidateBase = if (previous == null || replaceIdentity) fresh else previous
+        val candidate = candidateBase.copy(
             host = join.host,
             port = join.port,
             login = join.login,
@@ -74,12 +80,21 @@ class WearExchangeAccountRepository @Inject constructor(
             ?: profile
         var enrolled = candidate
         var result = client.enroll(candidate, join.pairingCode, effectiveProfile, e2e.keyFor(candidate.deviceId))
-        if (previous == null && result.isIdCollision()) {
+        if ((previous == null || replaceIdentity) && result.isIdCollision()) {
             e2e.forget(candidate.deviceId)
             enrolled = candidate.copy(deviceId = WearExchangeEntry.newDeviceId())
             result = client.enroll(enrolled, join.pairingCode, effectiveProfile, e2e.keyFor(enrolled.deviceId))
         }
         return if (result is WearExchangeEnrollResult.Enrolled) {
+            if (replaceIdentity && previous.deviceId != enrolled.deviceId) {
+                try {
+                    client.revokeDevice(enrolled, result.token, effectiveProfile.productVersion, previous.deviceId)
+                } catch (e: IOException) {
+                    Timber.i("Watch best-effort revoke of retired deviceId skipped (%s)", e.javaClass.simpleName)
+                }
+                e2e.forget(previous.deviceId)
+                circleStore.forget(previous.deviceId)
+            }
             record(
                 enrolled.copy(
                     outgoing = previous?.outgoing ?: held.none { it.outgoing },
@@ -89,7 +104,7 @@ class WearExchangeAccountRepository @Inject constructor(
             )
         } else {
             // A key lives as long as its deviceId (item DF); an id that never became an entry takes its key along.
-            if (previous == null) e2e.forget(enrolled.deviceId)
+            if (previous == null || replaceIdentity) e2e.forget(enrolled.deviceId)
             result
         }
     }

@@ -1,0 +1,37 @@
+{
+  "contract": "DIAGNOSTIC-REPORT",
+  "since": "0.17",
+  "seed": "win-suite DiagnosticReportService.ExportArchive",
+  "check": "Every validNames entry matches namePattern and no invalidNames entry does. An exported archive holds at least one of requiredAnyOf at its root and at least one session log or the product's stated absence of logs. Every marker line the product writes matches its pattern. seedEntries is informative: only requiredAnyOf binds.",
+  "namePattern": "^.+-logs(-.+)?-[0-9]{8}-[0-9]{6}\\.zip$",
+  "validNames": [
+    "SzaWindowsSuite-logs-20261227-101500.zip",
+    "SzaWindowsSuite-logs-26.1227.1015-20261227-101500.zip",
+    "fms-logs-26.1227.1015-20261227-101500.zip"
+  ],
+  "invalidNames": [
+    "fastmediasorter_logs.zip",
+    "Product-logs-2026.zip",
+    "Product-logs-20261227-101500-final.zip",
+    "Product-logs-20261227-101500.7z"
+  ],
+  "requiredAnyOf": ["environment.txt", "environment.json"],
+  "seedEntries": ["environment.txt", "diagnostic-envelope.json", "report.txt", "logs/session.log"],
+  "markers": [
+    {
+      "id": "compacted",
+      "pattern": "^\\[Diag\\] LOG COMPACTED \\| dropped_middle_bytes=[0-9]+ \\| kept_head_bytes=[0-9]+ \\| kept_tail_bytes=[0-9]+$",
+      "sample": "[Diag] LOG COMPACTED | dropped_middle_bytes=8388608 | kept_head_bytes=1048576 | kept_tail_bytes=7340032"
+    },
+    {
+      "id": "omitted",
+      "pattern": "^\\[Diag\\] LOG OMITTED \\| reason=[a-z_]+ \\| source_bytes=[0-9]+$",
+      "sample": "[Diag] LOG OMITTED | reason=archive_cap | source_bytes=20971520"
+    },
+    {
+      "id": "redaction-timeout",
+      "pattern": "^\\[Diag\\] PATH REDACTION TIMEOUT \\| dropped_line_bytes=[0-9]+$",
+      "sample": "[Diag] PATH REDACTION TIMEOUT | dropped_line_bytes=4096"
+    }
+  ]
+}

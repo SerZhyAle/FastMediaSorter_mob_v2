@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.data.remote.sftp.server
 import android.os.Build
 import androidx.annotation.RequiresApi
 import timber.log.Timber
-import java.io.IOException
 import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.channels.SeekableByteChannel
@@ -172,8 +171,13 @@ class SftpSafFileSystemProvider(
         type: Class<V>,
         vararg options: LinkOption,
     ): V? {
-        if (!type.isAssignableFrom(ReadOnlyAttributeView::class.java)) return null
-        return type.cast(ReadOnlyAttributeView { attributesOf(path) })
+        if (!type.isAssignableFrom(SafBasicAttributeView::class.java)) return null
+        return type.cast(
+            SafBasicAttributeView(
+                read = { attributesOf(path) },
+                applyModifiedTime = { time -> applyLastModifiedTime(path, time) },
+            ),
+        )
     }
 
     override fun <A : BasicFileAttributes?> readAttributes(
@@ -198,7 +202,20 @@ class SftpSafFileSystemProvider(
     }
 
     override fun setAttribute(path: Path, attribute: String, value: Any?, vararg options: LinkOption) {
-        throw UnsupportedOperationException("SAF entries accept no attribute changes")
+        val attrName = attribute.substringAfter(':', attribute)
+        if (attrName != ATTR_LAST_MODIFIED_TIME) {
+            throw UnsupportedOperationException("Attribute $attribute is not supported")
+        }
+        val fileTime = value as? FileTime
+            ?: throw IllegalArgumentException("Expected FileTime for $attribute")
+        applyLastModifiedTime(path, fileTime)
+    }
+
+    private fun applyLastModifiedTime(path: Path, lastModifiedTime: FileTime) {
+        val node = existingWritableContent(path)
+        if (!node.setLastModified(lastModifiedTime.toMillis())) {
+            throw UnsupportedOperationException(TIMESTAMPS_UNSUPPORTED)
+        }
     }
 
     private fun resolve(path: Path): SafPathResolver.Target = resolver.resolve(path.toAbsolutePath().toString())
@@ -311,6 +328,9 @@ class SftpSafFileSystemProvider(
         var complete = false
         try {
             writeContent(node, created)
+            if (node.lastModified > 0L) {
+                runCatching { created.setLastModified(node.lastModified) }
+            }
             complete = true
         } finally {
             // A partial copy must not stay behind looking like a finished file.
@@ -353,21 +373,26 @@ class SftpSafFileSystemProvider(
         override fun close() = Unit
     }
 
-    /** Timestamps and permissions do not exist on SAF, so every setter is refused. */
-    private class ReadOnlyAttributeView(
+    /** Applies modified time where the backing node supports it; other timestamps remain read-only. */
+    private class SafBasicAttributeView(
         private val read: () -> SafFileAttributes,
+        private val applyModifiedTime: (FileTime) -> Unit,
     ) : BasicFileAttributeView {
         override fun name(): String = SftpSafFileSystem.VIEW_BASIC
 
         override fun readAttributes(): BasicFileAttributes = read()
 
         override fun setTimes(lastModifiedTime: FileTime?, lastAccessTime: FileTime?, createTime: FileTime?) {
-            throw IOException("SAF entries keep their own timestamps")
+            if (lastModifiedTime != null) {
+                applyModifiedTime(lastModifiedTime)
+            }
         }
     }
 
     companion object {
         const val SCHEME = "fms-saf"
+        private const val ATTR_LAST_MODIFIED_TIME = "lastModifiedTime"
+        private const val TIMESTAMPS_UNSUPPORTED = "this shared folder does not support changing file dates"
         private const val IS_A_DIRECTORY = "is a directory"
         private const val PROVIDER_REFUSED = "the storage provider refused the operation"
         private const val STRUCTURE_ENTRY = "the server root and its shared folders cannot be changed"

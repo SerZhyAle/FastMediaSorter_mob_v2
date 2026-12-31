@@ -11,4 +11,7 @@
         <item name="android:windowSplashScreenAnimationDuration">700</item>
         <item name="android:windowSplashScreenBrandingImage">@drawable/ic_splash_branding</item>
     </style>
+
+    <!-- Android 12+ already renders the system splash screen; keep the normal window background. -->
+    <style name="Theme.FastMediaSorter.Launcher" parent="Theme.FastMediaSorter" />
 </resources>

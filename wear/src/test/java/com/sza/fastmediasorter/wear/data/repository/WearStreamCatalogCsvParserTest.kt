@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.wear.data.repository
 
+import com.sza.streams.catalog.StreamCatalogCsvParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -7,7 +8,7 @@ import org.junit.Test
 
 class WearStreamCatalogCsvParserTest {
 
-    private val parser = WearStreamCatalogCsvParser()
+    private val parser = StreamCatalogCsvParser()
 
     @Test
     fun `parse empty text returns empty list`() {

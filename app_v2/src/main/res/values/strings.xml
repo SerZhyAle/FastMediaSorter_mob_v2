@@ -620,8 +620,8 @@
     <string name="tooltip_destinations_title">Destinations</string>
     <string name="tooltip_destinations_message">Quick Sort destinations for fast file organization. Up to 30 destinations. Each has a number and color for easy identification.</string>
     <string name="tooltip_touch_zones_title">Touch Zones</string>
-    <string name="hint_touch_zone_3zone" formatted="false">Command Panel Mode\n\nLeft 20% - Previous file\nCenter 60% - Select / Actions\nRight 20% - Next file\n\nTap anywhere to dismiss</string>
-    <string name="hint_touch_zone_media">Media Playback Mode\n\nTouch zones active in upper area only.\nBottom part is reserved for player controls.\n\nTap anywhere to dismiss</string>
+    <string name="hint_touch_zone_3zone" formatted="false">How to navigate\n\nTap on the left: previous\nTap in the middle: actions\nTap on the right: next\n\nTap anywhere to close</string>
+    <string name="hint_touch_zone_media">How to navigate\n\nTap top left or right: previous or next\nBottom bar: playback controls\n\nTap anywhere to close</string>
     <string name="tooltip_touch_zones_message">9 invisible zones (3×3 grid) for gesture control in fullscreen mode. Left/Center/Right and Top/Middle/Bottom combinations trigger different actions like navigation, file operations, and panel control.</string>
     <string name="tooltip_safe_mode_title">Safe Mode</string>
     <string name="tooltip_safe_mode_message">Confirm before destructive operations. When enabled, app asks for confirmation before deleting or moving files to prevent accidental data loss.</string>
@@ -1027,8 +1027,6 @@
 
     <!-- Player Messages -->
     <string name="msg_image_edit_completed">Image edit completed</string>
-    <string name="error_image_load_failed">Could not load the image.</string>
-    <string name="error_gif_load_failed">Could not load the GIF.</string>
     <string name="msg_failed_reload_image">Could not reload the image.</string>
 
     <!-- GIF Editor -->
@@ -3251,7 +3249,7 @@
     <string name="launcher_translator_empty">Type or paste something to translate.</string>
     <string name="launcher_translator_unavailable">This language pair is not available offline.</string>
     <string name="launcher_translator_attribution">Translated by Google</string>
-    <string name="launcher_translator_direction">%1$s to %2$s</string>
+    <string name="launcher_translator_direction">%1$s -&gt; %2$s</string>
     <string name="launcher_section_widgets">Gadgets</string>
     <string name="launcher_section_resources">Resources</string>
     <string name="launcher_section_android_apps">Apps</string>
@@ -3896,7 +3894,7 @@
     <string name="shortcut_broadcast_long">Live Broadcast</string>
     <string name="tile_broadcast_label">Live Broadcast</string>
     <string name="widget_broadcast_label">Live Broadcast</string>
-    <string name="broadcast_share_send_link">Send to</string>
+    <string name="broadcast_share_send_link">Share link</string>
     <string name="broadcast_share_send_chooser_title">Send broadcast link</string>
     <string name="wear_settings_disable_animations_desc">Turn off interface animations on watch</string>
     <string name="wear_companion_summary_none">Nothing enabled</string>
@@ -4569,7 +4567,6 @@
     <string name="sort_short_date_taken_desc">Date taken ↓</string>
     <string name="sort_short_random">Random</string>
     <string name="browse_title_selected_count">%1$d selected</string>
-    <string name="browse_breadcrumb_root">Root</string>
     <string name="settings_sftp_server_failure_local_network">The server needs access to devices on your local network - allow it, then turn the server on again</string>
     <string name="error_companion_unreachable">Couldn\'t reach the shared folder on the PC. Make sure the computer is on and sharing this folder. From another network, turn on access from anywhere in Share Manager on the PC.</string>
     <string name="error_companion_channel_local_network">If the PC\'s address has changed, the app cannot find it on this Wi-Fi: access to devices on the local network is not allowed. Allow it in the app\'s permissions.</string>
@@ -4721,7 +4718,7 @@
     <string name="wear_face_slot_behavior_shortcut">Shows icon - tap opens this screen on the watch</string>
     <string name="wear_face_slot_behavior_favourites_count">Shows icon and count - tap opens Favorites</string>
     <string name="wear_face_slot_behavior_last_resource">Shows icon and name - tap opens the last resource or stream</string>
-    <string name="wear_face_slot_behavior_now_playing">Shows icon and track title - tap opens the watch app home screen</string>
+    <string name="wear_face_slot_behavior_now_playing">Shows icon and track title - tap opens the current stream or file on the watch, or the home screen when none is known</string>
     <string name="wear_face_slot_behavior_system_readout">Shows icon and live value - no tap action</string>
     <string name="wear_face_slot_behavior_next_alarm">Shows icon and alarm time - tap opens system Alarms</string>
     <string name="wear_face_slot_behavior_system_screen">Shows icon - tap opens the system clock screen</string>
@@ -5725,4 +5722,18 @@
     <string name="webview_unavailable">Web view is unavailable. Enable or update Android System WebView.</string>
     <string name="delivery_state_no_space">Not enough free space. Free up some storage and try again.</string>
     <string name="broadcast_permission_microphone_background_required">Live Broadcast needs microphone access to keep the camera on in the background</string>
+    <string name="undo_snackbar_copied_single">Copied: %1$s.</string>
+    <string name="undo_snackbar_moved_single">Moved: %1$s.</string>
+    <string name="undo_snackbar_deleted_single">Deleted: %1$s.</string>
+    <string name="undo_snackbar_renamed_single">Renamed: %1$s.</string>
+    <string name="filter_show_system_folders">Show system folders</string>
+    <string name="launcher_reset_scroll_more_hint">Scroll down to see preview</string>
+    <string name="launcher_gadget_speed_tap_to_enable">Tap to enable GPS</string>
+    <string name="transfer_dates_not_kept_remote">File dates were not kept - the remote server does not support setting file times.</string>
+    <string name="transfer_dates_not_kept_local">File dates were not kept - Android storage does not allow changing them here.</string>
+    <string name="log_review_entry_omitted">Omitted due to size or redaction limit</string>
+    <string name="broadcast_prepared_share_password_note">Send the password separately from the link</string>
+    <string name="broadcast_prepared_share_password_copy_cd">Copy password</string>
+    <string name="broadcast_prepared_share_link_copied">Link copied</string>
+    <string name="widget_broadcast_description">Start a live broadcast with the camera or audio from the home screen</string>
 </resources>

@@ -184,6 +184,7 @@ object ExchangeAttachPlanner {
         credentialsId: String,
         entryHost: String?,
         deviceName: String? = null,
+        restoreAvailable: Boolean = false,
     ): MediaResource? {
         val otherServers = bound.altAccessPaths.filter { alt ->
             val tunnel = SftpTunnelAddress.parse(alt.host)
@@ -195,6 +196,7 @@ object ExchangeAttachPlanner {
             hostKeyFingerprint = access.pin,
             altAccessPaths = access.altPaths + otherServers,
             exchangeDeviceName = deviceName?.takeIf { it.isNotBlank() } ?: bound.exchangeDeviceName,
+            isAvailable = if (restoreAvailable && !bound.isAvailable) true else bound.isAvailable,
         )
         return updated.takeIf { it != bound }
     }
@@ -209,20 +211,41 @@ object ExchangeAttachPlanner {
      * entry takes only the tunnel, because its own entry keeps the binding. Name, read-only and every user setting
      * stay. Null when nothing it stores changes.
      */
-    fun joined(existing: MediaResource, item: ExchangeListedResource, access: Access): MediaResource? {
+    fun joined(
+        existing: MediaResource,
+        item: ExchangeListedResource,
+        access: Access,
+        credentialsId: String? = null,
+        rebindGone: Boolean = false,
+    ): MediaResource? {
         val unbound = existing.exchangeAccount == null
-        val offered = if (unbound) {
-            access.credentialHosts
+        val updated = if (!unbound && rebindGone) {
+            val primary = endpointOf(access.path)
+            existing.copy(
+                path = access.path,
+                credentialsId = credentialsId ?: existing.credentialsId,
+                hostKeyFingerprint = access.pin,
+                altAccessPaths = (existing.altAccessPaths + access.altPaths).distinct().filterNot { it == primary },
+                exchangeAccount = item.sourceKey,
+                exchangeResourceId = item.record.resourceId,
+                exchangeDeviceName = item.deviceName?.takeIf { it.isNotBlank() } ?: existing.exchangeDeviceName,
+                isAvailable = if (item.online) true else existing.isAvailable,
+            )
         } else {
-            access.credentialHosts.filter { SftpTunnelAddress.isTunnel(it.host) }
+            val offered = if (unbound) {
+                access.credentialHosts
+            } else {
+                access.credentialHosts.filter { SftpTunnelAddress.isTunnel(it.host) }
+            }
+            val primary = endpointOf(existing.path)
+            existing.copy(
+                altAccessPaths = (existing.altAccessPaths + offered).distinct().filterNot { it == primary },
+                exchangeAccount = if (unbound) item.sourceKey else existing.exchangeAccount,
+                exchangeResourceId = if (unbound) item.record.resourceId else existing.exchangeResourceId,
+                exchangeDeviceName = existing.exchangeDeviceName ?: item.deviceName?.takeIf { it.isNotBlank() },
+                isAvailable = if (item.online && !existing.isAvailable) true else existing.isAvailable,
+            )
         }
-        val primary = endpointOf(existing.path)
-        val updated = existing.copy(
-            altAccessPaths = (existing.altAccessPaths + offered).distinct().filterNot { it == primary },
-            exchangeAccount = if (unbound) item.sourceKey else existing.exchangeAccount,
-            exchangeResourceId = if (unbound) item.record.resourceId else existing.exchangeResourceId,
-            exchangeDeviceName = existing.exchangeDeviceName ?: item.deviceName?.takeIf { it.isNotBlank() },
-        )
         return updated.takeIf { it != existing }
     }
 

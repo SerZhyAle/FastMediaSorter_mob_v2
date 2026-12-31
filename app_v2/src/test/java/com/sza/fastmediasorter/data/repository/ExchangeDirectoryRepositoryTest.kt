@@ -11,8 +11,10 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeDirectoryListing
 import com.sza.fastmediasorter.domain.model.SftpRendezvousBroadcast
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -37,6 +39,7 @@ class ExchangeDirectoryRepositoryTest {
         val entry = sampleEntry()
         val accounts = mockk<DeviceExchangeAccountRepository> {
             every { entries } returns MutableStateFlow(listOf(entry))
+            coEvery { recordAnswered(any()) } just Runs
         }
         val directory = sampleDirectory("b1", "LAB CLOCK")
         val watcher = mockk<DeviceExchangeDirectoryWatcher> {
@@ -178,6 +181,7 @@ class ExchangeDirectoryRepositoryTest {
         val entry = sampleEntry()
         val accounts = mockk<DeviceExchangeAccountRepository> {
             every { entries } returns MutableStateFlow(listOf(entry))
+            coEvery { recordAnswered(any()) } just Runs
         }
         val watcher = mockk<DeviceExchangeDirectoryWatcher> {
             every { watch(entry) } returns flow { throw DeviceExchangeNotEnrolledException() }
@@ -217,6 +221,7 @@ class ExchangeDirectoryRepositoryTest {
         val entry = sampleEntry()
         val accounts = mockk<DeviceExchangeAccountRepository> {
             every { entries } returns MutableStateFlow(listOf(entry))
+            coEvery { recordAnswered(any()) } just Runs
         }
         val directory = sampleDirectory("b1", "LAB CLOCK")
         val watcher = mockk<DeviceExchangeDirectoryWatcher> {

@@ -74,8 +74,9 @@ internal suspend fun VideoPlayerManager.playLocalVideoInternal(path: String, pla
         Timber.d("VideoPlayerManager: File exists and readable: ${file.name}, size=${fileCheck.third} bytes")
     }
 
-    if ((normalizedPath.endsWith(".m2ts", ignoreCase = true) || normalizedPath.endsWith(".m2t", ignoreCase = true))
-        && !normalizedPath.startsWith("content://")) {
+    val isTsCandidate =
+        NetworkPlaybackContainerHint.fromPath(normalizedPath) == NetworkPlaybackContainerHint.M2TS_TS_CANDIDATE
+    if (isTsCandidate && !normalizedPath.startsWith("content://")) {
         val format = withContext(Dispatchers.IO) {
             try {
                 FileInputStream(normalizedPath).use { fis ->

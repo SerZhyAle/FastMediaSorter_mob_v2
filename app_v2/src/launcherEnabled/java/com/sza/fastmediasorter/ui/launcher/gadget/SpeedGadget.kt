@@ -20,6 +20,8 @@ import com.sza.fastmediasorter.domain.unit.UnitSystemProvider
 import com.sza.fastmediasorter.domain.usecase.sensors.ObserveMotionUseCase
 import dagger.Lazy
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
@@ -52,6 +54,7 @@ class SpeedGadget @Inject constructor(
     override fun createView(container: FrameLayout, host: LauncherGadgetHost, param: String?): View =
         SpeedGadgetView(
             container.context,
+            host,
             observeMotion.get(),
             quantityFormatter.get(),
             unitSystemProvider.get(),
@@ -60,33 +63,50 @@ class SpeedGadget @Inject constructor(
 
 private class SpeedGadgetView(
     context: Context,
+    private val host: LauncherGadgetHost,
     private val observeMotion: ObserveMotionUseCase,
     private val quantityFormatter: QuantityFormatter,
     private val unitSystemProvider: UnitSystemProvider,
 ) : LauncherGadgetView(context) {
 
     private val binding = GadgetLauncherSpeedBinding.inflate(LayoutInflater.from(context), this)
+    private val permissionChecks = MutableStateFlow(0)
+
+    init {
+        isFocusable = true
+        isClickable = true
+        foreground = ContextCompat.getDrawable(context, R.drawable.focus_button_background)
+        setOnClickListener {
+            if (!hasLocationPermission()) {
+                host.requestSensorPermission(LauncherGadgetRegistry.KEY_SPEED) {
+                    permissionChecks.value += 1
+                }
+            }
+        }
+    }
 
     /**
-     * A refused grant is a state, not an error: the tile stays on the desktop saying why it is idle.
-     * The location flow is not started without the grant because `MotionReadingSource` requires its
-     * caller to have checked one.
+     * A refused grant is a state, not an error: the tile stays on the desktop offering a tap to
+     * enable GPS. The location flow is not started without the grant because `MotionReadingSource`
+     * requires its caller to have checked one.
      */
     override suspend fun CoroutineScope.onActive() {
-        if (!hasLocationPermission()) {
-            showMessage(R.string.launcher_gadget_sensor_no_permission)
-            return
-        }
-        showMessage(R.string.launcher_gadget_sensor_no_fix)
-        // S2795: the setting is folded into the same stream as the reading, so flipping the unit system
-        // redraws the tile at once instead of waiting for the next position fix, which may be minutes away.
-        combine(observeMotion(), unitSystemProvider.current) { reading, system ->
-            reading.speedKmh to system
-        }.collect { (speedKmh, system) ->
-            if (speedKmh == null) {
-                showMessage(R.string.launcher_gadget_sensor_no_fix)
-            } else {
-                showSpeed(speedKmh, system)
+        permissionChecks.collectLatest {
+            if (!hasLocationPermission()) {
+                showMessage(R.string.launcher_gadget_speed_tap_to_enable)
+                return@collectLatest
+            }
+            showMessage(R.string.launcher_gadget_sensor_no_fix)
+            // S2795: the setting is folded into the same stream as the reading, so flipping the unit system
+            // redraws the tile at once instead of waiting for the next position fix, which may be minutes away.
+            combine(observeMotion(), unitSystemProvider.current) { reading, system ->
+                reading.speedKmh to system
+            }.collect { (speedKmh, system) ->
+                if (speedKmh == null) {
+                    showMessage(R.string.launcher_gadget_sensor_no_fix)
+                } else {
+                    showSpeed(speedKmh, system)
+                }
             }
         }
     }

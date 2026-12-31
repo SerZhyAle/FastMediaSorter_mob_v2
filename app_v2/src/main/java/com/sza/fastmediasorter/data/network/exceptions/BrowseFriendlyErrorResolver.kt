@@ -69,6 +69,12 @@ object BrowseFriendlyErrorResolver {
         SftpOperationFailure.fromThrowable(throwable).category == SftpFailureCategory.NOT_FOUND
 
     /**
+     * True when Android's local-network permission blocked the request.
+     */
+    fun isLocalNetworkPermissionDenied(throwable: Throwable): Boolean =
+        throwable is LocalNetworkPermissionDeniedException
+
+    /**
      * True when the protected SFTP root refused its stored PIN.
      */
     fun isPinRefused(throwable: Throwable): Boolean =
@@ -84,6 +90,7 @@ object BrowseFriendlyErrorResolver {
         // status is locale-independent unlike the server's text (Windows OpenSSH sends "cannot
         // find the file specified", which no message rule below matches).
         throwable is WifiRequiredException -> R.string.error_wifi_required_smb
+        throwable is LocalNetworkPermissionDeniedException -> R.string.perm_rationale_access_local_network
         throwable is NetworkInvalidResourceException -> R.string.error_resource_invalid_record
         throwable is FolderUnavailableException -> R.string.error_folder_unavailable
         throwable is ScanTimeoutException -> R.string.error_scan_timeout

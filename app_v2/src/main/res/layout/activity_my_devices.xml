@@ -72,7 +72,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnMyDevicesAdd"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Tonal"
+                        style="@style/Widget.FastMediaSorter.Button.Filled"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:clickable="true"
@@ -132,6 +132,44 @@
                             android:focusable="true"
                             android:minHeight="@dimen/touch_target_min_height"
                             android:text="@string/link_screen" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- FMSAND-6105: dropped-out circle notice offering to link this device again -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMyDevicesDroppedOut"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/margin_medium"
+                    android:layout_marginVertical="@dimen/margin_small"
+                    android:visibility="gone"
+                    app:cardCornerRadius="@dimen/card_corner_radius">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/margin_medium">
+
+                        <TextView
+                            android:id="@+id/textMyDevicesDroppedOut"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/my_devices_dropped_out"
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnMyDevicesRelink"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Tonal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:minHeight="@dimen/touch_target_min_height"
+                            android:nextFocusDown="@id/rvLinkedDevices"
+                            android:nextFocusUp="@id/btnMyDevicesAdd"
+                            android:text="@string/my_devices_relink" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -209,6 +247,70 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <!-- FMSAND-6124: loading and error-with-retry states before empty state -->
+                <LinearLayout
+                    android:id="@+id/layoutMyDevicesLoading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/margin_medium"
+                    android:visibility="gone">
+
+                    <ProgressBar
+                        android:id="@+id/progressMyDevicesLoading"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:indeterminate="true" />
+
+                    <TextView
+                        android:id="@+id/textMyDevicesLoading"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/margin_small"
+                        android:text="@string/my_devices_reading"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMyDevicesError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/margin_medium"
+                    android:layout_marginVertical="@dimen/margin_small"
+                    android:visibility="gone"
+                    app:cardCornerRadius="@dimen/card_corner_radius">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/margin_medium">
+
+                        <TextView
+                            android:id="@+id/textMyDevicesError"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/my_devices_load_failed"
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnMyDevicesRetry"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Tonal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:minHeight="@dimen/touch_target_min_height"
+                            android:nextFocusDown="@id/layoutMyDevicesDetailsToggle"
+                            android:nextFocusUp="@id/btnMyDevicesAdd"
+                            android:text="@string/my_devices_try_again" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <!-- FMSAND-6072: linked devices empty state + RecyclerView -->
                 <TextView
                     android:id="@+id/textMyDevicesEmpty"
@@ -227,41 +329,101 @@
                     android:clipToPadding="false"
                     android:focusable="true"
                     android:nestedScrollingEnabled="false"
-                    android:nextFocusDown="@id/cardMyDevicesLog"
+                    android:nextFocusDown="@id/layoutMyDevicesDetailsToggle"
                     android:nextFocusUp="@id/btnMyDevicesAdd"
                     android:visibility="gone" />
 
-                <!-- FMSAND-6072: P16 Recent requests (T5 without Clear) -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardMyDevicesLog"
+                <!-- FMSAND-6135: shared collapsed disclosure for old records and recent requests -->
+                <LinearLayout
+                    android:id="@+id/layoutMyDevicesDetailsSection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/margin_medium"
-                    android:layout_marginVertical="@dimen/margin_small"
-                    app:cardCornerRadius="@dimen/card_corner_radius">
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
                     <LinearLayout
+                        android:id="@+id/layoutMyDevicesDetailsToggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/margin_medium"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/touch_target_min_height"
+                        android:nextFocusUp="@id/rvLinkedDevices"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/margin_small">
+
+                        <TextView
+                            android:id="@+id/textMyDevicesDetailsTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/my_devices_details"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        <ImageView
+                            android:id="@+id/iconMyDevicesDetailsChevron"
+                            android:layout_width="@dimen/icon_tier_24"
+                            android:layout_height="@dimen/icon_tier_24"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_expand_more"
+                            app:tint="?attr/colorOnSurfaceVariant" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layoutMyDevicesDetailsContent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="@dimen/margin_medium">
+                        android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/textMyDevicesLogTitle"
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvOldLinkedDevices"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:accessibilityHeading="true"
-                            android:text="@string/my_devices_log"
-                            android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
+                            android:clipToPadding="false"
+                            android:focusable="true"
+                            android:nestedScrollingEnabled="false"
+                            android:visibility="gone" />
 
-                        <LinearLayout
-                            android:id="@+id/containerMyDevicesLogRows"
+                        <!-- FMSAND-6072: P16 Recent requests (T5 without Clear) -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardMyDevicesLog"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/margin_small"
-                            android:orientation="vertical" />
+                            android:layout_marginHorizontal="@dimen/margin_medium"
+                            android:layout_marginVertical="@dimen/margin_small"
+                            app:cardCornerRadius="@dimen/card_corner_radius">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="@dimen/margin_medium">
+
+                                <TextView
+                                    android:id="@+id/textMyDevicesLogTitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:accessibilityHeading="true"
+                                    android:text="@string/my_devices_log"
+                                    android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
+
+                                <LinearLayout
+                                    android:id="@+id/containerMyDevicesLogRows"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/margin_small"
+                                    android:orientation="vertical" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardExchangeSignInReady"
@@ -385,7 +547,6 @@
                     android:focusable="true"
                     android:nestedScrollingEnabled="false"
                     android:nextFocusDown="@id/btnExchangeAddServer"
-                    android:nextFocusUp="@id/cardMyDevicesLog"
                     android:paddingVertical="@dimen/margin_small" />
 
                 <!-- S4240: contract DEVICE-EXCHANGE 27 item DE - what the server sees, in these words wherever it is described. -->

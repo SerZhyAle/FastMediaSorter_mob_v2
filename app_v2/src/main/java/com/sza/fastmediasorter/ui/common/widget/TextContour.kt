@@ -6,6 +6,7 @@ import android.util.AttributeSet
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.use
+import androidx.core.graphics.ColorUtils
 import com.sza.fastmediasorter.R
 
 /**
@@ -18,10 +19,15 @@ import com.sza.fastmediasorter.R
  * a view's `invalidate()` override can swallow the redraw that swap would otherwise trigger.
  */
 internal class TextContour(
-    val color: Int,
+    private val explicitColor: Int?,
+    private val darkStrokeColor: Int,
+    private val lightStrokeColor: Int,
     private val widthPx: Float,
     private val scale: Float,
 ) {
+
+    val color: Int
+        get() = explicitColor ?: darkStrokeColor
 
     var isDrawing = false
         private set
@@ -37,6 +43,10 @@ internal class TextContour(
     fun strokeWidth(textSize: Float): Float =
         if (scale > 0f) (textSize * scale).coerceAtLeast(widthPx) else widthPx
 
+    // Dark ink in light themes needs a light halo rather than a dark outline that smudges glyphs.
+    internal fun resolveStrokeColor(fillColor: Int): Int =
+        resolveStrokeColorFor(fillColor, explicitColor, darkStrokeColor, lightStrokeColor)
+
     /**
      * Draws [view] twice through [superDraw] - a contour stroke pass, then the normal fill on top -
      * or once when the contour is off. The fill colours are restored before the second pass, so the
@@ -50,10 +60,14 @@ internal class TextContour(
         }
         isDrawing = true
         val fillColors = view.textColors
+        val strokeColor = resolveStrokeColor(view.currentTextColor)
+        val prevJoin = view.paint.strokeJoin
         view.paint.style = Paint.Style.STROKE
         view.paint.strokeWidth = stroke
-        view.setTextColor(color)
+        view.paint.strokeJoin = Paint.Join.ROUND
+        view.setTextColor(strokeColor)
         superDraw()
+        view.paint.strokeJoin = prevJoin
         view.paint.style = Paint.Style.FILL
         view.setTextColor(fillColors)
         superDraw()
@@ -61,16 +75,33 @@ internal class TextContour(
     }
 
     companion object {
+        const val DARK_TEXT_LUMINANCE_THRESHOLD = 0.35
+
+        fun resolveStrokeColorFor(
+            fillColor: Int,
+            explicitColor: Int?,
+            darkStrokeColor: Int,
+            lightStrokeColor: Int,
+        ): Int = when {
+            explicitColor != null -> explicitColor
+            ColorUtils.calculateLuminance(fillColor) < DARK_TEXT_LUMINANCE_THRESHOLD -> lightStrokeColor
+            else -> darkStrokeColor
+        }
+
         fun read(context: Context, attrs: AttributeSet?, defStyleAttr: Int): TextContour {
-            var color = ContextCompat.getColor(context, R.color.outline_text_stroke)
+            val darkStrokeColor = ContextCompat.getColor(context, R.color.outline_text_stroke)
+            val lightStrokeColor = ContextCompat.getColor(context, R.color.outline_text_stroke_on_light)
+            var explicitColor: Int? = null
             var widthPx = context.resources.getDimension(R.dimen.outline_text_stroke_width)
             var scale = 0f
             context.obtainStyledAttributes(attrs, R.styleable.OutlinedTextView, defStyleAttr, 0).use { ta ->
-                color = ta.getColor(R.styleable.OutlinedTextView_otv_outlineColor, color)
+                if (ta.hasValue(R.styleable.OutlinedTextView_otv_outlineColor)) {
+                    explicitColor = ta.getColor(R.styleable.OutlinedTextView_otv_outlineColor, darkStrokeColor)
+                }
                 widthPx = ta.getDimension(R.styleable.OutlinedTextView_otv_outlineWidth, widthPx)
                 scale = ta.getFloat(R.styleable.OutlinedTextView_otv_outlineScale, scale)
             }
-            return TextContour(color, widthPx, scale)
+            return TextContour(explicitColor, darkStrokeColor, lightStrokeColor, widthPx, scale)
         }
     }
 }

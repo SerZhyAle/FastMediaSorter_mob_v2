@@ -195,10 +195,11 @@ class ExchangeCastCoordinator internal constructor(
             combine(accounts.entries, holdStreams) { entries, on -> entries to on }
                 .distinctUntilChanged()
                 .collect { (entries, on) ->
-                    producibleEntryKeys = entries.filter { it.mayProduce }.mapTo(HashSet()) { it.identity }
-                    val outgoing = if (on) entries.firstOrNull { it.outgoing } else null
+                    val liveEntries = entries.filter(DeviceExchangeAccountEntry::isLive)
+                    producibleEntryKeys = liveEntries.filter { it.mayProduce }.mapTo(HashSet()) { it.identity }
+                    val outgoing = if (on) liveEntries.firstOrNull { it.outgoing } else null
                     val nonOutgoing = if (on) {
-                        entries
+                        liveEntries
                             .filter { entry ->
                                 !entry.outgoing && (outgoing == null || entry.deviceId != outgoing.deviceId)
                             }

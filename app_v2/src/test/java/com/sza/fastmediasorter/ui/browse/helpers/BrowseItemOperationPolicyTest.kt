@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.browse.helpers
 
+import com.sza.fastmediasorter.domain.model.FileAttributes
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import org.junit.Assert.assertFalse
@@ -77,6 +78,42 @@ class BrowseItemOperationPolicyTest {
                 "file should support $operation",
                 BrowseItemOperationPolicy.supports(operation, file),
             )
+        }
+    }
+
+    @Test
+    fun `system folder refuses move, rename, and delete while keeping select, copy, and reorder`() {
+        val byName = folder.copy(name = "\$Recycle.Bin", path = "smb://host/c/\$Recycle.Bin")
+        val byAttr = folder.copy(
+            name = "HiddenDir",
+            path = "smb://host/c/HiddenDir",
+            attributes = FileAttributes(system = true, hidden = true),
+        )
+        val allowed = listOf(BrowseItemOperation.SELECT, BrowseItemOperation.COPY, BrowseItemOperation.REORDER)
+        val refused = listOf(
+            BrowseItemOperation.MOVE,
+            BrowseItemOperation.RENAME,
+            BrowseItemOperation.DELETE,
+            BrowseItemOperation.FAVORITE,
+            BrowseItemOperation.OPEN_IN_PLAYER,
+            BrowseItemOperation.SEND_TO,
+            BrowseItemOperation.INFO,
+            BrowseItemOperation.EXTRACT_ARCHIVE,
+        )
+
+        listOf(byName, byAttr).forEach { systemDir ->
+            allowed.forEach { op ->
+                assertTrue(
+                    "system folder ${systemDir.name} should support $op",
+                    BrowseItemOperationPolicy.supports(op, systemDir),
+                )
+            }
+            refused.forEach { op ->
+                assertFalse(
+                    "system folder ${systemDir.name} should refuse $op",
+                    BrowseItemOperationPolicy.supports(op, systemDir),
+                )
+            }
         }
     }
 }

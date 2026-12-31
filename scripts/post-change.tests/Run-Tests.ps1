@@ -9,6 +9,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Remove-FmsFileDoItem -Value Remove-Item }
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
@@ -825,5 +827,126 @@ if ($facadeText -notmatch 'Read-DetektFixVerdict \$detektFixVerdictPath' -or $fa
     throw 'S5228: post-change.ps1 no longer reads the fix verdict through the library, or claims by literal that nothing was written.'
 }
 Remove-FmsFileDoItem -Path $barrierDir -Permanent -IgnoreErrors
+
+# --- FMSAND-6122: hermetic tests for post-change-code-lock-release.ps1 (CANONR-1471) ------------
+$lockReleaseDir = Join-Path $repoRoot 'temp/FMSAND-6122/lock-release-tests'
+Remove-FmsFileDoItem -Path $lockReleaseDir -Permanent -IgnoreErrors
+New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $lockReleaseDir 'scripts/utils') | Out-Null
+$realAgentLock = Join-Path $repoRoot 'scripts/utils/agent-lock.ps1'
+$realReleaseLib = Join-Path $repoRoot 'scripts/quality/lib/post-change-code-lock-release.ps1'
+@"
+. '$realAgentLock'
+function Get-AgentSessionId { return `$script:mockSession }
+function Get-AgentLockLegacyName {
+    param([string]`$Name)
+    if (`$Name -like 'Code.*') { return 'Code' }
+    return `$null
+}
+function Resolve-AgentLockDomains {
+    param([string]`$Name)
+    if (`$Name -eq 'Code') { return @('Code.Phone', 'Code.Wear', 'Code.Scripts') }
+    return @(`$Name)
+}
+function Resolve-CodeDomainsForPaths {
+    param([string[]]`$Path)
+    return @(`$script:mockDerivedDomains)
+}
+function Get-AgentLockStatus {
+    param([string]`$Name)
+    if (`$script:mockLocks.ContainsKey(`$Name)) {
+        `$entry = `$script:mockLocks[`$Name]
+        return [pscustomobject]@{
+            Exists = `$true; Stale = [bool]`$entry.Stale
+            SessionId = [string]`$entry.SessionId; Reason = [string]`$entry.Reason
+            Path = "mock://`$Name"
+        }
+    }
+    return [pscustomobject]@{ Exists = `$false; Stale = `$false; SessionId = ''; Reason = ''; Path = "mock://`$Name" }
+}
+function Exit-AgentLockDomain {
+    param([string]`$Name, [string]`$Reason = '')
+    if (-not `$script:mockLocks.ContainsKey(`$Name)) { return }
+    `$entry = `$script:mockLocks[`$Name]
+    `$sameSession = [string]`$entry.SessionId -eq `$script:mockSession
+    `$sameReason = Test-AgentLockSameReason -Reason `$Reason -OtherReason `$entry.Reason
+    if (`$entry.Stale -or (`$sameSession -and `$sameReason)) {
+        `$null = `$script:mockLocks.Remove(`$Name)
+    }
+}
+function Send-AgentChatMessage { param(`$Kind, `$Domains, `$Note) return `$null }
+"@ | Set-FmsFileDoContent -LiteralPath (Join-Path $lockReleaseDir 'scripts/utils/agent-lock.ps1') -Encoding utf8
+
+$lockReleaseHarness = Join-Path $lockReleaseDir 'harness.ps1'
+@"
+param([string]`$Case)
+Set-StrictMode -Version Latest
+`$ErrorActionPreference = 'Stop'
+`$root = '$lockReleaseDir'
+`$changedFiles = @('scripts/a.ps1')
+`$deletedFiles = @()
+`$script:mockSession = 'sess-1'
+`$script:mockDerivedDomains = @('Code.Scripts')
+`$script:mockLocks = @{}
+`$LockReason = ''
+`$Target = ''
+switch (`$Case) {
+    'explicit' {
+        `$LockReason = 'FMSAND-6122: edit'
+        `$Target = 'FMSAND-6122'
+        `$script:mockLocks['Code.Scripts'] = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6122: edit'; Stale = `$false }
+        `$script:mockLocks['Code.Phone']   = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6130: sibling'; Stale = `$false }
+    }
+    'target-two-reasons' {
+        `$Target = 'FMSAND-6122'
+        `$script:mockLocks['Code.Scripts'] = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6122: edit'; Stale = `$false }
+        `$script:mockLocks['Code.Phone']   = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6130: sibling'; Stale = `$false }
+    }
+    'sole-sibling-phone' {
+        `$Target = 'FMSAND-6122'
+        `$script:mockLocks['Code.Phone'] = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6130: sibling'; Stale = `$false }
+    }
+    'sole-sibling-scripts' {
+        `$Target = 'FMSAND-6122'
+        `$script:mockLocks['Code.Scripts'] = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6130: sibling'; Stale = `$false }
+    }
+    'ambiguous-target' {
+        `$Target = 'FMSAND-6122'
+        `$script:mockLocks['Code.Scripts'] = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6122 phase 1'; Stale = `$false }
+        `$script:mockLocks['Code.Phone']   = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6122 phase 2'; Stale = `$false }
+    }
+    'single-reason-multi-domain' {
+        `$Target = 'FMSAND-6122'
+        `$script:mockLocks['Code.Scripts'] = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6122: edit'; Stale = `$false }
+        `$script:mockLocks['Code.Phone']   = @{ SessionId = 'sess-1'; Reason = 'FMSAND-6122: edit'; Stale = `$false }
+    }
+}
+. '$realReleaseLib'
+Exit-AcquiredCodeDomains
+`$remaining = @(`$script:mockLocks.Keys | Sort-Object) -join ','
+Write-Output "REMAINING=`$remaining"
+"@ | Set-FmsFileDoContent -LiteralPath $lockReleaseHarness -Encoding utf8
+
+function Assert-LockReleaseCase([string]$Case, [string]$ExpectedRemaining, [string]$MustContain = '') {
+    $out = @(& pwsh -NoProfile -File $lockReleaseHarness -Case $Case 6>&1 2>$null | ForEach-Object { "$_" })
+    if ($LASTEXITCODE -ne 0) {
+        throw "FMSAND-6122 lock-release '$Case': expected exit 0, got $LASTEXITCODE. Output: $($out -join ' | ')"
+    }
+    $text = $out -join "`n"
+    $remLine = @($out | Where-Object { $_ -like 'REMAINING=*' }) | Select-Object -Last 1
+    if ($remLine -ne "REMAINING=$ExpectedRemaining") {
+        throw "FMSAND-6122 lock-release '$Case': expected 'REMAINING=$ExpectedRemaining', got '$remLine'. Output: $text"
+    }
+    if ($MustContain -and $text -notmatch $MustContain) {
+        throw "FMSAND-6122 lock-release '$Case': output missing /$MustContain/. Output: $text"
+    }
+}
+
+Assert-LockReleaseCase 'explicit' 'Code.Phone'
+Assert-LockReleaseCase 'target-two-reasons' 'Code.Phone'
+Assert-LockReleaseCase 'sole-sibling-phone' 'Code.Phone'
+Assert-LockReleaseCase 'sole-sibling-scripts' 'Code.Scripts'
+Assert-LockReleaseCase 'ambiguous-target' 'Code.Phone,Code.Scripts' 'exit-code-lock\.ps1.*-Reason'
+Assert-LockReleaseCase 'single-reason-multi-domain' ''
+Remove-FmsFileDoItem -Path $lockReleaseDir -Permanent -IgnoreErrors
 
 Write-Output "post-change tests: PASS ($($labels.Count) routed labels with hints)"

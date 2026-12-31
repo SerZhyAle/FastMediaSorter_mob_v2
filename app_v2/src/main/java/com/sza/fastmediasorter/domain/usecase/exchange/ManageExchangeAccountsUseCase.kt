@@ -67,6 +67,7 @@ class ManageExchangeAccountsUseCase @Inject constructor(
      * Enrolls with a password or a pairing code; [acceptedPin] is the leaf the user accepted after a
      * [DeviceExchangeEnrollResult.CertificateUntrusted] answer, null on the first attempt (amendment D).
      */
+    @Suppress("LongParameterList")
     suspend fun signIn(
         endpoint: ExchangeEndpoint,
         login: String,
@@ -75,14 +76,29 @@ class ManageExchangeAccountsUseCase @Inject constructor(
         acceptedPin: String?,
         pinFromString: Boolean = false,
         deviceName: String? = null,
+        fixedDeviceId: String? = null,
+        forceFreshIdentity: Boolean = false,
     ): DeviceExchangeEnrollResult {
         val credential = if (pairingCode) {
             DeviceExchangeCredential.PairingCode(secret)
         } else {
             DeviceExchangeCredential.Password(secret)
         }
-        return accounts.enroll(endpoint, login, acceptedPin, credential, enrollment(deviceName), pinFromString)
+        return accounts.enroll(
+            endpoint = endpoint,
+            login = login,
+            pin = acceptedPin,
+            credential = credential,
+            enrollment = enrollment(deviceName),
+            pinFromString = pinFromString,
+            fixedDeviceId = fixedDeviceId,
+            forceFreshIdentity = forceFreshIdentity,
+        )
     }
+
+    /** Mints a fresh `(deviceId, e2eKey)` for an explicit circle re-join (`DEVICE-EXCHANGE` 1.63 item `KC`). */
+    suspend fun rotateIdentityForRejoin(entry: DeviceExchangeAccountEntry): DeviceExchangeAccountEntry? =
+        accounts.rotateIdentityForRejoin(entry, enrollment())
 
     /**
      * Creates the account [login] with [password] and an invitation (19 item AQ): the one-time [invitation] of an

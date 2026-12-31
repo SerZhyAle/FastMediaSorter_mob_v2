@@ -179,7 +179,7 @@ class NetworkCredentialsRepositoryImpl @Inject constructor(
 
     override suspend fun insert(credentials: NetworkCredentialsEntity): Long {
         warnIfEmptyShareName(credentials, op = "insert")
-        val rowId = dao.insert(credentials)
+        val rowId = dao.insert(encryptPlaintextSshKey(credentials))
         invalidateShareCache()
         return rowId
     }
@@ -264,8 +264,17 @@ class NetworkCredentialsRepositoryImpl @Inject constructor(
 
     override suspend fun update(credentials: NetworkCredentialsEntity) {
         warnIfEmptyShareName(credentials, op = "update")
-        dao.update(credentials)
+        dao.update(encryptPlaintextSshKey(credentials))
         invalidateShareCache()
+    }
+
+    private fun encryptPlaintextSshKey(credentials: NetworkCredentialsEntity): NetworkCredentialsEntity {
+        val migrated = NetworkCredentialsEntity.encryptSshPrivateKeyIfPlaintext(credentials.sshPrivateKey)
+        return if (migrated == credentials.sshPrivateKey) {
+            credentials
+        } else {
+            credentials.copy(sshPrivateKey = migrated)
+        }
     }
 
     override suspend fun delete(credentials: NetworkCredentialsEntity) {

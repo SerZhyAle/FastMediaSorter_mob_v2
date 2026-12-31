@@ -434,6 +434,7 @@
     <!-- S1173: shared contour colour for OutlinedTextView/OutlinedImageView. Theme-independent on
          purpose - the contour has to hold against an arbitrary photo, not against a theme surface. -->
     <color name="outline_text_stroke">#CC000000</color>
+    <color name="outline_text_stroke_on_light">#E6FFFFFF</color>
     <!-- S0753: zoom-slider inactive track, semi-transparent white. -->
     <color name="camera_capture_slider_inactive">#66FFFFFF</color>
     <!-- S1189: zoom preset pills. The native bounds (the device's own optical minimum and maximum,
@@ -541,6 +542,13 @@
          which continues that window because the platform one cannot draw live text. Two literals
          would be two things free to drift apart into a visible seam at the handover. -->
     <color name="splash_background">#F5F5F5</color>
+    <color name="player_transfer_bar_bg">#E620242A</color>
+    <color name="player_transfer_bar_action">#FF90CAF9</color>
+    <color name="player_first_run_hint_scrim">#CC000000</color>
+    <color name="player_first_run_hint_card_bg">#F01A1D24</color>
+    <color name="player_hint_diagram_surface">#33FFFFFF</color>
+    <color name="player_hint_diagram_accent">#4D90CAF9</color>
+    <color name="player_hint_diagram_controls">#661E293B</color>
     <!-- S0997: splash-screen center content (app logo + wordmark) - dark on the light splash background, light in night mode. -->
     <color name="splash_content">#FF37474F</color>
     <!-- S1706: splash slogan - deeper than the logo blue to stay readable on the light splash background. -->

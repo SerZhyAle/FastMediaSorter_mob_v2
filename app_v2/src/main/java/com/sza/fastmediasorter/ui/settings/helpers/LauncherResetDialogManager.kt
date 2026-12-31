@@ -1,6 +1,11 @@
 package com.sza.fastmediasorter.ui.settings.helpers
 
+import android.content.res.Configuration
+import android.view.View
+import android.widget.ScrollView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -10,6 +15,7 @@ import com.sza.fastmediasorter.core.launcher.LauncherMeasuredGrid
 import com.sza.fastmediasorter.databinding.DialogLauncherResetConfirmBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.DeviceProfileType
+import com.sza.fastmediasorter.domain.model.launcher.LauncherSettings
 import com.sza.fastmediasorter.domain.usecase.launcher.SeedLauncherDesktopUseCase
 import com.sza.fastmediasorter.ui.common.DeviceProfileUi
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
@@ -18,6 +24,124 @@ import com.sza.fastmediasorter.ui.settings.LauncherSettingsViewModel
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+
+/** Resolved viewport grid and taskbar metadata shared by reset and desktop rebuild previews. */
+internal data class LauncherPreviewGeometry(
+    val grid: LauncherMeasuredGrid,
+    val taskbarRows: Int,
+    val taskbarPlacement: String,
+)
+
+/**
+ * Computes the Screen-0 preview grid using the same window insets, grid side padding, taskbar rows,
+ * taskbar edge, and page-indicator reservation as LauncherDesktopGeometryManager.
+ */
+internal fun resolveLauncherPreviewGeometry(
+    fragment: Fragment,
+    launcher: LauncherSettings,
+    densityFactor: Float,
+): LauncherPreviewGeometry {
+    val resources = fragment.resources
+    val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+    val config = resources.configuration
+    val decorView = fragment.activity?.window?.decorView
+    val rootInsets = decorView?.let { ViewCompat.getRootWindowInsets(it) }
+
+    val windowWidthDp: Float
+    val windowHeightDp: Float
+    val horizontalInsetsDp: Float
+    val topChromeDp: Float
+    val bottomInsetDp: Float
+    val measuredDecor = decorView?.takeIf { it.width > 0 && it.height > 0 }
+    if (measuredDecor != null && rootInsets != null) {
+        windowWidthDp = measuredDecor.width / density
+        windowHeightDp = measuredDecor.height / density
+        val navBars = rootInsets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
+        val statusBars = rootInsets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
+        val cutout = rootInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+        val leftInsetPx = maxOf(navBars.left, statusBars.left, cutout.left)
+        val rightInsetPx = maxOf(navBars.right, statusBars.right, cutout.right)
+        horizontalInsetsDp = (leftInsetPx + rightInsetPx) / density
+        topChromeDp = if (launcher.replaceSystemStatusArea) {
+            maxOf(LauncherMeasuredGrid.DEFAULT_STATUS_BAR_HEIGHT_DP, cutout.top / density)
+        } else {
+            maxOf(statusBars.top / density, cutout.top / density)
+        }
+        bottomInsetDp = maxOf(navBars.bottom, cutout.bottom) / density
+    } else {
+        windowWidthDp = config.screenWidthDp.toFloat()
+        windowHeightDp = config.screenHeightDp.toFloat()
+        horizontalInsetsDp = 0f
+        topChromeDp = if (launcher.replaceSystemStatusArea) {
+            LauncherMeasuredGrid.DEFAULT_STATUS_BAR_HEIGHT_DP
+        } else {
+            0f
+        }
+        bottomInsetDp = 0f
+    }
+
+    val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val placement = if (isLandscape) launcher.taskbarPlacementLandscape else launcher.taskbarPlacement
+    val taskbarRows = launcher.taskbarRows.coerceIn(
+        AppSettings.MIN_LAUNCHER_TASKBAR_ROWS,
+        AppSettings.MAX_LAUNCHER_TASKBAR_ROWS,
+    )
+    val isVertical = placement == AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT ||
+        placement == AppSettings.LAUNCHER_TASKBAR_PLACEMENT_RIGHT
+    val isTop = placement == AppSettings.LAUNCHER_TASKBAR_PLACEMENT_TOP
+    val gridSidePaddingDp = resources.getDimension(R.dimen.launcher_grid_side_padding) / density
+    val grid = LauncherMeasuredGrid.estimateForViewport(
+        LauncherMeasuredGrid.ViewportSpec(
+            windowWidthDp = windowWidthDp,
+            windowHeightDp = windowHeightDp,
+            densityFactor = densityFactor,
+            configScreenWidthDp = config.screenWidthDp.toFloat(),
+            horizontalInsetsDp = horizontalInsetsDp,
+            topChromeDp = topChromeDp,
+            bottomInsetDp = bottomInsetDp,
+            gridSidePaddingDp = gridSidePaddingDp,
+            taskbarRows = taskbarRows,
+            isTaskbarVertical = isVertical,
+            isTaskbarTop = isTop,
+            strongFocusFrame = launcher.strongFocusFrame,
+        ),
+    )
+    return LauncherPreviewGeometry(
+        grid = grid,
+        taskbarRows = taskbarRows,
+        taskbarPlacement = placement,
+    )
+}
+
+/**
+ * Shows [hintView] whenever [previewContainer] is visible and [scrollView] can scroll further down.
+ * Returns a cleanup callback that removes attached listeners when the dialog closes.
+ */
+internal fun bindPreviewScrollHint(
+    scrollView: ScrollView,
+    previewContainer: View,
+    hintView: View,
+): () -> Unit {
+    val update = {
+        hintView.isVisible = previewContainer.isVisible && scrollView.canScrollVertically(1)
+    }
+    val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update() }
+    val childView = scrollView.getChildAt(0)
+    scrollView.setOnScrollChangeListener { _, _, _, _, _ -> update() }
+    scrollView.addOnLayoutChangeListener(layoutListener)
+    childView?.addOnLayoutChangeListener(layoutListener)
+    hintView.setOnClickListener {
+        val scrollTarget = scrollView.getChildAt(0)?.bottom ?: 0
+        scrollView.smoothScrollTo(0, scrollTarget)
+    }
+    scrollView.post { update() }
+    return {
+        scrollView.setOnScrollChangeListener(null as View.OnScrollChangeListener?)
+        scrollView.removeOnLayoutChangeListener(layoutListener)
+        childView?.removeOnLayoutChangeListener(layoutListener)
+        hintView.setOnClickListener(null)
+    }
+}
 
 /**
  * Manages the launcher reset confirmation dialog: shows and edits the target device type,
@@ -41,6 +165,7 @@ class LauncherResetDialogManager(
 
     private var activeBinding: DialogLauncherResetConfirmBinding? = null
     private var activeDialog: AlertDialog? = null
+    private var cleanupScrollHint: (() -> Unit)? = null
 
     /** Registers the fragment result listener for the shared device-type picker. */
     fun registerPickerListener() {
@@ -83,6 +208,11 @@ class LauncherResetDialogManager(
             dialog.setOnDismissListener { clearActiveDialogRefs() }
             activeBinding = content
             activeDialog = dialog
+            cleanupScrollHint = bindPreviewScrollHint(
+                scrollView = content.scrollResetContent,
+                previewContainer = content.containerResetPreview,
+                hintView = content.textResetScrollHint,
+            )
             dialog.showBoundTo(fragment)
             DialogKeyboardDelegate.applyTo(dialog, onConfirm = { dialog.dismiss() })
 
@@ -155,34 +285,45 @@ class LauncherResetDialogManager(
     }
 
     private fun refreshPreview() {
-        val content = activeBinding ?: return
+        if (activeBinding == null) return
         previewJob?.cancel()
         previewJob = fragment.viewLifecycleOwner.lifecycleScope.launch {
-            val config = fragment.resources.configuration
-            val grid = LauncherMeasuredGrid.estimateForScreen(
-                screenWidthDp = config.screenWidthDp,
-                screenHeightDp = config.screenHeightDp,
+            val freshLauncher = launcherViewModel.freshInstallLauncherSettings(selectedProfileType)
+            val geometry = resolveLauncherPreviewGeometry(
+                fragment = fragment,
+                launcher = freshLauncher,
                 densityFactor = selectedDensity,
             )
             val preview = launcherViewModel.buildStarterPreview(
                 profile = selectedProfileType,
-                grid = grid,
+                grid = geometry.grid,
                 inputs = cachedInputs,
+                taskbarRows = geometry.taskbarRows,
+                taskbarPlacement = geometry.taskbarPlacement,
             )
             val currentBinding = activeBinding ?: return@launch
             if (preview != null && preview.tiles.isNotEmpty()) {
                 currentBinding.containerResetPreview.isVisible = true
                 currentBinding.viewLauncherStarterPreview.setPreview(preview) {
                     activeBinding?.containerResetPreview?.isVisible = false
+                    activeBinding?.textResetScrollHint?.isVisible = false
                 }
             } else {
                 currentBinding.containerResetPreview.isVisible = false
+                currentBinding.textResetScrollHint.isVisible = false
                 currentBinding.viewLauncherStarterPreview.setPreview(null)
+            }
+            currentBinding.scrollResetContent.post {
+                val binding = activeBinding ?: return@post
+                binding.textResetScrollHint.isVisible =
+                    binding.containerResetPreview.isVisible && binding.scrollResetContent.canScrollVertically(1)
             }
         }
     }
 
     private fun clearActiveDialogRefs() {
+        cleanupScrollHint?.invoke()
+        cleanupScrollHint = null
         previewJob?.cancel()
         previewJob = null
         activeBinding = null

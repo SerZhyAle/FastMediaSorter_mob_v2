@@ -390,6 +390,9 @@ class BrowseFileOperationsManager(
                     event.destinationName,
                 )
                 event.trashFallbackNotice(context)?.let(callbacks::onShowMessage)
+                TransferSkipSummary.dateNotice(context, event)?.let {
+                    Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                }
             }
             is BrowseFileTransferTerminalEvent.PartialSuccess -> callbacks.handleTerminalPartial(
                 context = context,
@@ -403,6 +406,9 @@ class BrowseFileOperationsManager(
                         undoOffered(event.undoOperation),
                         event.destinationName,
                     )
+                    TransferSkipSummary.dateNotice(context, event)?.let {
+                        Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                    }
                 },
             )
             is BrowseFileTransferTerminalEvent.Failure -> callbacks.handleTerminalFailure(
@@ -464,7 +470,12 @@ class BrowseFileOperationsManager(
         undoOperation != null && UndoOfferPolicy.isOffered(undoOperation)
 
     private fun showDoneToast(base: String, result: FileOperationResult, undoOffered: Boolean = false) {
-        if (undoOffered && TransferSkipSummary.skippedCount(result) == 0) return
+        if (undoOffered &&
+            TransferSkipSummary.skippedCount(result) == 0 &&
+            TransferSkipSummary.dateNotice(context, result) == null
+        ) {
+            return
+        }
         Toast.makeText(
             context,
             TransferSkipSummary.append(context, base, result),

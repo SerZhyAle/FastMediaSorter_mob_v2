@@ -97,8 +97,13 @@
     <string name="playback_control_low_speed_mute_cancel">आवाज़ चालू रखें</string>
     <string name="player_video_error_title">यह फ़ाइल नहीं चलाई जा सकती</string>
     <string name="player_video_error_decoder">इस डिवाइस का वीडियो डिकोडर यह फ़ाइल नहीं चला सका। इसे किसी दूसरे प्लेयर में खोलें या अगली फ़ाइल पर जाएँ।</string>
-    <string name="player_video_error_unsupported">यह फ़ाइल फ़ॉर्मैट इस डिवाइस पर समर्थित नहीं है। इसे किसी दूसरे प्लेयर में खोलें या अगली फ़ाइल पर जाएँ।</string>
-    <string name="player_video_error_corrupt">यह फ़ाइल खराब लगती है या इसका फ़ॉर्मैट पहचाना नहीं गया। इसे किसी दूसरे प्लेयर में खोलें या अगली फ़ाइल पर जाएँ।</string>
-    <string name="player_video_error_network_unsupported">यह फ़ाइल फ़ॉर्मैट यहाँ समर्थित नहीं है। किसी दूसरे प्लेयर में खोलने के लिए इसे स्थानीय फ़ोल्डर में कॉपी करें, या अगली फ़ाइल पर जाएँ।</string>
+    <string name="player_video_error_unsupported">इस प्रकार का वीडियो यहाँ समर्थित नहीं है।</string>
+    <string name="player_video_error_corrupt">यह फ़ाइल खराब लगती है। इसे किसी दूसरे ऐप से खोलें या अगली फ़ाइल पर जाएँ।</string>
+    <string name="player_video_error_network_unsupported">इस प्रकार का वीडियो यहाँ समर्थित नहीं है।</string>
     <string name="player_video_error_generic">यह फ़ाइल इस डिवाइस पर नहीं चल सकी। इसे किसी दूसरे प्लेयर में खोलें या अगली फ़ाइल पर जाएँ।</string>
+    <string name="player_video_error_network_io">इस फ़ाइल को इसके स्रोत से पढ़ा नहीं जा सका। कनेक्शन जाँचें या बाद में फिर कोशिश करें।</string>
+    <string name="player_video_error_corrupt_remote">यह फ़ाइल खराब लगती है। अगली फ़ाइल पर जाएँ या विवरण खोलें।</string>
+    <string name="player_image_error_corrupt">यह तस्वीर नहीं दिखाई जा सकती, फ़ाइल खराब हो सकती है।</string>
+    <string name="player_image_error_title">यह तस्वीर नहीं दिखाई जा सकती</string>
+    <string name="player_video_error_open_external">किसी दूसरे ऐप से खोलें</string>
 </resources>

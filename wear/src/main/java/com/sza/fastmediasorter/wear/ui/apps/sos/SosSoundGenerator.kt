@@ -5,8 +5,8 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
-import com.sza.fastmediasorter.wear.domain.model.SosMorseCadence
-import com.sza.fastmediasorter.wear.domain.model.SosSirenWaveform
+import com.sza.sos.signal.SosMorseCadence
+import com.sza.sos.signal.SosSirenWaveform
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

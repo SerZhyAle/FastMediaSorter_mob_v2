@@ -23,6 +23,8 @@ object LauncherStarterPreviewProjector {
         val spanW: Int,
         val spanH: Int,
         val isFoldedSection: Boolean,
+        val packedSlotIndex: Int = 0,
+        val packedSlotCount: Int = 0,
     )
 
     /** Projected Screen-0 grid dimensions and visible slots sorted in reading order. */
@@ -107,6 +109,8 @@ object LauncherStarterPreviewProjector {
                 spanW = cell.spanW,
                 spanH = cell.spanH,
                 isFoldedSection = isHeader && cell.target in foldedTargets,
+                packedSlotIndex = packedPosition?.slotIndex ?: 0,
+                packedSlotCount = packedPosition?.slotCount ?: 0,
             )
         }.sortedWith(compareBy({ it.renderRow }, { it.renderCol }))
         return ProjectedStarterScreen(

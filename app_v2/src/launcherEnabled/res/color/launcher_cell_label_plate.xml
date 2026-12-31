@@ -4,6 +4,6 @@
      TextView would fade the caption itself along with its backing. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:alpha="0.72"
+        android:alpha="0.82"
         android:color="?attr/colorSurface" />
 </selector>

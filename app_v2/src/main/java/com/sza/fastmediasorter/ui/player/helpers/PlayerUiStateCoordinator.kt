@@ -99,6 +99,9 @@ class PlayerUiStateCoordinator(
         /** True on TV / remote-only experience where touch-zone tap hints do not apply. */
         fun isTvExperience(): Boolean = false
 
+        /** True when a playback error overlay or error dialog is currently visible. */
+        fun isPlaybackErrorVisible(): Boolean = false
+
         fun showSlideshowEnabledMessage()
         fun toggleSlideShow()
         fun startSlideshow(intervalSeconds: Int)
@@ -122,10 +125,11 @@ class PlayerUiStateCoordinator(
         nineZoneGridEnabled: Boolean
     ): TouchZoneHintType? {
         if (currentFile == null) return null
-        // Documents have touch zones disabled - no hint needed
-        if (currentFile.type.isDocumentFile()) return null
+        // Documents and audio disable touch zones and expose explicit controls; a dark tap-zone
+        // hint over running music would cover playback controls without helping the user.
+        if (currentFile.type.isDocumentFile() || currentFile.type == MediaType.AUDIO) return null
         if (showCommandPanel) return TouchZoneHintType.COMMAND_PANEL_3ZONE
-        val isMedia = currentFile.type in listOf(MediaType.VIDEO, MediaType.AUDIO)
+        val isMedia = currentFile.type == MediaType.VIDEO
         // S0620: grid off -> fullscreen images use the 3-zone layout, so show the 3-zone hint
         // instead of the 9-zone grid hint. Video/audio keep the bottom-reserved hint either way.
         if (!nineZoneGridEnabled && !isMedia) return TouchZoneHintType.COMMAND_PANEL_3ZONE
@@ -203,7 +207,10 @@ class PlayerUiStateCoordinator(
                         // The intent auto-start puts a photo slideshow up at 300 ms. A hint shown into
                         // it would wait for a tap nobody owes it, so it stays unshown and unmarked and
                         // appears on the next plain open instead.
-                        if (callback.getLatestState().isPhotoSlideshowActive) return@launch
+                        // Defer the first-run hint (without marking it shown) while an error is on screen.
+                        if (callback.getLatestState().isPhotoSlideshowActive || callback.isPlaybackErrorVisible()) {
+                            return@launch
+                        }
                         Timber.d("PlayerUiStateCoordinator.updateUI: Showing touch zone hint overlay type=$hintType")
                         callback.showTouchZoneHintOverlay(hintType)
                         settingsRepository.setTouchZoneHintShown(hintType, true)

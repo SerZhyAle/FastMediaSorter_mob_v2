@@ -72,6 +72,7 @@ class ResourceRepositoryImplTest {
             // S2502: the edit-stamp store. Relaxed - these tests assert on the DAO, not on stamping.
             mockk(relaxed = true),
             exchangePins,
+            mockk(relaxed = true),
             dagger.Lazy { localMediaScanner },
         )
     }

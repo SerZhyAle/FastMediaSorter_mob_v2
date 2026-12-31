@@ -416,7 +416,10 @@ class SettingsInputRow @JvmOverloads constructor(
     private fun compactField() {
         if (inputLayout.hint.isNullOrEmpty()) inputLayout.isHintEnabled = false
         val vertical = resources.getDimensionPixelSize(R.dimen.settings_inline_input_vertical_padding)
-        editText.setPaddingRelative(editText.paddingStart, vertical, editText.paddingEnd, vertical)
+        // The start inset matches the value offset of the sibling dropdown and selection rows, so the
+        // typed value starts on the same x as theirs (FMSAND-6166).
+        val start = resources.getDimensionPixelSize(R.dimen.settings_value_gap)
+        editText.setPaddingRelative(start, vertical, editText.paddingEnd, vertical)
     }
 
     /**

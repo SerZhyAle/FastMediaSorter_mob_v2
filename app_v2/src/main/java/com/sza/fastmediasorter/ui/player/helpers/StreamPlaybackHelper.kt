@@ -23,10 +23,6 @@ import com.sza.fastmediasorter.core.playback.BroadcastLiveBufferProfile
 import com.sza.fastmediasorter.core.playback.BroadcastLiveEdgeCatchUpController
 import com.sza.fastmediasorter.core.playback.RadioStreamBufferConfig
 import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
-import com.sza.fastmediasorter.core.playback.resilience.StreamFailureClass
-import com.sza.fastmediasorter.core.playback.resilience.StreamVideoFailure
-import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryDecision
-import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryPolicy
 import com.sza.fastmediasorter.di.PlayerStreamPlaybackEntryPoint
 import com.sza.fastmediasorter.di.StreamQualityMemoryEntryPoint
 import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
@@ -39,6 +35,10 @@ import com.sza.fastmediasorter.domain.usecase.streams.ResolveBroadcastPlaybackUs
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import com.sza.fastmediasorter.ui.player.VideoTrackSelectionManager
 import com.sza.fastmediasorter.util.applicationScope
+import com.sza.streams.catalog.StreamFailureClass
+import com.sza.streams.catalog.StreamVideoFailure
+import com.sza.streams.catalog.StreamVideoRetryDecision
+import com.sza.streams.catalog.StreamVideoRetryPolicy
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first

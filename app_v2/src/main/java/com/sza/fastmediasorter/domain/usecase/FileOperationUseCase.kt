@@ -26,6 +26,7 @@ import com.sza.fastmediasorter.domain.stats.FileOpAction
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsMediaType
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.domain.transfer.DateNotPreservedReason
 import com.sza.fastmediasorter.domain.transfer.TransferProgressReporter
 import com.sza.fastmediasorter.domain.transfer.WatchSourceCopyOperation
 import com.sza.fastmediasorter.domain.transfer.WearWatchFileOperation
@@ -69,7 +70,8 @@ sealed class FileOperationResult {
         val copiedFilePaths: List<String> = emptyList(), // Paths of destination files for undo
         val skippedCount: Int = 0,
         val skippedPaths: List<String> = emptyList(),
-        val softDeleteFallbackPaths: List<String> = emptyList()
+        val softDeleteFallbackPaths: List<String> = emptyList(),
+        val dateNotPreservedReasons: Set<DateNotPreservedReason> = emptySet(),
     ) : FileOperationResult()
     data class PartialSuccess(
         val processedCount: Int,
@@ -81,7 +83,8 @@ sealed class FileOperationResult {
         val softDeleteFallbackPaths: List<String> = emptyList(),
         // S4037: first exception behind `errors`; transfer errors are flattened to strings, so this is the
         // only way a surface can recognise a typed host-key mismatch and offer the re-pin action.
-        val firstThrowable: Throwable? = null
+        val firstThrowable: Throwable? = null,
+        val dateNotPreservedReasons: Set<DateNotPreservedReason> = emptySet(),
     ) : FileOperationResult()
     data class Failure(
         val error: String,

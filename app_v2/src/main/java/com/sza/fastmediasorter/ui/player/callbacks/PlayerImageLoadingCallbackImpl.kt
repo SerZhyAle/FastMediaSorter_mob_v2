@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.player.callbacks
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.media3.exoplayer.ExoPlayer
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.AudioMetadata
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
@@ -37,6 +38,17 @@ class PlayerImageLoadingCallbackImpl(
             return
         }
         activity.showError(message, exception)
+    }
+
+    override fun onImageDecodeError(fileName: String, exception: Throwable?, technicalDetails: String?) {
+        if (activity.slideshowResourceAvailabilityManager.handleImageLoadFailure(exception)) {
+            return
+        }
+        activity.showImageErrorOverlay(
+            fileName = fileName,
+            message = activity.getString(R.string.player_image_error_corrupt),
+            technicalDetails = technicalDetails,
+        )
     }
 
     override fun showToast(message: String) {
@@ -99,6 +111,7 @@ class PlayerImageLoadingCallbackImpl(
         // S0473: one image viewed. Fires once per fully-loaded static image or GIF (Glide
         // onResourceReady), never per progress tick.
         statsSink.record(StatsEvent.View(ViewKind.IMAGE))
+        activity.hideVideoErrorOverlay()
         activity.slideshowResourceAvailabilityManager.onImageLoadSucceeded()
         activity.playerVrLaunchManager?.onImageContentLoaded()
     }

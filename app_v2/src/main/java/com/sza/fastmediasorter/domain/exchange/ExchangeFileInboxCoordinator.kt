@@ -98,7 +98,8 @@ class ExchangeFileInboxCoordinator internal constructor(
     }
 
     private fun isEligibleOnConnect(entry: DeviceExchangeAccountEntry): Boolean =
-        entry.accountKind != DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST &&
+        entry.isLive &&
+            entry.accountKind != DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST &&
             (entry.features == null || entry.takesPartInFiles)
 
     private fun isSuppressed(entry: DeviceExchangeAccountEntry): Boolean {

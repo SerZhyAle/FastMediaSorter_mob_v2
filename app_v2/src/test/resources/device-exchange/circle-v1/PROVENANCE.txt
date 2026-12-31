@@ -12,3 +12,13 @@ a86e28160afb575926f0483242cb9fe09aa5928566653caa98ff0017e5bf4ef7  01-membership-
 e6087e7daf2b8eb0f7085e687945d112c9160ebb050a286658c8ba353f7e7e0f  03-secret-rotation.json
 a306ed586a89c35b49ea343503ffe68bfa326566e799a19514e32d527a083a63  04-sas-commitment.json
 f363984b89f33425a78c6666ad5b86e55992d8f059faa8bc634e058e9cef1e93  05-password-change-keep-devices.json
+23df5cf057127410a8a01a4a834c51db509bede870d0b9b87180b375f15f2329  07-behind-and-handover.json
+dfa36dec0d1b7ff9c0c2903aa8f2abb2e0a5afb749c5fd79dbdd606a4552d3cf  08-rejoin-after-removal.json
+
+Added 2026-12-30 (FMSAND-6137):
+origin:    canon session (DEVICE-EXCHANGE 1.57 section 79, items JW to JZ, CANONR-1483)
+cases:     C17-C20 / R50-R53 / W38 (07-behind-and-handover.json)
+
+Added 2026-12-30 (FMSAND-6164):
+origin:    canon session (DEVICE-EXCHANGE 1.63 section 82, items KC to KE, CANONR-1502)
+cases:     C21-C23 / R54-R56 (08-rejoin-after-removal.json)

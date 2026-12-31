@@ -513,8 +513,8 @@
     <string name="tooltip_destinations_title">الوجهات</string>
     <string name="tooltip_destinations_message">وجهات الفرز السريع لتنظيم الملفات بسرعة. حتى 30 وجهة. لكل منها رقم ولون لسهولة التمييز.</string>
     <string name="tooltip_touch_zones_title">مناطق اللمس</string>
-    <string name="hint_touch_zone_3zone" formatted="false">وضع لوحة الأوامر\n\nيسار 20% - الملف السابق\nالوسط 60% - تحديد / إجراءات\nيمين 20% - الملف التالي\n\nاضغط في أي مكان للإغلاق</string>
-    <string name="hint_touch_zone_media">وضع تشغيل الوسائط\n\nمناطق اللمس نشطة في الجزء العلوي فقط.\nالجزء السفلي مخصص لعناصر تحكم المشغّل.\n\nاضغط في أي مكان للإغلاق</string>
+    <string name="hint_touch_zone_3zone" formatted="false">كيفية التنقل\n\nاضغط على اليسار: السابق\nاضغط في الوسط: الإجراءات\nاضغط على اليمين: التالي\n\nاضغط في أي مكان للإغلاق</string>
+    <string name="hint_touch_zone_media">كيفية التنقل\n\nاضغط أعلى اليسار أو اليمين: السابق أو التالي\nالشريط السفلي: عناصر التحكم في التشغيل\n\nاضغط في أي مكان للإغلاق</string>
     <string name="tooltip_touch_zones_message">9 مناطق غير مرئية (شبكة 3×3) للتحكم بالإيماءات في وضع ملء الشاشة. تؤدي تركيبات يسار/وسط/يمين وأعلى/منتصف/أسفل إلى إجراءات مختلفة مثل التنقل وعمليات الملفات والتحكم باللوحة.</string>
     <string name="tooltip_safe_mode_title">الوضع الآمن</string>
     <string name="tooltip_safe_mode_message">التأكيد قبل العمليات المدمّرة. عند التفعيل، يطلب التطبيق تأكيدًا قبل حذف الملفات أو نقلها لمنع فقدان البيانات عن غير قصد.</string>
@@ -828,8 +828,6 @@
     <string name="error_folder_not_writable">المجلد المحدد غير قابل للكتابة. اختر موقعًا آخر.</string>
     <string name="select_folder_network_hint">اختر مجلدًا محليًا لنسخ الملفات أو نقلها من هذا المورد الشبكي</string>
     <string name="msg_image_edit_completed">اكتمل تعديل الصورة</string>
-    <string name="error_image_load_failed">تعذّر تحميل الصورة.</string>
-    <string name="error_gif_load_failed">تعذّر تحميل GIF.</string>
     <string name="msg_failed_reload_image">تعذّرت إعادة تحميل الصورة.</string>
     <string name="msg_gif_extracting">جارٍ استخراج الإطارات..</string>
     <string name="msg_gif_extract_success">تم حفظ %1$d إطار في مجلد التنزيلات</string>
@@ -1553,6 +1551,7 @@
     <string name="ext_status_installed">مثبَّت</string>
     <string name="ext_status_available">متاح</string>
     <string name="ext_status_downloading">جارٍ التنزيل</string>
+    <string name="ext_status_waiting_for_network">في انتظار الشبكة..</string>
     <string name="ext_status_failed">فشل</string>
     <string name="ext_downloading_progress">جارٍ التنزيل: %d%%</string>
     <string name="ext_ocr_engines_title">محرّكات OCR</string>
@@ -4070,7 +4069,6 @@
     <string name="sort_short_date_taken_desc">تاريخ الالتقاط ↓</string>
     <string name="sort_short_random">عشوائي</string>
     <string name="browse_title_selected_count">تم تحديد %1$d</string>
-    <string name="browse_breadcrumb_root">الجذر</string>
     <string name="settings_sftp_server_failure_local_network">يحتاج الخادم إلى الوصول إلى الأجهزة على شبكتك المحلية - اسمح بذلك، ثم شغّل الخادم مرة أخرى</string>
     <string name="error_companion_unreachable">تعذّر الوصول إلى المجلد المشترك على الكمبيوتر. تأكد من تشغيل الكمبيوتر ومشاركة هذا المجلد. ومن شبكة أخرى، شغّل الوصول من أي مكان في Share Manager على الكمبيوتر.</string>
     <string name="error_companion_channel_local_network">إذا تغيّر عنوان الكمبيوتر، فلن يتمكن التطبيق من العثور عليه على شبكة Wi-Fi هذه: الوصول إلى الأجهزة على الشبكة المحلية غير مسموح به. اسمح به في أذونات التطبيق.</string>
@@ -4168,7 +4166,7 @@
     <string name="streams_resume">استئناف</string>
     <string name="streams_paused">متوقف مؤقتًا</string>
     <string name="streams_unavailable_refused_message">رفض الخادم الاتصال بـ \"%1$s\".</string>
-    <string name="streams_unavailable_certificate_message">لم يجتز «%1$s» فحص الأمان في هذا الجهاز.</string>
+    <string name="streams_unavailable_certificate_message">لم يجتز «%1$s» فحص الأمان في هذا الجهاز. تحقق أولًا من التاريخ والوقت على هذا الجهاز، ثم تحقق من رابط البث.</string>
     <string name="companion_import_no_access_path_error">ليس لهذا الملف عنوان يتصل به التطبيق مباشرة. اطلب من المرسِل مشاركته مجددًا بعنوان محلي أو معاد توجيهه.</string>
     <string name="companion_share_unpinned_error">اتصل بهذا الخادم مرة واحدة قبل المشاركة - يحتاج التطبيق إلى مفتاحه الموثَّق.</string>
     <string name="perm_rationale_access_coarse_location">يُستخدم الموقع التقريبي لكتابة الإحداثيات في الصور التي تلتقطها داخل التطبيق. تنتقل الإحداثيات مع الصورة عند مشاركتها. التطبيق نفسه لا يرسلها إلى أي مكان.</string>
@@ -4219,7 +4217,7 @@
     <string name="wear_face_slot_behavior_shortcut">يعرض أيقونة - النقر يفتح هذه الشاشة على الساعة</string>
     <string name="wear_face_slot_behavior_favourites_count">يعرض أيقونة وعددًا - النقر يفتح المفضلة</string>
     <string name="wear_face_slot_behavior_last_resource">يعرض أيقونة واسمًا - النقر يفتح آخر مورد أو بث</string>
-    <string name="wear_face_slot_behavior_now_playing">يعرض أيقونة وعنوان المقطع - النقر يفتح الشاشة الرئيسية لتطبيق الساعة</string>
+    <string name="wear_face_slot_behavior_now_playing">يعرض أيقونة وعنوان المقطع - النقر يفتح البث أو الملف الحالي على الساعة، وإن لم يوجد أيٌّ منهما يفتح الشاشة الرئيسية لتطبيق الساعة</string>
     <string name="wear_face_slot_behavior_system_readout">يعرض أيقونة وقيمة حية - لا إجراء عند النقر</string>
     <string name="wear_face_slot_behavior_next_alarm">يعرض أيقونة ووقت المنبّه - النقر يفتح منبّهات النظام</string>
     <string name="wear_face_slot_behavior_system_screen">يعرض أيقونة - النقر يفتح شاشة ساعة النظام</string>
@@ -5184,4 +5182,22 @@
     <string name="stream_marks_reconnect">تم توصيل هذا الخادم قبل ظهور مزامنة القنوات. أعد توصيل بيانات الدخول نفسها في أجهزتي: يبقى الجهاز ويحصل على الإذن.</string>
     <string name="wear_stream_pins_push_own_sync">لم يتم الإرسال: تزامن الساعة علامات قنوات البث عبر خادمها الخاص.</string>
     <string name="notes_sync_status_synced_generic">تمت المزامنة</string>
+    <string name="exchange_standard_settings_no_groups">حدّد مجموعة إعدادات واحدة على الأقل.</string>
+    <string name="exchange_standard_settings_save_confirm_title">هل تريد الحفظ كقياسي؟</string>
+    <string name="exchange_standard_settings_save_confirm_message">سيؤدي هذا إلى استبدال الإعدادات القياسية السابقة على خادم التبادل بهذه المجموعات:\n\n%1$s</string>
+    <string name="exchange_standard_settings_read_confirm_title">هل تريد تحميل القياسي؟</string>
+    <string name="exchange_standard_settings_read_confirm_message">سيؤدي هذا إلى استبدال إعداداتك الحالية على هذا الجهاز لهذه المجموعات:\n\n%1$s</string>
+    <string name="broadcast_failed_camera">لا توجد كاميرا صالحة للاستخدام في هذا الجهاز. استخدم البث الصوتي فقط بدلًا من ذلك.</string>
+    <string name="webview_unavailable">عارض الويب غير متاح. فعّل Android System WebView أو حدّثه.</string>
+    <string name="delivery_state_no_space">لا توجد مساحة خالية كافية. أخلِ بعض مساحة التخزين وحاول مرة أخرى.</string>
+    <string name="broadcast_permission_microphone_background_required">يحتاج البث المباشر إلى إذن الميكروفون لإبقاء الكاميرا قيد التشغيل في الخلفية</string>
+    <string name="undo_snackbar_copied_single">تم النسخ: %1$s.</string>
+    <string name="undo_snackbar_moved_single">تم النقل: %1$s.</string>
+    <string name="undo_snackbar_deleted_single">تم الحذف: %1$s.</string>
+    <string name="undo_snackbar_renamed_single">تمت إعادة التسمية: %1$s.</string>
+    <string name="filter_show_system_folders">إظهار مجلدات النظام</string>
+    <string name="launcher_reset_scroll_more_hint">مرر لأسفل لرؤية المعاينة</string>
+    <string name="launcher_gadget_speed_tap_to_enable">اضغط لتفعيل GPS</string>
+    <string name="transfer_dates_not_kept_remote">لم يتم الاحتفاظ بتواريخ الملفات - الخادم البعيد لا يدعم ضبط أوقات الملفات.</string>
+    <string name="transfer_dates_not_kept_local">لم يتم الاحتفاظ بتواريخ الملفات - تخزين Android لا يسمح بتغييرها هنا.</string>
 </resources>

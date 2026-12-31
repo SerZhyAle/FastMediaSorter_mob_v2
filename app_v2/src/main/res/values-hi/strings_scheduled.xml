@@ -194,18 +194,18 @@
     <string name="remote_schedule_outcome_cancelled">रद्द</string>
     <string name="remote_schedule_outcome_none">अभी तक नहीं चला</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$d फ़ाइलें, %5$d विफल)</string>
-    <string name="remote_schedule_status_halted_with_reason">रुक गया: %1$s</string>
+    <string name="remote_schedule_status_halted_with_reason">रोका गया: %1$s</string>
     <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (%5$d फ़ाइलें, %6$d विफल)</string>
     <string name="remote_schedule_reason_source_missing">उस डिवाइस पर स्रोत फ़ोल्डर नहीं मिला</string>
     <string name="remote_schedule_reason_source_unreachable">उस डिवाइस पर स्रोत फ़ोल्डर नहीं मिला या उपलब्ध नहीं है</string>
-    <string name="remote_schedule_reason_source_denied">उस डिवाइस पर स्रोत फ़ोल्डर तक पहुँच नहीं है</string>
+    <string name="remote_schedule_reason_source_denied">उस डिवाइस पर स्रोत फ़ोल्डर का ऐक्सेस नहीं है</string>
     <string name="remote_schedule_reason_destination_missing">उस डिवाइस पर गंतव्य फ़ोल्डर नहीं मिला</string>
     <string name="remote_schedule_reason_destination_unreachable">उस डिवाइस पर गंतव्य फ़ोल्डर नहीं मिला या उपलब्ध नहीं है</string>
-    <string name="remote_schedule_reason_destination_denied">उस डिवाइस पर गंतव्य फ़ोल्डर तक पहुँच नहीं है</string>
-    <string name="remote_schedule_reason_resource_removed">उस डिवाइस पर इस शेड्यूल का एक फ़ोल्डर हटा दिया गया है</string>
-    <string name="remote_schedule_reason_pin_required">उस डिवाइस पर फ़ोल्डर PIN गायब है या अस्वीकार कर दिया गया</string>
-    <string name="remote_schedule_reason_permission_required">उस डिवाइस पर अनुमति या साइन-इन आवश्यक है</string>
-    <string name="remote_schedule_reason_disk_full">उस डिवाइस पर पर्याप्त खाली स्थान नहीं है</string>
-    <string name="remote_schedule_reason_invalid_definition">उस डिवाइस पर शेड्यूल सेटिंग्स समर्थित नहीं हैं</string>
+    <string name="remote_schedule_reason_destination_denied">उस डिवाइस पर गंतव्य फ़ोल्डर का ऐक्सेस नहीं है</string>
+    <string name="remote_schedule_reason_resource_removed">उस डिवाइस पर इस शेड्यूल का एक फ़ोल्डर हटा दिया गया था</string>
+    <string name="remote_schedule_reason_pin_required">उस डिवाइस पर फ़ोल्डर PIN मौजूद नहीं है या अस्वीकार कर दिया गया</string>
+    <string name="remote_schedule_reason_permission_required">उस डिवाइस पर अनुमति या साइन-इन ज़रूरी है</string>
+    <string name="remote_schedule_reason_disk_full">उस डिवाइस पर पर्याप्त खाली जगह नहीं है</string>
+    <string name="remote_schedule_reason_invalid_definition">उस डिवाइस पर शेड्यूल की सेटिंग्स समर्थित नहीं हैं</string>
     <string name="scheduled_ops_repeat_every">हर बार दोहराएँ</string>
 </resources>

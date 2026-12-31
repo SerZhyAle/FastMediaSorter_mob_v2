@@ -41,7 +41,7 @@ enum class ExchangeMigrationItemStatus {
  * Result of migrating one legacy account entry into [com.sza.core.exchange] stores.
  *
  * [autoAttach], [outgoing], [pinCapable], and [syncNotes] are retained explicitly because
- * [ExchangeAccountEntry] in `sza-core-exchange:0.1.0` does not store those phone-local flags.
+ * [ExchangeAccountEntry] does not store those phone-local flags.
  */
 data class MigratedFmsAccount(
     val entry: ExchangeAccountEntry,
@@ -91,8 +91,8 @@ data class MigratedFmsExchangeState(
 /**
  * Exposes an existing legacy [DeviceExchangeE2eKeyStore] through the `sza-core-exchange` interface.
  *
- * `core-exchange:0.1.0` exposes no key-import method, so wrapping the legacy store preserves every
- * P-256 private scalar in place with zero regeneration and zero key loss.
+ * `core-exchange` ships no persistent key store to `importKey` into (only an in-memory one), so wrapping
+ * the legacy store keeps every P-256 private scalar in place with zero regeneration and zero key loss.
  */
 class BridgedCoreE2eKeyStore(
     private val legacy: DeviceExchangeE2eKeyStore,

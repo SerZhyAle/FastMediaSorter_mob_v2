@@ -8,12 +8,17 @@ import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.domain.input.InputTrigger
+import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.ui.browse.BrowseActivity
+import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferTerminalEvent
 import com.sza.fastmediasorter.ui.browse.transfer.TransferSkipSummary
+import com.sza.fastmediasorter.ui.browse.undo.UndoOfferPolicy
 import com.sza.fastmediasorter.ui.keybinding.helpers.KeybindingRowLabelFormatter
 import com.sza.fastmediasorter.ui.player.fileops.PlayerFileOperation
 import com.sza.fastmediasorter.ui.player.fileops.PlayerFileOperationEvent
 import com.sza.fastmediasorter.ui.player.fileops.PlayerFileOperationQueue
+import com.sza.fastmediasorter.ui.player.helpers.PlayerTransferFeedbackManager
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
@@ -25,6 +30,10 @@ internal class PlayerFileOpsInitializer(
     private val recordQueuedOperationMutation: (PlayerFileOperation) -> Unit,
     private val buildRenamedPath: (String, String) -> String,
 ) {
+    private val transferFeedbackManager = PlayerTransferFeedbackManager(activity)
+    private var pendingCopyCount = 0
+    private var lastHandledTerminalEvent: BrowseFileTransferTerminalEvent? = null
+
     fun install() {
         activity.playerFileOperationQueue = PlayerFileOperationQueue(
             scope = activity.fileOpsAppScope,
@@ -57,6 +66,7 @@ internal class PlayerFileOpsInitializer(
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 activity.browseTransferCoordinator.terminalEvents.collect { event ->
                     TransferSkipSummary.announce(activity, event)
+                    handleCopyTerminalEvent(event)
                 }
             }
         }
@@ -117,6 +127,12 @@ internal class PlayerFileOpsInitializer(
             if (nextPath != null && nextPath != deletedFilePath) {
                 activity.viewModel.saveLastViewedFile(nextPath)
             }
+        }
+
+        override fun onTransferStarted(operationType: FileOperationType, destinationName: String) {
+            if (operationType != FileOperationType.COPY) return
+            pendingCopyCount++
+            transferFeedbackManager.showCopying(destinationName)
         }
 
         override fun onCopySuccess(destination: com.sza.fastmediasorter.domain.model.MediaResource, goToNext: Boolean) {
@@ -375,6 +391,70 @@ internal class PlayerFileOpsInitializer(
         is PlayerFileOperation.MoveToPath -> op.copy(id = UUID.randomUUID().toString())
         is PlayerFileOperation.Delete -> op.copy(id = UUID.randomUUID().toString())
         is PlayerFileOperation.Rename -> op.copy(id = UUID.randomUUID().toString())
+    }
+
+    private fun handleCopyTerminalEvent(event: BrowseFileTransferTerminalEvent) {
+        if (event === lastHandledTerminalEvent) return
+        if (event.operationType != FileOperationType.COPY || pendingCopyCount <= 0) return
+        lastHandledTerminalEvent = event
+        pendingCopyCount = (pendingCopyCount - 1).coerceAtLeast(0)
+
+        when (event) {
+            is BrowseFileTransferTerminalEvent.Success -> showCopyDoneOrDismiss(
+                processedCount = event.processedCount,
+                destinationName = event.destinationName,
+                destinationResourceId = event.destinationResourceId,
+                undoOperation = event.undoOperation,
+            )
+            is BrowseFileTransferTerminalEvent.PartialSuccess -> showCopyDoneOrDismiss(
+                processedCount = event.processedCount,
+                destinationName = event.destinationName,
+                destinationResourceId = event.destinationResourceId,
+                undoOperation = event.undoOperation,
+            )
+            is BrowseFileTransferTerminalEvent.Failure,
+            is BrowseFileTransferTerminalEvent.Cancelled -> transferFeedbackManager.dismiss()
+            else -> Unit
+        }
+    }
+
+    private fun showCopyDoneOrDismiss(
+        processedCount: Int,
+        destinationName: String?,
+        destinationResourceId: Long?,
+        undoOperation: com.sza.fastmediasorter.domain.model.UndoOperation?,
+    ) {
+        if (processedCount <= 0) {
+            transferFeedbackManager.dismiss()
+            return
+        }
+        val undoOp = undoOperation?.takeIf { UndoOfferPolicy.isOffered(it) }
+        if (undoOp != null) {
+            activity.viewModel.saveUndoOperation(undoOp)
+        }
+        val destName = destinationName?.takeIf { it.isNotBlank() }
+            ?: undoOp?.destinationFolder?.substringAfterLast('/').orEmpty()
+        val copiedFileName = undoOperation?.copiedFiles?.firstOrNull()
+            ?.substringAfterLast('/')
+            ?.takeIf { it.isNotBlank() }
+        val openResourceId = destinationResourceId?.takeIf { it > 0L }
+        transferFeedbackManager.showCopied(
+            destinationName = destName,
+            destinationResourceId = openResourceId,
+            canUndo = undoOp != null,
+            onOpen = {
+                if (openResourceId != null) {
+                    val intent = BrowseActivity.createIntent(
+                        context = activity,
+                        resourceId = openResourceId,
+                        skipAvailabilityCheck = true,
+                        revealFileName = copiedFileName,
+                    )
+                    activity.startActivity(intent)
+                }
+            },
+            onUndo = { activity.viewModel.undoLastOperation() },
+        )
     }
 
     private fun destinationLabel(destinationPath: String): String {

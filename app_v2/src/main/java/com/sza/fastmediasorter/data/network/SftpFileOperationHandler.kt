@@ -26,6 +26,7 @@ import com.sza.fastmediasorter.data.transfer.unreachableReasonFor
 import com.sza.fastmediasorter.domain.model.SftpTunnelAddress.forLog
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.transfer.FileOperationError
+import com.sza.fastmediasorter.domain.transfer.TransferDateCaveatCollector
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
@@ -94,7 +95,9 @@ class SftpFileOperationHandler @Inject constructor(
     override suspend fun executeMove(
         operation: FileOperation.Move,
         progressCallback: ByteProgressCallback?
-    ): FileOperationResult = withContext(Dispatchers.IO) {
+    ): FileOperationResult {
+        val dateCaveats = TransferDateCaveatCollector()
+        return withContext(Dispatchers.IO + dateCaveats) {
         // S1813: the base declares this method's body as withContext(Dispatchers.IO); an override
         // replaces that body, so the confinement has to be restated here or it is silently lost.
         val destinationPath = operation.destination.path
@@ -199,7 +202,8 @@ class SftpFileOperationHandler @Inject constructor(
                 operation,
                 movedPaths,
                 errors,
-                firstThrowable = firstThrowable
+                firstThrowable = firstThrowable,
+                dateNotPreservedReasons = dateCaveats.snapshot()
             )
         }
 
@@ -325,11 +329,13 @@ class SftpFileOperationHandler @Inject constructor(
                 operation,
                 movedPaths,
                 errors,
-                firstThrowable = firstThrowable
+                firstThrowable = firstThrowable,
+                dateNotPreservedReasons = dateCaveats.snapshot()
             )
         }
 
         return@withContext super.executeMove(operation, progressCallback)
+        }
     }
 
     /**

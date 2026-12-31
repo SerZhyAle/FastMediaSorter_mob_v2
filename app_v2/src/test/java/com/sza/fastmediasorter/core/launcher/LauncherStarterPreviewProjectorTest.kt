@@ -130,6 +130,165 @@ class LauncherStarterPreviewProjectorTest {
         assertFalse(profile(DeviceProfileSource.MIGRATION_EXISTING, DetectionConfidence.NONE).isWeakAutomaticGuess)
     }
 
+    @Test
+    fun `estimateForViewport matches measured phone 384dp grid and drawer packing`() {
+        val grid = LauncherMeasuredGrid.estimateForViewport(
+            LauncherMeasuredGrid.ViewportSpec(
+                windowWidthDp = PHONE_384_WIDTH_DP,
+                windowHeightDp = PHONE_384_HEIGHT_DP,
+                densityFactor = DENSITY_DENSEST,
+                topChromeDp = PHONE_TOP_CHROME_DP,
+                bottomInsetDp = NAV_BAR_DP,
+                gridSidePaddingDp = PORTRAIT_SIDE_PADDING_DP,
+                taskbarRows = TWO_TASKBAR_ROWS,
+            ),
+        )
+        val plan = LauncherStarterSets.composeForGrid(
+            profile = DeviceProfileType.PERSONAL_SMARTPHONE,
+            resources = fullResources(),
+            routeLaunchable = allLaunchable,
+            installedPackages = LauncherStarterSets.candidatePackages,
+            googleServicesAvailable = true,
+            grid = grid,
+        )
+        val projected = LauncherStarterPreviewProjector.projectScreen0(
+            plan = plan,
+            grid = grid,
+            ownPackage = OWN_PACKAGE,
+        )
+        val foldedHeaders = projected.slots.filter {
+            it.item.kind == LauncherCellKind.SECTION && it.isFoldedSection
+        }
+
+        assertEquals(PHONE_5_COLS, grid.columns)
+        assertEquals(PHONE_8_ROWS, grid.visibleRows)
+        assertTrue(foldedHeaders.size >= 2)
+        assertEquals(1, foldedHeaders.map { it.renderRow }.distinct().size)
+        assertTrue(foldedHeaders.all { it.packedSlotCount == foldedHeaders.size })
+    }
+
+    @Test
+    fun `estimateForViewport matches measured phone 411dp grid and folds settings`() {
+        val grid = LauncherMeasuredGrid.estimateForViewport(
+            LauncherMeasuredGrid.ViewportSpec(
+                windowWidthDp = PHONE_411_WIDTH_DP,
+                windowHeightDp = PHONE_411_HEIGHT_DP,
+                densityFactor = DENSITY_DENSEST,
+                topChromeDp = PHONE_TOP_CHROME_DP,
+                bottomInsetDp = NAV_BAR_DP,
+                gridSidePaddingDp = PORTRAIT_SIDE_PADDING_DP,
+                taskbarRows = TWO_TASKBAR_ROWS,
+            ),
+        )
+        val plan = LauncherStarterSets.composeForGrid(
+            profile = DeviceProfileType.PERSONAL_SMARTPHONE,
+            resources = fullResources(),
+            routeLaunchable = allLaunchable,
+            installedPackages = LauncherStarterSets.candidatePackages,
+            googleServicesAvailable = true,
+            grid = grid,
+        )
+        val settingsTarget = LauncherCellCommand.Section(LauncherCellCommand.SECTION_SETTINGS).encode()
+
+        assertEquals(PHONE_6_COLS, grid.columns)
+        assertEquals(PHONE_10_ROWS, grid.visibleRows)
+        assertTrue(settingsTarget in plan.foldedSectionTargetsScreen0)
+    }
+
+    @Test
+    fun `estimateForViewport matches fold 852dp grid and folds overflow sections`() {
+        val grid = LauncherMeasuredGrid.estimateForViewport(
+            LauncherMeasuredGrid.ViewportSpec(
+                windowWidthDp = FOLD_WIDTH_DP,
+                windowHeightDp = FOLD_HEIGHT_DP,
+                densityFactor = DENSITY_DENSEST,
+                topChromeDp = LauncherMeasuredGrid.DEFAULT_STATUS_BAR_HEIGHT_DP,
+                bottomInsetDp = NAV_BAR_DP,
+                gridSidePaddingDp = PORTRAIT_SIDE_PADDING_DP,
+                taskbarRows = TWO_TASKBAR_ROWS,
+            ),
+        )
+        val plan = LauncherStarterSets.composeForGrid(
+            profile = DeviceProfileType.PERSONAL_SMARTPHONE,
+            resources = fullResources(),
+            routeLaunchable = allLaunchable,
+            installedPackages = LauncherStarterSets.candidatePackages,
+            googleServicesAvailable = true,
+            grid = grid,
+        )
+        val widgetsTarget = LauncherCellCommand.Section(LauncherCellCommand.SECTION_WIDGETS).encode()
+        val resourcesTarget = LauncherCellCommand.Section(LauncherCellCommand.SECTION_RESOURCES).encode()
+        val topClock = plan.items.first { it.target == LauncherGadgetSeedPolicy.KEY_CLOCK }
+        val topSearch = plan.items.first { it.target == LauncherGadgetSeedPolicy.KEY_SEARCH }
+
+        assertEquals(FOLD_12_COLS, grid.columns)
+        assertEquals(FOLD_9_ROWS, grid.visibleRows)
+        assertEquals(FOLD_12_COLS, topClock.spanW + topSearch.spanW)
+        assertTrue(
+            widgetsTarget !in plan.foldedSectionTargetsScreen0 ||
+                resourcesTarget !in plan.foldedSectionTargetsScreen0,
+        )
+    }
+
+    @Test
+    fun `estimateForViewport subtracts vertical taskbar from width in landscape`() {
+        val verticalBar = LauncherMeasuredGrid.estimateForViewport(
+            LauncherMeasuredGrid.ViewportSpec(
+                windowWidthDp = LAND_WIDTH_DP,
+                windowHeightDp = LAND_HEIGHT_DP,
+                densityFactor = DENSITY_DENSEST,
+                topChromeDp = LauncherMeasuredGrid.DEFAULT_STATUS_BAR_HEIGHT_DP,
+                gridSidePaddingDp = LAND_SIDE_PADDING_DP,
+                taskbarRows = TWO_TASKBAR_ROWS,
+                isTaskbarVertical = true,
+            ),
+        )
+        val bottomBar = LauncherMeasuredGrid.estimateForViewport(
+            LauncherMeasuredGrid.ViewportSpec(
+                windowWidthDp = LAND_WIDTH_DP,
+                windowHeightDp = LAND_HEIGHT_DP,
+                densityFactor = DENSITY_DENSEST,
+                topChromeDp = LauncherMeasuredGrid.DEFAULT_STATUS_BAR_HEIGHT_DP,
+                gridSidePaddingDp = LAND_SIDE_PADDING_DP,
+                taskbarRows = TWO_TASKBAR_ROWS,
+                isTaskbarVertical = false,
+            ),
+        )
+
+        assertEquals(FOLD_12_COLS, verticalBar.columns)
+        assertEquals(LAND_VERTICAL_ROWS, verticalBar.visibleRows)
+        assertTrue(verticalBar.visibleRows > bottomBar.visibleRows)
+    }
+
+    @Test
+    fun `estimateForViewport skips page indicator reservation for top taskbar`() {
+        val topBar = LauncherMeasuredGrid.estimateForViewport(
+            LauncherMeasuredGrid.ViewportSpec(
+                windowWidthDp = PHONE_411_WIDTH_DP,
+                windowHeightDp = TOP_BAR_BOUNDARY_HEIGHT_DP,
+                densityFactor = DENSITY_DENSEST,
+                topChromeDp = LauncherMeasuredGrid.DEFAULT_STATUS_BAR_HEIGHT_DP,
+                gridSidePaddingDp = PORTRAIT_SIDE_PADDING_DP,
+                taskbarRows = ONE_TASKBAR_ROW,
+                isTaskbarTop = true,
+            ),
+        )
+        val bottomBar = LauncherMeasuredGrid.estimateForViewport(
+            LauncherMeasuredGrid.ViewportSpec(
+                windowWidthDp = PHONE_411_WIDTH_DP,
+                windowHeightDp = TOP_BAR_BOUNDARY_HEIGHT_DP,
+                densityFactor = DENSITY_DENSEST,
+                topChromeDp = LauncherMeasuredGrid.DEFAULT_STATUS_BAR_HEIGHT_DP,
+                gridSidePaddingDp = PORTRAIT_SIDE_PADDING_DP,
+                taskbarRows = ONE_TASKBAR_ROW,
+                isTaskbarTop = false,
+            ),
+        )
+
+        assertEquals(PHONE_10_ROWS, topBar.visibleRows)
+        assertEquals(PHONE_9_ROWS, bottomBar.visibleRows)
+    }
+
     private companion object {
         const val OWN_PACKAGE = "com.sza.fastmediasorter.debug"
         const val USER_START_ID = 100L
@@ -142,9 +301,30 @@ class LauncherStarterPreviewProjectorTest {
         const val DENSITY_DENSEST = 1.5f
         const val PHONE_DEFAULT_COLS = 4
         const val TABLET_MIN_COLS = 9
+        const val PHONE_5_COLS = 5
         const val PHONE_6_COLS = 6
+        const val PHONE_8_ROWS = 8
+        const val PHONE_9_ROWS = 9
         const val PHONE_10_ROWS = 10
         const val TABLET_9_COLS = 9
         const val TABLET_6_ROWS = 6
+        const val PHONE_384_WIDTH_DP = 384f
+        const val PHONE_384_HEIGHT_DP = 853f
+        const val PHONE_411_WIDTH_DP = 411f
+        const val PHONE_411_HEIGHT_DP = 891f
+        const val FOLD_WIDTH_DP = 852f
+        const val FOLD_HEIGHT_DP = 883f
+        const val LAND_WIDTH_DP = 960f
+        const val LAND_HEIGHT_DP = 540f
+        const val TOP_BAR_BOUNDARY_HEIGHT_DP = 760f
+        const val PHONE_TOP_CHROME_DP = 32f
+        const val NAV_BAR_DP = 48f
+        const val PORTRAIT_SIDE_PADDING_DP = 4f
+        const val LAND_SIDE_PADDING_DP = 12f
+        const val ONE_TASKBAR_ROW = 1
+        const val TWO_TASKBAR_ROWS = 2
+        const val FOLD_12_COLS = 12
+        const val FOLD_9_ROWS = 9
+        const val LAND_VERTICAL_ROWS = 7
     }
 }

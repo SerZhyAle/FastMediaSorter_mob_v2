@@ -1,12 +1,59 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
+import android.content.Context
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.FileOperationType
+import com.sza.fastmediasorter.domain.model.UndoOperation
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The bottom bar's Copy/Move must obey the same two switches as the player panel and the per-file menu. */
 class BrowseOperationsBarVisibilityTest {
+
+    @Test
+    fun `operations bar stays hidden when no files are selected`() {
+        assertFalse(BrowseStateUiUpdater.isOperationsBarVisible(hasSelection = false))
+        assertTrue(BrowseStateUiUpdater.isOperationsBarVisible(hasSelection = true))
+    }
+
+    @Test
+    fun `extractDisplayName handles local, network, and SAF paths`() {
+        assertEquals("lab-tone-2.mp3", BrowseErrorDisplayManager.extractDisplayName("/Download/lab-tone-2.mp3"))
+        assertEquals("clip.mp4", BrowseErrorDisplayManager.extractDisplayName("smb://host/share/dir/clip.mp4/"))
+        assertEquals(
+            "track.mp3",
+            BrowseErrorDisplayManager.extractDisplayName(
+                "content://com.android.externalstorage.documents/document/primary%3ADownload%2Ftrack.mp3",
+            ),
+        )
+    }
+
+    @Test
+    fun `formatUndoDescription names single copied file and returns null for archive`() {
+        val context = mockk<Context>(relaxed = true) {
+            every {
+                getString(R.string.undo_snackbar_copied_single, "lab-tone-2.mp3")
+            } returns "Copied: lab-tone-2.mp3."
+        }
+        val copyOp = UndoOperation(
+            type = FileOperationType.COPY,
+            sourceFiles = listOf("/remote/lab-tone-2.mp3"),
+            destinationFolder = "/storage/emulated/0/Download",
+        )
+        assertEquals("Copied: lab-tone-2.mp3.", BrowseErrorDisplayManager.formatUndoDescription(context, copyOp))
+
+        val archiveOp = UndoOperation(
+            type = FileOperationType.ARCHIVE,
+            sourceFiles = listOf("/storage/emulated/0/a.jpg"),
+        )
+        assertNull(BrowseErrorDisplayManager.formatUndoDescription(context, archiveOp))
+    }
 
     @Test
     fun `copy shows for a selection when copying is allowed`() {

@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePayloadKind
 import com.sza.fastmediasorter.domain.model.transfer.CrossDeviceQueueSnapshot
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
 import com.sza.fastmediasorter.domain.transfer.CrossDeviceTransferRepository
+import com.sza.fastmediasorter.domain.transfer.OwnDriveDevices
 import javax.inject.Inject
 
 /**
@@ -20,6 +21,7 @@ class DriveChannelPollCycle @Inject constructor(
     private val clipboard: DriveClipboardChannel,
     private val commands: DriveCommandIntake,
     private val circleCarrier: DriveCircleCarrier,
+    private val driveDevices: OwnDriveDevices,
     private val identity: LocalDeviceIdentitySource,
 ) {
 
@@ -29,7 +31,10 @@ class DriveChannelPollCycle @Inject constructor(
             val secretBoxes = snapshot.entries
                 .filter { it.manifest.payloadKind == CrossDevicePayloadKind.CIRCLE_SECRET_BOX }
             if (secretBoxes.isNotEmpty()) {
-                circleCarrier.processSecretBoxes(self.deviceId, secretBoxes, snapshot.serverNowMs)
+                val directory = driveDevices.records()
+                    .onFailure { it.rethrowIfCancellation() }
+                    .getOrDefault(emptyList())
+                circleCarrier.processSecretBoxes(self.deviceId, secretBoxes, snapshot.serverNowMs, directory)
                     .onFailure { it.rethrowIfCancellation() }
             }
         }

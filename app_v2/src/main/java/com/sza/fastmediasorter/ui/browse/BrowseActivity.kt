@@ -574,6 +574,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
             }
 
             initializer.mediaFileAdapter.setSelectedPaths(state.selectedFiles)
+            initializer.mediaFileAdapter.setReturnedFolderPath(state.returnedFolderPath)
             state.resource?.let { resource ->
                 initializer.mediaFileAdapter.setAudioOnlyMode(resource.isAudioOnly())
                 initializer.mediaFileAdapter.setCredentialsId(resource.credentialsId)
@@ -605,6 +606,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         // S3369: the absorbed change never re-inflates the dim screen's clock panel on its own.
         initializer.blackScreenManager.onHostConfigurationChanged()
         lifecycleScope.launch {
+            initializer.saveCurrentFolderScrollPosition()
             initializer.stateUiUpdater.currentDisplayMode?.let { mode ->
                 initializer.stateUiUpdater.currentDisplayMode = null
                 initializer.forceUpdateDisplayMode(mode)
@@ -702,6 +704,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
             runReconciler()
             viewModel.checkAndReloadIfResourceChanged()
             initializer.lifecycleHelper.restoreScrollOnResume(viewModel.state.value)
+            initializer.listSubmitManager.notifyVisibleFolderCounts()
         }
         viewModel.clearExpiredUndoOperation()
         if (viewModel.state.value.resource?.type != null) {
@@ -745,6 +748,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         super.onPause()
         if (::initializer.isInitialized) {
             initializer.mediaStoreObserver.stop()
+            initializer.saveCurrentFolderScrollPosition()
             initializer.stateManager.saveScrollPosition()
             initializer.stateManager.saveLastViewedFile()
             initializer.listSubmitManager.shouldScrollToLastViewed = true

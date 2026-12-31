@@ -18,8 +18,11 @@ import com.sza.core.exchange.e2e.E2eBytes
 import com.sza.core.exchange.e2e.E2eRandom
 import com.sza.core.exchange.e2e.E2eSelf
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpRendezvousCodec
+import com.sza.fastmediasorter.data.repository.settings.ExchangeE2eTrustStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.util.Locale
 import javax.inject.Inject
@@ -40,6 +43,12 @@ data class CircleQueuedBox(
     override fun toString(): String =
         "CircleQueuedBox(boxIdHash=${CircleMembershipManager.hashLogId(boxId)}, kind=$kind, epoch=$epoch)"
 }
+
+/** Result of reconciling a directory snapshot with pinned circle keys and known-members memory. */
+data class CircleDirectorySyncResult(
+    val pinnedNew: Boolean,
+    val newlyJoined: List<SftpRendezvousDevice>,
+)
 
 /** Summary of processing queued `circle-secret` rotation boxes (section 67.6.3). */
 data class CircleRotationOutcome(
@@ -66,6 +75,7 @@ class CircleMembershipManager internal constructor(
     private val circleStore: DeviceExchangeCircleStore,
     private val e2eKeyStore: DeviceExchangeE2eKeyStore,
     private val transport: CircleWireTransport,
+    private val e2eTrustStore: ExchangeE2eTrustStore? = null,
 ) {
 
     @Inject
@@ -73,13 +83,173 @@ class CircleMembershipManager internal constructor(
         circleStore: DeviceExchangeCircleStore,
         e2eKeyStore: DeviceExchangeE2eKeyStore,
         accountClient: DeviceExchangeAccountClient,
+        e2eTrustStore: ExchangeE2eTrustStore,
     ) : this(
         circleStore = circleStore,
         e2eKeyStore = e2eKeyStore,
         transport = AccountClientCircleTransport(accountClient),
+        e2eTrustStore = e2eTrustStore,
     )
 
+    private val stateMutex = Mutex()
+
     suspend fun currentState(deviceId: String): CircleMembershipState = circleStore.state(deviceId)
+
+    /**
+     * Pins every directory member that passes section 3.4 into [circleStore].
+     * Returns true when at least one newly verified member was added to `trusted`.
+     */
+    suspend fun refreshDirectoryMembers(
+        entry: DeviceExchangeAccountEntry,
+        directory: List<SftpRendezvousDevice>,
+        publicEndpoint: String? = entry.publicEndpoint,
+    ): Boolean = syncDirectoryMembers(entry, directory, publicEndpoint).pinnedNew
+
+    /**
+     * Reconciles [directory] with pinned circle keys and local known-members memory (`WINDOW.md` 0.42 section 4a).
+     * When known-members memory is absent, unseeded, or belongs to a different circle, existing verified and
+     * same-circle peers (including behind peers that do not verify yet) are recorded silently with no notice.
+     */
+    suspend fun syncDirectoryMembers(
+        entry: DeviceExchangeAccountEntry,
+        directory: List<SftpRendezvousDevice>,
+        publicEndpoint: String? = entry.publicEndpoint,
+    ): CircleDirectorySyncResult {
+        if (!entry.takesPartInCircle || directory.isEmpty()) {
+            return CircleDirectorySyncResult(pinnedNew = false, newlyJoined = emptyList())
+        }
+        val scope = serverScope(entry, publicEndpoint)
+        val coreDirectory = directory.map(::toCoreDeviceRecord)
+        return stateMutex.withLock {
+            val current = circleStore.state(entry.deviceId)
+            val identity = current.identity?.takeIf { current.mode == CircleMode.PERSONAL }
+                ?: return@withLock CircleDirectorySyncResult(pinnedNew = false, newlyJoined = emptyList())
+            val pendingEvictions = circleStore.pendingEvictionDeviceIds(entry.deviceId)
+            val pinnedTrust = e2eTrustStore?.trusted(entry.deviceId).orEmpty()
+            val healed = CircleDirectoryHealing.healRemovedPeers(
+                state = current,
+                directory = directory,
+                scopeBytes = scope,
+                selfDeviceId = entry.deviceId,
+                pendingEvictionDeviceIds = pendingEvictions,
+                pinnedTrustKeys = pinnedTrust,
+            )
+            val refreshed = healed.state.refresh(coreDirectory, scope, entry.deviceId)
+            val changed = refreshed.trusted != current.trusted ||
+                refreshed.removedDeviceIds != current.removedDeviceIds
+            val pinnedNew = if (!changed) {
+                false
+            } else {
+                circleStore.save(entry.deviceId, refreshed)
+            }
+            healed.healedPeers.forEach { (peerId, kem) ->
+                e2eTrustStore?.pin(entry.deviceId, peerId, kem)
+            }
+            val verifiedIds = refreshed.devices(coreDirectory, scope, entry.deviceId)
+                .mapTo(HashSet()) { it.deviceId }
+            val newlyJoined = reconcileKnownMembersLocked(
+                deviceId = entry.deviceId,
+                identity = identity,
+                refreshed = refreshed,
+                directory = directory,
+                verifiedIds = verifiedIds,
+                healedIds = healed.healedPeers.keys,
+            )
+            CircleDirectorySyncResult(pinnedNew = pinnedNew, newlyJoined = newlyJoined)
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private suspend fun reconcileKnownMembersLocked(
+        deviceId: String,
+        identity: com.sza.core.exchange.circle.CircleIdentity,
+        refreshed: CircleMembershipState,
+        directory: List<SftpRendezvousDevice>,
+        verifiedIds: Set<String>,
+        healedIds: Set<String> = emptySet(),
+    ): List<SftpRendezvousDevice> {
+        val existingKnown = circleStore.knownMembers(deviceId)
+        val activePeers = directory.filter { device ->
+            device.deviceId != deviceId && device.deviceId !in refreshed.removedDeviceIds
+        }
+        if (existingKnown == null || !existingKnown.seeded || existingKnown.circleId != identity.circleId) {
+            val seedIds = activePeers.asSequence()
+                .filter { it.deviceId in verifiedIds || it.circle?.id == identity.circleId }
+                .mapTo(LinkedHashSet()) { it.deviceId }
+            circleStore.saveKnownMembers(
+                deviceId,
+                CircleKnownMembers(identity.circleId, seeded = true, memberDeviceIds = seedIds),
+            )
+            return emptyList()
+        }
+        val updatedIds = existingKnown.memberDeviceIds
+            .filterNotTo(LinkedHashSet()) { it in refreshed.removedDeviceIds }
+        // Healed peers were previously admitted and lifted by Rule 2 tag proof, so record them silently.
+        updatedIds += healedIds
+        val newlyJoined = activePeers.filter { it.deviceId in verifiedIds && it.deviceId !in updatedIds }
+        activePeers.forEach { device ->
+            val rec = device.circle
+            if (rec != null && rec.id == identity.circleId && rec.epoch < identity.epoch) {
+                updatedIds += device.deviceId
+            }
+        }
+        newlyJoined.forEach { updatedIds += it.deviceId }
+        if (updatedIds != existingKnown.memberDeviceIds) {
+            circleStore.saveKnownMembers(deviceId, existingKnown.copy(memberDeviceIds = updatedIds))
+        }
+        return newlyJoined
+    }
+
+    /**
+     * Records a directly admitted peer in local known-members memory when already seeded for [circleId].
+     * Returns true when this peer should be announced as newly joined (false if already known).
+     */
+    suspend fun recordAdmittedMember(deviceId: String, circleId: String, peerDeviceId: String): Boolean =
+        stateMutex.withLock {
+            val existing = circleStore.knownMembers(deviceId)
+            if (existing != null && existing.seeded && existing.circleId == circleId) {
+                if (peerDeviceId in existing.memberDeviceIds) {
+                    false
+                } else {
+                    circleStore.saveKnownMembers(
+                        deviceId,
+                        existing.copy(memberDeviceIds = existing.memberDeviceIds + peerDeviceId),
+                    )
+                    true
+                }
+            } else {
+                // Keep memory unseeded so the first directory snapshot records pre-existing peers silently.
+                true
+            }
+        }
+
+    private suspend fun forgetKnownMembers(deviceId: String, removedIds: Set<String>) {
+        if (removedIds.isEmpty()) return
+        stateMutex.withLock {
+            val existing = circleStore.knownMembers(deviceId) ?: return
+            val remaining = existing.memberDeviceIds - removedIds
+            if (remaining.size != existing.memberDeviceIds.size) {
+                circleStore.saveKnownMembers(deviceId, existing.copy(memberDeviceIds = remaining))
+            }
+        }
+    }
+
+    /** Clears [peerDeviceId] from local-only `pendingEvictionDeviceIds` after explicit OOB admission (1.63 KD). */
+    suspend fun clearPendingEviction(deviceId: String, peerDeviceId: String) {
+        stateMutex.withLock {
+            val current = circleStore.pendingEvictionDeviceIds(deviceId)
+            if (peerDeviceId in current) {
+                circleStore.savePendingEvictionDeviceIds(deviceId, current - peerDeviceId)
+            }
+        }
+    }
+
+    /** Pins [kem] for [peerDeviceId] in the E2E trust store when valid (1.63 KD healing / OOB lift). */
+    suspend fun pinTrustedPeer(deviceId: String, peerDeviceId: String, kem: String) {
+        if (CircleCrypto.decodeKem(kem) != null) {
+            e2eTrustStore?.pin(deviceId, peerDeviceId, kem)
+        }
+    }
 
     /**
      * Builds the canonical server `scopeBytes` (`server/<canonicalEndpoint>/<lowercaseLogin>`) of section 67.2.
@@ -151,6 +321,15 @@ class CircleMembershipManager internal constructor(
         boxId: String? = null,
         random: E2eRandom = E2eRandom.secure,
     ): CircleMembershipState {
+        // DEVICE-EXCHANGE 1.57 item JX: a revoked entry rotates no secret; check before takesPartInCircle.
+        if (entry.revoked) {
+            val revokeOnly = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_REVOKE) {
+                addProperty(KEY_DEVICE_ID, targetDeviceId)
+            }
+            transport.send(entry, revokeOnly)
+            forgetKnownMembers(entry.deviceId, setOf(targetDeviceId))
+            return circleStore.state(entry.deviceId)
+        }
         requireCircleSupported(entry)
         val self = requireSelf(entry.deviceId)
         val state = circleStore.state(entry.deviceId)
@@ -165,7 +344,20 @@ class CircleMembershipManager internal constructor(
             nowMs = nowMs,
             random = random,
         )
-        return executeSteps(entry, steps)
+        val committed = executeSteps(entry, steps, fallbackState = state)
+        if (committed.identity?.epoch != state.identity?.epoch) {
+            clearPendingEvictionsCovered(entry.deviceId, committed.removedDeviceIds)
+        }
+        forgetKnownMembers(entry.deviceId, setOf(targetDeviceId))
+        return committed
+    }
+
+    private suspend fun clearPendingEvictionsCovered(deviceId: String, coveredIds: Set<String>) {
+        val pending = circleStore.pendingEvictionDeviceIds(deviceId)
+        val remaining = pending - coveredIds
+        if (remaining.size != pending.size) {
+            circleStore.savePendingEvictionDeviceIds(deviceId, remaining)
+        }
     }
 
     /**
@@ -178,6 +370,7 @@ class CircleMembershipManager internal constructor(
         entry: DeviceExchangeAccountEntry,
         boxes: List<CircleQueuedBox>,
         nowMs: Long,
+        directory: List<SftpRendezvousDevice> = emptyList(),
         publicEndpoint: String? = entry.publicEndpoint,
         followUpBoxIdProvider: () -> String = { generateBoxId(E2eRandom.secure) },
         random: E2eRandom = E2eRandom.secure,
@@ -185,6 +378,7 @@ class CircleMembershipManager internal constructor(
         requireCircleSupported(entry)
         val self = requireSelf(entry.deviceId)
         val scope = serverScope(entry, publicEndpoint)
+        val coreDirectory = directory.map(::toCoreDeviceRecord)
         var state = circleStore.state(entry.deviceId)
         var adoptedCount = 0
         var keptCurrentCount = 0
@@ -202,44 +396,43 @@ class CircleMembershipManager internal constructor(
                 Timber.w("Circle secret box rejected (malformed): id=%s", hashLogId(candidate.box.boxId))
                 continue
             }
-            when (val result = state.receive(candidate.box.boxId, wireEpoch, candidate.box.box, self)) {
+            val (result, updatedState) = receiveAndPersistSecretBox(
+                deviceId = entry.deviceId,
+                boxId = candidate.box.boxId,
+                wireEpoch = wireEpoch,
+                box = candidate.box.box,
+                coreDirectory = coreDirectory,
+                scope = scope,
+                self = self,
+            )
+            state = updatedState
+            when (result) {
                 is SecretBoxResult.Adopted -> {
-                    state = result.state
-                    check(circleStore.save(entry.deviceId, state)) { "failed to persist adopted circle state" }
                     adoptedCount++
                     republishNeeded = true
-                    transport.send(entry, CircleFrames.boxAck(candidate.box.boxId).toAppEnvelope())
-                    val record = buildSelfRecord(state, scope, self.deviceId, self.key.publicKey)
-                    transport.send(entry, CircleFrames.recordPut(record).toAppEnvelope())
-                    if (result.followUpRemovals.isNotEmpty()) {
-                        val followSteps = state.followUp(
-                            targets = result.followUpRemovals,
-                            scope = scope,
-                            self = self,
-                            boxId = followUpBoxIdProvider(),
-                            nowMs = nowMs,
-                            random = random,
-                        )
-                        state = executeSteps(entry, followSteps)
-                        followUpRotated = true
-                    }
+                    val followUp = handleAdoptedSecretBox(
+                        entry, candidate.box.boxId, result, state, coreDirectory, scope, self,
+                        followUpBoxIdProvider, nowMs, random,
+                    )
+                    state = followUp.first
+                    if (followUp.second) followUpRotated = true
                 }
                 is SecretBoxResult.KeptCurrent -> {
-                    state = result.state
                     keptCurrentCount++
                     transport.send(entry, CircleFrames.boxAck(candidate.box.boxId).toAppEnvelope())
                 }
                 is SecretBoxResult.Rejected -> {
-                    state = result.state
-                    circleStore.save(entry.deviceId, state)
                     rejectedCount++
-                    Timber.w(
-                        "Circle secret box rejected: id=%s reason=%s",
-                        hashLogId(candidate.box.boxId),
-                        result.reason.name,
-                    )
+                    logSkippedBox("rejected", candidate.box.boxId, result.reason)
+                }
+                is SecretBoxResult.RetryAfterRefresh -> {
+                    rejectedCount++
+                    logSkippedBox("left pending", candidate.box.boxId, result.reason)
                 }
             }
+        }
+        if (adoptedCount > 0 && state.removedDeviceIds.isNotEmpty()) {
+            forgetKnownMembers(entry.deviceId, state.removedDeviceIds)
         }
         return CircleRotationOutcome(
             state = state,
@@ -251,9 +444,98 @@ class CircleMembershipManager internal constructor(
         )
     }
 
+    @Suppress("LongParameterList")
+    private suspend fun handleAdoptedSecretBox(
+        entry: DeviceExchangeAccountEntry,
+        boxId: String,
+        result: SecretBoxResult.Adopted,
+        currentState: CircleMembershipState,
+        coreDirectory: List<DeviceExchangeDeviceRecord>,
+        scope: ByteArray,
+        self: E2eSelf,
+        followUpBoxIdProvider: () -> String,
+        nowMs: Long,
+        random: E2eRandom,
+    ): Pair<CircleMembershipState, Boolean> {
+        transport.send(entry, CircleFrames.boxAck(boxId).toAppEnvelope())
+        val record = buildSelfRecord(currentState, scope, self.deviceId, self.key.publicKey)
+        transport.send(entry, CircleFrames.recordPut(record).toAppEnvelope())
+        if (result.followUpRemovals.isNotEmpty()) {
+            // Persist before attempting E'+1 so crashes or behind-deferrals keep healing closed (1.63 KD).
+            val pending = circleStore.pendingEvictionDeviceIds(entry.deviceId) + result.followUpRemovals
+            circleStore.savePendingEvictionDeviceIds(entry.deviceId, pending)
+        }
+        val mayFollowUp = result.followUpRemovals.isNotEmpty() &&
+            currentState.mayGiveSecret(coreDirectory, self.deviceId, entry.revoked)
+        return if (mayFollowUp) {
+            val followUpBoxId = followUpBoxIdProvider()
+            val updated = executeSteps(
+                entry = entry,
+                steps = currentState.followUp(result.followUpRemovals, scope, self, followUpBoxId, nowMs, random),
+                fallbackState = currentState,
+            )
+            clearPendingEvictionsCovered(entry.deviceId, result.followUpRemovals)
+            updated to true
+        } else {
+            currentState to false
+        }
+    }
+
+    private fun logSkippedBox(outcome: String, boxId: String, reason: SecretBoxResult.Reason) {
+        Timber.w("Circle secret box %s: id=%s reason=%s", outcome, hashLogId(boxId), reason.name)
+    }
+
+    private suspend fun receiveAndPersistSecretBox(
+        deviceId: String,
+        boxId: String,
+        wireEpoch: Long,
+        box: JsonObject,
+        coreDirectory: List<DeviceExchangeDeviceRecord>,
+        scope: ByteArray,
+        self: E2eSelf,
+    ): Pair<SecretBoxResult, CircleMembershipState> = stateMutex.withLock {
+        val latest = circleStore.state(deviceId)
+        when (val result = latest.receive(boxId, wireEpoch, box, coreDirectory, scope, self)) {
+            is SecretBoxResult.Adopted -> {
+                check(circleStore.save(deviceId, result.state)) { "failed to persist adopted circle state" }
+                result to result.state
+            }
+            is SecretBoxResult.KeptCurrent -> {
+                persistIfTrustedChanged(deviceId, latest, result.state)
+                result to result.state
+            }
+            is SecretBoxResult.Rejected -> {
+                // Keep SENDER_NOT_MEMBER out of rejectedBoxIds so the box retries after a directory refresh.
+                if (result.reason != SecretBoxResult.Reason.SENDER_NOT_MEMBER) {
+                    circleStore.save(deviceId, result.state)
+                    result to result.state
+                } else {
+                    persistIfTrustedChanged(deviceId, latest, result.state)
+                    result to latest
+                }
+            }
+            // Undecidable yet: leave box pending (not acked, not rejected), preserving any refreshed pins.
+            is SecretBoxResult.RetryAfterRefresh -> {
+                persistIfTrustedChanged(deviceId, latest, result.state)
+                result to result.state
+            }
+        }
+    }
+
+    private suspend fun persistIfTrustedChanged(
+        deviceId: String,
+        previous: CircleMembershipState,
+        updated: CircleMembershipState,
+    ) {
+        if (updated.trusted != previous.trusted) {
+            circleStore.save(deviceId, updated)
+        }
+    }
+
     private suspend fun executeSteps(
         entry: DeviceExchangeAccountEntry,
         steps: List<CircleStep>,
+        fallbackState: CircleMembershipState,
     ): CircleMembershipState {
         var committed: CircleMembershipState? = null
         for (step in steps) {
@@ -271,12 +553,15 @@ class CircleMembershipManager internal constructor(
                     transport.send(entry, envelope)
                 }
                 is CircleStep.Commit -> {
-                    check(circleStore.save(entry.deviceId, step.state)) { "failed to commit circle state" }
+                    stateMutex.withLock {
+                        check(circleStore.save(entry.deviceId, step.state)) { "failed to commit circle state" }
+                    }
                     committed = step.state
                 }
             }
         }
-        return checkNotNull(committed) { "circle rotation produced no commit step" }
+        // Behind removal emits only a revoke Send step with no Commit (DEVICE-EXCHANGE 1.57 item JX).
+        return committed ?: fallbackState
     }
 
     private suspend fun requireSelf(deviceId: String): E2eSelf {

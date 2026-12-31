@@ -12,12 +12,7 @@ import com.sza.fastmediasorter.domain.streams.marks.ExchangeMarksSession
 import com.sza.fastmediasorter.domain.streams.marks.MarksChanges
 import com.sza.fastmediasorter.domain.streams.marks.MarksRecord
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarkAddress
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -128,28 +123,10 @@ class DeviceExchangeMarksClient internal constructor(
         entry: DeviceExchangeAccountEntry,
         keySource: ExchangeClipboardKeySource,
         block: suspend (ExchangeMarksSession) -> T,
-    ): ExchangeClipboardAnswer<T?> = when (val control = liveControl.lookup(entry.identity)) {
-        is LiveControlLookup.Live -> runWithStream(control.stream, keySource, block)
-        LiveControlLookup.Connecting ->
-            throw IOException("exchange control stream is connecting; deferring marks sync")
-        LiveControlLookup.None -> {
-            val session = accounts.openAuthenticated(entry)
-            session.use {
-                coroutineScope {
-                    val closeOnCancel = launch(start = CoroutineStart.UNDISPATCHED) {
-                        try {
-                            awaitCancellation()
-                        } finally {
-                            session.close()
-                        }
-                    }
-                    val answer = runWithStream(StandaloneLiveControlStream(session), keySource, block)
-                    closeOnCancel.cancel()
-                    answer
-                }
-            }
+    ): ExchangeClipboardAnswer<T?> =
+        liveControl.withControlStream(entry, { accounts.openAuthenticated(entry) }) { stream ->
+            runWithStream(stream, keySource, block)
         }
-    }
 
     private suspend fun <T : Any> runWithStream(
         stream: LiveControlStream,

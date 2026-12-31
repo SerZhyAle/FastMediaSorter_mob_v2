@@ -22,17 +22,25 @@ import com.sza.core.exchange.e2e.E2eSelf
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.notification.CircleJoinNotifier
+import com.sza.fastmediasorter.core.notification.JoinedCircleDeviceNotice
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.remote.exchange.CircleDirectorySyncResult
+import com.sza.fastmediasorter.data.remote.exchange.CircleKnownMembers
 import com.sza.fastmediasorter.data.remote.exchange.CircleMembershipManager
 import com.sza.fastmediasorter.data.remote.exchange.CircleQueuedBox
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeChanged
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeNotEnrolledException
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeRefusedException
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStreams
 import com.sza.fastmediasorter.data.remote.exchange.toAppEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.toCoreDeviceKey
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateChangedException
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateUntrustedException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
@@ -41,6 +49,7 @@ import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -65,8 +74,17 @@ import javax.inject.Singleton
 sealed interface CircleLinkParseResult {
     data class Valid(val link: CircleLink) : CircleLinkParseResult
     data object Expired : CircleLinkParseResult
+    data object AlreadyUsed : CircleLinkParseResult
     data object UnsupportedVersion : CircleLinkParseResult
     data object Invalid : CircleLinkParseResult
+}
+
+/** Domain classification of server enrollment refusal reasons during link confirmation. */
+enum class CircleLinkEnrollRefusal {
+    USED_OR_EXPIRED,
+    RATE_LIMITED,
+    UNSUPPORTED,
+    FAILED,
 }
 
 /** One active incoming 6-digit SAS approval request shown on the already-linked approver device. */
@@ -136,6 +154,7 @@ class CircleLinkCoordinator internal constructor(
     private val monotonicMs: () -> Long,
     private val nowMs: () -> Long,
     private val random: E2eRandom = E2eRandom.secure,
+    private val onDevicesJoined: ((List<JoinedCircleDeviceNotice>) -> Unit)? = null,
 ) {
 
     @Inject
@@ -162,6 +181,7 @@ class CircleLinkCoordinator internal constructor(
         ioDispatcher = ioDispatcher,
         monotonicMs = SystemClock::elapsedRealtime,
         nowMs = System::currentTimeMillis,
+        onDevicesJoined = { devices -> notifier.notifyDevicesJoined(devices) },
     )
 
     private val started = AtomicBoolean(false)
@@ -170,6 +190,7 @@ class CircleLinkCoordinator internal constructor(
     private val activeApproverEntries = ConcurrentHashMap<String, DeviceExchangeAccountEntry>()
     private val pendingLinkJoiners = ConcurrentHashMap<String, PendingLinkJoin>()
     private val activeSasJoiner = ConcurrentHashMap<String, ActiveSasJoin>()
+    private val consumedJoinLinkIds = ConcurrentHashMap.newKeySet<String>()
 
     private val mutablePendingSasApproval = MutableStateFlow<PendingSasApproval?>(null)
     val pendingSasApproval: StateFlow<PendingSasApproval?> = mutablePendingSasApproval.asStateFlow()
@@ -180,21 +201,6 @@ class CircleLinkCoordinator internal constructor(
     private val mutableEvents = MutableSharedFlow<CircleLinkEvent>(extraBufferCapacity = EVENT_BUFFER)
     val events: SharedFlow<CircleLinkEvent> = mutableEvents.asSharedFlow()
 
-    private data class PendingLinkJoin(
-        val entry: DeviceExchangeAccountEntry,
-        val link: CircleLink,
-        val scope: ByteArray,
-        val self: E2eSelf,
-        val deferred: CompletableDeferred<CircleJoined?>,
-    )
-
-    private data class ActiveSasJoin(
-        val entry: DeviceExchangeAccountEntry,
-        val approverName: String,
-        val joiner: CircleSasJoiner,
-        val deferred: CompletableDeferred<CircleJoined?>,
-    )
-
     /** Idempotent startup collecting `circle-*` control-stream events on IO. */
     fun start() {
         if (!started.compareAndSet(false, true)) return
@@ -203,6 +209,13 @@ class CircleLinkCoordinator internal constructor(
                 liveTunnel.controlEvents.collect { envelope ->
                     val entry = liveTunnel.liveEntry ?: return@collect
                     handleControlEnvelope(entry, envelope)
+                }
+            }
+            scope.launch(ioDispatcher) {
+                liveTunnel.liveDirectory.collect { held ->
+                    val devices = held?.directory?.devices ?: return@collect
+                    val entry = liveTunnel.liveEntry?.takeIf { it.identity == held.identity } ?: return@collect
+                    onDirectoryDevices(entry, devices)
                 }
             }
         }
@@ -216,35 +229,50 @@ class CircleLinkCoordinator internal constructor(
     }
 
     /** Parses a scanned `FMSLINK1:` string and validates expiry on current UTC seconds. */
-    fun parseLinkText(text: String): CircleLinkParseResult = parseLink { CircleLinkCodec.decode(text) }
+    fun parseLinkText(text: String): CircleLinkParseResult =
+        markConsumedIfUsed(parseLink(nowMs()) { CircleLinkCodec.decode(text) })
 
     /** Parses a `.fmslink` file (enforcing 4096-byte ceiling) and validates expiry. */
-    fun parseLinkFile(bytes: ByteArray): CircleLinkParseResult = parseLink { CircleLinkCodec.decodeFile(bytes) }
+    fun parseLinkFile(bytes: ByteArray): CircleLinkParseResult =
+        markConsumedIfUsed(parseLink(nowMs()) { CircleLinkCodec.decodeFile(bytes) })
 
-    private fun parseLink(decoder: () -> CircleLink): CircleLinkParseResult = try {
-        val link = decoder()
-        if (link.isExpired(nowMs() / MILLIS_PER_SECOND)) {
-            CircleLinkParseResult.Expired
+    /** Returns true when [entry] is revoked or behind any non-removed same-circle peer in [devices]. */
+    suspend fun isEntryBehind(
+        entry: DeviceExchangeAccountEntry,
+        devices: List<SftpRendezvousDevice>,
+    ): Boolean = checkCoordinatorEntryBehind(circleStore, entry, devices)
+
+    /** Returns true when an explicit re-join for [entry] must mint a fresh `(deviceId, e2eKey)` (1.63 item KC). */
+    suspend fun requiresFreshIdentityForRejoin(entry: DeviceExchangeAccountEntry): Boolean =
+        entry.revoked || circleStore.existing(entry.deviceId)?.identity != null
+
+    /** Returns true when [link] is past its expiry timestamp on the current wall clock. */
+    fun isLinkExpired(link: CircleLink): Boolean = link.isExpired(nowMs() / MILLIS_PER_SECOND)
+
+    /** Returns true when [linkId] was already consumed by a completed join in this process. */
+    fun isLinkConsumed(linkId: String): Boolean = linkId in consumedJoinLinkIds
+
+    private fun markConsumedIfUsed(result: CircleLinkParseResult): CircleLinkParseResult =
+        if (result is CircleLinkParseResult.Valid && result.link.linkId in consumedJoinLinkIds) {
+            CircleLinkParseResult.AlreadyUsed
         } else {
-            CircleLinkParseResult.Valid(link)
+            result
         }
-    } catch (error: CircleLinkFormatException) {
-        if (error.unsupportedVersion) {
-            CircleLinkParseResult.UnsupportedVersion
-        } else {
-            CircleLinkParseResult.Invalid
-        }
-    }
 
     /**
      * Generates a single-use `FMSLINK1:` invite for [entry], bootstrapping a new circle at epoch 1
      * if this device is not yet linked (`PERSONAL-ACCESS-CIRCLE-2026-12-26.md` sections 3.4 & 4.1).
      */
     suspend fun createInviteLink(entry: DeviceExchangeAccountEntry): CreatedCircleLink {
-        if (!entry.takesPartInCircle) {
-            throw DeviceExchangeRefusedException(DeviceExchangeEnvelope.REASON_UNSUPPORTED)
-        }
+        ensureEntryCanInvite(entry)
         val self = requireSelf(entry.deviceId)
+        val currentState = circleStore.state(entry.deviceId)
+        if (currentState.mode == CircleMode.PERSONAL && currentState.identity != null) {
+            val directory = fetchDirectorySafely(transport, entry)
+            if (!enforceNotBehind(entry, currentState, directory)) {
+                throw DeviceExchangeRefusedException(DeviceExchangeEnvelope.REASON_UNAVAILABLE)
+            }
+        }
         ensureBootstrapped(entry, self)
         val pairing = transport.issuePairingCode(entry)
         val pairingExpiresUnix = pairing.expiresAt
@@ -286,14 +314,19 @@ class CircleLinkCoordinator internal constructor(
         pendingLinkJoiners[link.linkId] = PendingLinkJoin(entry, link, scopeBytes, self, deferred)
         return try {
             val requestFrame = CircleLinkJoiner.request(link, scopeBytes, self).toAppEnvelope()
-            transport.sendRelay(entry, requestFrame)
+            sendJoinRelayWithRetry(transport, entry, requestFrame, link, deferred, nowMs)
             drainBoxes(entry)
             val joined = withTimeoutOrNull(waitTimeoutMs) { deferred.await() }
                 ?: run {
                     drainBoxes(entry)
                     if (deferred.isCompleted) deferred.await() else null
                 }
-            joined != null
+            if (joined != null) {
+                consumedJoinLinkIds.add(link.linkId)
+                true
+            } else {
+                false
+            }
         } finally {
             pendingLinkJoiners.remove(link.linkId)
         }
@@ -348,7 +381,13 @@ class CircleLinkCoordinator internal constructor(
         val approver = prompt?.let { approvers[it.entryIdentity] }
         val current = entry?.let { circleStore.state(it.deviceId) }
         val identity = current?.identity?.takeIf { current.mode == CircleMode.PERSONAL }
-        val box = if (approver != null && identity != null) {
+        val behindBlocked = if (entry != null && current != null && identity != null) {
+            val directory = fetchDirectorySafely(transport, entry)
+            !enforceNotBehind(entry, current, directory)
+        } else {
+            false
+        }
+        val box = if (!behindBlocked && approver != null && identity != null) {
             approver.confirm(sessionId, identity, nowMs())
         } else {
             null
@@ -367,18 +406,20 @@ class CircleLinkCoordinator internal constructor(
         current: CircleMembershipState,
         box: com.google.gson.JsonObject,
     ): Boolean {
-        val admitted = current.admit(prompt.joinerDeviceId, prompt.joinerKem)
-        val saved = circleStore.save(entry.deviceId, admitted)
+        val saved = persistAndUploadSasJoinBox(
+            circleStore,
+            circleMembership,
+            transport,
+            random,
+            entry,
+            prompt,
+            current,
+            box,
+            notifier,
+            onDevicesJoined,
+        )
         if (saved) {
-            val boxPut = CircleFrames.joinBoxPut(
-                boxId = CircleMembershipManager.generateBoxId(random),
-                contextRef = prompt.sessionId,
-                toDeviceId = prompt.joinerDeviceId,
-                box = box,
-            ).toAppEnvelope()
-            transport.putJoinBox(entry, boxPut)
             mutablePendingSasApproval.value = null
-            notifier?.notifyDeviceJoined(entry.identity, prompt.joinerDeviceId, prompt.joinerDeviceName)
             mutableEvents.tryEmit(
                 CircleLinkEvent.PeerJoined(entry.identity, prompt.joinerDeviceId, prompt.joinerDeviceName),
             )
@@ -404,9 +445,20 @@ class CircleLinkCoordinator internal constructor(
         envelope: DeviceExchangeEnvelope,
     ) {
         when (envelope.type) {
-            DeviceExchangeEnvelope.TYPE_WELCOME,
-            DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_ARRIVED,
-            -> drainBoxes(entry)
+            DeviceExchangeEnvelope.TYPE_WELCOME -> {
+                val directory = if (entry.takesPartInCircle) fetchDirectorySafely(transport, entry) else emptyList()
+                if (directory.isNotEmpty()) {
+                    onDirectoryDevices(entry, directory)
+                }
+                drainBoxes(entry)
+            }
+            DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_ARRIVED -> drainBoxes(entry)
+            DeviceExchangeEnvelope.TYPE_DIRECTORY ->
+                onDirectoryDevices(entry, DeviceExchangeDirectory.from(envelope).devices)
+            DeviceExchangeEnvelope.TYPE_CHANGED -> {
+                val devices = DeviceExchangeChanged.from(envelope).devices
+                if (devices.isNotEmpty()) onDirectoryDevices(entry, devices)
+            }
             DeviceExchangeEnvelope.TYPE_CIRCLE_JOIN_REQUEST -> onJoinRequest(entry, envelope)
             DeviceExchangeEnvelope.TYPE_CIRCLE_SAS_START -> onSasStart(entry, envelope)
             DeviceExchangeEnvelope.TYPE_CIRCLE_SAS_ACCEPT -> onSasAccept(entry, envelope)
@@ -441,19 +493,16 @@ class CircleLinkCoordinator internal constructor(
         }
     }
 
-    private data class ReadyJoinRequest(
-        val entry: DeviceExchangeAccountEntry,
-        val linkId: String,
-        val proof: String,
-        val fromDeviceId: String,
-        val inviter: CircleLinkInviter,
-        val state: CircleMembershipState,
-        val identity: com.sza.core.exchange.circle.CircleIdentity,
-        val self: E2eSelf,
-    )
-
     private suspend fun handleReadyJoinRequest(req: ReadyJoinRequest) {
-        val joiner = fetchDirectorySafely(req.entry).firstOrNull { it.deviceId == req.fromDeviceId }
+        val directory = fetchDirectorySafely(transport, req.entry)
+        if (!enforceNotBehind(req.entry, req.state, directory)) {
+            Timber.i(
+                "CircleLinkCoordinator: join request refused while behind id=%s",
+                CircleMembershipManager.hashLogId(req.linkId),
+            )
+            return
+        }
+        val joiner = directory.firstOrNull { it.deviceId == req.fromDeviceId }
         val scopeBytes = circleMembership.serverScope(req.entry)
         when (
             val verdict = req.inviter.handle(
@@ -482,27 +531,18 @@ class CircleLinkCoordinator internal constructor(
         joiner: SftpRendezvousDevice?,
         box: com.google.gson.JsonObject,
     ) {
-        val joinerKem = joiner?.e2eKem
-        val saved = joinerKem != null &&
-            circleStore.save(req.entry.deviceId, req.state.admit(req.fromDeviceId, joinerKem))
-        if (!saved) return
-        val boxPut = CircleFrames.joinBoxPut(
-            boxId = CircleMembershipManager.generateBoxId(random),
-            contextRef = req.linkId,
-            toDeviceId = req.fromDeviceId,
-            box = box,
-        ).toAppEnvelope()
-        val uploaded = runCatching { transport.putJoinBox(req.entry, boxPut) }
-            .onFailure { error ->
-                error.rethrowIfCancellation()
-                Timber.w(error, "CircleLinkCoordinator: failed to upload join box")
-            }
-            .isSuccess
-        if (uploaded) {
-            val deviceName = joiner.deviceName.ifBlank { req.fromDeviceId }
-            notifier?.notifyDeviceJoined(req.entry.identity, req.fromDeviceId, deviceName)
-            mutableEvents.tryEmit(CircleLinkEvent.PeerJoined(req.entry.identity, req.fromDeviceId, deviceName))
-        }
+        val deviceName = persistAndUploadLinkJoinBox(
+            circleStore,
+            circleMembership,
+            transport,
+            random,
+            req,
+            joiner,
+            box,
+            notifier,
+            onDevicesJoined,
+        ) ?: return
+        mutableEvents.tryEmit(CircleLinkEvent.PeerJoined(req.entry.identity, req.fromDeviceId, deviceName))
     }
 
     private suspend fun onSasStart(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope) {
@@ -525,7 +565,16 @@ class CircleLinkCoordinator internal constructor(
         fromDeviceId: String,
         self: E2eSelf,
     ) {
-        val joiner = fetchDirectorySafely(entry).firstOrNull { it.deviceId == fromDeviceId }
+        val directory = fetchDirectorySafely(transport, entry)
+        val state = circleStore.state(entry.deviceId)
+        if (!enforceNotBehind(entry, state, directory)) {
+            Timber.i(
+                "CircleLinkCoordinator: SAS start refused while behind session=%s",
+                CircleMembershipManager.hashLogId(sessionId),
+            )
+            return
+        }
+        val joiner = directory.firstOrNull { it.deviceId == fromDeviceId }
         val scopeBytes = circleMembership.serverScope(entry)
         val approver = approvers.getOrPut(entry.identity) {
             CircleSasApprover(scopeBytes, self, monotonicMs, random)
@@ -626,20 +675,8 @@ class CircleLinkCoordinator internal constructor(
         fromDeviceId: String,
         code: String,
     ) {
-        val directory = runCatching { transport.directory(entry) }
-            .onFailure { it.rethrowIfCancellation() }
-            .getOrDefault(emptyList())
-        val joiner = directory.firstOrNull { it.deviceId == fromDeviceId }
-        val kem = joiner?.e2eKem
-        if (joiner != null && kem != null) {
-            mutablePendingSasApproval.value = PendingSasApproval(
-                entryIdentity = entry.identity,
-                sessionId = sessionId,
-                joinerDeviceId = fromDeviceId,
-                joinerDeviceName = joiner.deviceName.ifBlank { fromDeviceId },
-                joinerKem = kem,
-                code = code,
-            )
+        resolvePendingSasApproval(transport, entry, sessionId, fromDeviceId, code)?.let {
+            mutablePendingSasApproval.value = it
         }
     }
 
@@ -655,32 +692,52 @@ class CircleLinkCoordinator internal constructor(
         }
     }
 
-    internal suspend fun drainBoxes(entry: DeviceExchangeAccountEntry) {
-        val boxes = if (entry.takesPartInCircle) {
-            runCatching { transport.listBoxes(entry) }
-                .onFailure { error ->
-                    error.rethrowIfCancellation()
-                    Timber.i(error, "CircleLinkCoordinator: circle-box-list skipped")
-                }
-                .getOrNull()
-                .orEmpty()
-        } else {
-            emptyList()
-        }
-        if (boxes.isEmpty()) return
+    internal suspend fun drainBoxes(
+        entry: DeviceExchangeAccountEntry,
+        refreshDirectory: Boolean = true,
+        directorySnapshot: List<SftpRendezvousDevice>? = null,
+    ) = drainQueuedBoxes(
+        transport,
+        circleMembership,
+        entry,
+        nowMs,
+        refreshDirectory,
+        directorySnapshot,
+        ::processJoinBox,
+    )
 
-        val secretBoxes = boxes.filter { it.kind == CircleMembershipManager.KIND_SECRET }
-        if (secretBoxes.isNotEmpty()) {
-            runCatching { circleMembership.processSecretBoxes(entry, secretBoxes, nowMs()) }
-                .onFailure { error ->
-                    error.rethrowIfCancellation()
-                    Timber.w(error, "CircleLinkCoordinator: processSecretBoxes failed")
-                }
+    private suspend fun onDirectoryDevices(
+        entry: DeviceExchangeAccountEntry,
+        devices: List<SftpRendezvousDevice>,
+    ) {
+        val state = circleStore.state(entry.deviceId)
+        val isBehind = state.mode == CircleMode.PERSONAL &&
+            state.isBehind(devices.map(CircleMembershipManager::toCoreDeviceRecord), entry.deviceId, entry.revoked)
+        if (isBehind) {
+            inviters[entry.identity]?.dropPending()
+            abortActiveSas(entry)
         }
+        val pinnedNew = syncDirectoryAndNotify(entry, devices, circleMembership, notifier, onDevicesJoined)
+        if (pinnedNew || isBehind) {
+            drainBoxes(entry, refreshDirectory = false, directorySnapshot = devices)
+        }
+    }
 
-        val joinBoxes = boxes.filter { it.kind == CircleMembershipManager.KIND_JOIN }
-        for (queued in joinBoxes) {
-            processJoinBox(entry, queued)
+    private suspend fun enforceNotBehind(
+        entry: DeviceExchangeAccountEntry,
+        state: CircleMembershipState,
+        directory: List<SftpRendezvousDevice>,
+    ): Boolean = enforceCoordinatorNotBehind(entry, state, directory, inviters, approvers, transport) {
+        if (mutablePendingSasApproval.value?.entryIdentity == entry.identity) {
+            mutablePendingSasApproval.value = null
+        }
+    }
+
+    private suspend fun abortActiveSas(entry: DeviceExchangeAccountEntry) {
+        abortCoordinatorActiveSas(entry, approvers, transport) {
+            if (mutablePendingSasApproval.value?.entryIdentity == entry.identity) {
+                mutablePendingSasApproval.value = null
+            }
         }
     }
 
@@ -711,35 +768,10 @@ class CircleLinkCoordinator internal constructor(
         entry: DeviceExchangeAccountEntry,
         joined: CircleJoined,
         self: E2eSelf,
-    ): Boolean {
-        val current = circleStore.state(entry.deviceId)
-        val linked = current.link(joined.identity, mapOf(joined.senderDeviceId to joined.senderKem))
-        if (!circleStore.save(entry.deviceId, linked)) return false
-        val scopeBytes = circleMembership.serverScope(entry)
-        val record = circleMembership.buildSelfRecord(linked, scopeBytes, self.deviceId, self.key.publicKey)
-        runCatching { transport.putCircleRecord(entry, record) }
-            .onFailure { error ->
-                error.rethrowIfCancellation()
-                Timber.i(error, "CircleLinkCoordinator: circle-record-put deferred after join")
-            }
-        return true
-    }
+    ): Boolean = commitJoinedMember(circleStore, circleMembership, transport, entry, joined, self)
 
-    private suspend fun ensureBootstrapped(entry: DeviceExchangeAccountEntry, self: E2eSelf): CircleMembershipState {
-        val current = circleStore.state(entry.deviceId)
-        if (current.mode == CircleMode.PERSONAL && current.identity != null) return current
-        val next = current.identity?.let { current.link(it, emptyMap()) }
-            ?: CircleMembershipState.bootstrap(random)
-        check(circleStore.save(entry.deviceId, next)) { "failed to persist bootstrapped circle" }
-        val record = circleMembership.buildSelfRecord(
-            state = next,
-            scopeBytes = circleMembership.serverScope(entry),
-            selfDeviceId = self.deviceId,
-            selfKemRaw = self.key.publicKey,
-        )
-        transport.putCircleRecord(entry, record)
-        return next
-    }
+    private suspend fun ensureBootstrapped(entry: DeviceExchangeAccountEntry, self: E2eSelf): CircleMembershipState =
+        bootstrapCircleIfNeeded(circleStore, circleMembership, transport, entry, self, random)
 
     private suspend fun requireSelf(deviceId: String): E2eSelf {
         val key = e2eKeyStore.keyFor(deviceId)
@@ -754,71 +786,508 @@ class CircleLinkCoordinator internal constructor(
         null
     }
 
-    private suspend fun fetchDirectorySafely(entry: DeviceExchangeAccountEntry): List<SftpRendezvousDevice> = try {
-        transport.directory(entry)
-    } catch (_: IOException) {
-        emptyList()
-    } catch (_: GeneralSecurityException) {
-        emptyList()
-    } catch (error: IllegalStateException) {
-        error.rethrowIfCancellation()
-        emptyList()
-    }
-
-    private class LiveCircleLinkTransport(
-        private val accounts: DeviceExchangeAccountRepository,
-        private val client: DeviceExchangeAccountClient,
-    ) : CircleLinkTransport {
-        override suspend fun directory(entry: DeviceExchangeAccountEntry): List<SftpRendezvousDevice> =
-            accounts.directory(entry).devices
-
-        override suspend fun issuePairingCode(entry: DeviceExchangeAccountEntry): DeviceExchangePairingCode =
-            accounts.issuePairingCode(entry)
-
-        override suspend fun sendRelay(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope) {
-            client.sendCircleRelay(entry, envelope)
-        }
-
-        override suspend fun putJoinBox(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope) {
-            client.putCircleBox(entry, envelope)
-        }
-
-        override suspend fun listBoxes(entry: DeviceExchangeAccountEntry, since: Long): List<CircleQueuedBox> =
-            CircleMembershipManager.parseQueuedBoxes(client.listCircleBoxes(entry, since))
-
-        override suspend fun ackBox(entry: DeviceExchangeAccountEntry, boxId: String) {
-            client.ackCircleBox(entry, boxId)
-        }
-
-        override suspend fun putCircleRecord(entry: DeviceExchangeAccountEntry, record: DeviceExchangeCircleRecord?) {
-            client.putCircleRecord(entry, record)
+    companion object {
+        fun classifyEnrollRefusal(reason: String): CircleLinkEnrollRefusal = when (reason) {
+            DeviceExchangeEnvelope.REASON_BAD_CREDENTIALS -> CircleLinkEnrollRefusal.USED_OR_EXPIRED
+            DeviceExchangeEnvelope.REASON_RATE_LIMITED -> CircleLinkEnrollRefusal.RATE_LIMITED
+            DeviceExchangeEnvelope.REASON_VERSION_UNSUPPORTED -> CircleLinkEnrollRefusal.UNSUPPORTED
+            else -> CircleLinkEnrollRefusal.FAILED
         }
     }
+}
 
-    private companion object {
-        const val EVENT_BUFFER = 16
-        const val MILLIS_PER_SECOND = 1_000L
-        const val JOIN_BOX_WAIT_MS = 20_000L
-        const val KEY_LINK_ID = "linkId"
-        const val KEY_PROOF = "proof"
-        const val KEY_FROM_DEVICE_ID = "fromDeviceId"
-        const val KEY_SESSION_ID = "sessionId"
-        const val KEY_COMMIT = "commit"
-        const val KEY_NONCE = "nonce"
-        const val KEY_REASON = "reason"
+private const val EVENT_BUFFER = 16
+private const val MILLIS_PER_SECOND = 1_000L
+private const val JOIN_BOX_WAIT_MS = 20_000L
+private const val JOIN_RELAY_RETRY_DELAY_MS = 250L
+private const val KEY_LINK_ID = "linkId"
+private const val KEY_PROOF = "proof"
+private const val KEY_FROM_DEVICE_ID = "fromDeviceId"
+private const val KEY_SESSION_ID = "sessionId"
+private const val KEY_COMMIT = "commit"
+private const val KEY_NONCE = "nonce"
+private const val KEY_REASON = "reason"
 
-        fun formatEndpoint(host: String, port: Int): String {
-            val lower = host.trim().lowercase(Locale.ROOT)
-            return if (':' in lower && !lower.startsWith("[")) "[$lower]:$port" else "$lower:$port"
+private data class PendingLinkJoin(
+    val entry: DeviceExchangeAccountEntry,
+    val link: CircleLink,
+    val scope: ByteArray,
+    val self: E2eSelf,
+    val deferred: CompletableDeferred<CircleJoined?>,
+)
+
+private data class ActiveSasJoin(
+    val entry: DeviceExchangeAccountEntry,
+    val approverName: String,
+    val joiner: CircleSasJoiner,
+    val deferred: CompletableDeferred<CircleJoined?>,
+)
+
+private data class ReadyJoinRequest(
+    val entry: DeviceExchangeAccountEntry,
+    val linkId: String,
+    val proof: String,
+    val fromDeviceId: String,
+    val inviter: CircleLinkInviter,
+    val state: CircleMembershipState,
+    val identity: com.sza.core.exchange.circle.CircleIdentity,
+    val self: E2eSelf,
+)
+
+private fun isTransientRelayFailure(error: IOException): Boolean = when (error) {
+    is DeviceExchangeRefusedException,
+    is DeviceExchangeNotEnrolledException,
+    is ExchangeCertificateUntrustedException,
+    is ExchangeCertificateChangedException,
+    -> false
+    else -> true
+}
+
+private suspend fun sendJoinRelayWithRetry(
+    transport: CircleLinkTransport,
+    entry: DeviceExchangeAccountEntry,
+    requestFrame: DeviceExchangeEnvelope,
+    link: CircleLink,
+    deferred: CompletableDeferred<CircleJoined?>,
+    nowMs: () -> Long,
+) {
+    try {
+        transport.sendRelay(entry, requestFrame)
+    } catch (error: IOException) {
+        retryJoinRelayOnce(transport, entry, requestFrame, link, deferred, nowMs, error)
+    }
+}
+
+private suspend fun retryJoinRelayOnce(
+    transport: CircleLinkTransport,
+    entry: DeviceExchangeAccountEntry,
+    requestFrame: DeviceExchangeEnvelope,
+    link: CircleLink,
+    deferred: CompletableDeferred<CircleJoined?>,
+    nowMs: () -> Long,
+    firstError: IOException,
+) {
+    if (deferred.isCompleted) return
+    if (!isTransientRelayFailure(firstError) || link.isExpired(nowMs() / MILLIS_PER_SECOND)) {
+        throw firstError
+    }
+    Timber.i(firstError, "CircleLinkCoordinator: link join relay dropped or timed out; retrying once")
+    delay(JOIN_RELAY_RETRY_DELAY_MS)
+    if (deferred.isCompleted) return
+    if (link.isExpired(nowMs() / MILLIS_PER_SECOND)) {
+        throw firstError
+    }
+    transport.sendRelay(entry, requestFrame)
+}
+
+private suspend fun resolvePendingSasApproval(
+    transport: CircleLinkTransport,
+    entry: DeviceExchangeAccountEntry,
+    sessionId: String,
+    fromDeviceId: String,
+    code: String,
+): PendingSasApproval? {
+    val directory = runCatching { transport.directory(entry) }
+        .onFailure { it.rethrowIfCancellation() }
+        .getOrDefault(emptyList())
+    val joiner = directory.firstOrNull { it.deviceId == fromDeviceId }
+    val kem = joiner?.e2eKem
+    return if (joiner != null && kem != null) {
+        PendingSasApproval(
+            entryIdentity = entry.identity,
+            sessionId = sessionId,
+            joinerDeviceId = fromDeviceId,
+            joinerDeviceName = joiner.deviceName.ifBlank { fromDeviceId },
+            joinerKem = kem,
+            code = code,
+        )
+    } else {
+        null
+    }
+}
+
+private suspend fun drainQueuedBoxes(
+    transport: CircleLinkTransport,
+    circleMembership: CircleMembershipManager,
+    entry: DeviceExchangeAccountEntry,
+    nowMs: () -> Long,
+    refreshDirectory: Boolean,
+    directorySnapshot: List<SftpRendezvousDevice>?,
+    onJoinBox: suspend (DeviceExchangeAccountEntry, CircleQueuedBox) -> Unit,
+) {
+    val boxes = if (entry.takesPartInCircle) {
+        runCatching { transport.listBoxes(entry) }
+            .onFailure { error ->
+                error.rethrowIfCancellation()
+                Timber.i(error, "CircleLinkCoordinator: circle-box-list skipped")
+            }
+            .getOrNull()
+            .orEmpty()
+    } else {
+        emptyList()
+    }
+    if (boxes.isEmpty()) return
+
+    val secretBoxes = boxes.filter { it.kind == CircleMembershipManager.KIND_SECRET }
+    if (secretBoxes.isNotEmpty()) {
+        val directory = directorySnapshot ?: if (refreshDirectory) {
+            fetchDirectorySafely(transport, entry)
+        } else {
+            emptyList()
         }
-
-        fun parseIsoInstantMs(raw: String): Long? = try {
-            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT)
-                .apply { timeZone = TimeZone.getTimeZone("UTC") }
-                .parse(raw.trim())
-                ?.time
-        } catch (_: ParseException) {
-            null
+        runCatching {
+            circleMembership.processSecretBoxes(
+                entry = entry,
+                boxes = secretBoxes,
+                nowMs = nowMs(),
+                directory = directory,
+            )
+        }.onFailure { error ->
+            error.rethrowIfCancellation()
+            Timber.w(error, "CircleLinkCoordinator: processSecretBoxes failed")
         }
     }
+
+    val joinBoxes = boxes.filter { it.kind == CircleMembershipManager.KIND_JOIN }
+    for (queued in joinBoxes) {
+        onJoinBox(entry, queued)
+    }
+}
+
+private fun ensureEntryCanInvite(entry: DeviceExchangeAccountEntry) {
+    when {
+        entry.revoked -> throw DeviceExchangeRefusedException(DeviceExchangeEnvelope.REASON_UNAVAILABLE)
+        !entry.takesPartInCircle -> throw DeviceExchangeRefusedException(DeviceExchangeEnvelope.REASON_UNSUPPORTED)
+    }
+}
+
+private suspend fun checkCoordinatorEntryBehind(
+    circleStore: DeviceExchangeCircleStore,
+    entry: DeviceExchangeAccountEntry,
+    devices: List<SftpRendezvousDevice>,
+): Boolean {
+    val state = if (!entry.revoked) circleStore.existing(entry.deviceId) else null
+    return entry.revoked || (
+        state != null && state.mode == CircleMode.PERSONAL && state.isBehind(
+            directory = devices.map(CircleMembershipManager::toCoreDeviceRecord),
+            selfId = entry.deviceId,
+            tokenRevoked = false,
+        )
+        )
+}
+
+@Suppress("LongParameterList")
+private suspend fun enforceCoordinatorNotBehind(
+    entry: DeviceExchangeAccountEntry,
+    state: CircleMembershipState,
+    directory: List<SftpRendezvousDevice>,
+    inviters: ConcurrentHashMap<String, CircleLinkInviter>,
+    approvers: ConcurrentHashMap<String, CircleSasApprover>,
+    transport: CircleLinkTransport,
+    clearPendingPrompt: () -> Unit,
+): Boolean {
+    val allowed = state.mayGiveSecret(
+        directory = directory.map(CircleMembershipManager::toCoreDeviceRecord),
+        selfId = entry.deviceId,
+        tokenRevoked = entry.revoked,
+    )
+    if (!allowed) {
+        inviters[entry.identity]?.dropPending()
+        abortCoordinatorActiveSas(entry, approvers, transport, clearPendingPrompt)
+    }
+    return allowed
+}
+
+private suspend fun abortCoordinatorActiveSas(
+    entry: DeviceExchangeAccountEntry,
+    approvers: ConcurrentHashMap<String, CircleSasApprover>,
+    transport: CircleLinkTransport,
+    clearPendingPrompt: () -> Unit,
+) {
+    val abortFrame = approvers[entry.identity]?.abortActive()
+    clearPendingPrompt()
+    if (abortFrame != null) {
+        runCatching { transport.sendRelay(entry, abortFrame.toAppEnvelope()) }
+            .onFailure { it.rethrowIfCancellation() }
+    }
+}
+
+private fun parseLink(nowMs: Long, decoder: () -> CircleLink): CircleLinkParseResult = try {
+    val link = decoder()
+    if (link.isExpired(nowMs / MILLIS_PER_SECOND)) {
+        CircleLinkParseResult.Expired
+    } else {
+        CircleLinkParseResult.Valid(link)
+    }
+} catch (error: CircleLinkFormatException) {
+    if (error.unsupportedVersion) {
+        CircleLinkParseResult.UnsupportedVersion
+    } else {
+        CircleLinkParseResult.Invalid
+    }
+}
+
+private suspend fun fetchDirectorySafely(
+    transport: CircleLinkTransport,
+    entry: DeviceExchangeAccountEntry,
+): List<SftpRendezvousDevice> = try {
+    transport.directory(entry)
+} catch (_: IOException) {
+    emptyList()
+} catch (_: GeneralSecurityException) {
+    emptyList()
+} catch (error: IllegalStateException) {
+    error.rethrowIfCancellation()
+    emptyList()
+}
+
+private suspend fun refreshDirectorySafely(
+    transport: CircleLinkTransport,
+    circleMembership: CircleMembershipManager,
+    entry: DeviceExchangeAccountEntry,
+) {
+    if (!entry.takesPartInCircle) return
+    val directory = fetchDirectorySafely(transport, entry)
+    if (directory.isNotEmpty()) {
+        runCatching { circleMembership.refreshDirectoryMembers(entry, directory) }
+            .onFailure { error ->
+                error.rethrowIfCancellation()
+                Timber.i(error, "CircleLinkCoordinator: circle member refresh skipped")
+            }
+    }
+}
+
+@Suppress("LongParameterList")
+private suspend fun persistAndUploadSasJoinBox(
+    circleStore: DeviceExchangeCircleStore,
+    circleMembership: CircleMembershipManager,
+    transport: CircleLinkTransport,
+    random: E2eRandom,
+    entry: DeviceExchangeAccountEntry,
+    prompt: PendingSasApproval,
+    current: CircleMembershipState,
+    box: com.google.gson.JsonObject,
+    notifier: CircleJoinNotifier?,
+    onDevicesJoined: ((List<JoinedCircleDeviceNotice>) -> Unit)?,
+): Boolean {
+    val admitted = current.admit(prompt.joinerDeviceId, prompt.joinerKem)
+    val saved = circleStore.save(entry.deviceId, admitted)
+    if (saved) {
+        circleMembership.clearPendingEviction(entry.deviceId, prompt.joinerDeviceId)
+        circleMembership.pinTrustedPeer(entry.deviceId, prompt.joinerDeviceId, prompt.joinerKem)
+        val boxPut = CircleFrames.joinBoxPut(
+            boxId = CircleMembershipManager.generateBoxId(random),
+            contextRef = prompt.sessionId,
+            toDeviceId = prompt.joinerDeviceId,
+            box = box,
+        ).toAppEnvelope()
+        transport.putJoinBox(entry, boxPut)
+        val circleId = current.identity?.circleId
+        val isNew = circleId == null ||
+            circleMembership.recordAdmittedMember(entry.deviceId, circleId, prompt.joinerDeviceId)
+        if (isNew) {
+            dispatchJoinedNotice(
+                listOf(JoinedCircleDeviceNotice(entry.identity, prompt.joinerDeviceId, prompt.joinerDeviceName)),
+                notifier,
+                onDevicesJoined,
+            )
+        }
+    }
+    return saved
+}
+
+@Suppress("LongParameterList")
+private suspend fun persistAndUploadLinkJoinBox(
+    circleStore: DeviceExchangeCircleStore,
+    circleMembership: CircleMembershipManager,
+    transport: CircleLinkTransport,
+    random: E2eRandom,
+    req: ReadyJoinRequest,
+    joiner: SftpRendezvousDevice?,
+    box: com.google.gson.JsonObject,
+    notifier: CircleJoinNotifier?,
+    onDevicesJoined: ((List<JoinedCircleDeviceNotice>) -> Unit)?,
+): String? {
+    val joinerKem = joiner?.e2eKem
+    val saved = joinerKem != null &&
+        circleStore.save(req.entry.deviceId, req.state.admit(req.fromDeviceId, joinerKem))
+    if (!saved) return null
+    circleMembership.clearPendingEviction(req.entry.deviceId, req.fromDeviceId)
+    circleMembership.pinTrustedPeer(req.entry.deviceId, req.fromDeviceId, requireNotNull(joinerKem))
+    val boxPut = CircleFrames.joinBoxPut(
+        boxId = CircleMembershipManager.generateBoxId(random),
+        contextRef = req.linkId,
+        toDeviceId = req.fromDeviceId,
+        box = box,
+    ).toAppEnvelope()
+    val uploaded = runCatching { transport.putJoinBox(req.entry, boxPut) }
+        .onFailure { error ->
+            error.rethrowIfCancellation()
+            Timber.w(error, "CircleLinkCoordinator: failed to upload join box")
+        }
+        .isSuccess
+    return if (uploaded) {
+        val deviceName = joiner.deviceName.ifBlank { req.fromDeviceId }
+        val isNew = circleMembership.recordAdmittedMember(
+            req.entry.deviceId,
+            req.identity.circleId,
+            req.fromDeviceId,
+        )
+        if (isNew) {
+            dispatchJoinedNotice(
+                listOf(JoinedCircleDeviceNotice(req.entry.identity, req.fromDeviceId, deviceName)),
+                notifier,
+                onDevicesJoined,
+            )
+        }
+        deviceName
+    } else {
+        null
+    }
+}
+
+private fun dispatchJoinedNotice(
+    devices: List<JoinedCircleDeviceNotice>,
+    notifier: CircleJoinNotifier?,
+    onDevicesJoined: ((List<JoinedCircleDeviceNotice>) -> Unit)?,
+) {
+    if (devices.isEmpty()) return
+    val hook = onDevicesJoined
+    if (hook != null) {
+        hook(devices)
+    } else {
+        notifier?.notifyDevicesJoined(devices)
+    }
+}
+
+private suspend fun syncDirectoryAndNotify(
+    entry: DeviceExchangeAccountEntry,
+    devices: List<SftpRendezvousDevice>,
+    circleMembership: CircleMembershipManager,
+    notifier: CircleJoinNotifier?,
+    onDevicesJoined: ((List<JoinedCircleDeviceNotice>) -> Unit)?,
+): Boolean {
+    if (!entry.takesPartInCircle || devices.isEmpty()) return false
+    val sync = runCatching { circleMembership.syncDirectoryMembers(entry, devices) }
+        .onFailure { error ->
+            error.rethrowIfCancellation()
+            Timber.i(error, "CircleLinkCoordinator: circle member refresh skipped")
+        }
+        .getOrDefault(CircleDirectorySyncResult(pinnedNew = false, newlyJoined = emptyList()))
+    if (sync.newlyJoined.isNotEmpty()) {
+        dispatchJoinedNotice(
+            sync.newlyJoined.map { device ->
+                JoinedCircleDeviceNotice(
+                    entryIdentity = entry.identity,
+                    deviceId = device.deviceId,
+                    deviceName = device.deviceName.ifBlank { device.deviceId },
+                )
+            },
+            notifier,
+            onDevicesJoined,
+        )
+    }
+    return sync.pinnedNew
+}
+
+@Suppress("LongParameterList")
+private suspend fun bootstrapCircleIfNeeded(
+    circleStore: DeviceExchangeCircleStore,
+    circleMembership: CircleMembershipManager,
+    transport: CircleLinkTransport,
+    entry: DeviceExchangeAccountEntry,
+    self: E2eSelf,
+    random: E2eRandom,
+): CircleMembershipState {
+    val current = circleStore.state(entry.deviceId)
+    if (current.mode == CircleMode.PERSONAL && current.identity != null) return current
+    val isFreshBootstrap = current.identity == null
+    val next = current.identity?.let { current.link(it, emptyMap()) }
+        ?: CircleMembershipState.bootstrap(random)
+    check(circleStore.save(entry.deviceId, next)) { "failed to persist bootstrapped circle" }
+    val circleId = next.identity?.circleId
+    if (isFreshBootstrap && circleId != null) {
+        circleStore.saveKnownMembers(
+            entry.deviceId,
+            CircleKnownMembers(circleId = circleId, seeded = true, memberDeviceIds = emptySet()),
+        )
+    } else {
+        circleStore.clearKnownMembers(entry.deviceId)
+    }
+    val record = circleMembership.buildSelfRecord(
+        state = next,
+        scopeBytes = circleMembership.serverScope(entry),
+        selfDeviceId = self.deviceId,
+        selfKemRaw = self.key.publicKey,
+    )
+    transport.putCircleRecord(entry, record)
+    return next
+}
+
+@Suppress("LongParameterList")
+private suspend fun commitJoinedMember(
+    circleStore: DeviceExchangeCircleStore,
+    circleMembership: CircleMembershipManager,
+    transport: CircleLinkTransport,
+    entry: DeviceExchangeAccountEntry,
+    joined: CircleJoined,
+    self: E2eSelf,
+): Boolean {
+    val current = circleStore.state(entry.deviceId)
+    val linked = current.link(joined.identity, mapOf(joined.senderDeviceId to joined.senderKem))
+    if (!circleStore.save(entry.deviceId, linked)) return false
+    circleStore.clearKnownMembers(entry.deviceId)
+    val scopeBytes = circleMembership.serverScope(entry)
+    val record = circleMembership.buildSelfRecord(linked, scopeBytes, self.deviceId, self.key.publicKey)
+    runCatching { transport.putCircleRecord(entry, record) }
+        .onFailure { error ->
+            error.rethrowIfCancellation()
+            Timber.i(error, "CircleLinkCoordinator: circle-record-put deferred after join")
+        }
+    refreshDirectorySafely(transport, circleMembership, entry)
+    return true
+}
+
+private class LiveCircleLinkTransport(
+    private val accounts: DeviceExchangeAccountRepository,
+    private val client: DeviceExchangeAccountClient,
+) : CircleLinkTransport {
+    override suspend fun directory(entry: DeviceExchangeAccountEntry): List<SftpRendezvousDevice> =
+        accounts.directory(entry).devices
+
+    override suspend fun issuePairingCode(entry: DeviceExchangeAccountEntry): DeviceExchangePairingCode =
+        accounts.issuePairingCode(entry)
+
+    override suspend fun sendRelay(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope) {
+        client.sendCircleRelay(entry, envelope)
+    }
+
+    override suspend fun putJoinBox(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope) {
+        client.putCircleBox(entry, envelope)
+    }
+
+    override suspend fun listBoxes(entry: DeviceExchangeAccountEntry, since: Long): List<CircleQueuedBox> =
+        CircleMembershipManager.parseQueuedBoxes(client.listCircleBoxes(entry, since))
+
+    override suspend fun ackBox(entry: DeviceExchangeAccountEntry, boxId: String) {
+        client.ackCircleBox(entry, boxId)
+    }
+
+    override suspend fun putCircleRecord(entry: DeviceExchangeAccountEntry, record: DeviceExchangeCircleRecord?) {
+        client.putCircleRecord(entry, record)
+    }
+}
+
+private fun formatEndpoint(host: String, port: Int): String {
+    val lower = host.trim().lowercase(Locale.ROOT)
+    return if (':' in lower && !lower.startsWith("[")) "[$lower]:$port" else "$lower:$port"
+}
+
+private fun parseIsoInstantMs(raw: String): Long? = try {
+    SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .parse(raw.trim())
+        ?.time
+} catch (_: ParseException) {
+    null
 }

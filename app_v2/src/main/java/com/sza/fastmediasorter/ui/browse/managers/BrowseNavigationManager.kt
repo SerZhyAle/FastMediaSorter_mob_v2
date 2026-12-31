@@ -1,13 +1,19 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.usecase.MediaScannerFactory
+import com.sza.fastmediasorter.domain.usecase.SizeFilter
+import com.sza.fastmediasorter.domain.usecase.accepts
 import com.sza.fastmediasorter.ui.browse.BrowseEvent
+import com.sza.fastmediasorter.ui.browse.BrowseFolderScrollStore
 import com.sza.fastmediasorter.ui.browse.BrowseState
+import com.sza.fastmediasorter.ui.browse.FolderScrollPosition
+import com.sza.fastmediasorter.ui.browse.normalizeBrowseFolderKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -22,13 +28,14 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Cache entry for directory contents with hash-based validation.
- * Hash is computed from file names, sizes, and modification dates.
+ * Cache entry for directory contents so returning to a visited folder renders immediately.
  */
 internal data class DirectoryCacheEntry(
-    val files: List<com.sza.fastmediasorter.domain.model.MediaFile>,
-    val contentHash: String,
-    val timestamp: Long
+    val files: List<MediaFile>,
+    val timestamp: Long,
+    val hiddenBySize: Int = 0,
+    /** The limits [files] were cut by; null for a seeded entry, which no settings change invalidates. */
+    val sizeFilter: SizeFilter? = null
 )
 
 /**
@@ -64,14 +71,61 @@ class BrowseNavigationManager(
     private val directoryLoadLock = Any()
     private var directoryLoadJob: Job? = null
     private val directoryLoadGeneration = AtomicLong(0L)
+    private val scrollStore = BrowseFolderScrollStore()
+    internal var onFolderChanging: (() -> Unit)? = null
+    internal var filterForDisplay: (List<MediaFile>) -> List<MediaFile> = { it }
+
+    /** The limits the resource root applies; a subfolder must hide the same files. */
+    internal var sizeFilterFor: suspend (MediaResource) -> SizeFilter? = { null }
+
+    fun getCachedDirectoryFiles(path: String?): List<MediaFile>? =
+        path?.let { directoryCache[cacheKey(it)]?.files }
+
+    private fun cacheKey(path: String): String = normalizeBrowseFolderKey(path) ?: path
 
     // ── Public API ────────────────────────────────────────────────────────────
+
+    fun attachSavedStateHandle(handle: SavedStateHandle) {
+        val restoredReturned = scrollStore.attach(handle) ?: return
+        updateState {
+            if (it.returnedFolderPath == null) it.copy(returnedFolderPath = restoredReturned) else it
+        }
+    }
+
+    fun saveFolderScrollPosition(position: FolderScrollPosition, folderPath: String? = null) {
+        val rawPath = folderPath ?: stateFlow.value.currentPath ?: stateFlow.value.resource?.path
+        scrollStore.save(rawPath, position, stateFlow.value.returnedFolderPath)
+    }
+
+    fun getSavedScrollPosition(folderPath: String? = null): FolderScrollPosition? {
+        val rawPath = folderPath ?: stateFlow.value.currentPath ?: stateFlow.value.resource?.path
+        return scrollStore.get(rawPath)
+    }
+
+    fun prepareRestoreForFolder(
+        folderPath: String? = null,
+        currentScrollPosition: FolderScrollPosition? = null
+    ) {
+        val rawPath = folderPath ?: stateFlow.value.currentPath ?: stateFlow.value.resource?.path
+        val pending = scrollStore.buildReloadRestore(
+            rawPath = rawPath,
+            currentScrollPosition = currentScrollPosition,
+            currentReturnedPath = stateFlow.value.returnedFolderPath
+        ) ?: return
+        updateState {
+            it.copy(
+                returnedFolderPath = pending.position.returnedFolderPath,
+                pendingFolderScrollRestore = pending
+            )
+        }
+    }
 
     /**
      * Cancel any in-flight directory listing and advance the generation counter so a late
      * scanner result cannot overwrite the active folder's state or clear a newer load's spinner.
      */
     fun cancelDirectoryLoad() {
+        onFolderChanging?.invoke()
         val jobToCancel = synchronized(directoryLoadLock) {
             directoryLoadGeneration.incrementAndGet()
             val previous = directoryLoadJob
@@ -88,10 +142,11 @@ class BrowseNavigationManager(
     /**
      * Navigate into [folderPath] (string overload - used by resume logic and internal callers).
      */
-    fun navigateToFolder(folderPath: String) {
+    fun navigateToFolder(folderPath: String, parentScrollPosition: FolderScrollPosition? = null) {
         val currentPath = stateFlow.value.currentPath
         if (currentPath != null && currentPath.trimEnd('/') == folderPath.trimEnd('/')) {
             Timber.d("BrowseNavigationManager.navigateToFolder: already at '$folderPath', reloading")
+            prepareRestoreForFolder(folderPath, parentScrollPosition)
             cancelLoad()
             launchDirectoryLoad(folderPath)
             return
@@ -125,7 +180,13 @@ class BrowseNavigationManager(
             }
         }
 
+        if (!isTargetRoot && basePath != null) {
+            scrollStore.recordParentOnDescend(basePath, folderPath, parentScrollPosition)
+        }
+        val childRestore = scrollStore.buildChildReset(folderPath)
+
         cancelLoad()
+        val cachedFiles = directoryCache[cacheKey(folderPath)]?.files
         updateState {
             it.copy(
                 currentPath = folderPath,
@@ -133,20 +194,28 @@ class BrowseNavigationManager(
                 currentFolderName = resolvedName,
                 folderNameStack = newNameStack,
                 isSubfolderMode = true,
-                mediaFiles = emptyList(),
-                totalFileCount = null,
+                mediaFiles = cachedFiles?.let(filterForDisplay) ?: emptyList(),
+                mediaFilesPath = if (cachedFiles != null) normalizeBrowseFolderKey(folderPath) else null,
+                returnedFolderPath = null,
+                pendingFolderScrollRestore = childRestore,
+                totalFileCount = cachedFiles?.size,
                 filteredOutCount = 0,
                 typeGatedOutCount = 0,
                 selectedFiles = emptySet()
             )
         }
-        launchDirectoryLoad(folderPath)
+        if (cachedFiles != null) {
+            cancelDirectoryLoad()
+            setLoading(false)
+        } else {
+            launchDirectoryLoad(folderPath)
+        }
     }
 
     /**
      * Navigate into [folder] (MediaFile overload - used by UI item click).
      */
-    fun navigateToFolder(folder: MediaFile) {
+    fun navigateToFolder(folder: MediaFile, parentScrollPosition: FolderScrollPosition? = null) {
         if (!folder.isDirectory) {
             Timber.w("BrowseNavigationManager.navigateToFolder: not a directory: ${folder.path}")
             return
@@ -154,6 +223,7 @@ class BrowseNavigationManager(
 
         if (stateFlow.value.currentPath?.trimEnd('/') == folder.path.trimEnd('/')) {
             Timber.d("BrowseNavigationManager.navigateToFolder: already at '${folder.path}', reloading")
+            prepareRestoreForFolder(folder.path, parentScrollPosition)
             cancelLoad()
             launchDirectoryLoad(folder.path)
             return
@@ -166,7 +236,13 @@ class BrowseNavigationManager(
 
         Timber.d("BrowseNavigationManager.navigateToFolder: ${folder.path}, stack=${newStack.size}")
 
+        if (currentPath != null) {
+            scrollStore.recordParentOnDescend(currentPath, folder.path, parentScrollPosition)
+        }
+        val childRestore = scrollStore.buildChildReset(folder.path)
+
         cancelLoad()
+        val cachedFiles = directoryCache[cacheKey(folder.path)]?.files
         updateState {
             it.copy(
                 currentPath = folder.path,
@@ -174,12 +250,21 @@ class BrowseNavigationManager(
                 currentFolderName = folder.name,
                 folderNameStack = newNameStack,
                 isSubfolderMode = true,
-                totalFileCount = null,
+                mediaFiles = cachedFiles?.let(filterForDisplay) ?: it.mediaFiles,
+                mediaFilesPath = if (cachedFiles != null) normalizeBrowseFolderKey(folder.path) else null,
+                returnedFolderPath = null,
+                pendingFolderScrollRestore = childRestore,
+                totalFileCount = cachedFiles?.size,
                 filteredOutCount = 0,
                 typeGatedOutCount = 0,
             )
         }
-        launchDirectoryLoad(folder.path)
+        if (cachedFiles != null) {
+            cancelDirectoryLoad()
+            setLoading(false)
+        } else {
+            launchDirectoryLoad(folder.path)
+        }
     }
 
     /**
@@ -195,14 +280,17 @@ class BrowseNavigationManager(
 
         cancelLoad()
 
+        val leavingPath = stateFlow.value.currentPath
         val parentPath = pathStack.last()
         val newStack = pathStack.dropLast(1)
         val nameStack = stateFlow.value.folderNameStack
         val parentName = nameStack.lastOrNull()
         val newNameStack = nameStack.dropLast(1)
         val subfolderMode = newStack.isNotEmpty() || isSubfolderModeEnabled()
+        val restore = scrollStore.buildParentRestore(parentPath, leavingPath)
         Timber.d("BrowseNavigationManager.navigateBack: → '$parentPath', stack=${newStack.size}")
 
+        val cachedFiles = directoryCache[cacheKey(parentPath)]?.files
         updateState {
             it.copy(
                 currentPath = if (newStack.isEmpty()) null else parentPath,
@@ -210,14 +298,22 @@ class BrowseNavigationManager(
                 currentFolderName = if (newStack.isEmpty()) null else parentName,
                 folderNameStack = newNameStack,
                 isSubfolderMode = subfolderMode,
-                mediaFiles = emptyList(),
-                totalFileCount = null,
+                mediaFiles = cachedFiles?.let(filterForDisplay) ?: emptyList(),
+                mediaFilesPath = if (cachedFiles != null) normalizeBrowseFolderKey(parentPath) else null,
+                returnedFolderPath = restore?.position?.returnedFolderPath,
+                pendingFolderScrollRestore = restore,
+                totalFileCount = cachedFiles?.size,
                 filteredOutCount = 0,
                 typeGatedOutCount = 0,
                 selectedFiles = emptySet()
             )
         }
-        launchDirectoryLoad(parentPath)
+        if (cachedFiles != null) {
+            cancelDirectoryLoad()
+            setLoading(false)
+        } else {
+            launchDirectoryLoad(parentPath)
+        }
         return true
     }
 
@@ -246,10 +342,13 @@ class BrowseNavigationManager(
 
         Timber.d("BrowseNavigationManager.navigateUp: → ${newPath ?: "root"}, stack=${newStack.size}")
 
+        val leavingPath = stateFlow.value.currentPath
         val resource = stateFlow.value.resource
         val finalPath = newPath ?: resource?.path
         val isStillInSubfolderMode = stateFlow.value.isSubfolderMode
+        val restore = scrollStore.buildParentRestore(finalPath, leavingPath)
 
+        val cachedFiles = finalPath?.let { directoryCache[cacheKey(it)]?.files }
         updateState {
             it.copy(
                 currentPath = finalPath,
@@ -261,15 +360,24 @@ class BrowseNavigationManager(
                 currentFolderName = newName,
                 folderNameStack = newNameStack,
                 isSubfolderMode = isStillInSubfolderMode,
-                totalFileCount = null,
+                mediaFiles = cachedFiles?.let(filterForDisplay) ?: it.mediaFiles,
+                mediaFilesPath = if (cachedFiles != null && finalPath != null) {
+                    normalizeBrowseFolderKey(finalPath)
+                } else {
+                    null
+                },
+                returnedFolderPath = restore?.position?.returnedFolderPath,
+                pendingFolderScrollRestore = restore,
+                totalFileCount = cachedFiles?.size,
                 filteredOutCount = 0,
                 typeGatedOutCount = 0,
             )
         }
-        if (finalPath != null) {
+        if (finalPath != null && cachedFiles == null) {
             launchDirectoryLoad(finalPath)
         } else {
             cancelDirectoryLoad()
+            if (cachedFiles != null) setLoading(false)
         }
         return true
     }
@@ -279,13 +387,17 @@ class BrowseNavigationManager(
         if (!stateFlow.value.isSubfolderMode) return
         Timber.d("BrowseNavigationManager.resetToRoot")
         cancelDirectoryLoad()
+        scrollStore.clear()
         updateState {
             it.copy(
                 currentPath = null,
                 pathStack = emptyList(),
                 currentFolderName = null,
                 folderNameStack = emptyList(),
-                isSubfolderMode = false
+                isSubfolderMode = false,
+                mediaFilesPath = null,
+                returnedFolderPath = null,
+                pendingFolderScrollRestore = null
             )
         }
         onLoadMediaFiles()
@@ -299,6 +411,7 @@ class BrowseNavigationManager(
         val resourcePath = stateFlow.value.resource?.path ?: return
 
         cancelLoad()
+        scrollStore.persist(returnedFolderPath = null)
         updateState {
             it.copy(
                 isSubfolderMode = true,
@@ -307,6 +420,9 @@ class BrowseNavigationManager(
                 currentFolderName = null,
                 folderNameStack = emptyList(),
                 mediaFiles = emptyList(),
+                mediaFilesPath = null,
+                returnedFolderPath = null,
+                pendingFolderScrollRestore = null,
                 totalFileCount = null,
                 filteredOutCount = 0,
                 typeGatedOutCount = 0,
@@ -321,13 +437,17 @@ class BrowseNavigationManager(
     fun disableSubfolderMode() {
         Timber.d("BrowseNavigationManager.disableSubfolderMode")
         cancelDirectoryLoad()
+        scrollStore.clear()
         updateState {
             it.copy(
                 isSubfolderMode = false,
                 currentPath = null,
                 pathStack = emptyList(),
                 currentFolderName = null,
-                folderNameStack = emptyList()
+                folderNameStack = emptyList(),
+                mediaFilesPath = null,
+                returnedFolderPath = null,
+                pendingFolderScrollRestore = null
             )
         }
         onLoadResource()
@@ -361,12 +481,15 @@ class BrowseNavigationManager(
         val fullNames = s.folderNameStack + listOfNotNull(s.currentFolderName)
 
         val targetPath = fullPaths[depth]
+        val returnedChildPath = fullPaths.getOrNull(depth + 1)
         val newStack = fullPaths.take(depth)
         val newNameStack = if (depth == 0) emptyList() else fullNames.take(depth - 1)
         val newFolderName = if (depth == 0) null else fullNames.getOrNull(depth - 1)
+        val restore = scrollStore.buildParentRestore(targetPath, returnedChildPath)
 
         Timber.d("BrowseNavigationManager.navigateToDepth: depth=$depth → $targetPath, stack=${newStack.size}")
         cancelLoad()
+        val cachedFiles = directoryCache[cacheKey(targetPath)]?.files
         updateState {
             it.copy(
                 currentPath = targetPath,
@@ -374,27 +497,22 @@ class BrowseNavigationManager(
                 currentFolderName = newFolderName,
                 folderNameStack = newNameStack,
                 isSubfolderMode = true,
-                totalFileCount = null,
+                mediaFiles = cachedFiles?.let(filterForDisplay) ?: it.mediaFiles,
+                mediaFilesPath = if (cachedFiles != null) normalizeBrowseFolderKey(targetPath) else null,
+                returnedFolderPath = restore?.position?.returnedFolderPath,
+                pendingFolderScrollRestore = restore,
+                totalFileCount = cachedFiles?.size,
                 filteredOutCount = 0,
                 typeGatedOutCount = 0,
             )
         }
-        launchDirectoryLoad(targetPath)
-        return true
-    }
-
-    /**
-     * Whether a breadcrumb click at [depth] moves the folder. [navigateToDepth] returns this result,
-     * and the ViewModel clears the selection only on `true`.
-     */
-    private fun isBreadcrumbJump(s: BrowseState, depth: Int): Boolean {
-        val levels = s.pathStack.size + 1
-        val inSubfolder = s.isSubfolderMode && s.resource != null && s.currentPath != null
-        if (inSubfolder && depth !in 0 until levels) {
-            Timber.w("BrowseNavigationManager.navigateToDepth: invalid depth $depth (max ${levels - 1})")
+        if (cachedFiles != null) {
+            cancelDirectoryLoad()
+            setLoading(false)
+        } else {
+            launchDirectoryLoad(targetPath)
         }
-        // The last index is the current level: a self-click is not a jump.
-        return inSubfolder && depth in 0 until levels - 1
+        return true
     }
 
     // ── Breadcrumb helpers ────────────────────────────────────────────────────
@@ -415,23 +533,36 @@ class BrowseNavigationManager(
     fun getCurrentFolderName(): String? = stateFlow.value.currentFolderName
 
     /** Returns a display string like "Resource / Folder1 / Folder2". */
-    fun getBreadcrumbPath(): String {
-        val s = stateFlow.value
-        val resource = s.resource ?: return ""
-        return (listOf(resource.name) + s.folderNameStack + listOfNotNull(s.currentFolderName))
-            .joinToString(" / ")
-    }
+    fun getBreadcrumbPath(): String = breadcrumbPathOf(stateFlow.value)
 
     /**
      * Returns breadcrumb as (resourceName, [folder1, folder2, ...]) for interactive breadcrumb UI.
      */
-    fun getBreadcrumbParts(): Pair<String, List<String>> {
-        val s = stateFlow.value
-        val resource = s.resource ?: return Pair("", emptyList())
-        return Pair(resource.name, s.folderNameStack + listOfNotNull(s.currentFolderName))
-    }
+    fun getBreadcrumbParts(): Pair<String, List<String>> = breadcrumbPartsOf(stateFlow.value)
 
     // ── Directory cache management ────────────────────────────────────────────
+
+    fun seedDirectoryCache(path: String, files: List<MediaFile>) {
+        if (files.isEmpty()) return
+        directoryCache[cacheKey(path)] = DirectoryCacheEntry(
+            files = files,
+            timestamp = System.currentTimeMillis()
+        )
+    }
+
+    fun updateCachedFolderChildCount(parentPath: String, folderPath: String, count: Int) {
+        val key = cacheKey(parentPath)
+        directoryCache.computeIfPresent(key) { _, entry ->
+            val idx = entry.files.indexOfFirst { it.isDirectory && it.path == folderPath }
+            if (idx < 0 || entry.files[idx].childCount == count) {
+                entry
+            } else {
+                val updated = entry.files.toMutableList()
+                updated[idx] = updated[idx].copy(childCount = count)
+                entry.copy(files = updated)
+            }
+        }
+    }
 
     /**
      * Invalidate cache for the current path and its parents.
@@ -440,10 +571,10 @@ class BrowseNavigationManager(
     fun invalidateDirectoryCache() {
         val currentPath = stateFlow.value.currentPath
         if (currentPath != null) {
-            directoryCache.remove(currentPath)
+            directoryCache.remove(cacheKey(currentPath))
             Timber.d("BrowseNavigationManager: invalidated cache for '$currentPath'")
         }
-        stateFlow.value.pathStack.forEach { path -> directoryCache.remove(path) }
+        stateFlow.value.pathStack.forEach { path -> directoryCache.remove(cacheKey(path)) }
         if (directoryCache.isNotEmpty()) {
             Timber.d("BrowseNavigationManager: clearing ${directoryCache.size} remaining cache entries")
             directoryCache.clear()
@@ -466,6 +597,10 @@ class BrowseNavigationManager(
      * fallback.
      */
     fun reloadCurrentSubfolder(path: String) {
+        val targetKey = normalizeBrowseFolderKey(path)
+        if (stateFlow.value.pendingFolderScrollRestore?.folderKey != targetKey) {
+            prepareRestoreForFolder(path)
+        }
         cancelLoad()
         launchDirectoryLoad(path)
     }
@@ -476,6 +611,7 @@ class BrowseNavigationManager(
         directoryLoadGeneration.get() != expectedGeneration
 
     private fun launchDirectoryLoad(path: String) {
+        onFolderChanging?.invoke()
         val previousJob: Job?
         val generation: Long
         synchronized(directoryLoadLock) {
@@ -515,19 +651,23 @@ class BrowseNavigationManager(
     }
 
     private suspend fun tryApplyCachedListing(path: String, expectedGeneration: Long): Boolean {
-        val cachedEntry = directoryCache[path] ?: return false
-        Timber.d("BrowseNavigationManager.loadDirectoryContents: cache found for '$path', validating")
-        val currentHash = computeDirectoryHash(path)
-        var handled = isStaleGeneration(expectedGeneration)
-        if (!handled && currentHash != null && currentHash == cachedEntry.contentHash) {
-            Timber.d("BrowseNavigationManager.loadDirectoryContents: cache hit (${cachedEntry.files.size} files)")
+        val resource = stateFlow.value.resource
+        val cachedEntry = directoryCache[cacheKey(path)]
+            ?.takeUnless { it.sizeFilter != null && resource != null && sizeFilterFor(resource) != it.sizeFilter }
+            ?: return false
+        if (!isStaleGeneration(expectedGeneration)) {
+            Timber.d(
+                "BrowseNavigationManager.loadDirectoryContents: instant cache hit (%d files)",
+                cachedEntry.files.size
+            )
             withContext(Dispatchers.Main) {
                 if (!isStaleGeneration(expectedGeneration)) {
                     updateState {
                         it.copy(
-                            mediaFiles = cachedEntry.files,
+                            mediaFiles = filterForDisplay(cachedEntry.files),
+                            mediaFilesPath = normalizeBrowseFolderKey(path),
                             totalFileCount = cachedEntry.files.size,
-                            filteredOutCount = 0,
+                            filteredOutCount = cachedEntry.hiddenBySize,
                             typeGatedOutCount = 0,
                             loadingProgress = 0,
                         )
@@ -535,12 +675,8 @@ class BrowseNavigationManager(
                     setLoading(false)
                 }
             }
-            handled = true
-        } else if (!handled) {
-            Timber.d("BrowseNavigationManager.loadDirectoryContents: cache invalid - rescanning")
-            directoryCache.remove(path)
         }
-        return handled
+        return true
     }
 
     private suspend fun loadDirectoryContents(path: String, expectedGeneration: Long) {
@@ -588,9 +724,11 @@ class BrowseNavigationManager(
                 Timber.d("BrowseNavigationManager.loadDirectoryContents: ignoring stale error for '$path'")
             } else {
                 Timber.e(e, "BrowseNavigationManager.loadDirectoryContents: error loading '$path'")
-                sendEvent(BrowseEvent.ShowError(
-                    message = context.getString(R.string.error_folder_load_failed)
-                ))
+                sendEvent(
+                    BrowseEvent.ShowError(
+                        message = context.getString(R.string.error_folder_load_failed)
+                    )
+                )
             }
         } finally {
             if (!isStaleGeneration(expectedGeneration)) {
@@ -609,30 +747,33 @@ class BrowseNavigationManager(
             Timber.d("BrowseNavigationManager.loadDirectoryContents: discarding stale listing for '$path'")
             return
         }
-        val filteredContents = if (resource.scanSubdirectories) contents
-        else contents.filter { !it.isDirectory }
+        val visibleKinds = if (resource.scanSubdirectories) {
+            contents
+        } else {
+            contents.filter { !it.isDirectory }
+        }
+        val sizeFilter = sizeFilterFor(resource)
+        val filteredContents = visibleKinds.filter { sizeFilter.accepts(it) }
+        val hiddenBySize = visibleKinds.size - filteredContents.size
 
         Timber.d(
             "BrowseNavigationManager.loadDirectoryContents: ${contents.size} items -> " +
                 "${filteredContents.size} after filter"
         )
-        val contentHash = computeContentHash(filteredContents)
-        if (isStaleGeneration(expectedGeneration)) {
-            Timber.d("BrowseNavigationManager.loadDirectoryContents: discarding stale hashed listing for '$path'")
-            return
-        }
-        directoryCache[path] = DirectoryCacheEntry(
+        directoryCache[cacheKey(path)] = DirectoryCacheEntry(
             files = filteredContents,
-            contentHash = contentHash,
-            timestamp = System.currentTimeMillis()
+            timestamp = System.currentTimeMillis(),
+            hiddenBySize = hiddenBySize,
+            sizeFilter = sizeFilter
         )
         withContext(Dispatchers.Main) {
             if (!isStaleGeneration(expectedGeneration)) {
                 updateState {
                     it.copy(
-                        mediaFiles = filteredContents,
+                        mediaFiles = filterForDisplay(filteredContents),
+                        mediaFilesPath = normalizeBrowseFolderKey(path),
                         totalFileCount = filteredContents.size,
-                        filteredOutCount = 0,
+                        filteredOutCount = hiddenBySize,
                         typeGatedOutCount = 0,
                         loadingProgress = 0,
                     )
@@ -640,50 +781,37 @@ class BrowseNavigationManager(
             }
         }
         if (!isStaleGeneration(expectedGeneration) && filteredContents.isEmpty()) {
-            sendEvent(BrowseEvent.ShowMessage(context.getString(R.string.empty_folder)))
-        }
-    }
-
-    private suspend fun computeDirectoryHash(path: String): String? {
-        return try {
-            val resource = stateFlow.value.resource ?: return null
-            val scanner = mediaScannerFactory.getScanner(resource.type)
-            val supportedTypes = resource.supportedMediaTypes.ifEmpty { MediaType.entries.toSet() }
-            val contents = scanner.listDirectoryContents(
-                path = path,
-                supportedTypes = supportedTypes,
-                sizeFilter = null,
-                credentialsId = resource.credentialsId,
-                showHiddenFiles = resource.showHiddenFiles
-            )
-            computeContentHash(contents)
-        } catch (e: CancellationException) {
-            // Throttle or cooperative cancellation - propagate cleanly; do not mark cache invalid.
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "BrowseNavigationManager: failed to compute directory hash for '$path'")
-            null
-        }
-    }
-
-    private suspend fun computeContentHash(files: List<MediaFile>): String =
-        withContext(Dispatchers.Default) {
-            var hash = 0x9E3779B97F4A7C15uL
-            files.sortedBy { it.name }.forEach { file ->
-                val itemMix = mix64(file.name.hashCode().toLong()) xor
-                    mix64(file.size) xor
-                    mix64(file.createdDate) xor
-                    if (file.isDirectory) 0xD6E8FEB86659FD93uL else 0uL
-                hash = java.lang.Long.rotateLeft((hash xor itemMix).toLong(), 11).toULong() *
-                    0x9E3779B185EBCA87uL
+            val message = if (hiddenBySize > 0) {
+                context.getString(R.string.browse_empty_filtered_out, hiddenBySize)
+            } else {
+                context.getString(R.string.empty_folder)
             }
-            hash.toString(16)
+            sendEvent(BrowseEvent.ShowMessage(message))
         }
-
-    private fun mix64(value: Long): ULong {
-        var x = value.toULong() + 0x9E3779B97F4A7C15uL
-        x = (x xor (x shr 30)) * 0xBF58476D1CE4E5B9uL
-        x = (x xor (x shr 27)) * 0x94D049BB133111EBuL
-        return x xor (x shr 31)
     }
+}
+
+/**
+ * Whether a breadcrumb click at [depth] moves the folder. [navigateToDepth] returns this result,
+ * and the ViewModel clears the selection only on `true`.
+ */
+private fun isBreadcrumbJump(s: BrowseState, depth: Int): Boolean {
+    val levels = s.pathStack.size + 1
+    val inSubfolder = s.isSubfolderMode && s.resource != null && s.currentPath != null
+    if (inSubfolder && depth !in 0 until levels) {
+        Timber.w("BrowseNavigationManager.navigateToDepth: invalid depth $depth (max ${levels - 1})")
+    }
+    // The last index is the current level: a self-click is not a jump.
+    return inSubfolder && depth in 0 until levels - 1
+}
+
+private fun breadcrumbPathOf(s: BrowseState): String {
+    val resource = s.resource ?: return ""
+    return (listOf(resource.name) + s.folderNameStack + listOfNotNull(s.currentFolderName))
+        .joinToString(" / ")
+}
+
+private fun breadcrumbPartsOf(s: BrowseState): Pair<String, List<String>> {
+    val resource = s.resource ?: return Pair("", emptyList())
+    return Pair(resource.name, s.folderNameStack + listOfNotNull(s.currentFolderName))
 }

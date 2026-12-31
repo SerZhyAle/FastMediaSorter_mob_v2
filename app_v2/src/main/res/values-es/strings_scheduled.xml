@@ -194,18 +194,18 @@
     <string name="remote_schedule_outcome_cancelled">Cancelada</string>
     <string name="remote_schedule_outcome_none">Aún no se ha ejecutado</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$d archivos, %5$d con errores)</string>
-    <string name="remote_schedule_status_halted_with_reason">Detenida: %1$s</string>
+    <string name="remote_schedule_status_halted_with_reason">Detenido: %1$s</string>
     <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (%5$d archivos, %6$d con errores)</string>
-    <string name="remote_schedule_reason_source_missing">No se encontró la carpeta de origen en ese dispositivo</string>
-    <string name="remote_schedule_reason_source_unreachable">La carpeta de origen no se encontró o no está disponible en ese dispositivo</string>
+    <string name="remote_schedule_reason_source_missing">No se ha encontrado la carpeta de origen en ese dispositivo</string>
+    <string name="remote_schedule_reason_source_unreachable">La carpeta de origen no se ha encontrado o no está disponible en ese dispositivo</string>
     <string name="remote_schedule_reason_source_denied">Sin acceso a la carpeta de origen en ese dispositivo</string>
-    <string name="remote_schedule_reason_destination_missing">No se encontró la carpeta de destino en ese dispositivo</string>
-    <string name="remote_schedule_reason_destination_unreachable">La carpeta de destino no se encontró o no está disponible en ese dispositivo</string>
+    <string name="remote_schedule_reason_destination_missing">No se ha encontrado la carpeta de destino en ese dispositivo</string>
+    <string name="remote_schedule_reason_destination_unreachable">La carpeta de destino no se ha encontrado o no está disponible en ese dispositivo</string>
     <string name="remote_schedule_reason_destination_denied">Sin acceso a la carpeta de destino en ese dispositivo</string>
-    <string name="remote_schedule_reason_resource_removed">Se eliminó una carpeta de este horario en ese dispositivo</string>
-    <string name="remote_schedule_reason_pin_required">Falta el PIN de la carpeta o fue rechazado en ese dispositivo</string>
-    <string name="remote_schedule_reason_permission_required">Se requiere permiso o inicio de sesión en ese dispositivo</string>
+    <string name="remote_schedule_reason_resource_removed">Se ha quitado de ese dispositivo una carpeta de esta programación</string>
+    <string name="remote_schedule_reason_pin_required">Falta el PIN de la carpeta o se ha rechazado en ese dispositivo</string>
+    <string name="remote_schedule_reason_permission_required">Se requiere permiso o iniciar sesión en ese dispositivo</string>
     <string name="remote_schedule_reason_disk_full">No hay suficiente espacio libre en ese dispositivo</string>
-    <string name="remote_schedule_reason_invalid_definition">La configuración del horario no es compatible en ese dispositivo</string>
+    <string name="remote_schedule_reason_invalid_definition">Ese dispositivo no admite los ajustes de la programación</string>
     <string name="scheduled_ops_repeat_every">Repetir cada</string>
 </resources>

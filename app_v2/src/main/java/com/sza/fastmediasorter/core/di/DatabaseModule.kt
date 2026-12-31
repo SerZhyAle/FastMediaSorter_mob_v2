@@ -56,6 +56,7 @@ import com.sza.fastmediasorter.data.local.db.MIGRATION_64_65
 import com.sza.fastmediasorter.data.local.db.MIGRATION_65_66
 import com.sza.fastmediasorter.data.local.db.MIGRATION_66_67
 import com.sza.fastmediasorter.data.local.db.MIGRATION_67_68
+import com.sza.fastmediasorter.data.local.db.MIGRATION_68_69
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsDao
 import com.sza.fastmediasorter.data.local.db.NetworkMeasurementDao
 import com.sza.fastmediasorter.data.local.db.PendingRevocationDao
@@ -192,7 +193,8 @@ object DatabaseModule {
                 MIGRATION_64_65,
                 MIGRATION_65_66,
                 MIGRATION_66_67,
-                MIGRATION_67_68
+                MIGRATION_67_68,
+                MIGRATION_68_69
             )
             // No fallbackToDestructiveMigration: a missing/failed migration now throws and is routed
             // through provideAppDatabase's recovery (backup + reset + user notice), not a silent

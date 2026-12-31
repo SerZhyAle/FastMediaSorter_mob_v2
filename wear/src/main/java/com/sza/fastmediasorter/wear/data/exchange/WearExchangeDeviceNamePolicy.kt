@@ -59,14 +59,11 @@ object WearExchangeDeviceNamePolicy {
     }
 
     /** Clips [text] to at most [maxChars] UTF-16 code units without splitting a surrogate pair (DN-2). */
-    fun clipUtf16Safe(text: String, maxChars: Int): String {
-        if (maxChars <= 0) return ""
-        if (text.length <= maxChars) return text
-        var end = maxChars
-        if (Character.isHighSurrogate(text[end - 1])) {
-            end -= 1
-        }
-        return text.substring(0, end)
+    fun clipUtf16Safe(text: String, maxChars: Int): String = when {
+        maxChars <= 0 -> ""
+        text.length <= maxChars -> text
+        Character.isHighSurrogate(text[maxChars - 1]) -> text.substring(0, maxChars - 1)
+        else -> text.substring(0, maxChars)
     }
 
     private fun readGlobalDeviceName(context: Context): String? =

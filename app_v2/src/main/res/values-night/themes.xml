@@ -65,6 +65,12 @@
 
     <style name="Theme.FastMediaSorter" parent="Theme.FastMediaSorter.Base" />
 
+    <!-- Pre-Android-12 cold-start preview window: shows logo and app name instead of black. -->
+    <style name="Theme.FastMediaSorter.Launcher" parent="Theme.FastMediaSorter">
+        <item name="android:windowDisablePreview">false</item>
+        <item name="android:windowBackground">@drawable/bg_splash_window</item>
+    </style>
+
     <style name="Theme.FastMediaSorter.FullScreen" parent="Theme.FastMediaSorter">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>

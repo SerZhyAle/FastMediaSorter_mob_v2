@@ -66,4 +66,66 @@ class CircleJoinNoticeCoalescerTest {
         coalescer.clear()
         assertEquals(0, coalescer.pendingCount())
     }
+
+    @Test
+    fun singleDeviceUsesComputerNameInTextAndPreservesFullDeviceName() {
+        val coalescer = CircleJoinNoticeCoalescer()
+        val notice = coalescer.record("srv:8443/u", "dev-1", "Office PC (FileDO)")
+
+        assertTrue(notice is CoalescedJoinNotice.Single)
+        val single = notice as CoalescedJoinNotice.Single
+        assertEquals("Office PC (FileDO)", single.device.deviceName)
+        assertEquals("Office PC", single.computerName)
+        assertEquals(listOf("Office PC"), single.computerNames)
+        val body = formatJoinNoticeBody(
+            notice = single,
+            singleTemplate = { name -> "$name was added to your devices." },
+            multipleTemplate = { count -> "Added to your devices: $count." },
+        )
+        assertEquals("Office PC was added to your devices.", body)
+    }
+
+    @Test
+    fun twoProgramsOnSameComputerProduceMultipleNoticeWithOneComputerName() {
+        val coalescer = CircleJoinNoticeCoalescer()
+        val notice = coalescer.recordAll(
+            listOf(
+                JoinedCircleDeviceNotice("srv:8443/u", "dev-1", "Office PC (FileDO)"),
+                JoinedCircleDeviceNotice("srv:8443/u", "dev-2", "office pc (Streams)"),
+            ),
+        )
+
+        assertTrue(notice is CoalescedJoinNotice.Multiple)
+        val multiple = notice as CoalescedJoinNotice.Multiple
+        assertEquals(2, multiple.count)
+        assertEquals(listOf("Office PC"), multiple.computerNames)
+        val body = formatJoinNoticeBody(
+            notice = multiple,
+            singleTemplate = { name -> "$name was added to your devices." },
+            multipleTemplate = { count -> "Added to your devices: $count." },
+        )
+        assertEquals("Office PC was added to your devices.", body)
+    }
+
+    @Test
+    fun multipleComputersListDistinctComputerNamesInBody() {
+        val coalescer = CircleJoinNoticeCoalescer()
+        val notice = coalescer.recordAll(
+            listOf(
+                JoinedCircleDeviceNotice("srv:8443/u", "dev-1", "Office PC (FileDO)"),
+                JoinedCircleDeviceNotice("srv:8443/u", "dev-2", "Laptop (FMS)"),
+            ),
+        )
+
+        assertTrue(notice is CoalescedJoinNotice.Multiple)
+        val multiple = notice as CoalescedJoinNotice.Multiple
+        assertEquals(2, multiple.count)
+        assertEquals(listOf("Office PC", "Laptop"), multiple.computerNames)
+        val body = formatJoinNoticeBody(
+            notice = multiple,
+            singleTemplate = { name -> "$name was added to your devices." },
+            multipleTemplate = { count -> "Added to your devices: $count." },
+        )
+        assertEquals("Added to your devices: 2.\nOffice PC, Laptop", body)
+    }
 }

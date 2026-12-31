@@ -1,9 +1,10 @@
 package com.sza.fastmediasorter.domain.usecase.streams
 
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
-import com.sza.fastmediasorter.data.repository.M3uPlaylistParser
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.streams.catalog.M3uPlaylistParser
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk

@@ -9,12 +9,14 @@ import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.ExchangeSealState
 import com.sza.fastmediasorter.domain.model.ExchangeServerCall
 import com.sza.fastmediasorter.domain.model.ExchangeStreamHealth
+import com.sza.fastmediasorter.domain.model.MyDevicesDirectorySnapshot
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.WatchExchangeHandoverOutcome
 import com.sza.fastmediasorter.domain.usecase.exchange.DiagnoseExchangeFailureUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveExchangeServerStatusUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveExchangeServerStatusUseCase.ExchangeLiveStatusSnapshot
+import com.sza.fastmediasorter.domain.usecase.exchange.toMyDevicesSnapshot
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -109,12 +111,19 @@ internal fun seedOrRefreshStatus(
     entry: DeviceExchangeAccountEntry,
     observeServerStatus: ObserveExchangeServerStatusUseCase,
     statuses: MutableStateFlow<Map<String, ExchangeServerStatus>>,
+    directoriesByIdentity: MutableStateFlow<Map<String, MyDevicesDirectorySnapshot>>,
     offlineFailures: MutableMap<String, ExchangeLocalFailure>,
     refresh: (DeviceExchangeAccountEntry) -> Unit,
 ) {
+    if (entry.revoked) {
+        offlineFailures.remove(entry.identity)
+        statuses.update { it + (entry.identity to ExchangeServerStatus.Failed(ExchangeMessage.DEVICE_REVOKED)) }
+        return
+    }
     val liveDir = observeServerStatus.currentLiveDirectory(entry.identity)
     if (liveDir != null) {
         offlineFailures.remove(entry.identity)
+        directoriesByIdentity.update { it + (entry.identity to liveDir.toMyDevicesSnapshot()) }
         statuses.update { it + (entry.identity to ExchangeServerStatus.Online(liveDir.devices.size)) }
         return
     }
@@ -139,9 +148,11 @@ internal fun seedOrRefreshStatus(
     }
 }
 
+@Suppress("LongParameterList")
 internal suspend fun applyLiveSnapshotToStatuses(
     snapshot: ExchangeLiveStatusSnapshot,
     statuses: MutableStateFlow<Map<String, ExchangeServerStatus>>,
+    directoriesByIdentity: MutableStateFlow<Map<String, MyDevicesDirectorySnapshot>>,
     offlineFailures: MutableMap<String, ExchangeLocalFailure>,
     refreshJobs: MutableMap<String, Job>,
     entriesProvider: suspend () -> List<DeviceExchangeAccountEntry>,
@@ -151,16 +162,31 @@ internal suspend fun applyLiveSnapshotToStatuses(
     if (td?.directory != null) {
         refreshJobs.remove(td.identity)?.cancel()
         offlineFailures.remove(td.identity)
+        directoriesByIdentity.update { it + (td.identity to td.directory.toMyDevicesSnapshot()) }
         statuses.update { it + (td.identity to ExchangeServerStatus.Online(td.directory.devices.size)) }
     }
-    val trackers = StatusTrackers(statuses, offlineFailures, refreshJobs, entriesProvider, refresh)
+    snapshot.receiverDirectories.forEach { (identity, dir) ->
+        refreshJobs.remove(identity)?.cancel()
+        offlineFailures.remove(identity)
+        directoriesByIdentity.update { it + (identity to dir.toMyDevicesSnapshot()) }
+        statuses.update { it + (identity to ExchangeServerStatus.Online(dir.devices.size)) }
+    }
+    val trackers = StatusTrackers(
+        statuses = statuses,
+        directoriesByIdentity = directoriesByIdentity,
+        offlineFailures = offlineFailures,
+        refreshJobs = refreshJobs,
+        entriesProvider = entriesProvider,
+        refresh = refresh,
+    )
     snapshot.streamHealth.forEach { (identity, health) ->
-        applyHealthEntry(identity, health, td?.identity, trackers)
+        applyHealthEntry(identity, health, td?.takeIf { it.directory != null }?.identity, trackers)
     }
 }
 
 private class StatusTrackers(
     private val statuses: MutableStateFlow<Map<String, ExchangeServerStatus>>,
+    private val directoriesByIdentity: MutableStateFlow<Map<String, MyDevicesDirectorySnapshot>>,
     val offlineFailures: MutableMap<String, ExchangeLocalFailure>,
     val refreshJobs: MutableMap<String, Job>,
     val entriesProvider: suspend () -> List<DeviceExchangeAccountEntry>,
@@ -171,6 +197,8 @@ private class StatusTrackers(
     }
 
     fun isOnline(identity: String): Boolean = statuses.value[identity] is ExchangeServerStatus.Online
+
+    fun hasDirectory(identity: String): Boolean = identity in directoriesByIdentity.value
 }
 
 private suspend fun applyHealthEntry(
@@ -203,10 +231,8 @@ private suspend fun applyHealthEntry(
         ExchangeStreamHealth.Connected -> {
             t.offlineFailures.remove(identity)
             val handledByTunnel = tunnelIdentity == identity
-            if (!handledByTunnel &&
-                !t.isOnline(identity) &&
-                t.refreshJobs[identity]?.isActive != true
-            ) {
+            val needsRefresh = !t.isOnline(identity) || !t.hasDirectory(identity)
+            if (!handledByTunnel && needsRefresh && t.refreshJobs[identity]?.isActive != true) {
                 t.entriesProvider().firstOrNull { it.identity == identity }?.let(t.refresh)
             }
         }
@@ -220,8 +246,62 @@ internal fun refreshUnmanagedEntries(
     refresh: (DeviceExchangeAccountEntry) -> Unit,
 ) {
     entries.forEach { entry ->
-        if (entry.identity !in managed && refreshJobs[entry.identity]?.isActive != true) {
+        if (entry.isLive && entry.identity !in managed && refreshJobs[entry.identity]?.isActive != true) {
             refresh(entry)
         }
     }
 }
+
+internal fun buildExchangeServerCards(
+    entries: List<DeviceExchangeAccountEntry>,
+    known: Map<String, ExchangeServerStatus>,
+    now: Long,
+): List<ExchangeServerCard> {
+    val rawCards = entries.map { entry ->
+        val status = if (entry.revoked) {
+            ExchangeServerStatus.Failed(ExchangeMessage.DEVICE_REVOKED)
+        } else {
+            known[entry.identity] ?: ExchangeServerStatus.Checking
+        }
+        ExchangeServerCard(entry, status)
+    }
+    val hasAnyOnline = rawCards.any { it.status is ExchangeServerStatus.Online }
+    return rawCards
+        .map { card ->
+            card.copy(
+                isStale = !card.isRevoked && card.entry.isStaleServerAt(
+                    nowMs = now,
+                    isOffline = card.isOffline,
+                    hasAnotherOnlineServer = hasAnyOnline,
+                ),
+            )
+        }
+        .sortedWith(
+            compareBy<ExchangeServerCard> { it.isStale }
+                .thenBy { card ->
+                    when (card.status) {
+                        is ExchangeServerStatus.Online -> SERVER_SORT_ONLINE
+                        ExchangeServerStatus.Checking -> SERVER_SORT_CHECKING
+                        ExchangeServerStatus.Offline -> SERVER_SORT_OFFLINE
+                        is ExchangeServerStatus.Failed -> SERVER_SORT_FAILED
+                    }
+                },
+        )
+}
+
+internal fun revokedIdentitiesOf(
+    entries: List<DeviceExchangeAccountEntry>,
+    statusMap: Map<String, ExchangeServerStatus>,
+): Set<String> = buildSet {
+    statusMap.forEach { (identity, status) ->
+        if (status is ExchangeServerStatus.Failed && status.message == ExchangeMessage.DEVICE_REVOKED) {
+            add(identity)
+        }
+    }
+    entries.filter { it.revoked }.forEach { add(it.identity) }
+}
+
+private const val SERVER_SORT_ONLINE = 0
+private const val SERVER_SORT_CHECKING = 1
+private const val SERVER_SORT_OFFLINE = 2
+private const val SERVER_SORT_FAILED = 3

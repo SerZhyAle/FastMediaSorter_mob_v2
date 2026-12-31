@@ -104,6 +104,7 @@ class FileOperationsHandler(
     interface FileOperationCallback {
         fun onBeforeMove(movedFilePath: String)
         fun onBeforeDelete(deletedFilePath: String)
+        fun onTransferStarted(operationType: FileOperationType, destinationName: String) {}
         fun onCopySuccess(destination: MediaResource, goToNext: Boolean)
         fun onCopyToPathSuccess(destinationPath: String, goToNext: Boolean)
         fun onOperationError(message: String, throwable: Throwable? = null)
@@ -143,15 +144,16 @@ class FileOperationsHandler(
                 sources = listOf(source),
             )
 
+            withContext(Dispatchers.Main) {
+                if (!isActivityGone()) {
+                    callback.onTransferStarted(FileOperationType.COPY, destination.name)
+                }
+            }
+
             browseTransferCoordinator.enqueue(request)
 
             withContext(Dispatchers.Main) {
                 if (!isActivityGone()) {
-                    Toast.makeText(
-                        appCtx,
-                        appCtx.getString(com.sza.fastmediasorter.R.string.msg_copy_started, destination.name),
-                        Toast.LENGTH_LONG,
-                    ).show()
                     if (settings.goToNextAfterCopy && callback.getCurrentFile()?.path == source.path) {
                         callback.onCopySuccess(destination, true)
                     }
@@ -224,15 +226,16 @@ class FileOperationsHandler(
                 sources = listOf(source),
             )
 
+            withContext(Dispatchers.Main) {
+                if (!isActivityGone()) {
+                    callback.onTransferStarted(FileOperationType.COPY, folderName)
+                }
+            }
+
             browseTransferCoordinator.enqueue(request)
 
             withContext(Dispatchers.Main) {
                 if (!isActivityGone()) {
-                    Toast.makeText(
-                        appCtx,
-                        appCtx.getString(com.sza.fastmediasorter.R.string.msg_copy_started, folderName),
-                        Toast.LENGTH_LONG,
-                    ).show()
                     if (settings.goToNextAfterCopy && callback.getCurrentFile()?.path == source.path) {
                         callback.onCopyToPathSuccess(destinationPath, true)
                     }

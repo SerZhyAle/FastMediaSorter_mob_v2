@@ -105,6 +105,7 @@ _Generated from the app. Do not edit by hand._
 | Share from phone | Groups the embedded SFTP server: share folders picked on this phone with other devices on the network. |
 | Statistics and debug logs | Usage statistics kept on the device, and sharing or saving the debug logs. |
 | Background sync, network and cache | Settings for background sync, network connection limits, and local cache management. |
+| Access mode | Chooses how your linked devices access this device: Personal mode lets them open files and run commands without prompts, while Strict mode asks and checks each permission. |
 | Allow All Files mode | Grants access to all files on the device, including system folders (requires All Files permission). |
 | Allow new windows | Allows opening additional app windows in multi-window or split-screen mode. |
 | Swipe left action | Sets the action executed when swiping left on a file in the file browser. |

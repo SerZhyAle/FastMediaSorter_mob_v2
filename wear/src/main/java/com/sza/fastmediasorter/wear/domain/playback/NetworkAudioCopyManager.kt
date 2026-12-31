@@ -95,6 +95,20 @@ class NetworkAudioCopyManager @Inject constructor(
         }
     }
 
+    /**
+     * FMSAND-6161: releases an unclaimed hand-over when the screen took its offered player back before the service
+     * started, or when a new screen cleared an unconsumed offer. Pass [copy] to cancel only that specific hand-over.
+     */
+    fun cancelHandOver(copy: NetworkAudioCopy? = null) {
+        synchronized(lock) {
+            val waiting = handedOver ?: return
+            if (copy == null || waiting === copy) {
+                handedOver = null
+                release(waiting)
+            }
+        }
+    }
+
     /** Lets one holder go; the last one ends the copy. */
     fun release(copy: NetworkAudioCopy) {
         synchronized(lock) {

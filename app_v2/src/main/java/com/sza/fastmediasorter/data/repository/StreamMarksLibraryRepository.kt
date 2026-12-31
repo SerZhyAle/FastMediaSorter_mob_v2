@@ -9,7 +9,6 @@ import com.sza.fastmediasorter.data.local.db.StreamSourceDao
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.local.db.StreamUserStateDao
 import com.sza.fastmediasorter.data.local.db.toStreamFavorite
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.domain.streams.marks.ChannelDetails
 import com.sza.fastmediasorter.domain.streams.marks.DeviceMarks
 import com.sza.fastmediasorter.domain.streams.marks.MarksApplied
@@ -20,7 +19,8 @@ import com.sza.fastmediasorter.domain.streams.marks.StreamMarksLibrary
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksLists
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksScreen
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksState
-import com.sza.fastmediasorter.domain.usecase.streams.StreamMediaKindClassifier
+import com.sza.streams.catalog.StreamChannelIdentity
+import com.sza.streams.catalog.StreamMediaKindClassifier
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject

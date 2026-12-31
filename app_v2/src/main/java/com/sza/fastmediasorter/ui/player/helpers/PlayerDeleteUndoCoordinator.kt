@@ -214,15 +214,48 @@ class PlayerDeleteUndoCoordinator(
             sendEvent(PlayerViewModel.PlayerEvent.ShowMessage(context.getString(R.string.no_operation_to_undo)))
             return
         }
-        if (operation.type != FileOperationType.DELETE) {
-            sendEvent(PlayerViewModel.PlayerEvent.ShowMessage(context.getString(R.string.undo_delete_only)))
-            return
+        when (operation.type) {
+            FileOperationType.DELETE -> {
+                val originalPath = operation.sourceFiles.firstOrNull()
+                if (originalPath == null) {
+                    sendEvent(PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.no_files_to_restore)))
+                } else {
+                    restoreInBackground(originalPath, operation.timestamp)
+                }
+            }
+            FileOperationType.COPY -> undoCopyInBackground(operation)
+            else -> sendEvent(PlayerViewModel.PlayerEvent.ShowMessage(context.getString(R.string.undo_delete_only)))
         }
-        val originalPath = operation.sourceFiles.firstOrNull()
-        if (originalPath == null) {
-            sendEvent(PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.no_files_to_restore)))
-        } else {
-            restoreInBackground(originalPath, operation.timestamp)
+    }
+
+    private fun undoCopyInBackground(operation: UndoOperation) {
+        scope.launch {
+            try {
+                val localFiles = operation.copiedFiles.orEmpty()
+                    .filter { !it.contains("://") && !it.startsWith("content:", ignoreCase = true) }
+                    .map(::File)
+                val result = if (localFiles.isEmpty()) {
+                    FileOperationResult.Failure("No local copied files")
+                } else {
+                    fileOperationUseCase.execute(FileOperation.Delete(files = localFiles, softDelete = false))
+                }
+                val removed = when (result) {
+                    is FileOperationResult.Success -> result.processedCount
+                    is FileOperationResult.PartialSuccess -> result.processedCount
+                    else -> 0
+                }
+                updateState { it.copy(lastOperation = null, undoOperationTimestamp = null) }
+                if (removed > 0) {
+                    sendEvent(
+                        PlayerViewModel.PlayerEvent.ShowMessage(context.getString(R.string.toast_copy_cancelled)),
+                    )
+                } else {
+                    sendEvent(PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.undo_failed)))
+                }
+            } catch (e: Exception) {
+                e.errorUnlessCancellation("Undo copy operation failed")
+                sendEvent(PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.undo_failed)))
+            }
         }
     }
 

@@ -14,7 +14,12 @@ import com.sza.fastmediasorter.domain.model.SortMode
         Index(value = ["isDestination", "destinationOrder"], name = "idx_resources_is_destination_order"),
         Index(value = ["supportedMediaTypesFlags"], name = "idx_resources_media_types"),
         Index(value = ["credentialsId"], name = "idx_resources_credentials_id"),
-        Index(value = ["cloudProvider"], name = "idx_resources_cloud_provider")
+        Index(value = ["cloudProvider"], name = "idx_resources_cloud_provider"),
+        Index(
+            value = ["exchange_account", "exchange_resource_id"],
+            unique = true,
+            name = "idx_resources_exchange_binding"
+        )
     ]
 )
 data class ResourceEntity(

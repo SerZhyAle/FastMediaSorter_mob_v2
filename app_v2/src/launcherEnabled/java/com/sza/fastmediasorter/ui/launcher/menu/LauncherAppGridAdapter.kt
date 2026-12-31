@@ -241,10 +241,10 @@ class LauncherAppGridAdapter(
                 binding.groupTitle,
                 com.google.android.material.R.attr.colorOnSurfaceVariant,
             )
-            // Keep the count with the last word when the caption wraps.
+            // Allow the count to wrap onto a second line instead of breaking long category names.
             binding.groupTitle.text = buildSpannedString {
                 bold { append(group.title.trimEnd()) }
-                append('\u00A0')
+                append(' ')
                 color(countColor) { append("($appCount)") }
             }
             CollapsibleMarker.apply(binding.groupIndicator, group.isExpanded)

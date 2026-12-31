@@ -5,8 +5,8 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
-import com.sza.fastmediasorter.domain.model.sos.SosMorseCadence
-import com.sza.fastmediasorter.domain.model.sos.SosSirenWaveform
+import com.sza.sos.signal.SosMorseCadence
+import com.sza.sos.signal.SosSirenWaveform
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +48,7 @@ class SosSoundGenerator @Inject constructor(
     /** Idempotent: a second call while the siren runs is a no-op rather than a second track. */
     fun start(context: Context) {
         if (track != null) return
+        Timber.d("FMSAND-6061: siren start from sos-signal library")
         raiseAlarmVolume(context)
         runCatching { buildLoopingTrack() }
             .mapCatching { built -> playInPhase(built) }

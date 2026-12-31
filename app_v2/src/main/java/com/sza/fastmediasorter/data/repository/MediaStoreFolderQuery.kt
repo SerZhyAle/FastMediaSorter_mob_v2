@@ -73,12 +73,13 @@ internal fun countMediaStoreDirectChildren(
             val path = cursor.getString(dataCol).orEmpty()
             if (!isVisibleDirectChild(path, pathArg, isTrashPath)) continue
             val mime = cursor.getString(mimeCol)
-            if (isMediaStoreDirectoryRow(path, mime)) continue
-            val name = cursor.getString(nameCol) ?: File(path).name
-            val type = resolveType(name, mime, cursor.getInt(typeCol))
-            if (type != null && type in allowedTypes) {
-                count++
-                types += type
+            if (!isMediaStoreDirectoryRow(path, mime)) {
+                val name = cursor.getString(nameCol) ?: File(path).name
+                val type = resolveType(name, mime, cursor.getInt(typeCol))
+                if (type != null && type in allowedTypes) {
+                    count++
+                    types += type
+                }
             }
         }
     }

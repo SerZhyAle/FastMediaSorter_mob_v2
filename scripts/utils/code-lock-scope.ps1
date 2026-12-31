@@ -30,9 +30,11 @@
         subset to Exit-AgentLock, which is also why the pre-split legacy lock file is left alone
         (Exit-AgentLock only touches it for a BARE name).
       - RE-ENTRY IS NOT AN ERROR. assert-icon-inventory-sync.ps1 calls render-icon-legend.ps1 and
-        export-icon-svgs.ps1; reindex-settings.ps1 calls render-settings-reference.ps1. The inner
-        call finds the domain already held by its own session, acquires nothing, and releases
-        nothing - so the outer script keeps the lock it owns for the rest of its work.
+        export-icon-svgs.ps1; reindex-settings.ps1 calls render-settings-reference.ps1. An inner
+        in-process call inside an active outer scope finds the domain already held, acquires
+        nothing, and releases nothing - so the outer script keeps the lock it owns for the rest of
+        its work. Across processes (FMSAND-6122 / CANONR-1471), ownership is (session, reason): a
+        sibling subagent holding under another reason is busy rather than reused.
       - A BUSY DOMAIN IS EXIT 4, NOT A WAIT. Same answer enter-code-lock.ps1 gives for a busy code
         domain and check-standard-fast.ps1 for a busy Build.* (S2612): the place in the queue is
         taken and survives the exit, so the caller waits in the background and reruns. Blocking
@@ -93,6 +95,40 @@ if ($MyInvocation.InvocationName -ne '.') {
 }
 
 . (Join-Path $PSScriptRoot 'agent-lock.ps1')
+
+function Get-ActiveCodeLockScopes {
+    <#
+    .SYNOPSIS
+        Process-local stack of active code-lock scopes acquired in this PowerShell process.
+    #>
+    $existing = Get-Variable -Name FmsActiveCodeLockScopes -Scope Global -ErrorAction Ignore
+    if (-not $existing -or $null -eq $existing.Value) {
+        $global:FmsActiveCodeLockScopes = [System.Collections.Generic.List[object]]::new()
+    }
+    return ,$global:FmsActiveCodeLockScopes
+}
+
+function Test-DomainHeldByActiveCodeLockScope {
+    <#
+    .SYNOPSIS
+        True when an active enclosing scope in this process acquired $Domain under $HeldReason.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Domain,
+        [AllowNull()][AllowEmptyString()][string]$HeldReason
+    )
+    $scopes = Get-ActiveCodeLockScopes
+    foreach ($active in $scopes) {
+        if (-not $active) { continue }
+        $activeDomains = @($active.Acquired)
+        if ($activeDomains -notcontains $Domain) { continue }
+        $activeReason = if ($active.PSObject.Properties['Reason']) { [string]$active.Reason } else { '' }
+        if (Test-AgentLockSameReason -Reason $activeReason -OtherReason $HeldReason) {
+            return $true
+        }
+    }
+    return $false
+}
 
 function ConvertTo-CodeLockRelativePath {
     <#
@@ -183,23 +219,55 @@ function Resolve-CodeLockAcquisition {
         Write-Host "code-lock: the target(s) resolved to EVERY code domain ($($domains -join ', ')) - the domain table's fail-closed answer for a path it does not recognise. Paths as resolved: $($relative -join ', ')" -ForegroundColor Yellow
     }
 
-    # Split into "this session already holds it" and "still missing", exactly as enter-code-lock.ps1
+    # Split into "this holder already holds it" and "still missing", exactly as enter-code-lock.ps1
     # does. Without this an inner call would enqueue behind its OWN outer lock, and that ticket can
-    # never be granted from outside - a livelock, not a delay (S2200).
-    $topUp = Resolve-AgentLockTopUp -Domains $domains
-    if ($topUp.Missing.Count -eq 0) {
-        Write-Host "code-lock: $($domains -join ', ') already held by this session - reusing, nothing queued." -ForegroundColor Green
+    # never be granted from outside - a livelock, not a delay (S2200). Under CANONR-1471, another
+    # process of the same session holding under a different reason is a sibling subagent and stays
+    # missing; only a matching active in-process scope reuses it.
+    $topUp = Resolve-AgentLockTopUp -Domains $domains -Reason $Reason
+    $held = [System.Collections.Generic.List[string]]::new()
+    foreach ($d in @($topUp.Held)) { $held.Add([string]$d) }
+    $missing = [System.Collections.Generic.List[string]]::new()
+    $otherHolds = @(if ($topUp.PSObject.Properties['OtherHolds']) { $topUp.OtherHolds })
+    $reusedOuter = $false
+    foreach ($d in @($topUp.Missing)) {
+        $other = $otherHolds | Where-Object { [string]$_.Domain -eq [string]$d } | Select-Object -First 1
+        if ($other -and (Test-DomainHeldByActiveCodeLockScope -Domain ([string]$d) -HeldReason ([string]$other.Reason))) {
+            $held.Add([string]$d)
+            $reusedOuter = $true
+        }
+        else {
+            $missing.Add([string]$d)
+        }
+    }
+    $ascendingSafe = [bool]$topUp.AscendingSafe
+    if ($reusedOuter -and $held.Count -gt 0 -and $missing.Count -gt 0) {
+        $rankOf = @{}
+        foreach ($entry in (Get-AgentLockDomainTable)) { $rankOf[$entry.Domain] = $entry.Rank }
+        $maxHeldRank = ($held | ForEach-Object { $rankOf[$_] } | Measure-Object -Maximum).Maximum
+        $minMissingRank = ($missing | ForEach-Object { $rankOf[$_] } | Measure-Object -Minimum).Minimum
+        $ascendingSafe = $maxHeldRank -lt $minMissingRank
+    }
+
+    if ($missing.Count -eq 0) {
+        $heldMsg = if ($reusedOuter) {
+            'already held by an active outer scope - reusing, nothing queued.'
+        }
+        else {
+            'already held by this session under this reason - reusing, nothing queued.'
+        }
+        Write-Host "code-lock: $($domains -join ', ') $heldMsg" -ForegroundColor Green
         return [pscustomobject]@{ Outcome = 'held'; Acquired = @(); Blocking = $null; Handoff = $null }
     }
-    if ($topUp.Held.Count -gt 0 -and -not $topUp.AscendingSafe) {
+    if ($held.Count -gt 0 -and -not $ascendingSafe) {
         # Descending top-up: this session holds a domain that outranks one it still needs. Granting
         # it here would acquire out of canonical order, which a symmetric session could deadlock
         # against. Refuse before any ticket exists for the colliding domain.
-        Write-Error "code-lock: this session holds $($topUp.Held -join ', '), which outranks missing domain(s) $($topUp.Missing -join ', ') - taking them together risks a cross-session deadlock (S2200). Release first, then take the full set in one call." -ErrorAction Continue
+        Write-Error "code-lock: this session holds $($held -join ', '), which outranks missing domain(s) $($missing -join ', ') - taking them together risks a cross-session deadlock (S2200). Release first, then take the full set in one call." -ErrorAction Continue
         exit 4
     }
 
-    $acquire = @($topUp.Missing)
+    $acquire = $missing.ToArray()
     $wait = [bool]$BlockThrough -or $env:FMS_LOCK_BLOCK -eq '1'
 
     if ($NoQueuePlace) {
@@ -281,14 +349,23 @@ function Enter-CodeLockOrExit {
             Write-Host "  Holder: session $($holder.SessionId) (age $([int]$holder.AgeSeconds)s, reason: '$($holder.Reason)')." -ForegroundColor Yellow
         }
         Write-Host "  Wait for the turn in the BACKGROUND, then rerun this command:" -ForegroundColor Yellow
-        Write-Host "    pwsh -NoProfile -File scripts/utils/wait-for-lock-turn.ps1 -Name $($r.Blocking) -Reason '$Reason' -Acquire -Handoff `"$($r.Handoff)`"" -ForegroundColor Gray
+        $quotedReason = $Reason -replace "'", "''"
+        Write-Host "    pwsh -NoProfile -File scripts/utils/wait-for-lock-turn.ps1 -Name $($r.Blocking) -Reason '$quotedReason' -Acquire -Handoff `"$($r.Handoff)`"" -ForegroundColor Gray
         exit 4
     }
 
+    $scope = [pscustomobject]@{
+        Acquired = @($r.Acquired)
+        Reason   = $Reason
+        Skipped  = $false
+        ScopeId  = [Guid]::NewGuid().ToString()
+    }
     if ($r.Outcome -eq 'acquired') {
+        $activeScopes = Get-ActiveCodeLockScopes
+        $activeScopes.Add($scope)
         Write-Host "code-lock: acquired $($r.Acquired -join ', ') for $Reason" -ForegroundColor Cyan
     }
-    return [pscustomobject]@{ Acquired = @($r.Acquired); Reason = $Reason; Skipped = $false }
+    return $scope
 }
 
 function Enter-CodeLockOrSkip {
@@ -341,13 +418,21 @@ function Enter-CodeLockOrSkip {
         $holder = Get-AgentLockStatus -Name $r.Blocking
         $who = if ($holder.Exists) { " (held by session $($holder.SessionId), reason: '$($holder.Reason)')" } else { '' }
         Write-Host "code-lock: $($r.Blocking) is busy$who - SKIPPING the bookkeeping write, verdict unaffected. The next run on a free domain repeats it." -ForegroundColor DarkYellow
-        return [pscustomobject]@{ Acquired = @(); Reason = $Reason; Skipped = $true }
+        return [pscustomobject]@{ Acquired = @(); Reason = $Reason; Skipped = $true; ScopeId = '' }
     }
 
+    $scope = [pscustomobject]@{
+        Acquired = @($r.Acquired)
+        Reason   = $Reason
+        Skipped  = $false
+        ScopeId  = [Guid]::NewGuid().ToString()
+    }
     if ($r.Outcome -eq 'acquired') {
+        $activeScopes = Get-ActiveCodeLockScopes
+        $activeScopes.Add($scope)
         Write-Host "code-lock: acquired $($r.Acquired -join ', ') for $Reason" -ForegroundColor Cyan
     }
-    return [pscustomobject]@{ Acquired = @($r.Acquired); Reason = $Reason; Skipped = $false }
+    return $scope
 }
 
 function Exit-CodeLockScope {
@@ -372,5 +457,20 @@ function Exit-CodeLockScope {
     # The harness release reads $global:LASTEXITCODE; under strict mode a caller that has run no
     # native command yet would crash here and leak the domain.
     if (-not (Test-FmsFileDoPath Variable:global:LASTEXITCODE)) { $global:LASTEXITCODE = 0 }
-    Exit-AgentLock -Name 'Code' -Domains @($Scope.Acquired)
+    $scopeReason = if ($Scope.PSObject.Properties['Reason']) { [string]$Scope.Reason } else { '' }
+    $scopeId = if ($Scope.PSObject.Properties['ScopeId']) { [string]$Scope.ScopeId } else { '' }
+    try {
+        Exit-AgentLock -Name 'Code' -Domains @($Scope.Acquired) -Reason $scopeReason
+    }
+    finally {
+        if ($scopeId) {
+            $activeScopes = Get-ActiveCodeLockScopes
+            for ($i = $activeScopes.Count - 1; $i -ge 0; $i--) {
+                $entry = $activeScopes[$i]
+                if ($entry -and $entry.PSObject.Properties['ScopeId'] -and [string]$entry.ScopeId -eq $scopeId) {
+                    $activeScopes.RemoveAt($i)
+                }
+            }
+        }
+    }
 }

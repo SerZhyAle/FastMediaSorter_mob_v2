@@ -44,6 +44,10 @@ class PlayerKeyboardHandler(
         const val SHORT_SEEK_SECONDS = 3
         const val STEP_TEN = 10
         const val STEP_HUNDRED = 100
+        const val SCAN_CODE_PAGE_UP = 104
+        const val SCAN_CODE_PAGE_DOWN = 109
+        const val SCAN_CODE_MOVE_HOME = 102
+        const val SCAN_CODE_MOVE_END = 107
 
         val KEYBOARD_ARROW_COMMANDS = setOf(
             CommandId.NEXT_OR_SEEK_FORWARD,
@@ -187,17 +191,7 @@ class PlayerKeyboardHandler(
         val currentType = callback.getCurrentMediaType()
 
         // Scan-code fixup for external keyboards that send KEYCODE_UNKNOWN.
-        val effectiveKeyCode = if (keyCode == KeyEvent.KEYCODE_UNKNOWN && event != null) {
-            when (event.scanCode) {
-                104 -> KeyEvent.KEYCODE_PAGE_UP
-                109 -> KeyEvent.KEYCODE_PAGE_DOWN
-                102 -> KeyEvent.KEYCODE_MOVE_HOME
-                107 -> KeyEvent.KEYCODE_MOVE_END
-                else -> keyCode
-            }
-        } else {
-            keyCode
-        }
+        val effectiveKeyCode = resolveEffectiveKeyCode(keyCode, event)
 
         UserActionLogger.logKey(
             effectiveKeyCode, event?.action ?: KeyEvent.ACTION_DOWN,
@@ -486,6 +480,19 @@ class PlayerKeyboardHandler(
     }
 
     // ── scan-code table (KEYCODE_UNKNOWN fixup) ──────────────────────────────
+
+    private fun resolveEffectiveKeyCode(keyCode: Int, event: KeyEvent?): Int =
+        if (keyCode == KeyEvent.KEYCODE_UNKNOWN && event != null) {
+            when (event.scanCode) {
+                SCAN_CODE_PAGE_UP -> KeyEvent.KEYCODE_PAGE_UP
+                SCAN_CODE_PAGE_DOWN -> KeyEvent.KEYCODE_PAGE_DOWN
+                SCAN_CODE_MOVE_HOME -> KeyEvent.KEYCODE_MOVE_HOME
+                SCAN_CODE_MOVE_END -> KeyEvent.KEYCODE_MOVE_END
+                else -> keyCode
+            }
+        } else {
+            keyCode
+        }
 
     private fun scanCodeToCommandId(effectiveKeyCode: Int): String? = when (effectiveKeyCode) {
         KeyEvent.KEYCODE_PAGE_UP -> CommandId.PREVIOUS_FILE

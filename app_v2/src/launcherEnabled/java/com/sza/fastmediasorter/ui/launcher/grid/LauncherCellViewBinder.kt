@@ -181,9 +181,17 @@ class LauncherCellViewBinder(
         lastKey = key
         harvestRoots(container, pooledFromRest)
         container.removeAllViews()
+        val compactRowIndices = if (editMode) {
+            emptySet()
+        } else {
+            plan.groupBy { it.renderRow }
+                .filterValues { rowCells -> rowCells.isNotEmpty() && rowCells.all { it.isFoldedDrawer } }
+                .keys
+        }
         container.columns = columns
         container.rows = rows
         container.contentRows = contentRows
+        container.compactRowIndices = compactRowIndices
         val inflater = LayoutInflater.from(container.context)
         var reusedRoots = 0
         plan.forEach { rendered ->
@@ -222,6 +230,8 @@ class LauncherCellViewBinder(
                     // occupancy can never disagree about which squares a header covers.
                     spanW = LauncherGridGeometry.renderSpanW(item.cell, columns),
                     spanH = item.cell.spanH,
+                    packedSlotIndex = rendered.packedSlotIndex,
+                    packedSlotCount = rendered.packedSlotCount,
                 ),
             )
         }
@@ -526,6 +536,10 @@ class LauncherCellViewBinder(
                 binding.cellIcon.setImageResource(visual.iconRes ?: R.drawable.ic_launcher_mode)
             }
         }
+        binding.cellLabel.maxLines = resolveCaptionMaxLines(
+            label = binding.cellLabel.text,
+            specMaxLines = binding.cellLabel.maxLines,
+        )
         // S2889: written on EVERY path, not only where an accent exists. The binder pools and rebinds cell
         // roots, so a pooled root that carried a sub-program's tone last render would keep it under whatever
         // app icon, contact photo or stream favicon lands in it next - a colour on something that is not a
@@ -910,6 +924,18 @@ class LauncherCellViewBinder(
 
         /** S1176: how many leading words of a name become initials. */
         private const val MONOGRAM_LETTERS = 2
+
+        private const val SINGLE_WORD_MAX_LINES = 1
+
+        /** Prevents single-word captions from breaking mid-word onto a second line. */
+        fun resolveCaptionMaxLines(label: CharSequence, specMaxLines: Int): Int {
+            val trimmed = label.trim()
+            return if (trimmed.isNotEmpty() && trimmed.none { it.isWhitespace() }) {
+                SINGLE_WORD_MAX_LINES
+            } else {
+                specMaxLines
+            }
+        }
 
         private val WHITESPACE = Regex("\\s+")
 

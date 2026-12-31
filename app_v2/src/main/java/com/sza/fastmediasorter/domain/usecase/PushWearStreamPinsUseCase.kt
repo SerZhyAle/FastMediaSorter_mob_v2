@@ -5,7 +5,7 @@ import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.WearOwnSyncNodesStore
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
+import com.sza.fastmediasorter.data.local.db.streamIdentity
 import com.sza.fastmediasorter.domain.model.WearEventEnvelope
 import com.sza.fastmediasorter.domain.model.WearStreamPinsPayload
 import com.sza.fastmediasorter.domain.repository.FavoritesRepository
@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
 import com.sza.fastmediasorter.domain.usecase.streams.ObservePinnedStreamSourcesUseCase
 import com.sza.fastmediasorter.service.WearDataLayerPaths
+import com.sza.streams.catalog.StreamChannelIdentity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -70,7 +71,7 @@ class PushWearStreamPinsUseCase @Inject constructor(
     ).distinctUntilChanged()
 
     private fun pinIdentities(sources: List<StreamSourceEntity>): List<String> =
-        sources.map { StreamChannelIdentity.ofSource(it) }
+        sources.map { it.streamIdentity() }
 
     private fun starIdentities(favorites: List<FavoritesEntity>): List<String> = favorites
         .filter { it.kind == FavoritesEntity.KIND_STREAM }

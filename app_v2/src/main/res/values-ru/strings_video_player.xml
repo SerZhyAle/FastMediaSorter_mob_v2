@@ -111,8 +111,13 @@
     <string name="playback_control_low_speed_mute_cancel">Оставить звук</string>
     <string name="player_video_error_title">Не удаётся воспроизвести файл</string>
     <string name="player_video_error_decoder">Декодер устройства не смог воспроизвести этот файл. Откройте его в другом плеере или перейдите к следующему файлу.</string>
-    <string name="player_video_error_unsupported">Формат этого файла не поддерживается на устройстве. Откройте его в другом плеере или перейдите к следующему файлу.</string>
-    <string name="player_video_error_corrupt">Файл повреждён или имеет нераспознанный формат. Откройте его в другом плеере или перейдите к следующему файлу.</string>
-    <string name="player_video_error_network_unsupported">Формат этого файла здесь не поддерживается. Скопируйте его в локальную папку, чтобы открыть в другом плеере, или перейдите к следующему файлу.</string>
+    <string name="player_video_error_unsupported">Этот тип видео здесь не поддерживается.</string>
+    <string name="player_video_error_corrupt">Похоже, этот файл повреждён. Откройте его в другом приложении или перейдите к следующему файлу.</string>
+    <string name="player_video_error_network_unsupported">Этот тип видео здесь не поддерживается.</string>
     <string name="player_video_error_generic">Не удалось воспроизвести этот файл на устройстве. Откройте его в другом плеере или перейдите к следующему файлу.</string>
+    <string name="player_video_error_network_io">Не удалось прочитать этот файл из источника. Проверьте соединение или попробуйте позже.</string>
+    <string name="player_video_error_corrupt_remote">Похоже, этот файл повреждён. Перейдите к следующему файлу или откройте детали.</string>
+    <string name="player_image_error_corrupt">Эту картинку не удалось показать, возможно, файл повреждён.</string>
+    <string name="player_image_error_title">Не удаётся показать картинку</string>
+    <string name="player_video_error_open_external">Открыть в другом приложении</string>
 </resources>

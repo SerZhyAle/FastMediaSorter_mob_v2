@@ -36,6 +36,7 @@
       - assert-play-listing-screenshot-geometry (S2602 caption band under 20%, one shape per
                                         carousel; S2764 no transparency, no wear device frame)
       - assert-delivery-size-estimates (S2652 compiled download sizes vs the published assets)
+      - assert-libvlc-delivery         (FMSAND-6026 hosted libVLC: disclosed GPL parts, sources, noLegal only)
       - assert-unreferenced-strings    (S1568 string keys nothing under <module>/src references)
       - assert-splash-brand-sync       (S1706 generated splash drawables vs strings and template)
       - assert-icon-inventory-sync     (S0815 icon docs vs the settings icon/title sources)
@@ -295,6 +296,10 @@ $gates = [ordered]@{
     # answers COULD NOT VERIFY with exit 2 (CHECK-VERDICT 0.12 item A).
     # Not passed -Quiet: the per-payload drift line is the report, green or red.
     'assert-delivery-size-estimates.ps1' = @('-AllowOffline')
+    # FMSAND-6026. The libVLC binaries hosted for noLegal, against the licence notice, the source
+    # archives next to them and the flavor boundary. Reads the network and the Gradle cache, hence
+    # -AllowOffline for the same reason as its sibling above; the static subjects are judged regardless.
+    'assert-libvlc-delivery.ps1'       = @('-AllowOffline')
     'assert-unreferenced-strings.ps1'  = @('-Quiet')
     'assert-splash-brand-sync.ps1'     = @('-Quiet')
     'assert-icon-inventory-sync.ps1'   = @()

@@ -110,7 +110,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Інтерфейс і команди плеєра |
 | <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Віддалені ресурси |
 | <img src="icons/svg/ic_delete.svg" alt="ic_delete" width="24" height="24"> | Видалення файлів, кошик |
-| <img src="icons/svg/ic_schedule.svg" alt="ic_schedule" width="24" height="24"> | Заплановані операції за розкладом |
+| <img src="icons/svg/ic_schedule.svg" alt="ic_schedule" width="24" height="24"> | Заплановані операції |
 | <img src="icons/svg/ic_gesture.svg" alt="ic_gesture" width="24" height="24"> | Жести з країв екрана |
 | <img src="icons/svg/ic_display.svg" alt="ic_display" width="24" height="24"> | Запис відео з екрана |
 | <img src="icons/svg/ic_share.svg" alt="ic_share" width="24" height="24"> | Команди надіслати файл у.. |
@@ -218,8 +218,8 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Надрозумна буферизація трансляцій |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для збереження кадрів |
 | <img src="icons/svg/ic_resource_cloud.svg" alt="ic_resource_cloud" width="24" height="24"> | Хмарні сховища |
-| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Комп'ютер в інтернеті (S)FTP |
-| <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Локальна мережа (SMB) |
+| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Комп'ютер в інтернеті |
+| <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Локальна мережа |
 | <img src="icons/svg/ic_picture_in_picture.svg" alt="ic_picture_in_picture" width="24" height="24"> | Увімкнути картинку в картинці |
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Підтримка аудіо |
 | <img src="icons/svg/ic_gif.svg" alt="ic_gif" width="24" height="24"> | Підтримка GIF анімації |
@@ -252,11 +252,11 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_draw_overlay.svg" alt="ic_draw_overlay" width="24" height="24"> | Малювання |
 | <img src="icons/svg/ic_edit.svg" alt="ic_edit" width="24" height="24"> | Редагувати |
 | <img src="icons/svg/ic_edit.svg" alt="ic_edit" width="24" height="24"> | Редагувати текст файлу |
-| <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Налаштування книги |
+| <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Оформлення книги |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Пошук по всіх главах |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування тексту |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування перекладу та OCR |
 | <img src="icons/svg/ic_star_outline.svg" alt="ic_star_outline" width="24" height="24"> | Обране |
-| <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | Сітка мініатюр |
+| <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | Сітка файлів |
 | <img src="icons/svg/ic_view_list.svg" alt="ic_view_list" width="24" height="24"> | Список файлів |
 | <img src="icons/svg/ic_go_to_page.svg" alt="ic_go_to_page" width="24" height="24"> | Перейти до файлу |
 | <img src="icons/svg/ic_skip_previous.svg" alt="ic_skip_previous" width="24" height="24"> | Попередній кадр недоступний: декодер не підтримує крок назад. |
@@ -265,18 +265,18 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Пошук у Google Lens |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Пошук у Google Lens |
 | <img src="icons/svg/ic_help_outline.svg" alt="ic_help_outline" width="24" height="24"> | Довідка |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування тексту |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування перекладу та OCR |
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | Інформація про файл |
 | <img src="icons/svg/ic_lyrics.svg" alt="ic_lyrics" width="24" height="24"> | Текст пісні |
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Витягти текст |
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Витягти текст |
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Витягти текст |
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Витягти текст |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування тексту |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування перекладу та OCR |
 | <img src="icons/svg/ic_open_in_browse.svg" alt="ic_open_in_browse" width="24" height="24"> | Відкрити в новому вікні |
 | <img src="icons/svg/ic_night_mode.svg" alt="ic_night_mode" width="24" height="24"> | Нічний режим |
 | <img src="icons/svg/ic_view_list.svg" alt="ic_view_list" width="24" height="24"> | Режим прокрутки |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування тексту |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування перекладу та OCR |
 | <img src="icons/svg/ic_view_list.svg" alt="ic_view_list" width="24" height="24"> | Мініатюри сторінок |
 | <img src="icons/svg/ic_print.svg" alt="ic_print" width="24" height="24"> | Друк |
 | <img src="icons/svg/ic_random_nav.svg" alt="ic_random_nav" width="24" height="24"> | Випадковий перехід |
@@ -297,7 +297,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_sleep_timer.svg" alt="ic_sleep_timer" width="24" height="24"> | Таймер сну |
 | <img src="icons/svg/ic_slideshow.svg" alt="ic_slideshow" width="24" height="24"> | Слайдшоу |
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | Інформація про канал |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування тексту |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Налаштування перекладу та OCR |
 | <img src="icons/svg/ic_zoom_in.svg" alt="ic_zoom_in" width="24" height="24"> | Збільшити |
 | <img src="icons/svg/ic_zoom_out.svg" alt="ic_zoom_out" width="24" height="24"> | Зменшити |
 | <img src="icons/svg/ic_document.svg" alt="ic_document" width="24" height="24"> | Перемкнути Markdown |

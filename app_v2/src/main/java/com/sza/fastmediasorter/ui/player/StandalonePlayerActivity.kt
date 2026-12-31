@@ -524,8 +524,10 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
             rebindLayoutForOrientation()
         }
         // Re-apply insets after orientation change so panels don't overlap OS bars
-        binding.topCommandPanel.post {
-            binding.topCommandPanel.requestApplyInsets()
+        // Local value: a posted block must not read `binding` after onDestroy nulls it (FMSAND-6169).
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post {
+            commandPanel.requestApplyInsets()
             Timber.d("StandalonePlayer: insets reapplied after orientation change")
         }
         // S1693: stays findViewById - this player rebinds to trimmed layouts (S1549 family), where
@@ -700,7 +702,8 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
             view.setPadding(leftPadding, topPadding, rightPadding, view.paddingBottom)
             insets
         }
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
 
         // bottomPanelsContainer: pad for nav bar (bottom + sides) - only exists in landscape layout
         // S1693: stays findViewById - same S1549 trimmed-layout rebinding reason as above.

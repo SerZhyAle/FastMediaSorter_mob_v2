@@ -246,6 +246,13 @@
 
             </LinearLayout>
 
+            <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                android:id="@+id/rowShowSystemFolders"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                app:str_title="@string/filter_show_system_folders" />
+
             <TextView
                 android:id="@+id/tvGlobalSizeLimitsNote"
                 android:layout_width="match_parent"

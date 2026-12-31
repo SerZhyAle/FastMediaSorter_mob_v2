@@ -9,7 +9,6 @@ availability: SUPPORT_AUDIO
 availability_note: All editions except Photos; background playback not in Lite
 recipe_number: "01"
 canonical_url: documentation/sample-recipe.html
-noindex: true
 ingredients:
   - "Fast Media Sorter & Organizer in any [edition](term:edition) except Photos."
   - "Audio permission granted so the app can read music files on your device."

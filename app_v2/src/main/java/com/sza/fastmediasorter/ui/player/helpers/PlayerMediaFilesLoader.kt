@@ -652,13 +652,55 @@ class PlayerMediaFilesLoader(
 
                 // S5314: preserve Browse's active search/session filter scope inside Player without
                 // mutating the shared unfiltered MediaFilesCacheManager list.
-                val files = activeFileFilter?.takeUnless { it.isEmpty() }?.let { filter ->
+                val listedFiles = activeFileFilter?.takeUnless { it.isEmpty() }?.let { filter ->
                     val narrowed = typeFilteredFiles.filter(filter::matches)
                     Timber.d(
                         "PlayerViewModel: applied browse filter $filter: ${typeFilteredFiles.size} -> ${narrowed.size}"
                     )
                     narrowed
                 } ?: typeFilteredFiles
+
+                // Invariant: the player opens the tapped file or says why, never a neighbour.
+                // A reload while the tapped file is still on screen counts too, or it would jump away.
+                val tappedMissing = normalizedInitialPath != null &&
+                    (normalizedCurrentPath == null || normalizedCurrentPath == normalizedInitialPath) &&
+                    listedFiles.none { normalizePath(it.path) == normalizedInitialPath }
+                val files = if (tappedMissing) {
+                    val tappedFolder =
+                        resolvePlayerFolderScope(resource.path, initialFilePath, currentFilePath)
+                    val tapped = allFiles.firstOrNull { normalizePath(it.path) == normalizedInitialPath }
+                        ?: getMediaFilesUseCase(
+                            resource = resourceForScan,
+                            sortMode = resource.sortMode,
+                            sizeFilter = resolveScanFilterUseCase.withoutSizeBounds(scanFilter).sizeFilter,
+                            useChunkedLoading = false,
+                            maxFiles = Int.MAX_VALUE,
+                            showHiddenFiles = showHiddenFiles,
+                            onProgress = null,
+                            currentPath = tappedFolder,
+                            isSubfolderMode = tappedFolder != null
+                        ).first().firstOrNull { normalizePath(it.path) == normalizedInitialPath }
+                    val playable = tapped?.takeIf(::isPlayerBrowsableFile)
+                    if (playable == null && normalizedCurrentPath != null) {
+                        // The file on screen was deleted or moved: the reload goes on to its neighbour.
+                        listedFiles
+                    } else if (playable == null) {
+                        Timber.w("Tapped file cannot be opened: $initialFilePath")
+                        if (tapped == null && resource.rememberFileList) {
+                            MediaFilesCacheManager.removeFile(resource.id, initialFilePath.orEmpty())
+                            cachedFileListRepository.deleteFile(resource.id, initialFilePath.orEmpty())
+                        }
+                        sendEvent(
+                            PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.error_file_not_found))
+                        )
+                        sendEvent(PlayerViewModel.PlayerEvent.FinishActivity)
+                        return@launch
+                    } else {
+                        listOf(playable)
+                    }
+                } else {
+                    listedFiles
+                }
 
                 val initialFileExistsInUnfiltered = normalizedInitialPath?.let { normalizedTarget ->
                     allFiles.any { file -> !file.isDirectory && normalizePath(file.path) == normalizedTarget }
@@ -733,21 +775,8 @@ class PlayerMediaFilesLoader(
                         }
                     } else if (normalizedInitialPath != null) {
                         val foundIndex = filesWithFavorites.indexOfFirst { normalizePath(it.path) == normalizedInitialPath }
-                        if (foundIndex >= 0) {
-                            foundIndex
-                        } else {
-                            Timber.w("File not found by path: $initialFilePath, falling back to index $currentIndexBeforeReload")
-                            if (resource.rememberFileList && !initialFileExistsInUnfiltered) {
-                                val missingName = initialFilePath.substringAfterLast('/').ifBlank { initialFilePath }
-                                // Auto-clean stale file reference (no blocking dialog)
-                                MediaFilesCacheManager.removeFile(resource.id, initialFilePath)
-                                cachedFileListRepository.deleteFile(resource.id, initialFilePath)
-                                sendEvent(PlayerViewModel.PlayerEvent.ShowMissingFileInfo(missingName))
-                            } else if (resource.rememberFileList && initialFileExistsInUnfiltered) {
-                                Timber.w("Initial file exists in source list but was filtered out by supportedMediaTypes, skipping missing file dialog")
-                            }
-                            currentIndexBeforeReload.coerceIn(0, filesWithFavorites.size - 1)
-                        }
+                        // The tapped file is in the list by construction (see tappedMissing above).
+                        foundIndex.coerceAtLeast(0)
                     } else {
                         initialIndex.coerceIn(0, filesWithFavorites.size - 1)
                     }

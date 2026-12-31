@@ -66,11 +66,29 @@ class WearExchangeRefusedException(val reason: String) : IOException("exchange s
  * Blocks on the network and belongs on an IO dispatcher.
  */
 @Singleton
-class WearExchangeSessionOpener @Inject constructor(
+class WearExchangeSessionOpener internal constructor(
     private val connector: WearExchangeConnector,
     private val store: WearExchangeEntryStore,
     private val profile: WearExchangeDeviceProfile,
+    private val onDeviceRevoked: (suspend (String) -> Unit)? = null,
 ) {
+
+    @Inject
+    constructor(
+        connector: WearExchangeConnector,
+        store: WearExchangeEntryStore,
+        profile: WearExchangeDeviceProfile,
+        e2e: WearExchangeE2eStore,
+        circleStore: WearExchangeCircleStore,
+    ) : this(
+        connector = connector,
+        store = store,
+        profile = profile,
+        onDeviceRevoked = { deviceId ->
+            e2e.forget(deviceId)
+            circleStore.forget(deviceId)
+        },
+    )
 
     /**
      * [keepaliveSeconds] is proposed only by a control stream (7.3); a data stream leaves it out. [network]
@@ -95,15 +113,30 @@ class WearExchangeSessionOpener @Inject constructor(
             readTimeoutMs,
             network,
         )
-        val session = try {
-            WearExchangeFrameCodec.write(connection.output, hello(entry, token, keepaliveSeconds))
-            WearExchangeSession(connection, welcomeOf(WearExchangeFrameCodec.read(connection.input)))
-        } catch (e: IOException) {
-            connection.close()
-            throw e
-        }
+        val session = openSession(entry, connection, token, keepaliveSeconds)
         remember(entry.identity, session.welcome, connection)
         return session
+    }
+
+    private suspend fun openSession(
+        entry: WearExchangeEntry,
+        connection: WearExchangeConnection,
+        token: String,
+        keepaliveSeconds: Int?,
+    ): WearExchangeSession = try {
+        WearExchangeFrameCodec.write(connection.output, hello(entry, token, keepaliveSeconds))
+        WearExchangeSession(connection, welcomeOf(WearExchangeFrameCodec.read(connection.input)))
+    } catch (e: WearExchangeRefusedException) {
+        connection.close()
+        if (e.reason == REASON_DEVICE_REVOKED) {
+            // DEVICE-EXCHANGE 1.63 item KC: retire token, E2E key, and circle state on device-revoked.
+            store.forgetToken(entry.identity)
+            onDeviceRevoked?.invoke(entry.deviceId)
+        }
+        throw e
+    } catch (e: IOException) {
+        connection.close()
+        throw e
     }
 
     /**
@@ -152,5 +185,6 @@ class WearExchangeSessionOpener @Inject constructor(
         const val KEY_DEVICE_TOKEN = "deviceToken"
         const val KEY_PRODUCT_VERSION = "productVersion"
         const val KEY_KEEPALIVE_SECONDS = "keepaliveSeconds"
+        const val REASON_DEVICE_REVOKED = "device-revoked"
     }
 }

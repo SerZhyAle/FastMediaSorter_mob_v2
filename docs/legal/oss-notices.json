@@ -2552,6 +2552,34 @@
       "note": "FMSAND-6053: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18)."
     },
     {
+      "coordinate": "com.sza.streams:streams-catalog",
+      "modules": [
+        "app_v2",
+        "wear"
+      ],
+      "name": "SZA Streams Catalog",
+      "spdx": "MIT",
+      "licenseUrl": "https://opensource.org/licenses/MIT",
+      "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+      "oss": true,
+      "shippedIn": [
+        "foss",
+        "legacy",
+        "lite",
+        "noLegal",
+        "photos",
+        "standard",
+        "vr",
+        "xr"
+      ],
+      "allFlavors": true,
+      "transitive": false,
+      "via": null,
+      "bundled": false,
+      "downloaded": false,
+      "note": "FMSAND-6059: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18)."
+    },
+    {
       "coordinate": "commons-net:commons-net",
       "modules": [
         "app_v2",

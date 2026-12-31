@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/rowExchangeDirectory"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -16,6 +17,16 @@
         android:clickable="false"
         android:focusable="false" />
 
+    <ImageView
+        android:id="@+id/iconExchangeDirectory"
+        android:layout_width="@dimen/icon_tier_24"
+        android:layout_height="@dimen/icon_tier_24"
+        android:layout_marginEnd="@dimen/margin_medium"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_folder"
+        android:visibility="gone"
+        app:tint="?attr/colorPrimary" />
+
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -26,21 +37,31 @@
             android:id="@+id/textExchangeDirectoryTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
         <TextView
             android:id="@+id/textExchangeDirectoryHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="@color/text_color_secondary"
+            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/textExchangeDirectoryDetails"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="@color/text_color_secondary" />
+            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/iconExchangeDirectoryChevron"
+        android:layout_width="@dimen/icon_tier_24"
+        android:layout_height="@dimen/icon_tier_24"
+        android:layout_marginStart="@dimen/margin_small"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_chevron_right"
+        android:visibility="gone"
+        app:tint="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

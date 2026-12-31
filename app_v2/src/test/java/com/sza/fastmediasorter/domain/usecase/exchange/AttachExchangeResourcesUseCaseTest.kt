@@ -5,6 +5,7 @@ import com.sza.core.exchange.circle.CircleIdentity
 import com.sza.core.exchange.circle.CircleMembershipState
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePeerStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
 import com.sza.fastmediasorter.data.repository.ExchangeDirectoryRepository
@@ -16,6 +17,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeBinding
 import com.sza.fastmediasorter.domain.model.ExchangeDirectoryListing
 import com.sza.fastmediasorter.domain.model.ExchangeDirectoryRules
 import com.sza.fastmediasorter.domain.model.ExchangeDirectorySource
+import com.sza.fastmediasorter.domain.model.ExchangeDirectoryView
 import com.sza.fastmediasorter.domain.model.ExchangeListedResource
 import com.sza.fastmediasorter.domain.model.ExchangePinAttempt
 import com.sza.fastmediasorter.domain.model.HostPort
@@ -34,12 +36,23 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AttachExchangeResourcesUseCaseTest {
 
     private val entry = DeviceExchangeAccountEntry(
@@ -49,14 +62,17 @@ class AttachExchangeResourcesUseCaseTest {
         deviceId = "me",
         pinnedCertificate = null,
     )
+    private val directory = mockk<ExchangeDirectoryRepository>()
+    private val listings = MutableSharedFlow<ExchangeDirectoryListing>(replay = 1, extraBufferCapacity = 8)
     private val resources = FakeResourceRepository()
     private val credentials = mockk<SmbOperationsUseCase>()
     private val accounts = mockk<DeviceExchangeAccountRepository>()
     private val pins = MemoryPins()
+    private val peers = MemoryPeers()
     private val refusals = MutableStateFlow<Set<ExchangeBinding>>(emptySet())
     private val verifyPin = mockk<VerifyExchangePinUseCase>(relaxed = true)
     private val useCase = AttachExchangeResourcesUseCase(
-        directory = mockk<ExchangeDirectoryRepository>(),
+        directory = directory,
         accounts = accounts,
         resources = resources,
         addResource = AddResourceUseCase(resources),
@@ -65,9 +81,11 @@ class AttachExchangeResourcesUseCaseTest {
         capabilities = mockk<CapabilityAvailability>(relaxed = true),
         pinStore = pins,
         verifyPin = verifyPin,
+        peers = peers,
     )
 
     init {
+        every { directory.observe(any()) } returns listings
         every { verifyPin.refusals } returns refusals
         every { accounts.entries } returns MutableStateFlow(listOf(entry))
         coEvery { credentials.saveSftpCredentials(any(), any(), any(), any(), any()) } returns
@@ -413,6 +431,7 @@ class AttachExchangeResourcesUseCaseTest {
                 capabilities = mockk<CapabilityAvailability>(relaxed = true),
                 pinStore = pins,
                 verifyPin = verifyPin,
+                peers = peers,
                 circleStore = circleStore,
             )
             // Pre-existing strict read-only share must keep its user settings intact when synced.
@@ -448,10 +467,258 @@ class AttachExchangeResourcesUseCaseTest {
             assertTrue(!strictKept.isWritable)
         }
 
+    @Test
+    fun `three concurrent sync calls attach the same autoAttach folder only once`() = runTest {
+        val autoEntry = entry.copy(autoAttach = true)
+        every { accounts.entries } returns MutableStateFlow(listOf(autoEntry))
+        coEvery { credentials.saveSftpCredentials(any(), any(), any(), any(), any()) } coAnswers {
+            delay(CONCURRENT_DELAY_MS)
+            Result.success(CREDENTIALS)
+        }
+        val listing = listingOf(record("r-concurrent", hosts = listOf("192.168.1.5"), shareId = SHARE_ID))
+
+        coroutineScope {
+            val jobs = List(CONCURRENT_SYNCS) { async { useCase.sync(listing) } }
+            jobs.awaitAll()
+        }
+
+        assertEquals(1, resources.resources.size)
+        assertEquals("r-concurrent", resources.resources.single().exchangeResourceId)
+    }
+
+    @Test
+    fun `two accounts on one server listing the same folder in one sync create one row`() = runTest {
+        val entryA = entry.copy(login = "alice", deviceId = "me-a", autoAttach = true)
+        val entryB = entry.copy(login = "bob", deviceId = "me-b", autoAttach = true)
+        every { accounts.entries } returns MutableStateFlow(listOf(entryA, entryB))
+        val recA = record("r-acc-a", hosts = listOf("192.168.1.5"), shareId = SHARE_ID)
+        val recB = record("r-acc-b", hosts = listOf("192.168.1.5"), shareId = SHARE_ID_ALT)
+        val listing = ExchangeDirectoryRules.listing(
+            listOf(
+                ExchangeDirectorySource(entryA.identity, emptyList(), listOf(recA), emptyList()),
+                ExchangeDirectorySource(entryB.identity, emptyList(), listOf(recB), emptyList()),
+            ),
+            null,
+            setOf(entryA.deviceId, entryB.deviceId),
+            emptySet(),
+        )
+
+        useCase.sync(listing)
+
+        assertEquals(1, resources.resources.size)
+        val only = resources.resources.single()
+        val expectedTunnelB = HostPort(SftpTunnelAddress.host(SHARE_ID_ALT, entryB.host), entryB.port)
+        assertTrue(expectedTunnelB in only.altAccessPaths)
+    }
+
+    @Test
+    fun `folder withdrawn and re-shared five times toggles availability without duplicating`() = runTest {
+        val autoEntry = entry.copy(autoAttach = true)
+        every { accounts.entries } returns MutableStateFlow(listOf(autoEntry))
+        val initial = listingOf(record("r-cycle-0"))
+        useCase.sync(initial)
+        val original = resources.resources.single()
+        resources.updateResource(original.copy(name = "My Drive C", isReadOnly = true, isWritable = false))
+
+        repeat(SHARE_CYCLES) { cycle ->
+            useCase.sync(listingOf())
+            val gone = resources.resources.single()
+            assertFalse(gone.isAvailable)
+            assertEquals("My Drive C", gone.name)
+            assertTrue(gone.isReadOnly)
+
+            val nextId = if (cycle % 2 == 0) "r-cycle-0" else "r-cycle-$cycle"
+            useCase.sync(listingOf(record(nextId)))
+            val back = resources.resources.single()
+            assertEquals(1, resources.resources.size)
+            assertTrue(back.isAvailable)
+            assertEquals("My Drive C", back.name)
+            assertTrue(back.isReadOnly)
+            assertEquals(nextId, back.exchangeResourceId)
+        }
+
+        useCase.sync(listingOf())
+        val withdrawnId = resources.resources.single().id
+        resources.deleteResource(withdrawnId)
+        useCase.sync(listingOf())
+        assertTrue(resources.resources.isEmpty())
+    }
+
+    @Test
+    fun `folders of one share save each address once per pass`() = runTest {
+        val items = listingOf(record("r1"), record("r2").copy(root = "Music")).devices.single().resources
+
+        useCase.attach(items)
+
+        assertEquals(2, resources.resources.size)
+        coVerify(exactly = 1) { credentials.saveSftpCredentials("192.168.1.5", PORT, "fms", "secret", null) }
+    }
+
+    @Test
+    fun `a burst seen by two watchers is applied once in its last state`() = runTest {
+        useCase.attach(listingOf(record("r1")).devices.single().resources)
+        val first = mutableListOf<ExchangeDirectoryView>()
+        val second = mutableListOf<ExchangeDirectoryView>()
+        backgroundScope.launch { useCase.observe().collect { first += it } }
+        backgroundScope.launch { useCase.observe().collect { second += it } }
+        runCurrent()
+
+        val burst = (7..9).map { listingOf(record("r1", hosts = listOf("192.168.1.$it"))) }
+        burst.forEach { listings.emit(it) }
+        advanceTimeBy(WINDOW_MS)
+
+        assertEquals(listOf(burst.last()), first.map { it.listing })
+        assertEquals(listOf(burst.last()), second.map { it.listing })
+        coVerify(exactly = 0) { credentials.saveSftpCredentials("192.168.1.7", any(), any(), any(), any()) }
+        coVerify(exactly = 0) { credentials.saveSftpCredentials("192.168.1.8", any(), any(), any(), any()) }
+        coVerify(exactly = 1) { credentials.saveSftpCredentials("192.168.1.9", any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `a refused PIN reaches a watcher although the listing is the same`() = runTest {
+        coEvery { verifyPin(any(), any()) } returns ExchangePinAttempt.ACCEPTED
+        useCase.attachProtected(protectedItem("r9"), "4711")
+        val seen = mutableListOf<AttachmentPin>()
+        backgroundScope.launch { useCase.observe().collect { seen += it.attachments.single().pin } }
+        listings.emit(listingOf(protectedRecord("r9")))
+        advanceTimeBy(WINDOW_MS)
+
+        refusals.value = setOf(ExchangeBinding(entry.identity, "r9"))
+        advanceTimeBy(WINDOW_MS)
+
+        assertEquals(listOf(AttachmentPin.SAVED, AttachmentPin.NEEDED), seen)
+    }
+
+    @Test
+    fun `the same listing delivered again retries an access that was not saved`() = runTest {
+        useCase.attach(listingOf(record("r1")).devices.single().resources)
+        var attempts = 0
+        coEvery { credentials.saveSftpCredentials("192.168.1.77", any(), any(), any(), any()) } coAnswers {
+            if (attempts++ == 0) Result.failure(IllegalStateException("disk")) else Result.success(CREDENTIALS)
+        }
+        val moved = listingOf(record("r1", hosts = listOf("192.168.1.77")))
+        backgroundScope.launch { useCase.observe().collect {} }
+        listings.emit(moved)
+        advanceTimeBy(WINDOW_MS)
+        assertEquals("sftp://192.168.1.5:2222/Photos", resources.resources.single().path)
+
+        listings.emit(moved)
+        advanceTimeBy(WINDOW_MS)
+
+        assertEquals("sftp://192.168.1.77:2222/Photos", resources.resources.single().path)
+    }
+
+    @Test
+    fun `resource bound to revoked account is marked unavailable and rebinds to live account`() = runTest {
+        val dead = entry.copy(login = "lab-main", deviceId = "dead-id", revoked = true)
+        val live = entry.copy(login = "sza", deviceId = "live-id", revoked = false)
+        every { accounts.entries } returns MutableStateFlow(listOf(dead, live))
+        val staleResource = MediaResource(
+            id = 42L,
+            name = "Photos on PC",
+            path = "sftp://192.168.1.5:2222/Photos",
+            type = ResourceType.SFTP,
+            hostKeyFingerprint = FINGERPRINT,
+            exchangeAccount = dead.identity,
+            exchangeResourceId = "r-old",
+            isAvailable = true,
+        )
+        resources.setResources(listOf(staleResource))
+
+        val emptyListing = ExchangeDirectoryRules.listing(
+            servers = listOf(ExchangeDirectorySource(live.identity, emptyList(), emptyList(), emptyList())),
+            drive = null,
+            ownDeviceIds = setOf(live.deviceId),
+            playableModes = emptySet(),
+        )
+        useCase.sync(emptyListing)
+        assertFalse(resources.resources.single().isAvailable)
+
+        val liveRecord = record("r-new").copy(hostKeyFingerprint = FINGERPRINT)
+        val liveListing = ExchangeDirectoryRules.listing(
+            servers = listOf(ExchangeDirectorySource(live.identity, emptyList(), listOf(liveRecord), emptyList())),
+            drive = null,
+            ownDeviceIds = setOf(live.deviceId),
+            playableModes = emptySet(),
+        )
+        val result = useCase.attach(liveListing.devices.single().resources)
+        assertEquals(1, result.attached)
+        val rebound = resources.resources.single()
+        assertEquals(live.identity, rebound.exchangeAccount)
+        assertEquals("r-new", rebound.exchangeResourceId)
+        assertTrue(rebound.isAvailable)
+    }
+
     private fun protectedRecord(id: String) =
         record(id).copy(pinProtected = true, protectionScheme = SftpRendezvousResource.PROTECTION_PIN_V1)
 
     private fun protectedItem(id: String) = ExchangeListedResource(entry.identity, protectedRecord(id), true)
+
+    @Test
+    fun `a withdrawn folder of a listed computer stays in the list and says so`() = runTest {
+        // Two roots make two folders: records of one identity would join into a single row.
+        val kept = record("r1").copy(root = "One")
+        val both = listingOf(kept, record("r2").copy(root = "Two"))
+        useCase.attach(both.devices.single().resources)
+        useCase.sync(both)
+
+        useCase.sync(listingOf(kept))
+
+        val closed = ExchangeBinding(entry.identity, "r2")
+        assertTrue(peers.isWithdrawn(closed))
+        assertTrue(resources.resources.none { it.isHidden })
+
+        useCase.sync(both)
+
+        assertFalse(peers.isWithdrawn(closed))
+    }
+
+    @Test
+    fun `rows of a removed computer are hidden and come back when it is listed again`() = runTest {
+        useCase.attach(listingOf(record("r1")).devices.single().resources)
+        useCase.sync(listingOf(record("r1")))
+
+        useCase.sync(listingOf())
+
+        assertTrue(resources.resources.single().isHidden)
+        assertTrue(resources.deletedResourceIds.isEmpty())
+
+        useCase.sync(listingOf(record("r1")))
+
+        assertFalse(resources.resources.single().isHidden)
+    }
+
+    @Test
+    fun `an unread server neither hides a row nor closes its folder`() = runTest {
+        useCase.attach(listingOf(record("r1")).devices.single().resources)
+        val unread = ExchangeDirectoryRules.listing(
+            listOf(ExchangeDirectorySource.unreachable(entry.identity)),
+            null,
+            emptySet(),
+            emptySet(),
+        )
+
+        useCase.sync(unread)
+
+        assertFalse(resources.resources.single().isHidden)
+        assertFalse(peers.isWithdrawn(ExchangeBinding(entry.identity, "r1")))
+    }
+
+    private class MemoryPeers : ExchangeResourcePeerStore {
+        private val devices = mutableMapOf<ExchangeBinding, String>()
+        private val withdrawn = mutableSetOf<ExchangeBinding>()
+
+        override fun peerDeviceId(binding: ExchangeBinding): String? = devices[binding]
+
+        override fun rememberPeer(binding: ExchangeBinding, deviceId: String) {
+            devices[binding] = deviceId
+        }
+
+        override fun isWithdrawn(binding: ExchangeBinding): Boolean = binding in withdrawn
+
+        override fun setWithdrawn(binding: ExchangeBinding, withdrawn: Boolean): Boolean =
+            if (withdrawn) this.withdrawn.add(binding) else this.withdrawn.remove(binding)
+    }
 
     private class MemoryPins : ExchangeResourcePinStore {
         val values = mutableMapOf<ExchangeBinding, String>()
@@ -501,6 +768,13 @@ class AttachExchangeResourcesUseCaseTest {
         const val PORT = 2222
         const val CREDENTIALS = "cred-1"
         const val SHARE_ID = "AAAAAAAAAAAAAAAAAAAAAA"
+        const val SHARE_ID_ALT = "BBBBBBBBBBBBBBBBBBBBBB"
         const val FINGERPRINT = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"
+        const val CONCURRENT_SYNCS = 3
+        const val CONCURRENT_DELAY_MS = 20L
+        const val SHARE_CYCLES = 5
+
+        // Longer than the interval the use case keeps between two passes.
+        const val WINDOW_MS = 1_500L
     }
 }

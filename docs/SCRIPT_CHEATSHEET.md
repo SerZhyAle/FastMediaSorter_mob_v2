@@ -338,6 +338,7 @@ scripts/post-change.ps1
     -Tier                     [String]  {Fast|Release}
     -GatesOnly                [SwitchParameter]
     -SkipScriptSuites         [SwitchParameter]
+    -LockReason               [String] = ''
   Exit: 0 every gate that ran passed. The verdict line reads either
 ```
 
@@ -1107,11 +1108,9 @@ publish-libvlc-so.ps1
 scripts/builders/publish-libvlc-so.ps1
   publish-libvlc-so.ps1
   Params:
-    -Version         [String] = '3.7.8'
-    -Abi             [String] = 'arm64-v8a'
-    -Tag             [String] = 'delivery-so-v1'
-    -Rev             [String] = 'v2'
-    -WhatIf          [SwitchParameter]
+    -Version            [String] = '3.7.8'
+    -SourcesDir  (req)  [String]
+    -WhatIf             [SwitchParameter]
 ```
 
 ### publish-prebuilt-native-aar.ps1
@@ -1422,8 +1421,9 @@ scripts/devtest/android-device.ps1
     -KeepRotation            [SwitchParameter]
     -NoRestore               [SwitchParameter]
     -KeepLease               [SwitchParameter]
+    -Holder                  [String] = ''
     -Help             (req)  [SwitchParameter]
-  Exit: 0 - OK; 1 - adb not found, bad arguments, or module/device mismatch; 2 - no online device (or requested DeviceId offline); 3 - device held by another session's lease or ambiguous multi-device selection; 4 - target package not installed; 5 - destructive verb refused (`clear`, missing `-Yes`, or protected device serial); 6 - `pull`: remote path does not exist; 7 - underlying adb failure, adb call over its time limit, uiautomator refusal, or `boot` that did not complete; 8 - `tap-id` / `tap-label` / `set-text`: node absent, sliver, or under soft keyboard; 9 - `clip-check`: OFF-GLASS defect; 10 - `clip-check -Strict`: CLIPPED defect in current frame; 11 - `font-scale` / `animations-off`: physical device mutation refused without `-Yes`; 12 - `rotary`: target is not a watch; 13 - `state-check` / `restore`: drift remains or `-NoRestore` found drift; 14 - `type` / `set-text`: readback verification mismatch
+  Exit: 0 - OK; 1 - adb not found, bad arguments, or module/device mismatch; 2 - no online device (or requested DeviceId offline); 3 - device held by another session's lease or ambiguous multi-device selection; 4 - target package not installed; 5 - destructive verb refused (`clear`, missing `-Yes`, protected device serial, or physical volume raise/unmute); 6 - `pull`: remote path does not exist; 7 - underlying adb failure, adb call over its time limit, uiautomator refusal, or `boot` that did not complete; 8 - `tap-id` / `tap-label` / `set-text`: node absent, sliver, or under soft keyboard; 9 - `clip-check`: OFF-GLASS defect; 10 - `clip-check -Strict`: CLIPPED defect in current frame; 11 - `font-scale` / `animations-off`: physical device mutation refused without `-Yes`; 12 - `rotary`: target is not a watch; 13 - `state-check` / `restore`: drift remains or `-NoRestore` found drift; 14 - `type` / `set-text`: readback verification mismatch
 ```
 
 ### camera-wysiwyg-selftest.ps1
@@ -3318,10 +3318,11 @@ S1495 - OSS notice generator (single source of truth renderer).
 scripts/docs/generate-oss-notices.ps1
   S1495 - OSS notice generator (single source of truth renderer).
   Params:
-    -RepoRoot         [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    -Manifest         [String]
-    -Check            [SwitchParameter]
-    -Quiet            [SwitchParameter]
+    -RepoRoot                [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    -Manifest                [String]
+    -Check                   [SwitchParameter]
+    -AppPayloadsOnly         [SwitchParameter]
+    -Quiet                   [SwitchParameter]
   Exit: 0 artifacts written, or -Check found them current; 1 -Check found drift (regenerate without -Check); 2 could not verify: parser or manifest missing, a shipping coordinate
 ```
 
@@ -5295,6 +5296,21 @@ scripts/quality/assert-layout-variant-id-parity.ps1
   Params:
     -Gate          [SwitchParameter]
     -Quiet         [SwitchParameter]
+```
+
+### assert-libvlc-delivery.ps1
+Gate: the hosted libVLC carries only the disclosed GPL parts, its sources sit next to it, and no build but noLegal can reach it (FMSAND-6026).
+
+```
+scripts/quality/assert-libvlc-delivery.ps1
+  Gate: the hosted libVLC carries only the disclosed GPL parts, its sources sit next to it, and no build but noLegal can reach it (FMSAND-6026).
+  Params:
+    -AllowOffline         [SwitchParameter]
+    -SoPath               [String]
+    -ManifestPath         [String]
+    -GhPath               [String]
+    -RepoRoot             [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+  Exit: 0 - every subject agrees with the manifest, or -AllowOffline was passed and the subjects that
 ```
 
 ### assert-lint-baseline-absorption.ps1
@@ -7719,6 +7735,18 @@ scripts/quality/assert-invoked-tracked.tests/Run-Tests.ps1
   Regression suite for assert-invoked-tracked.ps1 (S2654).
   (no param block)
   Exit: 0 all cases pass.; 1 at least one case failed.; 2 fixtures could not be prepared.
+```
+
+## scripts\quality\assert-libvlc-delivery.tests
+
+### Run-Tests.ps1
+Tier: release
+
+```
+scripts/quality/assert-libvlc-delivery.tests/Run-Tests.ps1
+  Tier: release
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
 
 ## scripts\quality\assert-listener-symmetry.tests
@@ -10294,6 +10322,7 @@ scripts/spec_catalog/spec-next-preflight.ps1
     -Claim                     [SwitchParameter]
     -ClaimAs                   [String] = ''
     -Reason                    [String] = 'spec-next-preflight'
+    -Holder                    [String] = ''
     -RankProjection            [SwitchParameter]
     -AdditionalExclude         [String[]] = @()
     -Help                      [SwitchParameter]
@@ -10331,6 +10360,7 @@ scripts/spec_catalog/spec-preamble.ps1
     -Trigger                  [String]
     -NoLease                  [SwitchParameter]
     -Handoff                  [String]
+    -Holder                   [String] = ''
     -Drift                    [SwitchParameter]
     -NoDrift                  [SwitchParameter]
     -Json                     [SwitchParameter]
@@ -10364,6 +10394,7 @@ scripts/spec_catalog/ticket-lease.ps1
     -Force                     [SwitchParameter]
     -StaleMinutes              [Int32] = 0
     -QuietMinutes              [Int32] = 0
+    -Holder                    [String] = ''
     -Help               (req)  [SwitchParameter]
   Exit: 0 - done: claimed, released, or reported.; 1 - error: unreadable store, bad argument shape, write failure.; 2 - refused to look: Clean was asked to judge liveness by a window narrower than the shared
 ```
@@ -10760,7 +10791,7 @@ scripts/streams/update-iso6392-table.ps1
     -RepoRoot             [String]
     -RetiredCodes         [String[]] = @('bh')
     -Check                [SwitchParameter]
-  Exit: 0 both table files hold what the list produces (written, or unchanged; with -Check, unchanged).; 1 the list is inconsistent with the vocabulary (a vocabulary code absent from it, a duplicate or
+  Exit: 0 the table file holds what the list produces (written, or unchanged; with -Check, unchanged).; 1 the list is inconsistent with the vocabulary (a vocabulary code absent from it, a duplicate or
 ```
 
 ## scripts\streams.tests
@@ -11191,6 +11222,7 @@ scripts/utils/convert-to-filedo-guard.ps1
     -Path          (req)  [String[]]
     -Operations           [String[]] = @('TestPath')
     -IncludeLoops         [SwitchParameter]
+    -IncludeTests         [SwitchParameter]
     -DryRun               [SwitchParameter]
 ```
 
@@ -11318,7 +11350,8 @@ Release every code domain this session holds. Safe no-op if unheld or held by an
 scripts/utils/exit-code-lock.ps1
   Release every code domain this session holds. Safe no-op if unheld or held by another session.
   Params:
-    -Name         [String] = 'Code'
+    -Name           [String] = 'Code'
+    -Reason         [String] = ''
 ```
 
 ### export-anywhere-descriptor-vectors.ps1
@@ -11349,11 +11382,11 @@ scripts/utils/extract-device-logs.ps1
 ```
 
 ### filedo-cli-steps.ps1
-Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, matched files.
+Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, scheduled tasks, matched files.
 
 ```
 scripts/utils/filedo-cli-steps.ps1
-  Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, matched files.
+  Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, scheduled tasks, matched files.
   (no param block)
 ```
 
@@ -11372,6 +11405,15 @@ File-service checks, reads, atomic writes, directory creation and downloads answ
 ```
 scripts/utils/filedo-guard.ps1
   File-service checks, reads, atomic writes, directory creation and downloads answered by FileDO.
+  (no param block)
+```
+
+### filedo-run.ps1
+Supervised FileDO process runner with live echo, log capture, and native Tee-Object fallback.
+
+```
+scripts/utils/filedo-run.ps1
+  Supervised FileDO process runner with live echo, log capture, and native Tee-Object fallback.
   (no param block)
 ```
 
@@ -12391,8 +12433,9 @@ Withdraw this session's own place in a lock queue, in one domain or across a who
 scripts/utils/withdraw-lock-ticket.ps1
   Withdraw this session's own place in a lock queue, in one domain or across a whole type.
   Params:
-    -Name  (req)  [String]
-  Exit: 0 - withdrawal judged: this session's tickets, if any, are gone. Zero removed is a normal
+    -Name    (req)  [String]
+    -Reason         [String] = ''
+  Exit: 0 - withdrawal judged: this session's tickets, if any, are gone. Zero removed is a normal; 2 - the name is not an accepted queue.; 3 - no -Reason while the session's tickets name several reasons; nothing was withdrawn.
 ```
 
 ### write-codex-handoff.ps1
@@ -12541,6 +12584,18 @@ scripts/utils/filedo-guard.tests/Run-Tests.ps1
   Test-FmsFileDoPath answers as Test-Path does, through FileDO and natively (FMSAND-6003).
   Params:
     -Library         [String] = (Join-Path $PSScriptRoot '..\filedo-guard.ps1')
+```
+
+## scripts\utils\filedo-run.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/utils/filedo-run.ps1 (Invoke-FmsFileDoRunLogged).
+
+```
+scripts/utils/filedo-run.tests/Run-Tests.ps1
+  Contract tests for scripts/utils/filedo-run.ps1 (Invoke-FmsFileDoRunLogged).
+  (no param block)
+  Exit: 0 All tests passed; 1 One or more tests failed
 ```
 
 ## scripts\utils\format-kotlin-imports.tests

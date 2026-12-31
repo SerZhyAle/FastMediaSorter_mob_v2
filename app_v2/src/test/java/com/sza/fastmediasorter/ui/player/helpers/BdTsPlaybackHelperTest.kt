@@ -27,6 +27,18 @@ class BdTsPlaybackHelperTest {
     }
 
     @Test
+    fun `mts maps to M2TS_TS_CANDIDATE for local and remote paths`() {
+        assertEquals(
+            NetworkPlaybackContainerHint.M2TS_TS_CANDIDATE,
+            NetworkPlaybackContainerHint.fromPath("sftp://host/camcorder/00001.mts")
+        )
+        assertEquals(
+            NetworkPlaybackContainerHint.M2TS_TS_CANDIDATE,
+            NetworkPlaybackContainerHint.fromPath("smb://nas/camcorder/00002.MTS")
+        )
+    }
+
+    @Test
     fun `vob maps to DVD_PS_VOB`() {
         assertEquals(
             NetworkPlaybackContainerHint.DVD_PS_VOB,

@@ -48,6 +48,7 @@ class BrowseSortFilterManager(
     private val paginationThreshold: Int = DEFAULT_PAGINATION_THRESHOLD
 ) {
     private var randomShuffleSeed: Long = System.nanoTime()
+    internal var activeDirectoryFilesProvider: (() -> List<MediaFile>?)? = null
 
     // ── Public API ────────────────────────────────────────────────────────────
 
@@ -207,7 +208,8 @@ class BrowseSortFilterManager(
         Timber.d("BrowseSortFilterManager.applyFilter: filter=$filter")
 
         // The cache holds the unfiltered list, so clearing a filter restores every file.
-        val cachedFiles = MediaFilesCacheManager.getCachedList(resource.id)
+        val cachedFiles = activeDirectoryFilesProvider?.invoke()
+            ?: MediaFilesCacheManager.getCachedList(resource.id)
         when {
             cachedFiles != null -> {
                 val filteredFiles = filterForDisplay(cachedFiles)
@@ -222,9 +224,9 @@ class BrowseSortFilterManager(
         }
     }
 
-    /** Apply the current session filter to [files]; the unfiltered input is returned when none is set. */
+    /** Apply the current session filter (or default policy) to [files]. */
     fun filterForDisplay(files: List<MediaFile>): List<MediaFile> {
-        val filter = stateFlow.value.filter ?: return files
+        val filter = stateFlow.value.filter ?: DEFAULT_DISPLAY_FILTER
         return applyFilterToList(files, filter)
     }
 
@@ -302,5 +304,6 @@ class BrowseSortFilterManager(
 
     companion object {
         private const val DEFAULT_PAGINATION_THRESHOLD = 500
+        private val DEFAULT_DISPLAY_FILTER = FileFilter()
     }
 }

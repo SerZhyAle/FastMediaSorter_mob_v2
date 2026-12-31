@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.ui.launcher.LauncherHomeViewModel
 import com.sza.fastmediasorter.ui.launcher.grid.LauncherCellViewBinder
 import com.sza.fastmediasorter.ui.launcher.grid.LauncherDesktopLayout
 import com.sza.fastmediasorter.ui.launcher.grid.LauncherGridGeometry
+import kotlin.math.roundToInt
 
 /**
  * S1541: the desktop's geometry answers - column count, viewport rows, current orientation - plus the
@@ -39,6 +40,8 @@ class LauncherDesktopGeometryManager(
     private var measuredAtScreenHeightDp: Int = UNMEASURED
     private var measuredOuterWidthPx: Int = 0
     private var measuredOuterHeightPx: Int = 0
+    private var appliedTaskbarEdge: LauncherTaskbarEdge? = null
+    private var measuredAtTaskbarEdge: LauncherTaskbarEdge? = null
 
     /**
      * S4492: what the window loses beside the viewport - a side taskbar, the system bar insets. It does
@@ -64,8 +67,12 @@ class LauncherDesktopGeometryManager(
         val width = right - left
         val height = bottom - top
         val hasPositiveSize = width > 0 && height > 0
+        val measurementMatchesCurrentPass =
+            measuredAtScreenWidthDp == resources.configuration.screenWidthDp &&
+                measuredAtScreenHeightDp == resources.configuration.screenHeightDp &&
+                measuredAtTaskbarEdge == appliedTaskbarEdge
         val changedOrStale = width != oldRight - oldLeft || height != oldBottom - oldTop ||
-            !isMeasuredForCurrentConfiguration()
+            !measurementMatchesCurrentPass
         if (hasPositiveSize && changedOrStale) {
             recordMeasurement(width, height)
             // Posted: this runs inside a layout pass, and the re-render it triggers requests another.
@@ -85,6 +92,24 @@ class LauncherDesktopGeometryManager(
         viewport.removeOnLayoutChangeListener(viewportLayoutListener)
         viewport.removeCallbacks(checkMeasuredSeedRunnable)
         viewport.removeCallbacks(fallbackSeedRunnable)
+    }
+
+    /**
+     * FMSAND-6142: tracks the taskbar edge whose constraints were just applied to the host root.
+     * Changing edges invalidates the previous measurement until the viewport lays out again.
+     */
+    fun onTaskbarEdgeApplied(edge: LauncherTaskbarEdge) {
+        val changed = appliedTaskbarEdge != edge
+        appliedTaskbarEdge = edge
+        if (changed) {
+            measuredAtTaskbarEdge = null
+            viewport.requestLayout()
+        }
+    }
+
+    /** FMSAND-6142: re-evaluates grid geometry and pending seed once persisted settings arrive. */
+    fun onSettingsLoaded() {
+        onMeasuredLayout()
     }
 
     private fun onMeasuredLayout() {
@@ -154,6 +179,7 @@ class LauncherDesktopGeometryManager(
             viewModel.sections.collapsedTargetsFor(screenCells),
             viewModel.widgetBackdropAlpha.value,
         )
+        applyViewportBottomPadding(viewModel.editMode.value)
     }
 
     /**
@@ -200,7 +226,7 @@ class LauncherDesktopGeometryManager(
                 ?: viewport.width
             val contentWidthPx = outerWidthPx - viewport.paddingStart - viewport.paddingEnd
             val cellSizePx = LauncherGridGeometry.cellSizePx(contentWidthPx, currentColumns())
-            wholeRowBottomPaddingPx(outerHeightPx - viewport.paddingTop, cellSizePx)
+            desktop.wholeVisibleBottomPaddingPx(outerHeightPx - viewport.paddingTop, cellSizePx)
         }
         if (viewport.paddingBottom != bottomPadding) {
             viewport.setPaddingRelative(
@@ -231,11 +257,17 @@ class LauncherDesktopGeometryManager(
         return (rawHeightDp - chrome.pageDotSizeDp - PAGE_INDICATOR_VERTICAL_PADDING_DP).coerceAtLeast(0f)
     }
 
-    private fun isMeasuredForCurrentConfiguration(): Boolean =
-        measuredAtScreenWidthDp == resources.configuration.screenWidthDp &&
-            measuredAtScreenHeightDp == resources.configuration.screenHeightDp &&
-            measuredOuterWidthPx > 0 &&
-            measuredOuterHeightPx > 0
+    private fun isMeasuredForCurrentConfiguration(): Boolean = isMeasuredForConfigurationAndEdge(
+        measuredScreenWidthDp = measuredAtScreenWidthDp,
+        measuredScreenHeightDp = measuredAtScreenHeightDp,
+        currentScreenWidthDp = resources.configuration.screenWidthDp,
+        currentScreenHeightDp = resources.configuration.screenHeightDp,
+        measuredOuterWidthPx = measuredOuterWidthPx,
+        measuredOuterHeightPx = measuredOuterHeightPx,
+        appliedTaskbarEdge = appliedTaskbarEdge,
+        measuredAtTaskbarEdge = measuredAtTaskbarEdge,
+        expectedTaskbarEdge = viewModel.expectedTaskbarEdge(currentOrientation()),
+    )
 
     private fun recordMeasurement(outerWidthPx: Int, outerHeightPx: Int) {
         val screenWidthDp = resources.configuration.screenWidthDp
@@ -244,6 +276,7 @@ class LauncherDesktopGeometryManager(
         measuredAtScreenHeightDp = screenHeightDp
         measuredOuterWidthPx = outerWidthPx
         measuredOuterHeightPx = outerHeightPx
+        measuredAtTaskbarEdge = appliedTaskbarEdge
         chromeWidthDp = (screenWidthDp - outerWidthPx / resources.displayMetrics.density).coerceAtLeast(0f)
     }
 
@@ -358,6 +391,30 @@ class LauncherDesktopGeometryManager(
         private const val PAGE_INDICATOR_VERTICAL_PADDING_DP = 8f
 
         /**
+         * FMSAND-6142: true only when persisted settings have loaded, the viewport was measured at
+         * the current configuration dp size, and both the applied and measured taskbar edges match
+         * the edge expected for the current orientation.
+         */
+        @Suppress("LongParameterList")
+        fun isMeasuredForConfigurationAndEdge(
+            measuredScreenWidthDp: Int,
+            measuredScreenHeightDp: Int,
+            currentScreenWidthDp: Int,
+            currentScreenHeightDp: Int,
+            measuredOuterWidthPx: Int,
+            measuredOuterHeightPx: Int,
+            appliedTaskbarEdge: LauncherTaskbarEdge?,
+            measuredAtTaskbarEdge: LauncherTaskbarEdge?,
+            expectedTaskbarEdge: LauncherTaskbarEdge?,
+        ): Boolean = expectedTaskbarEdge != null &&
+            measuredScreenWidthDp == currentScreenWidthDp &&
+            measuredScreenHeightDp == currentScreenHeightDp &&
+            measuredOuterWidthPx > 0 &&
+            measuredOuterHeightPx > 0 &&
+            appliedTaskbarEdge == expectedTaskbarEdge &&
+            measuredAtTaskbarEdge == expectedTaskbarEdge
+
+        /**
          * S4492: the width, in dp, the desktop's columns divide. A viewport measured at the current window
          * width answers exactly; without one, the window width minus the chrome last seen beside the
          * viewport stands in, and the viewport's own padding comes off either way.
@@ -390,10 +447,16 @@ class LauncherDesktopGeometryManager(
          * rows so an un-scrolled screen never crops a bottom row's label vertically.
          */
         fun wholeRowBottomPaddingPx(viewportHeightPx: Int, cellSizePx: Int): Int {
-            if (viewportHeightPx <= 0 || cellSizePx <= 0) return 0
-            val wholeRows = viewportHeightPx / cellSizePx
-            if (wholeRows <= 0) return 0
-            return viewportHeightPx - wholeRows * cellSizePx
+            val wholeRows = if (viewportHeightPx > 0 && cellSizePx > 0) viewportHeightPx / cellSizePx else 0
+            return if (wholeRows > 0) viewportHeightPx - wholeRows * cellSizePx else 0
+        }
+
+        /** Snaps a resting scroll offset to the nearest whole grid row within [0, maxScrollY]. */
+        fun snapScrollYToRow(scrollY: Int, cellSizePx: Int, maxScrollY: Int): Int {
+            if (cellSizePx <= 0 || maxScrollY <= 0) return 0
+            val clamped = scrollY.coerceIn(0, maxScrollY)
+            val snapped = (clamped.toFloat() / cellSizePx).roundToInt() * cellSizePx
+            return snapped.coerceIn(0, maxScrollY)
         }
 
         /**

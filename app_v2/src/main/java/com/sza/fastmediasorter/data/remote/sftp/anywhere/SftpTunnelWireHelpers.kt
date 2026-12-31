@@ -683,7 +683,8 @@ internal suspend fun refreshShareRecordOnControl(
     val recordChanged = previous == null ||
         previous.name != freshRecord.name ||
         previous.resourceId != freshRecord.resourceId ||
-        previous.shareId != freshRecord.shareId
+        previous.shareId != freshRecord.shareId ||
+        previous.descriptor != freshRecord.descriptor
     control.record = freshRecord
     if (control.resourceId == null) {
         control.resourceId = freshRecord.resourceId
@@ -695,6 +696,12 @@ internal suspend fun refreshShareRecordOnControl(
         sendGrants(control)
     } else if (recordChanged) {
         control.recipientsKey = null
+        if (!control.serverSeals || control.directory == null) {
+            val initialSealed = source.sealedRecord(entry, freshRecord, control.serverSeals, null)
+            control.recipientsKey = initialSealed.recipientsKey
+            sendQuietly(control.session, publishEnvelope(initialSealed.record))
+            sendGrants(control)
+        }
     }
 }
 

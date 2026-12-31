@@ -69,13 +69,17 @@ class PlayerTouchZoneSetupManager(
     fun isHintOverlayVisible(): Boolean =
         safeViews.firstRunHintOverlay.isVisible || safeViews.audioTouchZonesOverlay.isVisible
 
-    fun dismissHintOverlay() {
+    fun dismissHintOverlay(resumePlayback: Boolean = true) {
         safeViews.firstRunHintOverlay.setOnClickListener(null)
         safeViews.btnDismissFirstRunHint.setOnClickListener(null)
         safeViews.firstRunHintOverlay.isVisible = false
         safeViews.audioTouchZonesOverlay.setOnClickListener(null)
         safeViews.audioTouchZonesOverlay.isVisible = false
-        releasePlaybackHold()
+        if (resumePlayback) {
+            releasePlaybackHold()
+        } else {
+            playbackHeldByHint = false
+        }
     }
 
     private fun ensureFirstRunOverlayInsets() {
@@ -106,6 +110,7 @@ class PlayerTouchZoneSetupManager(
      * left running, because it advances without waiting for a tap.
      */
     fun showFirstRunHint(type: TouchZoneHintType) {
+        if (activity.isPlaybackErrorActive()) return
         showHintOverlay(type)
         val state = activity.viewModel.state.value
         val playingVideo = state.currentFile?.type == MediaType.VIDEO && !state.isPaused
@@ -128,8 +133,8 @@ class PlayerTouchZoneSetupManager(
     }
 
     fun showHintOverlay(type: TouchZoneHintType) {
-        // Touch-zone tap hints do not apply to TV remote-only devices.
-        if (activity.isTvExperience()) return
+        // Touch-zone tap hints do not apply to TV remote-only devices or while an error is shown.
+        if (activity.isTvExperience() || activity.isPlaybackErrorActive()) return
         Timber.d("PlayerTouchZoneSetupManager: showHintOverlay($type)")
         when (type) {
             TouchZoneHintType.FULLSCREEN_9ZONE -> {
@@ -148,6 +153,7 @@ class PlayerTouchZoneSetupManager(
             }
             TouchZoneHintType.COMMAND_PANEL_3ZONE -> {
                 ensureFirstRunOverlayInsets()
+                safeViews.ivFirstRunHintDiagram?.setImageResource(R.drawable.illus_player_hint_3zone)
                 safeViews.tvFirstRunHintText.setText(R.string.hint_touch_zone_3zone)
                 safeViews.firstRunHintOverlay.isVisible = true
                 safeViews.btnDismissFirstRunHint.requestFocus()
@@ -156,6 +162,7 @@ class PlayerTouchZoneSetupManager(
             }
             TouchZoneHintType.MEDIA_BOTTOM_RESERVED -> {
                 ensureFirstRunOverlayInsets()
+                safeViews.ivFirstRunHintDiagram?.setImageResource(R.drawable.illus_player_hint_media)
                 safeViews.tvFirstRunHintText.setText(R.string.hint_touch_zone_media)
                 safeViews.firstRunHintOverlay.isVisible = true
                 safeViews.btnDismissFirstRunHint.requestFocus()

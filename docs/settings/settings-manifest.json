@@ -2201,6 +2201,16 @@
       "titleUk": "Фонова синхронізація, мережа й кеш"
     },
     {
+      "key": "rowAccessMode",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "fragment_settings_general",
+      "kind": "DROPDOWN_ROW",
+      "titleEn": "Access mode",
+      "titleRu": "Режим доступа",
+      "titleUk": "Режим доступу"
+    },
+    {
       "key": "rowAllFiles",
       "sectionId": "general",
       "destination": "GENERAL",

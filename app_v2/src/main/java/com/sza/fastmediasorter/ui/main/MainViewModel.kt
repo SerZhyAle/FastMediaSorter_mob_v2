@@ -766,6 +766,11 @@ class MainViewModel @Inject constructor(
 
     fun setFilterByName(name: String?) = applyFilterUpdate { it.copy(filterByName = name) }
 
+    /** Drops only what the filter banner names; the device filter has its own banner and button. */
+    fun clearListFilters() = applyFilterUpdate {
+        it.copy(filterByType = null, filterByMediaType = null, filterByName = null)
+    }
+
     fun clearFilters() = applyFilterUpdate {
         it.copy(
             filterByType = null,

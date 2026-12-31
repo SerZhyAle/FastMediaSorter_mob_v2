@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.browse.transfer
 import android.content.Context
 import android.widget.Toast
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.transfer.DateNotPreservedReason
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import timber.log.Timber
 import java.net.URLDecoder
@@ -51,14 +52,41 @@ internal object TransferSkipSummary {
         else -> null
     }
 
+    /** Plain end-of-job notice when file dates could not be preserved; null when all dates were kept. */
+    fun dateNotice(context: Context, result: FileOperationResult): String? {
+        val reasons = dateNotPreservedReasons(result)
+        return formatDateNotice(
+            context = context,
+            remote = DateNotPreservedReason.REMOTE_SERVER_IGNORED in reasons,
+            local = DateNotPreservedReason.LOCAL_STORAGE_FORBADE in reasons,
+        )
+    }
+
+    /** Plain end-of-job notice for a finished background transfer; null when all dates were kept. */
+    fun dateNotice(context: Context, event: BrowseFileTransferTerminalEvent): String? = when (event) {
+        is BrowseFileTransferTerminalEvent.Success ->
+            formatDateNotice(context, event.dateNotPreservedRemote, event.dateNotPreservedLocal)
+        is BrowseFileTransferTerminalEvent.PartialSuccess ->
+            formatDateNotice(context, event.dateNotPreservedRemote, event.dateNotPreservedLocal)
+        else -> null
+    }
+
+    private fun formatDateNotice(context: Context, remote: Boolean, local: Boolean): String? = buildList {
+        if (remote) add(context.getString(R.string.transfer_dates_not_kept_remote))
+        if (local) add(context.getString(R.string.transfer_dates_not_kept_local))
+    }.takeIf { it.isNotEmpty() }?.joinToString("\n")
+
     /**
-     * Toasts the skip line of [event] once per work id. A player host only ever shows "Copying to .."
-     * when it enqueues the transfer, and the coordinator replays its last terminal event to every new
-     * collector, so without the work-id guard each later player launch would repeat an old skip.
-     * Main thread only: the collectors that call it are lifecycle-bound to an activity.
+     * Toasts the skip line and date caveat of [event] once per work id. A player host only ever shows
+     * "Copying to .." when it enqueues the transfer, and the coordinator replays its last terminal
+     * event to every new collector, so without the work-id guard each later player launch would repeat
+     * an old notice. Main thread only: the collectors that call it are lifecycle-bound to an activity.
      */
     fun announce(context: Context, event: BrowseFileTransferTerminalEvent) {
-        val text = format(context, event) ?: return
+        val text = listOfNotNull(format(context, event), dateNotice(context, event))
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString("\n")
+            ?: return
         if (event.workId == lastAnnouncedWorkId) return
         lastAnnouncedWorkId = event.workId
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
@@ -68,17 +96,32 @@ internal object TransferSkipSummary {
     fun append(context: Context, base: String, skippedCount: Int, names: List<String>): String =
         format(context, skippedCount, names)?.let { "$base\n$it" } ?: base
 
-    fun append(context: Context, base: String, result: FileOperationResult): String =
-        append(context, base, skippedCount(result), displayNames(skippedPaths(result)))
+    fun append(context: Context, base: String, result: FileOperationResult): String {
+        val extras = listOfNotNull(
+            format(context, skippedCount(result), displayNames(skippedPaths(result))),
+            dateNotice(context, result),
+        )
+        return if (extras.isEmpty()) base else "$base\n${extras.joinToString("\n")}"
+    }
 
-    /** A toast that carries a list of skipped names needs the long duration to be readable. */
+    /** A toast that carries a list of skipped names or a date notice needs the long duration to be readable. */
     fun toastLength(result: FileOperationResult): Int =
-        if (skippedCount(result) > 0) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
+        if (skippedCount(result) > 0 || dateNotPreservedReasons(result).isNotEmpty()) {
+            Toast.LENGTH_LONG
+        } else {
+            Toast.LENGTH_SHORT
+        }
 
     fun skippedCount(result: FileOperationResult): Int = when (result) {
         is FileOperationResult.Success -> result.skippedCount
         is FileOperationResult.PartialSuccess -> result.skippedCount
         else -> 0
+    }
+
+    private fun dateNotPreservedReasons(result: FileOperationResult): Set<DateNotPreservedReason> = when (result) {
+        is FileOperationResult.Success -> result.dateNotPreservedReasons
+        is FileOperationResult.PartialSuccess -> result.dateNotPreservedReasons
+        else -> emptySet()
     }
 
     private fun skippedPaths(result: FileOperationResult): List<String> = when (result) {

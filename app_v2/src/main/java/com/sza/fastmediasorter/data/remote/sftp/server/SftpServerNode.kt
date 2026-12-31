@@ -35,6 +35,12 @@ interface SftpServerNode {
     /** Moves under [newParent] keeping the name; returns the moved node, or null when refused. */
     fun moveTo(newParent: SftpServerNode): SftpServerNode?
 
+    /**
+     * Applies [lastModifiedMillis] (epoch ms) to this entry. Returns false when the underlying
+     * storage does not support changing timestamps; read-only entries throw AccessDeniedException.
+     */
+    fun setLastModified(lastModifiedMillis: Long): Boolean = false
+
     fun openChannel(mode: ChannelMode): SeekableByteChannel
 
     enum class ChannelMode(val safMode: String) {

@@ -87,7 +87,7 @@ class BrowseSubfolderAndFilterBugfixTest {
 
         assertTrue(rootInfo.contains("($SUBFOLDER_ROOT_COUNT items)"))
         assertTrue(photosInfo.contains("($SUBFOLDER_PHOTOS_COUNT files)"))
-        assertTrue(photosInfo.contains("Root > photos"))
+        assertTrue(photosInfo.contains("LAB Evening > photos"))
     }
 
     @Test

@@ -3,7 +3,7 @@ package com.sza.fastmediasorter.domain.usecase.streams
 import com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
+import com.sza.streams.catalog.StreamChannelIdentity
 import javax.inject.Inject
 
 /**

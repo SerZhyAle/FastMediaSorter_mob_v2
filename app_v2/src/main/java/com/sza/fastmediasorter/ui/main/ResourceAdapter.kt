@@ -18,6 +18,7 @@ import android.view.Menu
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
@@ -342,13 +343,56 @@ class ResourceAdapter(
          */
         fun formatListFileCount(context: android.content.Context, resource: MediaResource): CharSequence {
             if (!resource.isFileCountUnknown) return formatFileCount(context, resource)
-            // The nothing-readable wording already says "no number" more precisely than "not counted yet".
+            // Exchange remote drives and folders are browsed live without pre-indexing, so an uncounted
+            // zero must not display "Not counted yet" like a failed scan.
             val nothingReadable = LimitedStorageReach.isReachLimited(context, resource) &&
                 LimitedStorageReach.narrowToReachable(LimitedStorageReach.promisedTypes(resource)).isEmpty()
-            return if (nothingReadable) {
-                formatFileCount(context, resource)
-            } else {
-                context.getString(R.string.file_count_unknown)
+            return when {
+                resource.isExchangeRemoteResource -> ""
+                // The nothing-readable wording already says "no number" more precisely than "not counted yet".
+                nothingReadable -> formatFileCount(context, resource)
+                else -> context.getString(R.string.file_count_unknown)
+            }
+        }
+
+        /**
+         * Status line for remote resources: exchange drives report their computer name and current
+         * reachability instead of sync placeholders; plain network/cloud resources keep sync timestamps.
+         */
+        fun formatRemoteStatusLine(context: Context, resource: MediaResource): String? {
+            val isNetworkResource = resource.type == ResourceType.SMB ||
+                resource.type == ResourceType.SFTP ||
+                resource.type == ResourceType.FTP ||
+                resource.type == ResourceType.CLOUD
+            return when {
+                resource.isExchangeRemoteResource -> {
+                    val computer = resource.exchangeDeviceName?.trim()?.takeIf { it.isNotEmpty() }
+                    when {
+                        resource.isExchangeWithdrawn && computer != null ->
+                            context.getString(R.string.exchange_remote_drive_not_shared_named, computer)
+                        resource.isExchangeWithdrawn ->
+                            context.getString(R.string.exchange_remote_drive_not_shared)
+                        computer != null && resource.isAvailable ->
+                            context.getString(R.string.exchange_remote_drive_reachable_named, computer)
+                        computer != null ->
+                            context.getString(R.string.exchange_remote_drive_unreachable_named, computer)
+                        resource.isAvailable ->
+                            context.getString(R.string.exchange_remote_drive_reachable)
+                        else ->
+                            context.getString(R.string.exchange_remote_drive_unreachable)
+                    }
+                }
+                !isNetworkResource -> null
+                resource.lastSyncDate == null -> context.getString(R.string.never_synced)
+                else -> {
+                    val syncTimeAgo = DateUtils.getRelativeTimeSpanString(
+                        resource.lastSyncDate,
+                        System.currentTimeMillis(),
+                        DateUtils.MINUTE_IN_MILLIS,
+                        DateUtils.FORMAT_ABBREV_RELATIVE
+                    )
+                    context.getString(R.string.last_sync_time, syncTimeAgo)
+                }
             }
         }
 
@@ -410,6 +454,29 @@ class ResourceAdapter(
 
             mediaTypeFormatCache[key] = spannable
             return spannable
+        }
+
+        internal fun exchangeDriveSubtitle(context: Context, resource: MediaResource): String {
+            // The Windows publisher adds its product label to the computer name.
+            val computer = resource.exchangeDeviceName?.trim()?.removeSuffix(" (FMS Share)")?.trim()
+                ?.takeIf { it.isNotEmpty() }
+            if (resource.isExchangeWithdrawn) {
+                return if (computer == null) {
+                    context.getString(R.string.exchange_remote_drive_not_shared)
+                } else {
+                    context.getString(R.string.exchange_remote_drive_not_shared_named, computer)
+                }
+            }
+            val status = if (resource.isAvailable) {
+                R.string.exchange_devices_device_online
+            } else {
+                R.string.exchange_devices_device_offline
+            }
+            return context.getString(
+                R.string.exchange_devices_device_details,
+                computer ?: context.getString(R.string.exchange_cast_unknown_device),
+                context.getString(status),
+            )
         }
 
         /** The source name the row chip shows; the table's Source column reads the same label. */
@@ -516,9 +583,36 @@ class ResourceAdapter(
                 ?.takeIf { it.isNotEmpty() }
                 ?: resource.name
 
-        /** A predefined virtual resource has no address a user could open; its comment line names it instead. */
+        /**
+         * A device path says nothing to a person, and a predefined virtual resource has no address at all.
+         * Both keep the address in the resource editor; the list names network and cloud addresses only.
+         */
         fun showsAddressInList(resource: MediaResource): Boolean =
-            !VirtualPathUtils.isVirtualPath(resource.path)
+            resource.type != ResourceType.LOCAL && !VirtualPathUtils.isVirtualPath(resource.path)
+
+        /** The stock description of a virtual collection repeats its name and badge; a typed one stays. */
+        fun listComment(context: Context, resource: MediaResource): String? {
+            val comment = resource.comment?.takeIf { it.isNotBlank() } ?: return null
+            val isStock = VirtualPathUtils.isVirtualPath(resource.path) &&
+                STOCK_VIRTUAL_COMMENTS.any { context.getString(it) == comment }
+            return comment.takeUnless { isStock }
+        }
+
+        private val STOCK_VIRTUAL_COMMENTS = listOf(
+            R.string.virtual_comment_recent,
+            R.string.virtual_comment_all_music,
+            R.string.virtual_comment_all_video,
+            R.string.virtual_comment_camera_photos,
+            R.string.virtual_comment_all_images,
+            R.string.virtual_comment_all_docs,
+        )
+
+        /** A shared drive root ("D", "D:") is drawn as a drive, any other shared folder as a folder. */
+        @DrawableRes
+        internal fun exchangeIconRes(resource: MediaResource): Int =
+            if (DRIVE_ROOT.matches(exchangeFolderName(resource))) R.drawable.ic_storage else R.drawable.ic_folder
+
+        private val DRIVE_ROOT = Regex("[A-Za-z][:$]?")
 
         fun isQuickSlideshowEligible(resource: MediaResource): Boolean =
             resource.profile == ResourceProfile.AUDIO_LIBRARY ||
@@ -725,6 +819,14 @@ class ResourceAdapter(
             view.text = ""
             view.visibility = if (hideForFavorites) View.GONE else View.VISIBLE
             view.setTypeface(null, Typeface.NORMAL)
+        } else if (resource.isExchangeRemoteResource && (hideForFavorites || resource.isFileCountUnknown)) {
+            view.visibility = View.VISIBLE
+            view.text = if (hideForFavorites) {
+                exchangeDriveSubtitle(view.context, resource)
+            } else {
+                ""
+            }
+            view.setTypeface(null, Typeface.NORMAL)
         } else {
             view.visibility = View.VISIBLE
             view.text = formatListFileCount(view.context, resource)
@@ -834,9 +936,13 @@ class ResourceAdapter(
                     tvMediaTypes.setTextSize(TypedValue.COMPLEX_UNIT_SP, NORMAL_DETAIL_TEXT_SP)
                 }
 
-                // Set icon using S0034 composer (falls back to legacy type-based icon when no custom icon)
-                val iconDrawable = ResourceIconComposer.compose(root.context, resource)
-                ivResourceTypeIcon.setImageDrawable(iconDrawable)
+                val remoteDrive = resource.isExchangeRemoteResource
+                if (remoteDrive) {
+                    ivResourceTypeIcon.setImageResource(exchangeIconRes(resource))
+                } else {
+                    // Set icon using S0034 composer (falls back to legacy type-based icon when no custom icon)
+                    ivResourceTypeIcon.setImageDrawable(ResourceIconComposer.compose(root.context, resource))
+                }
 
                 val quickEligibleGrid = isQuickSlideshowEligible(resource)
                 val iconHitAreaPx = quickIconHitAreaPx(root.resources, quickEligibleGrid)
@@ -879,12 +985,18 @@ class ResourceAdapter(
 
                 bindWritableIndicator(tvWritableIndicator, resource)
 
-                tvMediaTypes.text = if (resource.id == FAVORITES_ENTRY_ID) {
-                    ""
+                if (resource.id == FAVORITES_ENTRY_ID || remoteDrive) {
+                    tvMediaTypes.text = ""
+                    tvMediaTypes.contentDescription = null
+                    TooltipCompat.setTooltipText(tvMediaTypes, null)
                 } else {
-                    formatMediaTypes(root.context, resource.supportedMediaTypes, resource.allFiles)
+                    tvMediaTypes.text = formatMediaTypes(
+                        root.context,
+                        resource.supportedMediaTypes,
+                        resource.allFiles,
+                    )
+                    bindMediaTypeDescription(tvMediaTypes, resource)
                 }
-                bindMediaTypeDescription(tvMediaTypes, resource)
                 root.setOnClickListenerDebounced { onItemClick(resource) }
                 root.setOnLongClickListenerDebounced {
                     if (resource.id != -100L) {
@@ -1004,25 +1116,35 @@ class ResourceAdapter(
                     )
                 }
 
-                if (showsAddressInList(resource)) {
-                    tvResourcePath.text = displayPath(resource)
+                val remoteDrive = resource.isExchangeRemoteResource
+                if (remoteDrive || showsAddressInList(resource)) {
+                    tvResourcePath.text = if (remoteDrive) {
+                        exchangeDriveSubtitle(root.context, resource)
+                    } else {
+                        displayPath(resource)
+                    }
                     tvResourcePath.visibility = android.view.View.VISIBLE
                 } else {
                     tvResourcePath.text = ""
                     tvResourcePath.visibility = android.view.View.GONE
                 }
 
-                if (!resource.comment.isNullOrBlank()) {
-                    tvResourceComment.text = resource.comment
+                val comment = listComment(root.context, resource)
+                if (comment != null) {
+                    tvResourceComment.text = comment
                     tvResourceComment.visibility = android.view.View.VISIBLE
                 } else {
                     tvResourceComment.visibility = android.view.View.GONE
                 }
 
-                tvResourceType.text = sourceLabel(root.context, resource)
-                applySourceChip(tvResourceType, resource)
-                val iconDrawable = ResourceIconComposer.compose(root.context, resource)
-                ivResourceTypeIcon.setImageDrawable(iconDrawable)
+                tvResourceType.isVisible = !remoteDrive
+                if (remoteDrive) {
+                    ivResourceTypeIcon.setImageResource(exchangeIconRes(resource))
+                } else {
+                    tvResourceType.text = sourceLabel(root.context, resource)
+                    applySourceChip(tvResourceType, resource)
+                    ivResourceTypeIcon.setImageDrawable(ResourceIconComposer.compose(root.context, resource))
+                }
 
                 val quickEligibleList = isQuickSlideshowEligible(resource)
                 val iconHitAreaPx = quickIconHitAreaPx(root.resources, quickEligibleList)
@@ -1083,12 +1205,15 @@ class ResourceAdapter(
                     ivResourceTypeIcon.layoutParams.height = iconSize
                 }
 
-                tvMediaTypes.text = if (resource.id == FAVORITES_ENTRY_ID) {
-                    ""
-                } else {
-                    formatMediaTypes(root.context, resource.supportedMediaTypes, resource.allFiles)
+                tvMediaTypes.isVisible = !remoteDrive
+                if (!remoteDrive) {
+                    tvMediaTypes.text = if (resource.id == FAVORITES_ENTRY_ID) {
+                        ""
+                    } else {
+                        formatMediaTypes(root.context, resource.supportedMediaTypes, resource.allFiles)
+                    }
+                    bindMediaTypeDescription(tvMediaTypes, resource)
                 }
-                bindMediaTypeDescription(tvMediaTypes, resource)
 
                 bindDestinationIndicators(viewDestinationBorder, tvDestinationBadge, tvDestinationMark, resource)
 
@@ -1115,6 +1240,9 @@ class ResourceAdapter(
                         tvAvailabilityIndicator.text =
                             root.context.getString(R.string.paired_watch_not_connected)
                     }
+                    resource.isExchangeRemoteResource -> {
+                        tvAvailabilityIndicator.visibility = android.view.View.GONE
+                    }
                     else -> {
                         // Restored explicitly: the two branches above overwrite the text, and a
                         // recycled row would otherwise keep their wording for an unrelated resource.
@@ -1127,23 +1255,9 @@ class ResourceAdapter(
                     }
                 }
 
-                // Show last sync time for network resources (SMB, SFTP, FTP)
-                val isNetworkResource = resource.type == ResourceType.SMB ||
-                    resource.type == ResourceType.SFTP ||
-                    resource.type == ResourceType.FTP ||
-                    resource.type == ResourceType.CLOUD
-
-                if (isNetworkResource && resource.lastSyncDate != null) {
-                    val syncTimeAgo = DateUtils.getRelativeTimeSpanString(
-                        resource.lastSyncDate,
-                        System.currentTimeMillis(),
-                        DateUtils.MINUTE_IN_MILLIS,
-                        DateUtils.FORMAT_ABBREV_RELATIVE
-                    )
-                    tvLastSync.text = root.context.getString(R.string.last_sync_time, syncTimeAgo)
-                    tvLastSync.visibility = android.view.View.VISIBLE
-                } else if (isNetworkResource) {
-                    tvLastSync.text = root.context.getString(R.string.never_synced)
+                val statusLine = if (remoteDrive) null else formatRemoteStatusLine(root.context, resource)
+                if (statusLine != null) {
+                    tvLastSync.text = statusLine
                     tvLastSync.visibility = android.view.View.VISIBLE
                 } else {
                     tvLastSync.visibility = android.view.View.GONE

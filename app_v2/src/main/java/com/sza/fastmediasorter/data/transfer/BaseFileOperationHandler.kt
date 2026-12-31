@@ -16,7 +16,9 @@ import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
 import com.sza.fastmediasorter.data.transfer.strategy.TrashRenameUnavailableException
 import com.sza.fastmediasorter.data.transfer.strategy.newWriteRefusal
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
+import com.sza.fastmediasorter.domain.transfer.DateNotPreservedReason
 import com.sza.fastmediasorter.domain.transfer.FileOperationError
+import com.sza.fastmediasorter.domain.transfer.TransferDateCaveatCollector
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
@@ -49,159 +51,138 @@ abstract class BaseFileOperationHandler(
     open suspend fun executeCopy(
         operation: FileOperation.Copy,
         progressCallback: ByteProgressCallback? = null
-    ): FileOperationResult = withContext(Dispatchers.IO) {
-        val destinationPath = getSafePath(operation.destination)
-        val batch = BatchTransferTracker(unreachableHosts = mutableMapOf())
-        val iterator = operation.sources.iterator()
-        var index = 0
+    ): FileOperationResult {
+        val dateCaveats = TransferDateCaveatCollector()
+        return withContext(Dispatchers.IO + dateCaveats) {
+            val destinationPath = getSafePath(operation.destination)
+            val batch = BatchTransferTracker(unreachableHosts = mutableMapOf())
+            val iterator = operation.sources.iterator()
+            var index = 0
 
-        while (iterator.hasNext() && !batch.stopOnPinRefusal) {
-            val source = iterator.next()
-            val currentIndex = index++
-            progressCallback?.onFileStarted(currentIndex + 1, source.name, operation.sources.size)
-            val sourcePath = getSafePath(source)
-            val destPath = joinPath(destinationPath, extractFileName(sourcePath, source.name))
-            val blockedReason = unreachableReasonFor(batch.unreachableHosts, sourcePath, destPath)
-            if (blockedReason != null) {
-                batch.errors.add(
-                    FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason)
-                )
-            } else {
-                try {
-                    copyFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
-                        onSuccess = { resultPath ->
-                            batch.completedPaths.add(resultPath)
-                            batch.successCount++
-                        },
-                        onFailure = { error ->
-                            recordTransferFailure(
-                                batch,
-                                error,
-                                operation.overwrite,
-                                R.string.error_file_exists_copy,
-                                TransferErrorSite(source.name, sourcePath, destPath)
-                            )
-                        }
+            while (iterator.hasNext() && !batch.stopOnPinRefusal) {
+                val source = iterator.next()
+                val currentIndex = index++
+                progressCallback?.onFileStarted(currentIndex + 1, source.name, operation.sources.size)
+                val sourcePath = getSafePath(source)
+                val destPath = joinPath(destinationPath, extractFileName(sourcePath, source.name))
+                val blockedReason = unreachableReasonFor(batch.unreachableHosts, sourcePath, destPath)
+                if (blockedReason != null) {
+                    batch.errors.add(
+                        FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason)
                     )
-                } catch (e: Exception) {
-                    e.rethrowIfCancellation()
-                    recordTransferFailure(
-                        batch,
-                        e,
-                        operation.overwrite,
-                        R.string.error_file_exists_copy,
-                        TransferErrorSite(source.name, sourcePath, destPath),
-                        FileOperationError.extractErrorMessage(e)
-                    )
+                } else {
+                    try {
+                        copyFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
+                            onSuccess = { resultPath ->
+                                batch.completedPaths.add(resultPath)
+                                batch.successCount++
+                            },
+                            onFailure = { error ->
+                                recordTransferFailure(
+                                    context,
+                                    batch,
+                                    error,
+                                    operation.overwrite,
+                                    R.string.error_file_exists_copy,
+                                    TransferErrorSite(source.name, sourcePath, destPath)
+                                )
+                            }
+                        )
+                    } catch (e: Exception) {
+                        e.rethrowIfCancellation()
+                        recordTransferFailure(
+                            context,
+                            batch,
+                            e,
+                            operation.overwrite,
+                            R.string.error_file_exists_copy,
+                            TransferErrorSite(source.name, sourcePath, destPath),
+                            FileOperationError.extractErrorMessage(e)
+                        )
+                    }
                 }
             }
-        }
 
-        return@withContext buildCopyResult(
-            batch.successCount,
-            operation,
-            batch.completedPaths,
-            batch.errors,
-            batch.skippedCount,
-            batch.skippedPaths,
-            batch.firstThrowable
-        )
+            return@withContext buildCopyResult(
+                batch.successCount,
+                operation,
+                batch.completedPaths,
+                batch.errors,
+                batch.skippedCount,
+                batch.skippedPaths,
+                batch.firstThrowable,
+                dateCaveats.snapshot()
+            )
+        }
     }
 
     open suspend fun executeMove(
         operation: FileOperation.Move,
         progressCallback: ByteProgressCallback? = null
-    ): FileOperationResult = withContext(Dispatchers.IO) {
-        val destinationPath = getSafePath(operation.destination)
-        val batch = BatchTransferTracker(unreachableHosts = mutableMapOf())
-        val iterator = operation.sources.iterator()
-        var index = 0
+    ): FileOperationResult {
+        val dateCaveats = TransferDateCaveatCollector()
+        return withContext(Dispatchers.IO + dateCaveats) {
+            val destinationPath = getSafePath(operation.destination)
+            val batch = BatchTransferTracker(unreachableHosts = mutableMapOf())
+            val iterator = operation.sources.iterator()
+            var index = 0
 
-        while (iterator.hasNext() && !batch.stopOnPinRefusal) {
-            val source = iterator.next()
-            val currentIndex = index++
-            progressCallback?.onFileStarted(currentIndex + 1, source.name, operation.sources.size)
-            val sourcePath = getSafePath(source)
-            val destPath = joinPath(destinationPath, extractFileName(sourcePath, source.name))
-            val blockedReason = unreachableReasonFor(batch.unreachableHosts, sourcePath, destPath)
-            if (blockedReason != null) {
-                batch.errors.add(
-                    FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason)
-                )
-            } else {
-                try {
-                    moveFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
-                        onSuccess = { resultPath ->
-                            batch.completedPaths.add(resultPath)
-                            batch.successCount++
-                        },
-                        onFailure = { error ->
-                            recordTransferFailure(
-                                batch,
-                                error,
-                                operation.overwrite,
-                                R.string.error_file_exists_move,
-                                TransferErrorSite(source.name, sourcePath, destPath)
-                            )
-                        }
+            while (iterator.hasNext() && !batch.stopOnPinRefusal) {
+                val source = iterator.next()
+                val currentIndex = index++
+                progressCallback?.onFileStarted(currentIndex + 1, source.name, operation.sources.size)
+                val sourcePath = getSafePath(source)
+                val destPath = joinPath(destinationPath, extractFileName(sourcePath, source.name))
+                val blockedReason = unreachableReasonFor(batch.unreachableHosts, sourcePath, destPath)
+                if (blockedReason != null) {
+                    batch.errors.add(
+                        FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason)
                     )
-                } catch (e: Exception) {
-                    e.rethrowIfCancellation()
-                    recordTransferFailure(
-                        batch,
-                        e,
-                        operation.overwrite,
-                        R.string.error_file_exists_move,
-                        TransferErrorSite(source.name, sourcePath, destPath),
-                        FileOperationError.extractErrorMessage(e)
-                    )
+                } else {
+                    try {
+                        moveFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
+                            onSuccess = { resultPath ->
+                                batch.completedPaths.add(resultPath)
+                                batch.successCount++
+                            },
+                            onFailure = { error ->
+                                recordTransferFailure(
+                                    context,
+                                    batch,
+                                    error,
+                                    operation.overwrite,
+                                    R.string.error_file_exists_move,
+                                    TransferErrorSite(source.name, sourcePath, destPath)
+                                )
+                            }
+                        )
+                    } catch (e: Exception) {
+                        e.rethrowIfCancellation()
+                        recordTransferFailure(
+                            context,
+                            batch,
+                            e,
+                            operation.overwrite,
+                            R.string.error_file_exists_move,
+                            TransferErrorSite(source.name, sourcePath, destPath),
+                            FileOperationError.extractErrorMessage(e)
+                        )
+                    }
                 }
             }
-        }
 
-        return@withContext buildMoveResult(
-            batch.successCount,
-            operation,
-            batch.completedPaths,
-            batch.errors,
-            batch.skippedCount,
-            batch.skippedPaths,
-            batch.firstThrowable
-        )
+            return@withContext buildMoveResult(
+                batch.successCount,
+                operation,
+                batch.completedPaths,
+                batch.errors,
+                batch.skippedCount,
+                batch.skippedPaths,
+                batch.firstThrowable,
+                dateCaveats.snapshot()
+            )
+        }
     }
-
-    private fun recordTransferFailure(
-        batch: BatchTransferTracker,
-        error: Throwable,
-        overwrite: Boolean,
-        existsRes: Int,
-        site: TransferErrorSite,
-        fallbackReason: String = error.message ?: "Unknown error",
-    ) {
-        if (error is FileExistsException && !overwrite) {
-            batch.skippedCount++
-            batch.skippedPaths.add(site.destPath)
-            return
-        }
-        val pinRefused = PinRefusedFinder.find(error)
-        if (pinRefused != null) {
-            batch.firstThrowable = pinRefused
-            batch.stopOnPinRefusal = true
-        } else {
-            batch.firstThrowable = batch.firstThrowable ?: error.takeUnless { it is FileExistsException }
-            noteIfHostUnreachable(batch.unreachableHosts, error, site.sourcePath, site.destPath)
-        }
-        batch.errors.add(transferErrorText(error, existsRes, site, fallbackReason))
-    }
-
-    private class TransferErrorSite(val name: String, val sourcePath: String, val destPath: String)
-
-    private fun transferErrorText(error: Throwable, existsRes: Int, site: TransferErrorSite, reason: String): String =
-        if (error is FileExistsException) {
-            context.getString(existsRes, error.fileName, error.destinationPath)
-        } else {
-            FileOperationError.formatTransferError(site.name, site.sourcePath, site.destPath, reason)
-        }
 
     open suspend fun executeDelete(
         operation: FileOperation.Delete
@@ -618,6 +599,7 @@ abstract class BaseFileOperationHandler(
         return file.absolutePath
     }
 
+    @Suppress("LongParameterList")
     protected fun buildCopyResult(
         successCount: Int,
         operation: FileOperation.Copy,
@@ -625,18 +607,14 @@ abstract class BaseFileOperationHandler(
         errors: List<String>,
         skippedCount: Int = 0,
         skippedPaths: List<String> = emptyList(),
-        firstThrowable: Throwable? = null
+        firstThrowable: Throwable? = null,
+        dateNotPreservedReasons: Set<DateNotPreservedReason> = emptySet(),
     ): FileOperationResult = createCopyResult(
-        context,
-        successCount,
-        operation,
-        copiedPaths,
-        errors,
-        skippedCount,
-        skippedPaths,
-        firstThrowable
+        context, successCount, operation, copiedPaths, errors,
+        skippedCount, skippedPaths, firstThrowable, dateNotPreservedReasons
     )
 
+    @Suppress("LongParameterList")
     protected fun buildMoveResult(
         successCount: Int,
         operation: FileOperation.Move,
@@ -644,16 +622,11 @@ abstract class BaseFileOperationHandler(
         errors: List<String>,
         skippedCount: Int = 0,
         skippedPaths: List<String> = emptyList(),
-        firstThrowable: Throwable? = null
+        firstThrowable: Throwable? = null,
+        dateNotPreservedReasons: Set<DateNotPreservedReason> = emptySet(),
     ): FileOperationResult = createMoveResult(
-        context,
-        successCount,
-        operation,
-        movedPaths,
-        errors,
-        skippedCount,
-        skippedPaths,
-        firstThrowable
+        context, successCount, operation, movedPaths, errors,
+        skippedCount, skippedPaths, firstThrowable, dateNotPreservedReasons
     )
 
     protected fun buildDeleteResult(
@@ -687,7 +660,8 @@ private fun createCopyResult(
     errors: List<String>,
     skippedCount: Int,
     skippedPaths: List<String>,
-    firstThrowable: Throwable?
+    firstThrowable: Throwable?,
+    dateNotPreservedReasons: Set<DateNotPreservedReason>,
 ): FileOperationResult {
     val totalProcessed = successCount + skippedCount
     return when {
@@ -696,7 +670,8 @@ private fun createCopyResult(
             operation,
             copiedPaths,
             skippedCount,
-            skippedPaths
+            skippedPaths,
+            dateNotPreservedReasons = dateNotPreservedReasons,
         )
         totalProcessed > 0 -> FileOperationResult.PartialSuccess(
             successCount,
@@ -705,7 +680,8 @@ private fun createCopyResult(
             emptyList(),
             skippedCount,
             skippedPaths,
-            firstThrowable = firstThrowable
+            firstThrowable = firstThrowable,
+            dateNotPreservedReasons = dateNotPreservedReasons,
         )
         else -> {
             val errorMessage = errors.joinToString("\n")
@@ -728,7 +704,8 @@ private fun createMoveResult(
     errors: List<String>,
     skippedCount: Int,
     skippedPaths: List<String>,
-    firstThrowable: Throwable?
+    firstThrowable: Throwable?,
+    dateNotPreservedReasons: Set<DateNotPreservedReason>,
 ): FileOperationResult {
     val totalProcessed = successCount + skippedCount
     return when {
@@ -737,7 +714,8 @@ private fun createMoveResult(
             operation,
             movedPaths,
             skippedCount,
-            skippedPaths
+            skippedPaths,
+            dateNotPreservedReasons = dateNotPreservedReasons,
         )
         totalProcessed > 0 -> FileOperationResult.PartialSuccess(
             successCount,
@@ -746,7 +724,8 @@ private fun createMoveResult(
             movedPaths,
             skippedCount,
             skippedPaths,
-            firstThrowable = firstThrowable
+            firstThrowable = firstThrowable,
+            dateNotPreservedReasons = dateNotPreservedReasons,
         )
         else -> {
             val errorMessage = errors.joinToString("\n")
@@ -863,3 +842,43 @@ private class BatchTransferTracker(
 
 private const val MAX_UNREACHABLE_CAUSE_DEPTH = 8
 private val REMOTE_HOST_SCHEMES = setOf("sftp", "smb", "ftp")
+
+@Suppress("LongParameterList")
+private fun recordTransferFailure(
+    context: Context,
+    batch: BatchTransferTracker,
+    error: Throwable,
+    overwrite: Boolean,
+    existsRes: Int,
+    site: TransferErrorSite,
+    fallbackReason: String = error.message ?: "Unknown error",
+) {
+    if (error is FileExistsException && !overwrite) {
+        batch.skippedCount++
+        batch.skippedPaths.add(site.destPath)
+        return
+    }
+    val pinRefused = PinRefusedFinder.find(error)
+    if (pinRefused != null) {
+        batch.firstThrowable = pinRefused
+        batch.stopOnPinRefusal = true
+    } else {
+        batch.firstThrowable = batch.firstThrowable ?: error.takeUnless { it is FileExistsException }
+        noteIfHostUnreachable(batch.unreachableHosts, error, site.sourcePath, site.destPath)
+    }
+    batch.errors.add(transferErrorText(context, error, existsRes, site, fallbackReason))
+}
+
+private class TransferErrorSite(val name: String, val sourcePath: String, val destPath: String)
+
+private fun transferErrorText(
+    context: Context,
+    error: Throwable,
+    existsRes: Int,
+    site: TransferErrorSite,
+    reason: String
+): String = if (error is FileExistsException) {
+    context.getString(existsRes, error.fileName, error.destinationPath)
+} else {
+    FileOperationError.formatTransferError(site.name, site.sourcePath, site.destPath, reason)
+}

@@ -295,6 +295,14 @@ class PlayerActivity :
             overlayBinding = { binding.videoErrorOverlayContainer },
             onOpenExternal = { filePath -> shareManager.openInExternalPlayer(filePath) },
             onNextFile = { navigationManager.navigateNextFromControl(manual = true) },
+            onShowDetails = { title, message, details ->
+                com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog.show(
+                    context = this,
+                    title = title,
+                    message = message,
+                    details = details,
+                )
+            },
         )
     }
     private var isVideoErrorOverlayInitialized = false
@@ -834,7 +842,9 @@ class PlayerActivity :
         commandPanelController.updateOrientation(newConfig)
         // Hardware keyboard attach/detach arrives as a configuration change - re-evaluate slot number badges.
         if (::destinationButtonsManager.isInitialized) destinationButtonsManager.refreshSlotBadges()
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Local value: a posted block must not read `binding` after onDestroy nulls it (FMSAND-6169).
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
         val mediaType = viewModel.state.value.currentFile?.type
         val isVisualMedia = mediaType == MediaType.VIDEO ||
             mediaType == MediaType.IMAGE ||
@@ -1198,11 +1208,23 @@ class PlayerActivity :
     internal fun showUnsupportedFormatError(message: String, filePath: String, isLocalFile: Boolean) =
         eventHandler.showUnsupportedFormatError(message, filePath, isLocalFile)
 
+    internal fun isPlaybackErrorActive(): Boolean =
+        (isVideoErrorOverlayInitialized && videoErrorOverlayController.isVisible) ||
+            (::eventHandler.isInitialized && eventHandler.isErrorDialogShowing())
+
+    internal fun dismissHintOverlayForError() {
+        if (::touchZoneSetupManager.isInitialized && touchZoneSetupManager.isHintOverlayVisible()) {
+            touchZoneSetupManager.dismissHintOverlay(resumePlayback = false)
+        }
+    }
+
     internal fun showVideoErrorOverlay(
         reason: com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason,
         filePath: String,
         isLocalFile: Boolean,
+        technicalDetails: String? = null,
     ) {
+        dismissHintOverlayForError()
         isVideoErrorOverlayInitialized = true
         val hasNextFile = viewModel.state.value.files.size > 1
         videoErrorOverlayController.show(
@@ -1210,6 +1232,23 @@ class PlayerActivity :
             filePath = filePath,
             isLocalFile = isLocalFile,
             hasNextFile = hasNextFile,
+            technicalDetails = technicalDetails,
+        )
+    }
+
+    internal fun showImageErrorOverlay(
+        fileName: String,
+        message: String,
+        technicalDetails: String? = null,
+    ) {
+        dismissHintOverlayForError()
+        isVideoErrorOverlayInitialized = true
+        val hasNextFile = viewModel.state.value.files.size > 1
+        videoErrorOverlayController.showImageError(
+            fileName = fileName,
+            message = message,
+            hasNextFile = hasNextFile,
+            technicalDetails = technicalDetails,
         )
     }
 
@@ -1716,6 +1755,7 @@ class PlayerActivity :
         const val EXTRA_FILTER_MIN_SIZE_MB = "filterMinSizeMb"
         const val EXTRA_FILTER_MAX_SIZE_MB = "filterMaxSizeMb"
         const val EXTRA_FILTER_MEDIA_TYPES = "filterMediaTypes"
+        const val EXTRA_FILTER_SHOW_SYSTEM_FOLDERS = "filterShowSystemFolders"
 
         internal fun putFileFilterExtras(intent: Intent, fileFilter: FileFilter?) {
             val active = fileFilter?.takeUnless { it.isEmpty() } ?: return
@@ -1729,6 +1769,9 @@ class PlayerActivity :
             active.mediaTypes?.takeIf { it.isNotEmpty() }?.let { types ->
                 intent.putStringArrayListExtra(EXTRA_FILTER_MEDIA_TYPES, ArrayList(types.map { it.name }))
             }
+            if (active.showSystemFolders) {
+                intent.putExtra(EXTRA_FILTER_SHOW_SYSTEM_FOLDERS, true)
+            }
         }
 
         internal fun readFileFilter(savedStateHandle: SavedStateHandle): FileFilter? {
@@ -1741,6 +1784,7 @@ class PlayerActivity :
                 ?.mapNotNull { raw -> runCatching { MediaType.valueOf(raw) }.getOrNull() }
                 ?.toSet()
                 ?.takeIf { it.isNotEmpty() }
+            val showSystemFolders = savedStateHandle.get<Boolean>(EXTRA_FILTER_SHOW_SYSTEM_FOLDERS) == true
             val filter = FileFilter(
                 nameContains = nameContains,
                 minDate = minDate,
@@ -1748,6 +1792,7 @@ class PlayerActivity :
                 minSizeMb = minSizeMb,
                 maxSizeMb = maxSizeMb,
                 mediaTypes = mediaTypes,
+                showSystemFolders = showSystemFolders,
             )
             return filter.takeUnless { it.isEmpty() }
         }

@@ -193,18 +193,18 @@
     <string name="remote_schedule_outcome_cancelled">Abgebrochen</string>
     <string name="remote_schedule_outcome_none">Noch nicht ausgeführt</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$d Dateien, %5$d fehlgeschlagen)</string>
-    <string name="remote_schedule_status_halted_with_reason">Gestoppt: %1$s</string>
+    <string name="remote_schedule_status_halted_with_reason">Angehalten: %1$s</string>
     <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (%5$d Dateien, %6$d fehlgeschlagen)</string>
     <string name="remote_schedule_reason_source_missing">Quellordner auf diesem Gerät nicht gefunden</string>
-    <string name="remote_schedule_reason_source_unreachable">Quellordner auf diesem Gerät nicht gefunden oder nicht erreichbar</string>
+    <string name="remote_schedule_reason_source_unreachable">Quellordner auf diesem Gerät nicht gefunden oder nicht verfügbar</string>
     <string name="remote_schedule_reason_source_denied">Kein Zugriff auf den Quellordner auf diesem Gerät</string>
     <string name="remote_schedule_reason_destination_missing">Zielordner auf diesem Gerät nicht gefunden</string>
-    <string name="remote_schedule_reason_destination_unreachable">Zielordner auf diesem Gerät nicht gefunden oder nicht erreichbar</string>
+    <string name="remote_schedule_reason_destination_unreachable">Zielordner auf diesem Gerät nicht gefunden oder nicht verfügbar</string>
     <string name="remote_schedule_reason_destination_denied">Kein Zugriff auf den Zielordner auf diesem Gerät</string>
     <string name="remote_schedule_reason_resource_removed">Ein Ordner dieses Zeitplans wurde auf diesem Gerät entfernt</string>
     <string name="remote_schedule_reason_pin_required">Ordner-PIN fehlt oder wurde auf diesem Gerät abgelehnt</string>
     <string name="remote_schedule_reason_permission_required">Auf diesem Gerät ist eine Berechtigung oder Anmeldung erforderlich</string>
-    <string name="remote_schedule_reason_disk_full">Nicht genügend freier Speicher auf diesem Gerät</string>
+    <string name="remote_schedule_reason_disk_full">Nicht genügend freier Speicherplatz auf diesem Gerät</string>
     <string name="remote_schedule_reason_invalid_definition">Zeitplaneinstellungen werden auf diesem Gerät nicht unterstützt</string>
     <string name="scheduled_ops_repeat_every">Wiederholen alle</string>
 </resources>

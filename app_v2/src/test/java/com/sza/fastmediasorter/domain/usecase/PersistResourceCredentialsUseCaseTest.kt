@@ -203,6 +203,32 @@ class PersistResourceCredentialsUseCaseTest {
         assertEquals("backup", inserted.captured.shareName)
     }
 
+    @Test
+    fun `updateInPlace encrypts a legacy plaintext SSH key`() = runTest {
+        val legacyPem = "-----" + "BEGIN OPENSSH PRIVATE KEY-----\nlegacy\n-----END OPENSSH PRIVATE KEY-----"
+        coEvery { credentialsRepository.getByCredentialId(SOURCE_ID) } returns
+            sourceRow.copy(sshPrivateKey = legacyPem)
+        val updated = slot<NetworkCredentialsEntity>()
+        coEvery { credentialsRepository.update(capture(updated)) } returns Unit
+
+        useCase(unsharedEdit.copy(password = ""))
+
+        assertEquals("enc:$legacyPem", updated.captured.sshPrivateKey)
+    }
+
+    @Test
+    fun `copy encrypts a legacy plaintext SSH key`() = runTest {
+        val legacyPem = "-----" + "BEGIN OPENSSH PRIVATE KEY-----\nlegacy\n-----END OPENSSH PRIVATE KEY-----"
+        coEvery { credentialsRepository.getByCredentialId(SOURCE_ID) } returns
+            sourceRow.copy(sshPrivateKey = legacyPem)
+        val inserted = slot<NetworkCredentialsEntity>()
+        coEvery { credentialsRepository.insert(capture(inserted)) } returns NEW_ROW_ID
+
+        useCase(unchangedCopy)
+
+        assertEquals("enc:$legacyPem", inserted.captured.sshPrivateKey)
+    }
+
     private fun shareSourceRow() {
         coEvery { resourceRepository.getAllResourcesSync() } returns
             listOf(resourceOnSourceRow(EDITED_ID), resourceOnSourceRow(SIBLING_ID))

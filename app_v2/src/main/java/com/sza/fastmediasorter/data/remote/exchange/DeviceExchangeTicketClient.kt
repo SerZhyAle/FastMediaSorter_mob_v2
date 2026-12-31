@@ -79,9 +79,19 @@ sealed interface ExchangeTicketProjectsResult {
  * up to 200 MiB never sit in memory.
  */
 @Singleton
-class DeviceExchangeTicketClient @Inject constructor(
+class DeviceExchangeTicketClient internal constructor(
     private val accounts: DeviceExchangeAccountClient,
+    private val liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
 ) {
+
+    @Inject
+    constructor(
+        accounts: DeviceExchangeAccountClient,
+        liveControl: ExchangeLiveControlRouter,
+    ) : this(
+        accounts = accounts,
+        liveControl = liveControl as ExchangeLiveControlAccess,
+    )
 
     /**
      * Seals and uploads the packet in [packetFolder] with its [manifestBytes] to every trusted `ticket-inbox`
@@ -99,10 +109,10 @@ class DeviceExchangeTicketClient @Inject constructor(
         verifyLocalFiles(packetFolder, parsed.files)
         val clearSize = parsed.files.sumOf { it.size } + manifestBytes.size.toLong()
         val sealedSize = E2eSegmentStream.sealedSize(clearSize)
-        // TICKET-CHANNEL, Put: the first envelope after `hello` fixes what a stream is. One that asked `list` is a
-        // control stream and the server closes it on `ticket-put`, so the packet travels on a stream of its own.
-        val prepared = withTicketSession(entry) { session ->
-            sealForReceivers(session, parsed, manifestBytes, sealedSize, keySource)
+        // TICKET-CHANNEL, Put: the first envelope after `hello` fixes what a stream is. Directory lookup runs
+        // on the shared control stream, while the packet travels on a dedicated data stream.
+        val prepared = withTicketControlStream(entry) { stream ->
+            sealForReceivers(stream, parsed, manifestBytes, sealedSize, keySource)
         }
         val outcome: ExchangeTicketOutcome<ExchangeTicketPutResult> = when (val gate = prepared.result) {
             ExchangeTicketOutcome.NotOffered -> ExchangeTicketOutcome.NotOffered
@@ -142,15 +152,15 @@ class DeviceExchangeTicketClient @Inject constructor(
     }
 
     private suspend fun sealForReceivers(
-        session: DeviceExchangeSession,
+        stream: LiveControlStream,
         parsed: ParsedManifest,
         manifestBytes: ByteArray,
         sealedSize: Long,
         keySource: ExchangeClipboardKeySource,
     ): PutStep {
         val tooLarge = PutStep.Ended(ExchangeTicketPutResult.Refused(DeviceExchangeEnvelope.REASON_LIMIT_REACHED))
-        if (sealedSize > (session.welcome.ticketBytes ?: DEFAULT_TICKET_BYTES)) return tooLarge
-        val directory = listDirectory(session)
+        if (sealedSize > (stream.welcome.ticketBytes ?: DEFAULT_TICKET_BYTES)) return tooLarge
+        val directory = listDirectory(stream)
         val keys = directory?.let { keySource.keysFor(it.devices) }
         val receivers = selectReceivers(directory?.devices.orEmpty(), keys)
         val self = keys?.self
@@ -181,20 +191,20 @@ class DeviceExchangeTicketClient @Inject constructor(
         entry: DeviceExchangeAccountEntry,
         packetIds: List<String>,
         keySource: ExchangeClipboardKeySource,
-    ): ExchangeClipboardAnswer<ExchangeTicketOutcome<ExchangeTicketStatesResult>> = withTicketSession(
+    ): ExchangeClipboardAnswer<ExchangeTicketOutcome<ExchangeTicketStatesResult>> = withTicketControlStream(
         entry
-    ) { session ->
+    ) { stream ->
         val distinct = packetIds.distinct()
         if (distinct.isEmpty()) {
-            return@withTicketSession ExchangeTicketStatesResult.States(emptyMap())
+            return@withTicketControlStream ExchangeTicketStatesResult.States(emptyMap())
         }
-        val directory = listDirectory(session)
+        val directory = listDirectory(stream)
         val keys = directory?.let { keySource.keysFor(it.devices) }
         val resolved = linkedMapOf<String, ExchangeTicketState>()
         distinct.chunked(MAX_STATE_IDS).forEach { chunk ->
-            val failure = queryStateBatch(session, keys, chunk, resolved)
+            val failure = queryStateBatch(stream, keys, chunk, resolved)
             if (failure != null) {
-                return@withTicketSession ExchangeTicketStatesResult.Refused(failure)
+                return@withTicketControlStream ExchangeTicketStatesResult.Refused(failure)
             }
         }
         ExchangeTicketStatesResult.States(resolved)
@@ -225,12 +235,14 @@ class DeviceExchangeTicketClient @Inject constructor(
         entry: DeviceExchangeAccountEntry,
         keySource: ExchangeClipboardKeySource,
     ): ExchangeClipboardAnswer<ExchangeTicketOutcome<ExchangeTicketProjectsResult>> =
-        withTicketSession(entry) { session ->
-            val directory = listDirectory(session)
+        withTicketControlStream(entry) { stream ->
+            val directory = listDirectory(stream)
             val keys = directory?.let { keySource.keysFor(it.devices) }
-            session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_TICKET_PROJECTS_GET))
-            val answer = awaitAnswer(session, PROJECTS_ANSWERS)
-            when (answer?.type) {
+            val answer = stream.request(
+                DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_TICKET_PROJECTS_GET),
+                PROJECTS_ANSWERS,
+            )
+            when (answer.type) {
                 DeviceExchangeEnvelope.TYPE_TICKET_PROJECTS -> openProjects(answer, keys)
                 DeviceExchangeEnvelope.TYPE_REFUSED -> {
                     val reason = reasonOf(answer)
@@ -242,6 +254,24 @@ class DeviceExchangeTicketClient @Inject constructor(
                 }
                 else -> throw DeviceExchangeWireException("ticket-projects-get was not answered with ticket-projects")
             }
+        }
+
+    private suspend fun <T> withTicketControlStream(
+        entry: DeviceExchangeAccountEntry,
+        block: suspend (LiveControlStream) -> T,
+    ): ExchangeClipboardAnswer<ExchangeTicketOutcome<T>> =
+        liveControl.withControlStream(entry, { accounts.openAuthenticated(entry) }) { stream ->
+            val welcome = stream.welcome
+            val outcome = when {
+                DeviceExchangeAccountEntry.FEATURE_TICKETS !in welcome.features ->
+                    ExchangeTicketOutcome.NotOffered
+                welcome.accountKind == DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST ->
+                    ExchangeTicketOutcome.Guest
+                DeviceExchangeAccountEntry.FEATURE_SEALED !in welcome.features ->
+                    ExchangeTicketOutcome.NotSealed
+                else -> ExchangeTicketOutcome.Done(block(stream))
+            }
+            ExchangeClipboardAnswer(welcome, outcome)
         }
 
     private suspend fun <T> withTicketSession(
@@ -274,12 +304,10 @@ class DeviceExchangeTicketClient @Inject constructor(
         }
     }
 
-    private fun listDirectory(session: DeviceExchangeSession): DeviceExchangeDirectory? {
-        session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST))
-        return awaitAnswer(session, DIRECTORY_ANSWERS)
-            ?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
+    private suspend fun listDirectory(stream: LiveControlStream): DeviceExchangeDirectory? =
+        stream.request(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST), DIRECTORY_ANSWERS)
+            .takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
             ?.let(DeviceExchangeDirectory::from)
-    }
 
     private fun selectReceivers(
         devices: List<SftpRendezvousDevice>,
@@ -327,8 +355,8 @@ class DeviceExchangeTicketClient @Inject constructor(
         session.connection.output.flush()
     }
 
-    private fun queryStateBatch(
-        session: DeviceExchangeSession,
+    private suspend fun queryStateBatch(
+        stream: LiveControlStream,
         keys: ExchangeClipboardKeys?,
         batch: List<String>,
         out: MutableMap<String, ExchangeTicketState>,
@@ -339,9 +367,8 @@ class DeviceExchangeTicketClient @Inject constructor(
                 JsonArray().apply { batch.forEach(::add) },
             )
         }
-        session.send(request)
-        val answer = awaitAnswer(session, STATES_ANSWERS)
-        return when (answer?.type) {
+        val answer = stream.request(request, STATES_ANSWERS)
+        return when (answer.type) {
             DeviceExchangeEnvelope.TYPE_TICKET_STATES -> {
                 parseStates(answer, keys, out)
                 null
@@ -350,8 +377,8 @@ class DeviceExchangeTicketClient @Inject constructor(
                 val reason = reasonOf(answer)
                 if (reason == DeviceExchangeEnvelope.REASON_CAPACITY && batch.size > 1) {
                     val mid = batch.size / 2
-                    queryStateBatch(session, keys, batch.subList(0, mid), out)
-                        ?: queryStateBatch(session, keys, batch.subList(mid, batch.size), out)
+                    queryStateBatch(stream, keys, batch.subList(0, mid), out)
+                        ?: queryStateBatch(stream, keys, batch.subList(mid, batch.size), out)
                 } else {
                     reason
                 }

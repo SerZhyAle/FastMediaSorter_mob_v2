@@ -364,4 +364,9 @@ object WearAppModule {
     fun provideWearStreamUsageRepository(
         impl: com.sza.fastmediasorter.wear.data.repository.WearStreamUsageRepositoryImpl
     ): com.sza.fastmediasorter.wear.domain.repository.WearStreamUsageRepository = impl
+
+    @Provides
+    @Singleton
+    fun provideWearListPositionStore(): com.sza.ui.wear.WearListPositionStore =
+        com.sza.ui.wear.WearListPositionStore()
 }

@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.local.db.ResourceEntity
 import com.sza.fastmediasorter.data.network.exceptions.NetworkInvalidResourceException
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePeerStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.data.repository.wear.WearResourceStampStore
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
@@ -46,6 +47,7 @@ class ResourceRepositoryImpl @Inject constructor(
     private val wearResourceStampStore: WearResourceStampStore,
     // DEVICE-EXCHANGE 17 item AI: a removed resource takes its cached PIN with it.
     private val exchangePins: ExchangeResourcePinStore,
+    private val exchangePeers: ExchangeResourcePeerStore,
     private val localMediaScanner: dagger.Lazy<LocalMediaScanner>,
 ) : ResourceRepository {
 
@@ -645,6 +647,7 @@ class ResourceRepositoryImpl @Inject constructor(
             exchangeAccount = exchangeAccount,
             exchangeResourceId = exchangeResourceId,
             exchangeDeviceName = exchangeDeviceName,
+            isExchangeWithdrawn = exchangeBinding()?.let { exchangePeers.isWithdrawn(it) } == true,
             pinRequired = pinRequired,
         )
     }

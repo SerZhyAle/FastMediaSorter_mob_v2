@@ -70,12 +70,21 @@ class ExchangeBroadcastPublishStatesTest {
     }
 
     @Test
-    fun `server label prefers login, falls back to non-IP host, and omits raw IPs`() {
-        assertEquals("alice", ExchangeBroadcastPublishStates.serverLabel(MEMBER))
-        val noLogin = MEMBER.copy(login = "")
-        assertEquals("exchange.example.org", ExchangeBroadcastPublishStates.serverLabel(noLogin))
-        assertEquals("", ExchangeBroadcastPublishStates.serverLabel(noLogin.copy(host = "192.168.1.20")))
-        assertEquals("", ExchangeBroadcastPublishStates.serverLabel(noLogin.copy(host = "fd00::1")))
+    fun `server label keeps the login and hides the address of the only producing entry`() {
+        assertEquals("alice", ExchangeBroadcastPublishStates.serverLabel(MEMBER, listOf(MEMBER)))
+        for (login in listOf("", "exchange.example.org", "exchange.example.org:8443", "192.168.1.20")) {
+            val unnamed = MEMBER.copy(login = login)
+            assertEquals("", ExchangeBroadcastPublishStates.serverLabel(unnamed, listOf(unnamed, GUEST)))
+        }
+    }
+
+    @Test
+    fun `an unnamed entry shows host and port when two entries may produce`() {
+        val unnamed = MEMBER.copy(login = "", host = "192.168.1.20")
+        assertEquals(
+            "192.168.1.20:8443",
+            ExchangeBroadcastPublishStates.serverLabel(unnamed, listOf(unnamed, MEMBER)),
+        )
     }
 
     private companion object {

@@ -216,6 +216,7 @@
     "action.email": { "ru": ["эл. почте"], "uk": ["ел. поштою"] },
     "content.map": { "ru": ["карте"], "uk": ["карті"] }
   },  "exceptions": [
+    { "key": "name-substitution|app_v2|my_devices_remove|ru", "why": "REMOTE-CONTROL WINDOW.md section 6 prescribes this word for my-devices-remove, which revokes the device - FMSAND-6170" },
     { "key": "accessible-name|app_v2|app_v2/src/main/java/com/sza/fastmediasorter/ui/main/helpers/MainLayoutChromeManager.kt|ic_apps|programs", "why": "\"Programs\" is this product's term for content.apps (terms.program) - FMSAND-5826" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/activity_main.xml|ic_apps|programs", "why": "\"Programs\" is this product's term for content.apps (terms.program) - FMSAND-5826" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/menu_tourist_info.xml|ic_straighten|tourist_unit_toggle_celsius", "why": "the unit switch is titled by the unit it shows - FMSAND-5826" },
@@ -273,6 +274,8 @@
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout-land/player_epub_read_aloud_bar_content.xml|ic_pause|epub_read_aloud_pause", "why": "the label names what is paused, reading aloud; the glyph is the plain pause - FMSAND-5973" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/overflow_menu_player.xml|ic_settings|epub_reader_settings", "why": "the entry opens the book appearance settings and is named by what they change - FMSAND-5973" },
     { "key": "unmapped|app_v2|ic_rotate_90_ccw", "why": "anticlockwise turn; action.rotate-left is still proposed in the vocabulary, catalog proposal iconography/PROPOSAL-2026-12-17-fms-web-viewer-and-player-meanings.md - FMSAND-5973" },
-    { "key": "label-glyph|app_v2|app_v2/src/main/res/layout/page_welcome_networks.xml|ic_resource_smb|settings_remote_source_smb_title", "why": "SMB toggle row uses ic_resource_smb (source.network-folder) beside the shared settings_remote_source_smb_title ('Local network'); system.local-network is still proposed with no android drawable - FMSAND-6051" }
+    { "key": "label-glyph|app_v2|app_v2/src/main/res/layout/page_welcome_networks.xml|ic_resource_smb|settings_remote_source_smb_title", "why": "SMB toggle row uses ic_resource_smb (source.network-folder) beside the shared settings_remote_source_smb_title ('Local network'); system.local-network is still proposed with no android drawable - FMSAND-6051" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/item_device_broadcast_row.xml|ic_cast|exchange_cast_send", "why": "casts a live broadcast to the user's own exchange devices rather than Chromecast specifically, so ru/uk use 'мои устройства'/'мої пристрої' instead of 'на экран'/'chromecast' - FMSAND-6119" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/item_linked_device.xml|ic_expand_more|my_devices_expand_programs", "why": "expands the linked-computer card to reveal its programs, so the action is named by what it reveals ('Show programs') beside the chevron glyph - FMSAND-6119" }
   ]
 }

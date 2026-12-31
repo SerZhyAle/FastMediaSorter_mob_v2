@@ -164,10 +164,15 @@ function Write-Skipped {
 
 function Reset-Sandbox {
     # Each assertion starts from an empty queue and a free lock, so one assertion's leftovers can
-    # never decide the next one's verdict. S2109: every domain plus the two pre-split names, since
-    # a set-level case touches all of them and a legacy file left behind would be honoured by the
-    # next case as a live holder.
-    foreach ($name in @('Build.Phone', 'Build.Wear', 'Code.Phone', 'Code.Wear', 'Code.Scripts', 'Build', 'Code')) {
+    # never decide the next one's verdict. S2109 / FMSAND-6123: every domain declared in the
+    # sandbox profile plus the two pre-split names, since a set-level case touches all of them
+    # and a legacy file left behind would be honoured by the next case as a live holder.
+    $names = @(
+        @($sandboxProfile.locks.domains | ForEach-Object { [string]$_.name } | Where-Object { $_ }) +
+        @('Build', 'Code') |
+        Select-Object -Unique
+    )
+    foreach ($name in $names) {
         $lockPath = Join-Path $sandbox "temp/$($name.ToUpper()).LOCK"
         if (Test-FmsFileDoPath -LiteralPath $lockPath) { Remove-FmsFileDoItem -Path $lockPath -Permanent }
         $queueDir = Join-Path $sandbox "temp/$($name.ToUpper()).QUEUE"

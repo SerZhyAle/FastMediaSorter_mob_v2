@@ -97,8 +97,13 @@
     <string name="playback_control_low_speed_mute_cancel">إبقاء الصوت</string>
     <string name="player_video_error_title">يتعذّر تشغيل هذا الملف</string>
     <string name="player_video_error_decoder">تعذّر على مفكّك ترميز الفيديو في هذا الجهاز تشغيل هذا الملف. افتحه في مشغّل آخر أو انتقل إلى الملف التالي.</string>
-    <string name="player_video_error_unsupported">صيغة هذا الملف غير مدعومة على هذا الجهاز. افتحه في مشغّل آخر أو انتقل إلى الملف التالي.</string>
-    <string name="player_video_error_corrupt">يبدو أن هذا الملف تالف أو أن صيغته غير معروفة. افتحه في مشغّل آخر أو انتقل إلى الملف التالي.</string>
-    <string name="player_video_error_network_unsupported">صيغة هذا الملف غير مدعومة هنا. انسخه إلى مجلد محلي لفتحه في مشغّل آخر، أو انتقل إلى الملف التالي.</string>
+    <string name="player_video_error_unsupported">هذا النوع من الفيديو غير مدعوم هنا.</string>
+    <string name="player_video_error_corrupt">يبدو أن هذا الملف تالف. افتحه بتطبيق آخر أو انتقل إلى الملف التالي.</string>
+    <string name="player_video_error_network_unsupported">هذا النوع من الفيديو غير مدعوم هنا.</string>
     <string name="player_video_error_generic">تعذّر تشغيل هذا الملف على هذا الجهاز. افتحه في مشغّل آخر أو انتقل إلى الملف التالي.</string>
+    <string name="player_video_error_network_io">تعذرت قراءة هذا الملف من مصدره. تحقق من الاتصال أو حاول لاحقًا.</string>
+    <string name="player_video_error_corrupt_remote">يبدو أن هذا الملف تالف. انتقل إلى الملف التالي أو افتح التفاصيل.</string>
+    <string name="player_image_error_corrupt">لا يمكن عرض هذه الصورة، فقد يكون الملف تالفًا.</string>
+    <string name="player_image_error_title">تعذر عرض هذه الصورة</string>
+    <string name="player_video_error_open_external">فتح بتطبيق آخر</string>
 </resources>

@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.core.share.ShareableContent
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.launch
@@ -27,55 +28,109 @@ class PlayerShareManager(
     private val activity: PlayerActivity
 ) {
     /**
-     * Open a local file or SAF content:// URI in an external player via ACTION_VIEW intent.
+     * Open a local file, SAF content:// URI, stream URL, or remote file in an external player.
+     * Remote files are staged locally before launching the ACTION_VIEW chooser.
      */
     fun openInExternalPlayer(filePath: String) {
         try {
-            val uri: Uri
-            val extension: String
-            if (filePath.startsWith("content://", ignoreCase = true)) {
-                uri = Uri.parse(filePath)
-                extension = Uri.decode(filePath).substringAfterLast('.', "").lowercase()
-            } else {
-                val file = File(filePath)
-                if (!file.exists()) {
-                    Toast.makeText(activity, R.string.file_not_found, Toast.LENGTH_SHORT).show()
-                    return
+            when {
+                StreamAddressSchemes.isStream(filePath) -> {
+                    val uri = Uri.parse(filePath)
+                    val extension = filePath.substringBefore('?').substringBefore('#')
+                        .substringAfterLast('.', "").lowercase()
+                    launchExternalViewIntent(uri, mimeTypeForExtension(extension), grantReadPermission = false)
                 }
-                uri = FileProvider.getUriForFile(
-                    activity,
-                    "${activity.packageName}.fileprovider",
-                    file
-                )
-                extension = file.extension.lowercase()
-            }
-
-            val resolvedMime = if (filePath.startsWith("content://", ignoreCase = true)) {
-                activity.contentResolver.getType(uri)?.takeIf { it.isNotBlank() && it != "*/*" }
-            } else {
-                null
-            }
-            val mimeType = resolvedMime ?: mimeTypeForExtension(extension)
-
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, mimeType)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-
-            if (intent.resolveActivity(activity.packageManager) != null) {
-                activity.startActivity(Intent.createChooser(intent, activity.getString(R.string.open_with)))
-            } else {
-                Toast.makeText(
-                    activity,
-                    activity.getString(R.string.no_app_to_handle_format),
-                    Toast.LENGTH_LONG
-                ).show()
+                isRemoteFileForExternalOpen(filePath) -> openRemoteInExternalPlayer(filePath)
+                else -> openLocalOrContentInExternalPlayer(filePath)
             }
         } catch (e: Exception) {
             Timber.e(e, "Failed to open file in external player")
             Toast.makeText(
                 activity,
                 activity.getString(R.string.error_opening_external_player),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun openLocalOrContentInExternalPlayer(filePath: String) {
+        val isContentUri = filePath.startsWith("content://", ignoreCase = true)
+        val uri: Uri
+        val extension: String
+        if (isContentUri) {
+            uri = Uri.parse(filePath)
+            extension = Uri.decode(filePath).substringAfterLast('.', "").lowercase()
+        } else {
+            val file = File(filePath)
+            if (!file.exists()) {
+                Toast.makeText(activity, R.string.file_not_found, Toast.LENGTH_SHORT).show()
+                return
+            }
+            uri = FileProvider.getUriForFile(
+                activity,
+                "${activity.packageName}.fileprovider",
+                file
+            )
+            extension = file.extension.lowercase()
+        }
+
+        val resolvedMime = if (isContentUri) {
+            activity.contentResolver.getType(uri)?.takeIf { it.isNotBlank() && it != "*/*" }
+        } else {
+            null
+        }
+        val mimeType = resolvedMime ?: mimeTypeForExtension(extension)
+        launchExternalViewIntent(uri, mimeType, grantReadPermission = true)
+    }
+
+    private fun isRemoteFileForExternalOpen(filePath: String): Boolean =
+        activity.networkFileManager.isRemotePath(filePath) ||
+            filePath.startsWith("gdrive://", ignoreCase = true) ||
+            filePath.startsWith("onedrive://", ignoreCase = true) ||
+            filePath.startsWith("dropbox://", ignoreCase = true)
+
+    private fun openRemoteInExternalPlayer(filePath: String) {
+        val mediaFile = activity.viewModel.state.value.currentFile?.takeIf { it.path == filePath }
+        if (mediaFile == null) {
+            Toast.makeText(activity, R.string.toast_failed_to_prepare_file, Toast.LENGTH_SHORT).show()
+            return
+        }
+        Toast.makeText(activity, R.string.downloading_file, Toast.LENGTH_SHORT).show()
+        activity.lifecycleScope.launch {
+            try {
+                val preparedFile = activity.networkFileManager.prepareFileForRead(mediaFile)
+                if (activity.isFinishing || activity.isDestroyed) return@launch
+                val uri = FileProvider.getUriForFile(
+                    activity,
+                    "${activity.packageName}.fileprovider",
+                    preparedFile
+                )
+                val extension = mediaFile.name.substringAfterLast('.', "").lowercase()
+                    .ifBlank { preparedFile.extension.lowercase() }
+                launchExternalViewIntent(uri, mimeTypeForExtension(extension), grantReadPermission = true)
+            } catch (e: Exception) {
+                e.errorUnlessCancellation("Failed to prepare remote file for external player")
+                if (!activity.isFinishing && !activity.isDestroyed) {
+                    Toast.makeText(activity, R.string.toast_failed_to_prepare_file, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun launchExternalViewIntent(uri: Uri, mimeType: String, grantReadPermission: Boolean) {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mimeType)
+            if (grantReadPermission) {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+
+        if (intent.resolveActivity(activity.packageManager) != null) {
+            activity.startActivity(Intent.createChooser(intent, activity.getString(R.string.open_with)))
+        } else {
+            Toast.makeText(
+                activity,
+                activity.getString(R.string.no_app_to_handle_format),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -283,6 +338,7 @@ class PlayerShareManager(
             "ts" to "video/mp2t",
             "m2ts" to "video/mp2t",
             "m2t" to "video/mp2t",
+            "mts" to "video/mp2t",
             "mp3" to "audio/mpeg",
             "aac" to "audio/aac",
             "flac" to "audio/flac",

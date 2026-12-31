@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.browse.helpers
 
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.SystemFolderPolicy
 
 /**
  * Operations a browse row can offer. [SELECT] is the row's participation in multi-selection;
@@ -36,6 +37,10 @@ enum class BrowseItemOperation {
  * Everything else - selection, copy, move, rename, delete, manual reordering - applies to a folder
  * exactly as it applies to a file. Resource-level gates (writability, settings toggles) stay with
  * the caller; this policy answers only the item-type question.
+ *
+ * Windows system and hidden folders ([SystemFolderPolicy.isSystemFolder]) additionally refuse
+ * [BrowseItemOperation.MOVE], [BrowseItemOperation.RENAME], and [BrowseItemOperation.DELETE] so a
+ * single mistaken tap on a remote drive cannot damage the other computer.
  */
 object BrowseItemOperationPolicy {
 
@@ -48,8 +53,17 @@ object BrowseItemOperationPolicy {
         BrowseItemOperation.REORDER,
     )
 
-    fun supports(operation: BrowseItemOperation, file: MediaFile): Boolean =
-        if (file.isDirectory) operation in DIRECTORY_OPERATIONS else true
+    private val SYSTEM_DIRECTORY_OPERATIONS = setOf(
+        BrowseItemOperation.SELECT,
+        BrowseItemOperation.COPY,
+        BrowseItemOperation.REORDER,
+    )
+
+    fun supports(operation: BrowseItemOperation, file: MediaFile): Boolean = when {
+        !file.isDirectory -> true
+        SystemFolderPolicy.isSystemFolder(file) -> operation in SYSTEM_DIRECTORY_OPERATIONS
+        else -> operation in DIRECTORY_OPERATIONS
+    }
 
     fun isSelectable(file: MediaFile): Boolean = supports(BrowseItemOperation.SELECT, file)
 

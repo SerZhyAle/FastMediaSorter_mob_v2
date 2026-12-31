@@ -31,16 +31,14 @@
         <item name="android:windowExitAnimation">@anim/launcher_top_panel_exit</item>
     </style>
 
-    <!-- S1643: host window for the Start panel under the top taskbar placement. Floating so the panel
-         wraps its rows and can be pushed below the bar by y offset.
-         S2253: the window surface must be translucent, because the panel's backdrop opacity is the
-         launcher transparency setting applied to this window background. On an opaque surface an
-         alpha-reduced background blends against black rather than against the desktop, so every value
-         of the setting rendered the same solid plate. The dim is off for the same reason: it would put
-         a fixed veil over the desktop the setting exists to reveal. -->
+    <!-- S1643: host window for the Start panel under the top/side taskbar placement. Floating so the
+         panel wraps its rows and can be placed beside the button by x/y offset.
+         FMSAND-6110: keep the surface opaque on ?attr/colorSurface. On Android 11 PhoneWindow, setting
+         windowIsTranslucent with an opaque windowBackground left the surface opaque black, so fading
+         decorView.background alpha blended white into #3E3E3E and dropped light-theme row contrast to
+         ~1.2:1. Keeping it opaque also preserves >= 4.5:1 contrast over dark widgets and wallpapers. -->
     <style name="Theme.FastMediaSorter.Launcher.TopPanel" parent="Theme.FastMediaSorter">
         <item name="android:windowIsFloating">true</item>
-        <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>
         <item name="windowActionBar">false</item>
         <item name="android:backgroundDimEnabled">false</item>

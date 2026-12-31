@@ -1,11 +1,12 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
+import com.sza.fastmediasorter.data.local.db.streamIdentity
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamSourcesUseCase
+import com.sza.streams.catalog.StreamChannelIdentity
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -42,7 +43,7 @@ class MaterializeFavoritesUseCase @Inject constructor(
         val streamFavorites = favorites.count { it.kind == FavoritesEntity.KIND_STREAM }
         val catalogTitles: Map<String, String> =
             if (streamFavorites > 0) {
-                observeStreamSources().first().associate { StreamChannelIdentity.ofSource(it) to it.title }
+                observeStreamSources().first().associate { it.streamIdentity() to it.title }
             } else {
                 emptyMap()
             }

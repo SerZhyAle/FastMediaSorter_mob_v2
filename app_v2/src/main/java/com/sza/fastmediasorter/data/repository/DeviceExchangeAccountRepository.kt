@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.repository
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
@@ -64,10 +65,11 @@ class DeviceExchangeAccountRepository internal constructor(
     private val deviceQuestions: DeviceQuestionRepository,
     private val ioDispatcher: CoroutineDispatcher,
     private val liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
+    private val forgetCircle: suspend (String) -> Unit = {},
 ) {
 
     @Inject
-    @Suppress("LongParameterList") // Mirrors the internal constructor with a lazy Hilt router binding.
+    @Suppress("LongParameterList") // Mirrors the internal constructor with lazy Hilt bindings.
     constructor(
         client: DeviceExchangeAccountClient,
         store: DeviceExchangeAccountStore,
@@ -79,6 +81,7 @@ class DeviceExchangeAccountRepository internal constructor(
         deviceQuestions: DeviceQuestionRepository,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         liveControl: dagger.Lazy<ExchangeLiveControlRouter>,
+        circleStore: dagger.Lazy<DeviceExchangeCircleStore>,
     ) : this(
         client = client,
         store = store,
@@ -90,14 +93,18 @@ class DeviceExchangeAccountRepository internal constructor(
         deviceQuestions = deviceQuestions,
         ioDispatcher = ioDispatcher,
         liveControl = ExchangeLiveControlAccess { identity -> liveControl.get().lookup(identity) },
+        forgetCircle = { deviceId -> circleStore.get().forget(deviceId) },
     )
 
     private val directoryLocks = ConcurrentHashMap<String, Mutex>()
 
+    internal var nowMs: () -> Long = System::currentTimeMillis
+
     val entries: Flow<List<DeviceExchangeAccountEntry>> = store.entries
 
     /** The entry the device publishes and broadcasts through (item AC); null only while no entry may produce (DS). */
-    val outgoing: Flow<DeviceExchangeAccountEntry?> = store.entries.map { held -> held.firstOrNull { it.outgoing } }
+    val outgoing: Flow<DeviceExchangeAccountEntry?> =
+        store.entries.map { held -> held.firstOrNull { it.outgoing && it.isLive } }
 
     suspend fun outgoingEntry(): DeviceExchangeAccountEntry? = store.outgoing()
 
@@ -114,7 +121,7 @@ class DeviceExchangeAccountRepository internal constructor(
 
     /** The one entry the notes sync uses (DEVICE-EXCHANGE 1.13 item FK); null while the option is off everywhere. */
     fun notesEntry(): Flow<DeviceExchangeAccountEntry?> =
-        store.entries.map { held -> held.firstOrNull { it.syncNotes } }
+        store.entries.map { held -> held.firstOrNull { it.syncNotes && it.isLive } }
 
     /**
      * The entry used for direct sealed tickets (DEVICE-EXCHANGE 1.20 item GI); prefers the outgoing entry when
@@ -141,6 +148,7 @@ class DeviceExchangeAccountRepository internal constructor(
      * The entry is recorded only once a token was stored. [pin] is the leaf the user accepted, null to keep the
      * held one or to trust the platform.
      */
+    @Suppress("LongParameterList")
     suspend fun enroll(
         endpoint: ExchangeEndpoint,
         login: String,
@@ -148,7 +156,17 @@ class DeviceExchangeAccountRepository internal constructor(
         credential: DeviceExchangeCredential,
         enrollment: DeviceExchangeEnrollment,
         pinFromString: Boolean = false,
-    ): DeviceExchangeEnrollResult = admit(endpoint, login, pin, pinFromString, enrollment) { candidate, effective ->
+        fixedDeviceId: String? = null,
+        forceFreshIdentity: Boolean = false,
+    ): DeviceExchangeEnrollResult = admit(
+        endpoint = endpoint,
+        login = login,
+        pin = pin,
+        pinFromString = pinFromString,
+        enrollment = enrollment,
+        fixedDeviceId = fixedDeviceId,
+        forceFreshIdentity = forceFreshIdentity,
+    ) { candidate, effective ->
         client.enroll(candidate, credential, effective)
     }
 
@@ -168,63 +186,193 @@ class DeviceExchangeAccountRepository internal constructor(
         client.register(candidate, password, invitation, effective)
     }
 
+    @Suppress("LongParameterList")
     private suspend fun admit(
         endpoint: ExchangeEndpoint,
         login: String,
         pin: String?,
         pinFromString: Boolean,
         enrollment: DeviceExchangeEnrollment,
+        fixedDeviceId: String? = null,
+        forceFreshIdentity: Boolean = false,
         exchange: suspend (DeviceExchangeAccountEntry, DeviceExchangeEnrollment) -> DeviceExchangeEnrollResult,
     ): DeviceExchangeEnrollResult {
         require(DeviceExchangeAccountEntry.isValidLogin(login)) { "login breaks the contract rule" }
-        val fresh = DeviceExchangeAccountEntry(endpoint.host, endpoint.port, login, SftpShareId.generate(), pin)
+        val explicitDeviceId = fixedDeviceId?.trim()?.takeIf(String::isNotEmpty)
+        val fresh = DeviceExchangeAccountEntry(
+            endpoint.host,
+            endpoint.port,
+            login,
+            explicitDeviceId ?: SftpShareId.generate(),
+            pin,
+        )
         val held = store.entry(fresh.identity)
-        val heldPin = held?.pinnedCertificate
-        // Contract DEVICE-EXCHANGE item BN: a string pin never replaces a held entry's pin silently; only an
-        // explicit confirmation (pinFromString = false) replaces it. Without a held pin, a string pin is the
-        // first-contact trust anchor of section 5.5 and a mismatch is refused with no trust prompt.
-        val effectivePin = if (heldPin != null && pinFromString) heldPin else pin ?: heldPin
-        val stringAnchor = pinFromString && heldPin == null && pin != null
-        // DEVICE-EXCHANGE 1.44 section 68 item JA (DN-5): automatic or non-explicit re-enrollment keeps stored name.
-        val keepHeldName = held != null && !enrollment.explicitDeviceName && !held.deviceName.isNullOrBlank()
-        val effectiveDeviceName = held?.deviceName?.takeIf { keepHeldName && it.isNotBlank() } ?: enrollment.deviceName
+        val replaceHeldIdentity = held != null && (held.revoked || forceFreshIdentity)
+        val isNewOrReplacing = held == null || replaceHeldIdentity
+        if (isFixedIdCollision(explicitDeviceId, held, replaceHeldIdentity)) {
+            // DEVICE-EXCHANGE 1.60 item KB: never reuse a pre-generated key or switch deviceId on collision.
+            e2eKeys.forget(requireNotNull(explicitDeviceId))
+            return DeviceExchangeEnrollResult.Refused(DeviceExchangeEnvelope.REASON_ID_COLLISION)
+        }
+        val effectivePin = resolveEffectivePin(held, pin, pinFromString)
+        val effectiveDeviceName = resolveEnrollDeviceName(held, enrollment)
         val effectiveEnrollment = enrollment.copy(deviceName = effectiveDeviceName)
-        val candidate = held?.copy(
-            host = endpoint.host,
-            port = endpoint.port,
-            login = login,
-            pinnedCertificate = effectivePin,
-            pinnedKey = held.pinnedKey.takeIf { effectivePin == heldPin },
-        ) ?: fresh
-        var enrolled = candidate
-        Timber.d("Exchange enrollment: %s:%d login=%s heldEntry=%s", endpoint.host, endpoint.port, login, held != null)
-        var result = withContext(ioDispatcher) { exchange(candidate, effectiveEnrollment) }
-        if (held == null && result.isIdCollision()) {
-            Timber.d("Exchange enrollment: id-collision, retrying with a new deviceId")
-            e2eKeys.forget(candidate.deviceId)
-            enrolled = candidate.copy(deviceId = SftpShareId.generate())
-            result = withContext(ioDispatcher) { exchange(enrolled, effectiveEnrollment) }
+        val candidate = buildCandidateEntry(held, fresh, endpoint, login, effectivePin, replaceHeldIdentity)
+        val (enrolled, rawResult) = executeEnrollWithRetry(
+            candidate = candidate,
+            effectiveEnrollment = effectiveEnrollment,
+            retryAllowed = isNewOrReplacing && explicitDeviceId == null,
+            exchange = exchange,
+        )
+        if (isNewOrReplacing && rawResult !is DeviceExchangeEnrollResult.Enrolled) {
+            // A key lives as long as its deviceId (item DF); an id that never became an entry takes its key along.
+            e2eKeys.forget(enrolled.deviceId)
         }
-        // A key lives as long as its deviceId (item DF); an id that never became an entry takes its key along.
-        if (held == null && result !is DeviceExchangeEnrollResult.Enrolled) e2eKeys.forget(enrolled.deviceId)
-        if (stringAnchor && result is DeviceExchangeEnrollResult.CertificateChanged) {
-            result = DeviceExchangeEnrollResult.CertificateNotNamed(result.pinned, result.presented)
-        }
+        val stringAnchor = pinFromString && held?.pinnedCertificate == null && pin != null
+        val result = remapStringAnchorMismatch(rawResult, stringAnchor)
         if (result is DeviceExchangeEnrollResult.Enrolled) {
-            val pinCapable = DeviceExchangeEnrollment.CAPABILITY_PIN_V1 in enrollment.capabilities
-            store.put(
-                enrolled.copy(
-                    publicEndpoint = result.welcome.publicEndpoint,
-                    pinCapable = pinCapable,
-                    features = result.welcome.features,
-                    accountKind = result.welcome.accountKind,
-                    serverVersion = result.welcome.serverVersion,
-                    deviceName = effectiveDeviceName,
-                ).withAcceptedCertificate(result)
+            recordEnrolled(
+                endpoint = endpoint,
+                held = held,
+                enrolled = enrolled,
+                enrollment = enrollment,
+                effectiveDeviceName = effectiveDeviceName,
+                result = result,
+                replaceHeldIdentity = replaceHeldIdentity,
             )
         }
         Timber.d("Exchange enrollment finished: %s", result.javaClass.simpleName)
         return result
+    }
+
+    private suspend fun executeEnrollWithRetry(
+        candidate: DeviceExchangeAccountEntry,
+        effectiveEnrollment: DeviceExchangeEnrollment,
+        retryAllowed: Boolean,
+        exchange: suspend (DeviceExchangeAccountEntry, DeviceExchangeEnrollment) -> DeviceExchangeEnrollResult,
+    ): Pair<DeviceExchangeAccountEntry, DeviceExchangeEnrollResult> {
+        val first = withContext(ioDispatcher) { exchange(candidate, effectiveEnrollment) }
+        return if (retryAllowed && first.isIdCollision()) {
+            Timber.d("Exchange enrollment: id-collision, retrying with a new deviceId")
+            e2eKeys.forget(candidate.deviceId)
+            val retried = candidate.copy(deviceId = SftpShareId.generate())
+            retried to withContext(ioDispatcher) { exchange(retried, effectiveEnrollment) }
+        } else {
+            candidate to first
+        }
+    }
+
+    // DEVICE-EXCHANGE 1.44 section 68 item JA (DN-5): automatic or non-explicit re-enrollment keeps stored name.
+    private fun resolveEnrollDeviceName(
+        held: DeviceExchangeAccountEntry?,
+        enrollment: DeviceExchangeEnrollment,
+    ): String {
+        val heldName = held?.deviceName?.takeIf(String::isNotBlank)
+        return if (!enrollment.explicitDeviceName && heldName != null) heldName else enrollment.deviceName
+    }
+
+    @Suppress("LongParameterList")
+    private fun buildCandidateEntry(
+        held: DeviceExchangeAccountEntry?,
+        fresh: DeviceExchangeAccountEntry,
+        endpoint: ExchangeEndpoint,
+        login: String,
+        effectivePin: String?,
+        replaceHeldIdentity: Boolean,
+    ): DeviceExchangeAccountEntry {
+        val keptPinKey = held?.pinnedKey.takeIf { effectivePin == held?.pinnedCertificate }
+        return if (held != null && !replaceHeldIdentity) {
+            held.copy(
+                host = endpoint.host,
+                port = endpoint.port,
+                login = login,
+                pinnedCertificate = effectivePin,
+                pinnedKey = keptPinKey,
+            )
+        } else {
+            fresh.copy(
+                pinnedCertificate = effectivePin,
+                pinnedKey = keptPinKey,
+            )
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private suspend fun recordEnrolled(
+        endpoint: ExchangeEndpoint,
+        held: DeviceExchangeAccountEntry?,
+        enrolled: DeviceExchangeAccountEntry,
+        enrollment: DeviceExchangeEnrollment,
+        effectiveDeviceName: String,
+        result: DeviceExchangeEnrollResult.Enrolled,
+        replaceHeldIdentity: Boolean = false,
+    ) {
+        val pinCapable = DeviceExchangeEnrollment.CAPABILITY_PIN_V1 in enrollment.capabilities
+        val keepFlags = held != null && replaceHeldIdentity && !held.revoked
+        val finalEntry = enrolled.copy(
+            publicEndpoint = result.welcome.publicEndpoint,
+            pinCapable = pinCapable,
+            features = result.welcome.features,
+            accountKind = result.welcome.accountKind,
+            serverVersion = result.welcome.serverVersion,
+            deviceName = effectiveDeviceName,
+            lastAnsweredAtMs = nowMs(),
+            revoked = false,
+            outgoing = if (keepFlags) requireNotNull(held).outgoing else enrolled.outgoing,
+            autoAttach = if (keepFlags) requireNotNull(held).autoAttach else enrolled.autoAttach,
+            syncNotes = if (keepFlags) requireNotNull(held).syncNotes else enrolled.syncNotes,
+        ).withAcceptedCertificate(result)
+        val revokedOnSameServer = store.snapshot().filter {
+            it.identity != finalEntry.identity && it.sameServer(endpoint.host, endpoint.port) && it.revoked
+        }
+        if (held == null && revokedOnSameServer.isNotEmpty()) {
+            store.replace(revokedOnSameServer.first().identity, finalEntry)
+            revokedOnSameServer.drop(1).forEach { store.remove(it.identity) }
+        } else {
+            store.put(finalEntry)
+            revokedOnSameServer.forEach { store.remove(it.identity) }
+        }
+        if (held != null && replaceHeldIdentity && held.deviceId != finalEntry.deviceId) {
+            // Never forget tokens by identity here: enroll already wrote the new token under finalEntry.identity.
+            if (!held.revoked) {
+                try {
+                    withContext(ioDispatcher) { client.revokeDevice(finalEntry, held.deviceId) }
+                } catch (e: IOException) {
+                    Timber.i(e, "Best-effort revoke of retired deviceId skipped")
+                }
+            }
+            e2eKeys.forget(held.deviceId)
+            forgetCircle(held.deviceId)
+        }
+        if (revokedOnSameServer.isNotEmpty()) {
+            replaceRevokedWithLive(revokedOnSameServer, finalEntry)
+        }
+    }
+
+    /**
+     * Mints a fresh `(deviceId, e2eKey)` for an explicit re-join (`DEVICE-EXCHANGE` 1.63 item `KC`),
+     * enrolling via a pairing code issued by [entry] and best-effort revoking the stale prior own `deviceId`.
+     */
+    suspend fun rotateIdentityForRejoin(
+        entry: DeviceExchangeAccountEntry,
+        enrollment: DeviceExchangeEnrollment,
+    ): DeviceExchangeAccountEntry? {
+        val code = try {
+            issuePairingCode(entry)
+        } catch (e: IOException) {
+            Timber.i(e, "Could not issue pairing code to rotate identity for re-join")
+            return null
+        }
+        val result = enroll(
+            endpoint = ExchangeEndpoint(entry.host, entry.port),
+            login = entry.login,
+            pin = entry.pinnedCertificate,
+            credential = DeviceExchangeCredential.PairingCode(code.code),
+            enrollment = enrollment,
+            pinFromString = false,
+            forceFreshIdentity = true,
+        )
+        return if (result is DeviceExchangeEnrollResult.Enrolled) store.entry(entry.identity) else null
     }
 
     /**
@@ -260,21 +408,76 @@ class DeviceExchangeAccountRepository internal constructor(
         }
     }
 
+    /** Persists revocation for [entry], retires its token/key/circle state, and marks bound resources unavailable. */
+    suspend fun markEntryRevoked(entry: DeviceExchangeAccountEntry) {
+        tokens.forget(entry)
+        e2eKeys.forget(entry.deviceId)
+        forgetCircle(entry.deviceId)
+        store.markRevoked(entry.identity)
+        resourceDao.markExchangeAccountUnavailable(entry.identity)
+    }
+
+    /**
+     * Removes [revokedEntries] replaced by [liveEntry] on the same server, forgets their local secrets and circle
+     * state, and rebinds attached resources that match [liveEntry]'s directory. Unmatched resources stay marked
+     * unavailable.
+     */
+    suspend fun replaceRevokedWithLive(
+        revokedEntries: List<DeviceExchangeAccountEntry>,
+        liveEntry: DeviceExchangeAccountEntry,
+        preFetchedDirectory: DeviceExchangeDirectory? = null,
+    ) {
+        val targets = revokedEntries.filter { it.identity != liveEntry.identity }
+        if (targets.isEmpty()) return
+        val boundByOld = targets.associate { it.identity to resourceDao.getByExchangeAccount(it.identity) }
+        val needsDirectory = preFetchedDirectory == null && boundByOld.values.any { it.isNotEmpty() }
+        val directory = preFetchedDirectory ?: if (needsDirectory) {
+            try {
+                directory(liveEntry)
+            } catch (e: IOException) {
+                Timber.i(e, "Could not fetch live directory while rebinding revoked exchange resources")
+                null
+            }
+        } else {
+            null
+        }
+        for (old in targets) {
+            tokens.forget(old)
+            e2eKeys.forget(old.deviceId)
+            forgetCircle(old.deviceId)
+            store.remove(old.identity)
+            ExchangeAccountRebindHelper.rebindOrMarkUnavailable(
+                oldIdentity = old.identity,
+                newIdentity = liveEntry.identity,
+                boundResources = boundByOld[old.identity].orEmpty(),
+                newDirectory = directory,
+                pins = pins,
+                resourceDao = resourceDao,
+            )
+        }
+    }
+
     /**
      * Removes [entry] (item AB): revokes its own device when the server answers, then forgets the token and the
      * entry either way, without retrying in the background. Its attached resources stay and show as unavailable
      * until the same identity is added again.
      */
     suspend fun remove(entry: DeviceExchangeAccountEntry): DeviceExchangeRemoval {
-        val removal = try {
-            withContext(ioDispatcher) { client.revokeOwnDevice(entry) }
+        val removal = if (entry.revoked) {
             DeviceExchangeRemoval.REVOKED
-        } catch (e: IOException) {
-            Timber.i(e, "Exchange entry removed locally; its device was not revoked on the server")
-            DeviceExchangeRemoval.FORGOTTEN_LOCALLY
+        } else {
+            try {
+                withContext(ioDispatcher) { client.revokeOwnDevice(entry) }
+                DeviceExchangeRemoval.REVOKED
+            } catch (e: IOException) {
+                Timber.i(e, "Exchange entry removed locally; its device was not revoked on the server")
+                DeviceExchangeRemoval.FORGOTTEN_LOCALLY
+            }
         }
         tokens.forget(entry)
         e2eKeys.forget(entry.deviceId)
+        forgetCircle(entry.deviceId)
+        resourceDao.markExchangeAccountUnavailable(entry.identity)
         store.remove(entry.identity)
         revokeServerGrantsIfNoCommandAccount()
         return removal
@@ -304,6 +507,8 @@ class DeviceExchangeAccountRepository internal constructor(
             .forEach { resourceId -> pins.forget(ExchangeBinding(entry.identity, resourceId)) }
         tokens.forget(entry)
         e2eKeys.forget(entry.deviceId)
+        forgetCircle(entry.deviceId)
+        resourceDao.markExchangeAccountUnavailable(entry.identity)
         store.remove(entry.identity)
         revokeServerGrantsIfNoCommandAccount()
         // REMOTE-CONTROL rule 30: questions answered under the deleted account leave with it.
@@ -339,11 +544,13 @@ class DeviceExchangeAccountRepository internal constructor(
         withContext(ioDispatcher) {
             directoryLocks.computeIfAbsent(entry.identity) { Mutex() }.withLock {
                 val live = awaitLiveControlOrNull(entry.identity)
-                if (live != null) {
+                val delivered = if (live != null) {
                     listDirectoryOverLiveStream(entry, live)
                 } else {
                     client.listDirectory(entry)
                 }
+                store.recordAnswered(entry.identity, nowMs())
+                delivered
             }
         }
 
@@ -397,6 +604,9 @@ class DeviceExchangeAccountRepository internal constructor(
         store.update(entry.identity) { it.copy(autoAttach = enabled) }
     }
 
+    /** Records that [identity]'s server returned a valid response, throttled in [store]. */
+    suspend fun recordAnswered(identity: String) = store.recordAnswered(identity, nowMs())
+
     /**
      * Remembers what the latest `welcome` announced: the address [announcedEndpoint] offers, the features and
      * account kind that decide whether the entry takes part in the clipboard (22 item BV), and the server version
@@ -412,6 +622,7 @@ class DeviceExchangeAccountRepository internal constructor(
                 serverVersion = welcome.serverVersion,
             )
         }
+        store.recordAnswered(entry.identity, nowMs())
     }
 
     /** The announced address when it differs from the one [entry] connects to; the user decides (item AA). */
@@ -486,3 +697,24 @@ class DeviceExchangeAccountRepository internal constructor(
         )
     }
 }
+
+private fun resolveEffectivePin(held: DeviceExchangeAccountEntry?, pin: String?, pinFromString: Boolean): String? {
+    val heldPin = held?.pinnedCertificate
+    // Contract DEVICE-EXCHANGE item BN: a string pin never replaces a held entry's pin silently.
+    return if (heldPin != null && pinFromString) heldPin else pin ?: heldPin
+}
+
+private fun remapStringAnchorMismatch(
+    result: DeviceExchangeEnrollResult,
+    stringAnchor: Boolean,
+): DeviceExchangeEnrollResult = if (stringAnchor && result is DeviceExchangeEnrollResult.CertificateChanged) {
+    DeviceExchangeEnrollResult.CertificateNotNamed(result.pinned, result.presented)
+} else {
+    result
+}
+
+private fun isFixedIdCollision(
+    explicitDeviceId: String?,
+    held: DeviceExchangeAccountEntry?,
+    replaceHeldIdentity: Boolean,
+): Boolean = explicitDeviceId != null && held != null && !replaceHeldIdentity && held.deviceId != explicitDeviceId

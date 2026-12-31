@@ -85,6 +85,28 @@ class LauncherCellSeatingTest {
         assertEquals(emptyList<LauncherCell>(), LauncherCellSeating.reflowUnsectioned(listOf(clock), columns = 3))
     }
 
+    @Test
+    fun `seatUnsectioned reflows on narrow grids and restores originals when width returns`() {
+        val clock = cell(id = 1, row = 0, col = 0, spanW = 3).copy(spanH = 2)
+        val search = cell(id = 2, row = 0, col = 3, spanW = 2)
+        val weather = cell(id = 3, row = 1, col = 3, spanW = 2)
+        val header = cell(id = 4, row = 2, col = 0, spanW = 2, kind = LauncherCellKind.SECTION)
+        val original = listOf(clock, search, weather, header)
+
+        val at3 = LauncherCellSeating.seatUnsectioned(original, columns = 3)
+        val at4 = LauncherCellSeating.seatUnsectioned(original, columns = 4)
+        val backAt5 = LauncherCellSeating.seatUnsectioned(original, columns = 5)
+
+        assertEquals(2, at3.first { it.id == search.id }.rowIndex)
+        assertEquals(0, at3.first { it.id == search.id }.colIndex)
+        assertEquals(3, at3.first { it.id == weather.id }.rowIndex)
+        assertEquals(4, at3.first { it.id == header.id }.rowIndex)
+        assertEquals(2, at4.first { it.id == search.id }.rowIndex)
+        assertEquals(2, at4.first { it.id == weather.id }.rowIndex)
+        assertEquals(3, at4.first { it.id == header.id }.rowIndex)
+        assertEquals(original, backAt5)
+    }
+
     private fun cell(
         id: Long,
         row: Int,

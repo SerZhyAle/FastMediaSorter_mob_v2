@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Stream publisher module: shared URL, name, topic, language and country normalisers used by every other module.
 #>
@@ -122,7 +122,7 @@ $script:TopicRubricExact = @{
 
 # The closed rubric set the app's topic filter matches on. Each id is pinned as an identity entry, so a
 # rewrite of an already folded bank changes nothing (STREAM-BANK 2.4): without it 'Test' matched no rule
-# and every rewrite moved the Test rubric to General. Mirrors StreamTopicFolding.rubricIds in app_v2; the
+# and every rewrite moved the Test rubric to General. Mirrors StreamTopicFolding.rubricIds in streams-catalog; the
 # shared vector file app_v2/src/test/resources/stream-bank/topic-fold-v1.tsv holds both sides to it.
 $script:TopicRubricIds = @(
     'General', 'News', 'Pop', 'Religious', 'Kids', 'Oldies', 'Movies & Series', 'Country & Folk',

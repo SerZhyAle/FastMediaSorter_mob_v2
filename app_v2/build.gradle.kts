@@ -1,4 +1,11 @@
 import com.android.build.api.variant.BuildConfigField
+import com.sza.build.conventions.CodeRule
+import com.sza.build.conventions.PackageFamilyRule
+import com.sza.build.conventions.ReleaseSigning
+import com.sza.build.conventions.SigningLookupSpec
+import com.sza.build.conventions.StampPolicy
+import com.sza.build.conventions.VersionSource
+import com.sza.build.conventions.VersionStamp
 import groovy.json.JsonSlurper
 import java.io.FileInputStream
 import java.io.File
@@ -149,7 +156,7 @@ abstract class GenerateBuildStampTask : DefaultTask() {
     fun generate() {
         val target = outputDir.get().asFile
         target.mkdirs()
-        // Byte-compatible with stampedVersionName in gradle/build-version-stamp.gradle.kts and with
+        // Byte-compatible with com.sza.build.conventions.VersionStamp.versionName and with
         // Get-BuildVersionStamp in scripts/utils/build-version-stamp.ps1: Y.YM.MDDH.Hmm.
         val raw = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMddHHmm"))
         val digits = "${raw[0]}.${raw[1]}${raw[2]}.${raw[3]}${raw.substring(4, 6)}${raw[6]}" +
@@ -501,9 +508,11 @@ plugins {
     // S3371: SBOM producer for the dependency-admission contour. Task only - no runtime effect.
     alias(libs.plugins.cyclonedx)
     id("org.jetbrains.kotlin.plugin.compose")
+    // FMSAND-6058: shared version-stamping and release-signing guard convention plugin.
+    alias(libs.plugins.sza.android.conventions)
 }
 
-// S1873: the version has three sources, in this order.
+// S1873 / FMSAND-6058: the version has three sources via com.sza.build:android-conventions, in this order.
 //   1. -Pfms.version* passed on the command line. Always wins (ADR-2): the phone and the watch of
 //      one release are built by two invocations seconds apart and must agree byte for byte, which
 //      only an explicitly shared stamp can guarantee.
@@ -515,10 +524,70 @@ plugins {
 // Compile-only work never reaches source 2 and keeps the constant, so its incrementality and its
 // configuration-cache entry are untouched. Gate on the pair of constants:
 // scripts/quality/assert-module-version-parity.ps1.
-apply(from = rootProject.file("gradle/build-version-stamp.gradle.kts"))
-
 val defaultAppVersionCode = 260901214
 val defaultAppVersionName = "2.60.9012.140"
+
+// S0556: the Android XR artifact shares com.sza.fastmediasorter with the phone and the watch, and Play
+// refuses a versionCode that any artifact of the package already used. The phone and the watch split
+// the last digit of the 9-digit timestamp code (0..5 / 6..9), so no digit is left for a third form
+// factor; a constant offset of 10^9 moves every XR code into a range the 9-digit codes cannot reach
+// (they stay below 10^9 through year 99) while staying under Play's 2100000000 ceiling. It is an
+// offset, not a partition: one release stamps one timestamp, and the XR code is derived from it.
+val xrVersionCodeOffset = 1_000_000_000
+
+fun projectSecretsDir(): File {
+    val root = providers.environmentVariable("SZA_SECRETS_ROOT").orNull?.takeIf { it.isNotBlank() }
+        ?: File(System.getProperty("user.home"), ".sza/secrets").path
+    return File(root, "FastMediaSorter_mob_v2")
+}
+
+// Keep the existing 3-path lookup order while delegating parsing and validation to ReleaseSigning.
+val releaseKeystorePropertiesFile: File? =
+    ReleaseSigning.locate(
+        rootDir = projectSecretsDir(),
+        spec = SigningLookupSpec(
+            rootFileName = ReleaseSigning.DEFAULT_FILE_NAME,
+            allowRootFallback = true,
+        ),
+    ) ?: ReleaseSigning.locate(
+        rootDir = rootProject.projectDir,
+        spec = SigningLookupSpec(
+            rootFileName = ".secrets/keystore.properties",
+            allowRootFallback = true,
+        ),
+    ) ?: ReleaseSigning.locate(
+        rootDir = rootProject.projectDir,
+        spec = SigningLookupSpec(
+            rootFileName = ReleaseSigning.DEFAULT_FILE_NAME,
+            allowRootFallback = true,
+        ),
+    )
+val releaseSigning = releaseKeystorePropertiesFile?.let { file ->
+    ReleaseSigning.load(file, uploadPrefix = "").appSigning
+}
+val hasReleaseKeystore = releaseSigning != null
+// The CI R8 check builds an unsigned release with SKIP_SIGNING=true; without this the
+// missing keystore aborts configuration before R8 ever runs.
+val skipSigning = providers.environmentVariable("SKIP_SIGNING").orNull.equals("true", ignoreCase = true)
+
+val appVersionFamily = PackageFamilyRule(name = "app_v2", rule = CodeRule.TEN_MIN)
+val legacyVersionFamily = PackageFamilyRule(name = "legacy", rule = CodeRule.OLDER_DEVICE)
+val xrVersionFamily = PackageFamilyRule(name = "xr", rule = CodeRule.OFFSET_TEN_MIN, codeOffset = xrVersionCodeOffset)
+
+androidConventions {
+    family(appVersionFamily.name, appVersionFamily.rule)
+    pinVersionNameProperty = "fms.versionName"
+    pinVersionCodeProperty = "fms.versionCode"
+    stableVersionProperty = "fms.stableVersion"
+    sentinelInstant = VersionStamp.instantOfName(defaultAppVersionName)
+    signingLookup = SigningLookupSpec(
+        directoryEnvVar = "SZA_SECRETS_ROOT",
+        rootFileName = ReleaseSigning.DEFAULT_FILE_NAME,
+        allowRootFallback = true,
+    )
+    refuseUnsignedRelease = !skipSigning
+    signingResolvedOverride = { hasReleaseKeystore }
+}
 
 // S2585: single source for the unit-test task ceiling, shared with wear through gradle.properties so
 // the two modules cannot drift apart. Declared here rather than inside testOptions.unitTests.all
@@ -553,28 +622,24 @@ val unitTestTmpDir: File? =
         } else {
             null
         }
-val stampedAppVersionCode = extra.properties["fmsStampedAppVersionCode"] as Int?
-val stampedAppVersionName = extra.properties["fmsStampedVersionName"] as String?
-val overrideAppVersionCode = providers.gradleProperty("fms.versionCode").orNull?.let { raw ->
-    raw.toIntOrNull() ?: throw GradleException("Invalid -Pfms.versionCode value: '$raw'")
-}
-val overrideAppVersionName = providers.gradleProperty("fms.versionName").orNull
-// S3513 follow-up: true when this invocation packages an APK that carries the checked-in sentinel on
-// purpose; the debug variant then also ships build_stamp.txt for the version overlay (onVariants below).
-val sentinelPackagingBuild = (extra.properties["fmsSentinelPackagingBuild"] as Boolean?) == true
-val baseAppVersionCode = overrideAppVersionCode ?: stampedAppVersionCode ?: defaultAppVersionCode
-// S0556: the Android XR artifact shares com.sza.fastmediasorter with the phone and the watch, and Play
-// refuses a versionCode that any artifact of the package already used. The phone and the watch split
-// the last digit of the 9-digit timestamp code (0..5 / 6..9), so no digit is left for a third form
-// factor; a constant offset of 10^9 moves every XR code into a range the 9-digit codes cannot reach
-// (they stay below 10^9 through year 99) while staying under Play's 2100000000 ceiling. It is an
-// offset, not a partition: one release stamps one timestamp, and the XR code is derived from it.
-val xrVersionCodeOffset = 1_000_000_000
+// Resolve the phone version once and derive legacy/XR from the same instant so a pinned
+// 9-digit -Pfms.versionCode build never fails multi-family validation.
+val resolvedAppVersion = androidConventions.resolveVersion(project, appVersionFamily)
+val resolvedAppInstant = VersionStamp.instantOfName(resolvedAppVersion.name)
+val baseAppVersionCode = resolvedAppVersion.code
 // Google Play serves the highest versionCode a device can run. The older-device build shares the
 // listing with standard, so its code must stay below every phone code ever served: the phone code
-// without its last digit, eight digits against nine (PACKAGE-VERSIONING section 14). The divisor
-// lives with the other code maps in gradle/build-version-stamp.gradle.kts.
-val legacyVersionCode = baseAppVersionCode / (extra["fmsOlderDeviceVersionCodeDivisor"] as Int)
+// without its last digit, eight digits against nine (PACKAGE-VERSIONING section 14).
+val legacyVersionCode = VersionStamp.versionCode(legacyVersionFamily, resolvedAppInstant)
+val xrVersionCode = VersionStamp.versionCode(xrVersionFamily, resolvedAppInstant)
+val fmsStableVersionRequested =
+    providers.gradleProperty("fms.stableVersion").orNull.equals("true", ignoreCase = true)
+// S3513 follow-up: true when this invocation packages an APK that carries the checked-in sentinel on
+// purpose; the debug variant then also ships build_stamp.txt for the version overlay (onVariants below).
+val sentinelPackagingBuild =
+    resolvedAppVersion.source == VersionSource.SENTINEL &&
+        fmsStableVersionRequested &&
+        StampPolicy.packagingRequested(gradle.startParameter.taskNames)
 // S0630/S0671: the standard flavor now splits screen capture into two independent gates.
 // fms.screenCapture controls the Play-shippable MediaProjection capture suite (consent activity,
 // capture service, notification, post-processing). fms.edgeGestureOverlay controls only the
@@ -612,39 +677,9 @@ val isXrNativeBuildRequested = providers.gradleProperty("fms.xrNative").orNull?.
     t.contains("nolegal") || t.contains("vr") || t.contains("xr")
 }
 
-fun projectSecretsDir(): File {
-    val root = System.getenv("SZA_SECRETS_ROOT")?.takeIf { it.isNotBlank() }
-        ?: File(System.getProperty("user.home"), ".sza/secrets").path
-    return File(root, "FastMediaSorter_mob_v2")
-}
-
-fun findRootSecretFile(vararg relativePaths: String): File? =
-    relativePaths
-        .asSequence()
-        .flatMap { rel ->
-            val fileName = File(rel).name
-            sequenceOf(File(projectSecretsDir(), fileName), rootProject.file(rel))
-        }
-        .firstOrNull(File::exists)
-
-fun resolveSiblingPath(baseFile: File, rawPath: String): File {
-    val direct = File(rawPath)
-    return if (direct.isAbsolute) direct else File(baseFile.parentFile, rawPath).normalize()
-}
-
 android {
-    val releaseKeystorePropertiesFile = findRootSecretFile(".secrets/keystore.properties", "keystore.properties")
-    val hasReleaseKeystore = releaseKeystorePropertiesFile != null
     val debugKeystorePropertiesFile = rootProject.file("debug.keystore.properties")
     val hasCustomDebugKeystore = debugKeystorePropertiesFile.exists()
-    val requestedTasks = gradle.startParameter.taskNames
-    // The CI R8 check builds an unsigned release with SKIP_SIGNING=true; without this the
-    // missing keystore aborts configuration before R8 ever runs.
-    val skipSigning = System.getenv("SKIP_SIGNING").equals("true", ignoreCase = true)
-    val requiresReleaseSigning = !skipSigning && requestedTasks.any {
-        val t = it.lowercase()
-        t.contains("release") && (t.contains("bundle") || t.contains("sign") || t.contains("assemble"))
-    }
 
     namespace = "com.sza.fastmediasorter"
     // S2884: compileSdk 37 - the API level AGP 9.2 tops out at, lifting the minCompileSdk=37
@@ -669,8 +704,8 @@ android {
         // versionName format: Y.YM.MDDH.Hmm (e.g., 2.62.0501.151 for 2026/02/05 01:51)
         // versionCode format: YYMMDDHHm (e.g., 260205015 for 2026/02/05 01:51)
         // Note: YYMMDDHHmm overflows Int32, using first digit of minutes only
-        versionCode = overrideAppVersionCode ?: stampedAppVersionCode ?: defaultAppVersionCode
-        versionName = overrideAppVersionName ?: stampedAppVersionName ?: defaultAppVersionName
+        versionCode = baseAppVersionCode
+        versionName = resolvedAppVersion.name
 
         // S3741: @HiltAndroidTest classes need HiltTestApplication, every other device test needs the
         // real @HiltAndroidApp application, and one instrumentation process holds one Application.
@@ -1125,7 +1160,7 @@ android {
             manifestPlaceholders["ossNoticesPayload"] = "@raw/oss_notices_xr"
             // S0232 policy: no applicationIdSuffix - one package identity across phone, watch and XR.
             versionNameSuffix = "-XR"
-            versionCode = baseAppVersionCode + xrVersionCodeOffset
+            versionCode = xrVersionCode
             // Every shipping Android XR headset is arm64; the OpenXR loader AAR ships arm64 only.
             // x86_64 would be a slice with no OpenXR native, so it is left out for the same reason vr
             // leaves it out - see the vr block above for why the filter must stay conditional.
@@ -1597,7 +1632,7 @@ android {
             // test JVM; Gradle does not propagate -D system properties to test workers by default.
             all {
                 // S1244: the test worker is a SEPARATE process. It inherits neither
-                // org.gradle.jvmargs (-Xmx6g, the daemon) nor kotlin.daemon.jvm.options (-Xmx4g,
+                // org.gradle.jvmargs (the daemon) nor kotlin.daemon.jvmargs (
                 // the compile daemon) - with nothing set here it ran on Gradle's 512 MB default.
                 // ~200 Robolectric classes in one 512 MB JVM exhausted the heap around
                 // `data.remote.ftp.*`, killing the worker; Gradle still printed a normal-looking
@@ -1748,20 +1783,11 @@ android {
         }
 
         create("release") {
-            val keystorePropertiesFile = releaseKeystorePropertiesFile
-            if (keystorePropertiesFile != null) {
-                val keystoreProperties = Properties()
-                FileInputStream(keystorePropertiesFile).use { inputStream ->
-                    keystoreProperties.load(inputStream)
-                }
-
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = resolveSiblingPath(
-                    keystorePropertiesFile,
-                    keystoreProperties["storeFile"] as String
-                )
-                storePassword = keystoreProperties["storePassword"] as String
+            releaseSigning?.let { key ->
+                keyAlias = key.keyAlias
+                keyPassword = key.keyPassword
+                storeFile = key.storeFile
+                storePassword = key.storePassword
             }
         }
     }
@@ -1815,15 +1841,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (hasReleaseKeystore) {
+            if (releaseSigning != null) {
                 signingConfig = signingConfigs.getByName("release")
-            } else if (requiresReleaseSigning) {
-                throw GradleException(
-                    "Release signing is requested, but keystore.properties is missing in " +
-                    "${projectSecretsDir().path} (SZA_SECRETS_ROOT; legacy .secrets/keystore.properties " +
-                    "or root keystore.properties is still accepted as a fallback). " +
-                    "Create keystore.properties with keyAlias/keyPassword/storeFile/storePassword and ensure storeFile exists."
-                )
             }
         }
         create("staging") {
@@ -1887,7 +1906,6 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/DEPENDENCIES"
-            excludes += "/META-INF/sza-core.properties" // every core-* jar carries one under this name
             // S3041: MINA SSHD's client file-system providers; the embedded server uses none of them.
             excludes += "META-INF/services/java.nio.file.spi.FileSystemProvider"
             excludes += "/META-INF/LICENSE"
@@ -2817,6 +2835,14 @@ dependencies {
     implementation(libs.sza.core.model)
     implementation(libs.sza.core.exchange)
     implementation(libs.sza.core.exchange.android)
+    // FMSAND-6057: pure-JVM DIAGNOSTIC-REPORT 0.17 writer, redactor, and archive builder
+    // (ANDROID-CORE-ENGINE rules 18 and 20; zero permissions, API 23 safe).
+    implementation(libs.sza.core.diagnostics)
+    // FMSAND-6059: the stream catalog, playlist and retry rules both modules read; network, storage and
+    // playback stay in the app.
+    implementation(libs.sza.streams.catalog)
+    // FMSAND-6061: the SOS cadence and siren samples; playback, volume and torch stay in the app.
+    implementation(libs.sza.sos.signal)
     
     // Network - SFTP (JSch for Android - better KEX support than SSHJ)
     implementation(libs.jsch)

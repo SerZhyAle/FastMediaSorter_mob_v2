@@ -1,5 +1,54 @@
 pluginManagement {
+    // FMSAND-6058: verify SHA-256 pins for vendored com.sza.build:android-conventions before plugin resolution.
+    val conventionsMavenDir = settingsDir.resolve("gradle/maven-repo")
+    val conventionsPinFile = settingsDir.resolve("gradle/android-conventions.sha256")
+    if (!conventionsPinFile.isFile) {
+        throw org.gradle.api.GradleException(
+            "Missing SHA-256 pin file: ${conventionsPinFile.path}",
+        )
+    }
+    val pinLines = conventionsPinFile.readLines(Charsets.UTF_8)
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+    if (pinLines.isEmpty()) {
+        throw org.gradle.api.GradleException(
+            "SHA-256 pin file is empty: ${conventionsPinFile.path}",
+        )
+    }
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+    for (line in pinLines) {
+        val parts = line.split(Regex("\\s+"), limit = 2)
+        if (parts.size != 2 || !parts[0].matches(Regex("^[0-9a-fA-F]{64}$"))) {
+            throw org.gradle.api.GradleException(
+                "Malformed line in ${conventionsPinFile.path}: $line",
+            )
+        }
+        val expectedHash = parts[0].lowercase()
+        val relPath = parts[1]
+        val artifactFile = conventionsMavenDir.resolve(relPath)
+        if (!artifactFile.isFile) {
+            throw org.gradle.api.GradleException(
+                "Missing pinned artifact for android-conventions: $relPath",
+            )
+        }
+        digest.reset()
+        val actualHash = digest.digest(artifactFile.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        if (actualHash != expectedHash) {
+            throw org.gradle.api.GradleException(
+                "SHA-256 mismatch for $relPath (expected $expectedHash, actual $actualHash)",
+            )
+        }
+    }
     repositories {
+        maven {
+            name = "szaAndroidConventionsLocal"
+            url = uri(conventionsMavenDir)
+            content {
+                includeGroup("com.sza.build")
+                includeGroup("com.sza.build.android-conventions")
+            }
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -23,16 +72,67 @@ plugins {
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // FMSAND-6057: verify SHA-256 pins for vendored com.sza.core:core-diagnostics before resolution.
+    val coreDiagnosticsMavenDir = settingsDir.resolve("gradle/maven-repo")
+    val coreDiagnosticsPinFile = settingsDir.resolve("gradle/core-diagnostics.sha256")
+    if (!coreDiagnosticsPinFile.isFile) {
+        throw org.gradle.api.GradleException(
+            "Missing SHA-256 pin file: ${coreDiagnosticsPinFile.path}",
+        )
+    }
+    val diagPinLines = coreDiagnosticsPinFile.readLines(Charsets.UTF_8)
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+    if (diagPinLines.isEmpty()) {
+        throw org.gradle.api.GradleException(
+            "SHA-256 pin file is empty: ${coreDiagnosticsPinFile.path}",
+        )
+    }
+    val diagDigest = java.security.MessageDigest.getInstance("SHA-256")
+    for (line in diagPinLines) {
+        val parts = line.split(Regex("\\s+"), limit = 2)
+        if (parts.size != 2 || !parts[0].matches(Regex("^[0-9a-fA-F]{64}$"))) {
+            throw org.gradle.api.GradleException(
+                "Malformed line in ${coreDiagnosticsPinFile.path}: $line",
+            )
+        }
+        val expectedHash = parts[0].lowercase()
+        val relPath = parts[1]
+        val artifactFile = coreDiagnosticsMavenDir.resolve(relPath)
+        if (!artifactFile.isFile) {
+            throw org.gradle.api.GradleException(
+                "Missing pinned artifact for core-diagnostics: $relPath",
+            )
+        }
+        diagDigest.reset()
+        val actualHash = diagDigest.digest(artifactFile.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        if (actualHash != expectedHash) {
+            throw org.gradle.api.GradleException(
+                "SHA-256 mismatch for $relPath (expected $expectedHash, actual $actualHash)",
+            )
+        }
+    }
     val szaCoreMavenDir = providers.gradleProperty("SZA_ANDROID_CORE_MAVEN_DIR")
         .orElse(providers.environmentVariable("SZA_ANDROID_CORE_MAVEN_DIR"))
         .orElse("P:/ANDROID/sza-android-core/maven-repo")
         .get()
     repositories {
         maven {
+            name = "szaVendoredCoreDiagnosticsLocal"
+            url = uri(coreDiagnosticsMavenDir)
+            content {
+                includeModule("com.sza.core", "core-diagnostics")
+            }
+        }
+        maven {
             name = "szaAndroidCoreLocal"
             url = uri(szaCoreMavenDir)
             content {
                 includeGroup("com.sza.core")
+                includeGroup("com.sza.streams")
+                includeGroup("com.sza.sos")
+                includeGroup("com.sza.ui")
             }
         }
         google()
@@ -71,7 +171,7 @@ if (useSzaCoreLocal) {
         if (releaseTasks.isNotEmpty()) {
             throw GradleException(
                 "Release packaging tasks (${releaseTasks.joinToString()}) refuse -PszaCoreLocal=true. " +
-                    "Remove -PszaCoreLocal=true and consume pinned com.sza.core artifacts from Maven " +
+                    "Remove -PszaCoreLocal=true and consume pinned com.sza artifacts from Maven " +
                     "(ANDROID-CORE-ENGINE rule 19).",
             )
         }
@@ -87,6 +187,11 @@ if (useSzaCoreLocal) {
             substitute(module("com.sza.core:core-model")).using(project(":core-model"))
             substitute(module("com.sza.core:core-exchange")).using(project(":core-exchange"))
             substitute(module("com.sza.core:core-exchange-android")).using(project(":core-exchange-android"))
+            substitute(module("com.sza.core:core-diagnostics")).using(project(":core-diagnostics"))
+            substitute(module("com.sza.streams:streams-catalog")).using(project(":streams-catalog"))
+            substitute(module("com.sza.sos:sos-signal")).using(project(":sos-signal"))
+            substitute(module("com.sza.ui:wear-kit-core")).using(project(":wear-kit-core"))
+            substitute(module("com.sza.ui:wear-kit-backdrop")).using(project(":wear-kit-backdrop"))
         }
     }
 }

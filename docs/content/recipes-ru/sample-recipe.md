@@ -8,7 +8,6 @@ ticket: S2946
 availability_note: Все редакции, кроме Photos; фоновое воспроизведение недоступно в Lite
 recipe_number: "01"
 canonical_url: documentation/sample-recipe-ru.html
-noindex: true
 ingredients:
   - "Fast Media Sorter & Organizer в любой [редакции](term:edition), кроме Photos."
   - "Выданное разрешение на доступ к аудиофайлам для чтения музыки на устройстве."

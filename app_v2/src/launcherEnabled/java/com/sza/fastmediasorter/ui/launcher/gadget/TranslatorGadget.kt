@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.dialog.TranslationSettingsDialog
 import com.sza.fastmediasorter.ui.player.helpers.TextTranslationFacade
 import com.sza.fastmediasorter.ui.player.helpers.TextTranslationFacadeFactory
+import com.sza.fastmediasorter.ui.player.helpers.TranslationLanguageCatalog
 import com.sza.fastmediasorter.ui.player.helpers.TranslationManager
 import com.sza.fastmediasorter.util.showBoundToHost
 import dagger.Lazy
@@ -28,6 +29,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -109,6 +111,25 @@ enum class TranslatorState {
  * then succeeds still carries it - and ranking it first captioned a visible translation with "the pack is
  * still downloading". The translation is a fact on screen; the flags predict that there is none yet.
  */
+private const val AUTO_LANG_CODE = "auto"
+
+/** Formats a translator language code as a localized display name for the gadget header. */
+internal fun formatTranslatorLanguageName(
+    code: String,
+    autoDetectLabel: String,
+    displayLocale: Locale = Locale.getDefault(),
+): String = if (code.equals(AUTO_LANG_CODE, ignoreCase = true)) {
+    autoDetectLabel
+} else {
+    TranslationLanguageCatalog.findLanguage(code, displayLocale)?.localizedName
+        ?.takeIf { it.isNotBlank() }
+        ?: Locale.forLanguageTag(code)
+            .getDisplayLanguage(displayLocale)
+            .takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }
+            ?.replaceFirstChar { it.titlecase(displayLocale) }
+        ?: code.uppercase(Locale.ROOT)
+}
+
 fun decideTranslatorState(
     input: String,
     translated: String?,
@@ -219,10 +240,12 @@ private class TranslatorGadgetView(
         }
 
     private fun showPair(source: String, target: String) {
+        val autoLabel = context.getString(R.string.language_auto_detect)
+        val displayLocale = Locale.getDefault()
         binding.gadgetTranslatorDirection.text = context.getString(
             R.string.launcher_translator_direction,
-            source,
-            target,
+            formatTranslatorLanguageName(source, autoLabel, displayLocale),
+            formatTranslatorLanguageName(target, autoLabel, displayLocale),
         )
     }
 

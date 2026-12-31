@@ -108,16 +108,32 @@ internal object RemoteCommandLogText {
         context: Context,
         entry: RemoteCommandLogEntry,
         knownNames: Map<String, String> = emptyMap(),
+        unknownDeviceFallback: String? = null,
     ): String {
         val time = AdapterFileInfoFormatter.formatTimestamp(context, entry.timeMillis)
         val outcome = context.getString(outcomeRes(entry.status, entry.reason))
-        val rawName = entry.controllerName?.takeIf { it.isNotBlank() } ?: knownNames[entry.deviceId] ?: entry.deviceId
+        val rawName = resolveDeviceName(entry, knownNames, unknownDeviceFallback)
         val deviceName = BidiFormatter.getInstance().unicodeWrap(rawName)
         if (!entry.verified) {
             return context.getString(R.string.external_control_log_sealed_line, time, deviceName, outcome)
         }
         val verb = summary(context, entry.verb, context.getString(R.string.remote_control_log_verb_unknown))
         return context.getString(R.string.external_control_log_line, time, deviceName, verb, outcome)
+    }
+
+    private fun resolveDeviceName(
+        entry: RemoteCommandLogEntry,
+        knownNames: Map<String, String>,
+        unknownDeviceFallback: String?,
+    ): String {
+        val fallback = unknownDeviceFallback?.takeIf { it.isNotBlank() }
+        val explicit = entry.controllerName?.trim()?.takeIf { name ->
+            name.isNotEmpty() && (fallback == null || name != entry.deviceId)
+        }
+        val mapped = knownNames[entry.deviceId]?.trim()?.takeIf { name ->
+            name.isNotEmpty() && (fallback == null || name != entry.deviceId)
+        }
+        return explicit ?: mapped ?: fallback ?: entry.deviceId
     }
 
     fun summary(context: Context, verb: String?, fallback: String): String =

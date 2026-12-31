@@ -69,6 +69,7 @@ class NoOpDriveCircleCarrier @Inject constructor() : DriveCircleCarrier {
         deviceId: String,
         entries: List<CrossDevicePacketEntry>,
         serverNowMs: Long,
+        directory: List<SftpRendezvousDevice>,
     ): Result<DriveCircleSecretBatchOutcome> = unavailable()
 
     private fun <T> unavailable(): Result<T> = Result.failure(UnsupportedOperationException(UNAVAILABLE_MESSAGE))

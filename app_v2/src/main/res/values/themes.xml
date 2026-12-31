@@ -31,7 +31,7 @@
         <item name="launcherStartRowGroup4">@color/launcher_start_row_group4</item>
         <!-- S2539: launcher desktop foregrounds following the theme. -->
         <item name="launcherDesktopText">@color/black</item>
-        <item name="launcherDesktopTextSecondary">#FF655E6A</item>
+        <item name="launcherDesktopTextSecondary">#FF49454F</item>
         <item name="colorOnSurfaceVariant">#FF655E6A</item>
         <item name="android:textColorSecondary">#FF655E6A</item>
         <item name="colorOutline">#FF6F6875</item>
@@ -267,6 +267,12 @@
     </style>
 
     <style name="Theme.FastMediaSorter" parent="Theme.FastMediaSorter.Base" />
+
+    <!-- Pre-Android-12 cold-start preview window: shows logo and app name instead of black. -->
+    <style name="Theme.FastMediaSorter.Launcher" parent="Theme.FastMediaSorter">
+        <item name="android:windowDisablePreview">false</item>
+        <item name="android:windowBackground">@drawable/bg_splash_window</item>
+    </style>
 
     <style name="Theme.FastMediaSorter.FullScreen" parent="Theme.FastMediaSorter">
         <item name="windowActionBar">false</item>

@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.ui.launcher.helpers
 
+import android.annotation.SuppressLint
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.children
@@ -21,33 +23,89 @@ class LauncherScrollThumbManager(
     private val lifecycleOwner: LifecycleOwner,
     private val scrollView: NestedScrollView,
     private val thumb: LauncherScrollThumbView,
+    private val cellSizePx: () -> Int = { 0 },
+    private val isSnapEnabled: () -> Boolean = { false },
 ) : DefaultLifecycleObserver {
 
     private val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> syncThumb() }
 
     private val controlOrigin = IntArray(2)
 
+    private var isPointerDown = false
+
+    private val snapRunnable = Runnable { snapToNearestRow() }
+
     /** Wire the two together and keep them wired until the host is destroyed. */
+    @SuppressLint("ClickableViewAccessibility")
     fun attach() {
         scrollView.setOnScrollChangeListener(
-            NestedScrollView.OnScrollChangeListener { _, _, _, _, _ -> syncThumb() }
+            NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
+                syncThumb()
+                if (isSnapEnabled() && !isPointerDown) {
+                    scheduleRowSnap()
+                }
+            },
         )
+        scrollView.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN,
+                MotionEvent.ACTION_MOVE -> {
+                    isPointerDown = true
+                    scrollView.removeCallbacks(snapRunnable)
+                }
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_CANCEL -> {
+                    isPointerDown = false
+                    if (isSnapEnabled()) {
+                        scheduleRowSnap()
+                    }
+                }
+            }
+            false
+        }
         // Shortcuts are added and removed at run time, so the content height changes without a scroll.
         scrollView.addOnLayoutChangeListener(layoutListener)
         contentView()?.addOnLayoutChangeListener(layoutListener)
-        thumb.onScrollRequested = { offset -> scrollView.scrollTo(0, offset) }
+        thumb.onScrollRequested = { offset ->
+            scrollView.scrollTo(0, offset)
+            if (isSnapEnabled() && !isPointerDown) {
+                scheduleRowSnap()
+            }
+        }
         thumb.yieldsTouchAt = { rawX, rawY -> isOverCellControl(rawX.toInt(), rawY.toInt()) }
         lifecycleOwner.lifecycle.addObserver(this)
         syncThumb()
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
+        scrollView.removeCallbacks(snapRunnable)
         scrollView.setOnScrollChangeListener(null as NestedScrollView.OnScrollChangeListener?)
+        scrollView.setOnTouchListener(null)
         scrollView.removeOnLayoutChangeListener(layoutListener)
         contentView()?.removeOnLayoutChangeListener(layoutListener)
         thumb.onScrollRequested = null
         thumb.yieldsTouchAt = null
         owner.lifecycle.removeObserver(this)
+    }
+
+    private fun scheduleRowSnap() {
+        scrollView.removeCallbacks(snapRunnable)
+        scrollView.postDelayed(snapRunnable, SNAP_SETTLE_DELAY_MS)
+    }
+
+    private fun snapToNearestRow() {
+        if (!isSnapEnabled() || isPointerDown) return
+        val content = contentView() ?: return
+        val viewportHeight = (scrollView.height - scrollView.paddingTop - scrollView.paddingBottom).coerceAtLeast(0)
+        val maxScrollY = (content.height - viewportHeight).coerceAtLeast(0)
+        val targetY = LauncherDesktopGeometryManager.snapScrollYToRow(
+            scrollY = scrollView.scrollY,
+            cellSizePx = cellSizePx(),
+            maxScrollY = maxScrollY,
+        )
+        if (targetY != scrollView.scrollY) {
+            scrollView.smoothScrollTo(0, targetY)
+        }
     }
 
     private fun contentView(): View? = scrollView.getChildAt(0)
@@ -74,6 +132,7 @@ class LauncherScrollThumbManager(
     }
 
     private companion object {
+        const val SNAP_SETTLE_DELAY_MS = 120L
         val CELL_CONTROL_IDS = intArrayOf(R.id.cellRemoveBadge, R.id.resizeHandle, R.id.sectionActionsButton)
     }
 

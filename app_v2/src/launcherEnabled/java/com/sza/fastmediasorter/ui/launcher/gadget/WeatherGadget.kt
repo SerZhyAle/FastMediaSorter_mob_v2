@@ -142,6 +142,7 @@ private class WeatherGadgetView(
 
     private fun showSnapshot(snapshot: WeatherSnapshot, stale: Boolean) {
         binding.gadgetWeatherIcon.setImageResource(iconFor(snapshot.condition, snapshot.isDay))
+        binding.gadgetWeatherIcon.setPadding(0, 0, 0, 0)
         binding.gadgetWeatherIcon.alpha = FULL_ICON_ALPHA
         binding.gadgetWeatherIcon.isVisible = true
         binding.gadgetWeatherCaption.isVisible = false
@@ -166,14 +167,22 @@ private class WeatherGadgetView(
         val hasReading = binding.gadgetWeatherTemperature.text.isNotEmpty()
         binding.gadgetWeatherTemperature.isVisible = hasReading
         binding.gadgetWeatherPlace.isVisible = hasReading
-        // S5320: show a soft placeholder weather icon and center caption + prompt when unconfigured.
+        // Show a location pin when unconfigured and hide the icon on outage so no fake forecast appears.
         if (!hasReading) {
-            binding.gadgetWeatherIcon.setImageResource(R.drawable.ic_weather_partly_cloudy)
-            binding.gadgetWeatherIcon.alpha = UNCONFIGURED_ICON_ALPHA
+            if (location == null) {
+                val padPx = resources.getDimensionPixelSize(R.dimen.margin_medium)
+                binding.gadgetWeatherIcon.setImageResource(R.drawable.ic_location)
+                binding.gadgetWeatherIcon.setPadding(padPx, padPx, padPx, padPx)
+                binding.gadgetWeatherIcon.alpha = UNCONFIGURED_ICON_ALPHA
+                binding.gadgetWeatherIcon.isVisible = true
+            } else {
+                binding.gadgetWeatherIcon.isVisible = false
+            }
         } else {
+            binding.gadgetWeatherIcon.setPadding(0, 0, 0, 0)
             binding.gadgetWeatherIcon.alpha = FULL_ICON_ALPHA
+            binding.gadgetWeatherIcon.isVisible = true
         }
-        binding.gadgetWeatherIcon.isVisible = true
         binding.gadgetWeatherCaption.isVisible = !hasReading
     }
 
@@ -212,7 +221,7 @@ private class WeatherGadgetView(
     private companion object {
         val REFRESH_INTERVAL_MS = TimeUnit.MINUTES.toMillis(20)
         const val FULL_ICON_ALPHA = 1.0f
-        const val UNCONFIGURED_ICON_ALPHA = 0.65f
+        const val UNCONFIGURED_ICON_ALPHA = 0.55f
         const val TEMPERATURE_FORMAT = "%.0f"
         const val CELSIUS_SUFFIX = "°"
         const val FAHRENHEIT_SUFFIX = "°F"

@@ -11,8 +11,13 @@ import com.sza.core.exchange.circle.CircleCrypto
 import com.sza.core.exchange.circle.CircleIdentity
 import com.sza.core.exchange.circle.CircleMembershipState
 import com.sza.core.exchange.circle.CircleMode
+import com.sza.core.exchange.circle.CircleStep
+import com.sza.core.exchange.circle.SecretBoxResult
+import com.sza.core.exchange.directory.DeviceExchangeDeviceRecord
 import com.sza.core.exchange.directory.DeviceExchangeRecordCodec
 import com.sza.core.exchange.e2e.E2eBytes
+import com.sza.core.exchange.e2e.E2eDeviceKey
+import com.sza.core.exchange.e2e.E2eSelf
 import com.sza.core.exchange.security.KeyCipher
 import com.sza.fastmediasorter.wear.data.wear.WearCircleAutoJoinRequest
 import io.mockk.coEvery
@@ -78,6 +83,121 @@ class WearExchangeCircleStoreAndMigrationTest {
             store.forget(WATCH_ID)
             assertNull(store.existing(WATCH_ID))
         }
+
+    @Test
+    fun `keystore circle store persists previousIdentity and resolves equal-epoch tie-break after reload`() =
+        runTest {
+            val prefs = InMemorySharedPreferences()
+            val cipher = AesGcmTestCipher()
+            val writer = KeystoreWearExchangeCircleStore(prefs, cipher, Dispatchers.Unconfined)
+            val watchKey = E2eDeviceKey.generate()
+            val removerKey = E2eDeviceKey.generate()
+            val targetAKey = E2eDeviceKey.generate()
+            val targetBKey = E2eDeviceKey.generate()
+            val watchSelf = E2eSelf(WATCH_ID, watchKey)
+            val removerSelf = E2eSelf(REMOVER_ID, removerKey)
+            val scope = CircleCrypto.serverScope("ex.example:44022", "owner")
+            val epoch1 = CircleIdentity(
+                circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { (it + 11).toByte() }),
+                secret = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + 21).toByte() },
+                epoch = 1L,
+            )
+
+            val watchInitial = CircleMembershipState.strict().link(
+                epoch1,
+                mapOf(TARGET_A_ID to targetAKey.kem, TARGET_B_ID to targetBKey.kem),
+            )
+            val watchDir = listOf(
+                circlePeerRecord(WATCH_ID, watchKey, epoch1, scope),
+                circlePeerRecord(TARGET_A_ID, targetAKey, epoch1, scope),
+                circlePeerRecord(TARGET_B_ID, targetBKey, epoch1, scope),
+            )
+            val watchRotated = watchInitial.remove(TARGET_A_ID, watchDir, scope, watchSelf, "box-w1", NOW_MS)
+                .filterIsInstance<CircleStep.Commit>()
+                .single()
+                .state
+            assertTrue(writer.save(WATCH_ID, watchRotated))
+
+            val rawPrefs = prefs.all.values.joinToString("\n")
+            assertFalse(rawPrefs.contains(E2eBytes.b64url(epoch1.secret)))
+            assertFalse(rawPrefs.contains(E2eBytes.b64url(checkNotNull(watchRotated.identity).secret)))
+
+            // Simulate process restart with a fresh store instance over the same preferences.
+            val reloaded = KeystoreWearExchangeCircleStore(prefs, cipher, Dispatchers.Unconfined)
+            val restored = checkNotNull(reloaded.existing(WATCH_ID))
+            assertEquals(1L, restored.previousIdentity?.epoch)
+            assertArrayEquals(epoch1.secret, restored.previousIdentity?.secret)
+
+            // Unpinned remover concurrently rotates 1 -> 2 with prevProof signed under epoch 1.
+            val removerInitial = CircleMembershipState.strict().link(
+                epoch1,
+                mapOf(WATCH_ID to watchKey.kem, TARGET_B_ID to targetBKey.kem),
+            )
+            val removerDir = listOf(
+                circlePeerRecord(REMOVER_ID, removerKey, epoch1, scope),
+                circlePeerRecord(WATCH_ID, watchKey, epoch1, scope),
+                circlePeerRecord(TARGET_B_ID, targetBKey, epoch1, scope),
+            )
+            val removerBox = removerInitial.remove(TARGET_B_ID, removerDir, scope, removerSelf, "box-r1", NOW_MS)
+                .filterIsInstance<CircleStep.Send>()
+                .first { it.frame.type == "circle-box-put" }
+                .frame.members.getAsJsonObject("box")
+
+            val result = restored.receive("box-r1", 2L, removerBox, emptyList(), scope, watchSelf)
+            assertTrue(
+                "Expected Adopted or KeptCurrent, got ${result::class.simpleName}",
+                result is SecretBoxResult.Adopted || result is SecretBoxResult.KeptCurrent,
+            )
+
+            // Legacy v1 JSON without previousIdentity must still decode with previousIdentity = null.
+            val legacyJson = JsonObject().apply {
+                addProperty("v", 1)
+                addProperty("mode", CircleMode.PERSONAL.name)
+                addProperty("circleId", epoch1.circleId)
+                addProperty("circleSecret", E2eBytes.b64url(epoch1.secret))
+                addProperty("epoch", 1L)
+                add("trusted", JsonObject())
+                add("removedDeviceIds", JsonArray())
+                add("epochRemovals", JsonArray())
+                add("rejectedBoxIds", JsonArray())
+            }.toString()
+            val sealed = cipher.encrypt(legacyJson.toByteArray(Charsets.UTF_8))
+            val key = prefs.all.keys.single()
+            val legacyPrefs = InMemorySharedPreferences()
+            val encodedLegacy = E2eBytes.b64url(sealed.iv) + ":" + E2eBytes.b64url(sealed.ciphertext)
+            legacyPrefs.edit().putString(key, encodedLegacy).commit()
+            val legacyStore = KeystoreWearExchangeCircleStore(legacyPrefs, cipher, Dispatchers.Unconfined)
+            val legacyRestored = checkNotNull(legacyStore.existing(WATCH_ID))
+            assertEquals(CircleMode.PERSONAL, legacyRestored.mode)
+            assertNull(legacyRestored.previousIdentity)
+        }
+
+    private fun circlePeerRecord(
+        deviceId: String,
+        key: E2eDeviceKey,
+        identity: CircleIdentity,
+        scope: ByteArray,
+    ): DeviceExchangeDeviceRecord = DeviceExchangeDeviceRecord(
+        deviceId = deviceId,
+        deviceName = deviceId,
+        product = "fms-android",
+        productVersion = null,
+        platform = "android",
+        roles = emptyList(),
+        presence = "online",
+        updatedAtMs = NOW_MS,
+        writtenAtMs = NOW_MS,
+        ttlSeconds = 60L,
+        receiver = null,
+        offlineReason = null,
+        capabilities = listOf(
+            DeviceExchangeDeviceRecord.CAPABILITY_E2E_V1,
+            DeviceExchangeDeviceRecord.CAPABILITY_CIRCLE_V1,
+        ),
+        e2eKem = key.kem,
+        lastSeenMs = NOW_MS,
+        circle = CircleCrypto.record(identity, scope, deviceId, key.publicKey),
+    )
 
     @Test
     fun `startup migration is idempotent, keeps STRICT on existing installs, and preserves PERSONAL state`() =
@@ -225,6 +345,76 @@ class WearExchangeCircleStoreAndMigrationTest {
             assertFalse(coordinator.publishForStream(memberEntry, oldServerStream, force = true))
             coVerify(exactly = 1) { streams.send(memberEntry.identity, any()) }
         }
+
+    @Test
+    fun `behind PERSONAL watch auto-sends auto-join request on higher-epoch directory peer`() = runTest {
+        val memberEntry = WearExchangeEntry(
+            host = "ex.example",
+            port = 44022,
+            login = "owner",
+            deviceId = WATCH_ID,
+            pinnedCertificate = null,
+            features = listOf(WearExchangeEntry.FEATURE_SEALED, WearExchangeEntry.FEATURE_CIRCLE),
+            accountKind = "member",
+        )
+        val entryStore = mockk<WearExchangeEntryStore> {
+            coEvery { all() } returns listOf(memberEntry)
+            every { entries } returns MutableStateFlow(listOf(memberEntry))
+        }
+        val e2eStore = FakeWearExchangeE2eStore().apply { keyFor(WATCH_ID) }
+        val circleStore = KeystoreWearExchangeCircleStore(
+            InMemorySharedPreferences(),
+            AesGcmTestCipher(),
+            Dispatchers.Unconfined,
+        )
+        val identity = CircleIdentity(
+            circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { 2 }),
+            secret = ByteArray(CircleCrypto.SECRET_LENGTH) { 4 },
+            epoch = 5L,
+        )
+        circleStore.save(memberEntry.deviceId, CircleMembershipState.strict().link(identity, emptyMap()))
+        val sentRequests = mutableListOf<WearCircleAutoJoinRequest>()
+        val sender = object : WearCircleAutoJoinSender {
+            override suspend fun sendAutoJoinRequest(request: WearCircleAutoJoinRequest): Boolean {
+                sentRequests += request
+                return true
+            }
+        }
+        val streams = mockk<WearExchangeControlStreams>(relaxed = true) {
+            every { live } returns MutableStateFlow(emptyMap())
+        }
+        val coordinator = WearExchangeCircleCoordinator(
+            entryStore = entryStore,
+            e2eStore = e2eStore,
+            circleStore = circleStore,
+            streams = streams,
+            visibility = WearAppVisibility(),
+            autoJoinSender = sender,
+        )
+        val aheadDirJson = """
+            {
+              "revision": 2,
+              "devices": [
+                {
+                  "deviceId": "AHEADPHONE00000000001",
+                  "deviceName": "Phone",
+                  "presence": "online",
+                  "capabilities": ["e2e-v1", "circle-v1"],
+                  "circle": { "v": 1, "id": "${identity.circleId}", "epoch": 6, "tag": "ahead-tag" }
+                }
+              ],
+              "broadcasts": []
+            }
+        """.trimIndent()
+        val dirEnvelope = WearExchangeEnvelope(
+            WearExchangeEnvelope.TYPE_DIRECTORY,
+            com.google.gson.JsonParser.parseString(aheadDirJson).asJsonObject,
+        )
+        coordinator.recordDirectorySnapshot(memberEntry.identity, WearExchangeDirectoryState.of(dirEnvelope))
+        assertTrue(coordinator.triggerAutoJoinIfBehind(memberEntry.identity))
+        assertEquals(1, sentRequests.size)
+        assertEquals(memberEntry.deviceId, sentRequests.single().watchDeviceId)
+    }
 
     @Test
     fun `directory state parses circle-v1 capability and circle record`() {
@@ -385,6 +575,10 @@ class WearExchangeCircleStoreAndMigrationTest {
 
     private companion object {
         const val WATCH_ID = "WATCHDEVICEID000000001"
+        const val REMOVER_ID = "REMOVERDEVICEID0000001"
+        const val TARGET_A_ID = "TARGETADEVICEID0000001"
+        const val TARGET_B_ID = "TARGETBDEVICEID0000001"
+        const val NOW_MS = 1_750_000_000_000L
         const val AES_KEY_BYTES = 32
         const val GCM_IV_BYTES = 12
         const val GCM_TAG_BITS = 128

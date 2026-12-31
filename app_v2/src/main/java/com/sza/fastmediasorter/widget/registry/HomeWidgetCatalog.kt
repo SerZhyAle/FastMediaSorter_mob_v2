@@ -276,7 +276,7 @@ class HomeWidgetCatalog @Inject constructor(
             gadgetSpanH = 1,
             labelRes = R.string.widget_broadcast_label,
             iconRes = R.drawable.ic_live_broadcast,
-            descriptionRes = R.string.widget_broadcast_label,
+            descriptionRes = R.string.widget_broadcast_description,
             settingGate = { it.enableBroadcasting },
         ),
         HomeWidgetEntry(

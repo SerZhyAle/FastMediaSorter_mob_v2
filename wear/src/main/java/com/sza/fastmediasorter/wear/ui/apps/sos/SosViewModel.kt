@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.wear.di.ApplicationScope
 import com.sza.fastmediasorter.wear.domain.model.SosMode
-import com.sza.fastmediasorter.wear.domain.model.SosMorseCadence
 import com.sza.fastmediasorter.wear.domain.sos.SosSyncBus
 import com.sza.fastmediasorter.wear.domain.usecase.SendSosCommandToPhoneUseCase
+import com.sza.sos.signal.SosMorseCadence
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +71,7 @@ class SosViewModel @Inject constructor(
      */
     fun start(mode: SosMode, echoToPhone: Boolean = true) {
         syncBus.consumeStart()
+        Timber.d("FMSAND-6061: watch signal start on sos-signal library")
         runningMode.value = mode
         if (mode.engagesSound) soundGenerator.start(appContext) else soundGenerator.stop(appContext)
         if (mode.engagesLight) startCadence() else stopCadence()

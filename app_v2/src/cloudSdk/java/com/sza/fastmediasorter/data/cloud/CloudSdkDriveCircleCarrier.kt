@@ -10,8 +10,10 @@ import com.sza.core.exchange.circle.CircleMembershipState
 import com.sza.core.exchange.circle.CircleMode
 import com.sza.core.exchange.circle.SecretBoxResult
 import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
+import com.sza.core.exchange.directory.DeviceExchangeDeviceRecord
 import com.sza.core.exchange.e2e.E2eSelf
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.remote.exchange.CircleDirectoryHealing
 import com.sza.fastmediasorter.data.remote.exchange.CircleMembershipManager
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
@@ -158,18 +160,46 @@ class CloudSdkDriveCircleCarrier @Inject constructor(
             )
     }.onFailure { it.rethrowIfCancellation() }
 
+    /**
+     * Applies Rule 2 strict-`localEpoch` tag-verified healing (`DEVICE-EXCHANGE` 1.63 item `KD`) and pins
+     * newly verified Drive circle members into [circleStore].
+     */
+    suspend fun refreshDirectoryMembers(
+        deviceId: String,
+        directory: List<SftpRendezvousDevice>,
+        pinnedTrustKeys: Map<String, String> = emptyMap(),
+    ): Boolean {
+        val current = circleStore.state(deviceId)
+        val pending = circleStore.pendingEvictionDeviceIds(deviceId)
+        val scope = CircleCrypto.driveScope()
+        val healed = CircleDirectoryHealing.healRemovedPeers(
+            state = current,
+            directory = directory,
+            scopeBytes = scope,
+            selfDeviceId = deviceId,
+            pendingEvictionDeviceIds = pending,
+            pinnedTrustKeys = pinnedTrustKeys,
+        )
+        val refreshed = healed.state.refresh(
+            directory.map(CircleMembershipManager::toCoreDeviceRecord),
+            scope,
+            deviceId,
+        )
+        val changed = refreshed.trusted != current.trusted || refreshed.removedDeviceIds != current.removedDeviceIds
+        return changed && circleStore.save(deviceId, refreshed)
+    }
+
     override suspend fun processSecretBoxes(
         deviceId: String,
         entries: List<CrossDevicePacketEntry>,
         serverNowMs: Long,
+        directory: List<SftpRendezvousDevice>,
     ): Result<DriveCircleSecretBatchOutcome> = runCatching {
         val self = requireSelf(deviceId)
+        val coreDirectory = directory.map(CircleMembershipManager::toCoreDeviceRecord)
+        val scope = CircleCrypto.driveScope()
         var state = circleStore.state(deviceId)
-        var adoptedCount = 0
-        var keptCurrentCount = 0
-        var rejectedCount = 0
-        val deletedIds = mutableListOf<String>()
-
+        val counters = SecretBoxCounters()
         val candidates = sortSecretEntries(
             entries.filter { entry ->
                 entry.manifest.payloadKind == CrossDevicePayloadKind.CIRCLE_SECRET_BOX &&
@@ -178,52 +208,113 @@ class CloudSdkDriveCircleCarrier @Inject constructor(
             },
         )
         for (candidate in candidates) {
-            val epoch = candidate.epoch
-            val box = candidate.box
-            if (epoch == null || box == null || candidate.boxHash == null) {
-                rejectedCount++
-                Timber.w(
-                    "Drive circle secret box rejected (malformed): id=%s",
-                    CircleMembershipManager.hashLogId(candidate.entry.packetId),
-                )
-                continue
-            }
-            when (val result = state.receive(candidate.entry.packetId, epoch, box, self)) {
-                is SecretBoxResult.Adopted -> {
-                    state = result.state
-                    check(circleStore.save(deviceId, state)) { "failed to persist adopted Drive circle state" }
-                    adoptedCount++
-                    if (repository.deletePacket(candidate.entry).isSuccess) {
-                        deletedIds += candidate.entry.packetId
-                    }
-                }
-                is SecretBoxResult.KeptCurrent -> {
-                    state = result.state
-                    keptCurrentCount++
-                    if (repository.deletePacket(candidate.entry).isSuccess) {
-                        deletedIds += candidate.entry.packetId
-                    }
-                }
-                is SecretBoxResult.Rejected -> {
-                    state = result.state
-                    circleStore.save(deviceId, state)
-                    rejectedCount++
-                    Timber.w(
-                        "Drive circle secret box rejected: id=%s reason=%s",
-                        CircleMembershipManager.hashLogId(candidate.entry.packetId),
-                        result.reason.name,
-                    )
-                }
-            }
+            state = applyOneSecretBox(deviceId, self, candidate, state, coreDirectory, scope, counters)
         }
         DriveCircleSecretBatchOutcome(
             state = state,
-            adoptedCount = adoptedCount,
-            keptCurrentCount = keptCurrentCount,
-            rejectedCount = rejectedCount,
-            deletedPacketIds = deletedIds,
+            adoptedCount = counters.adoptedCount,
+            keptCurrentCount = counters.keptCurrentCount,
+            rejectedCount = counters.rejectedCount,
+            deletedPacketIds = counters.deletedIds,
         )
     }.onFailure { it.rethrowIfCancellation() }
+
+    private class SecretBoxCounters(
+        var adoptedCount: Int = 0,
+        var keptCurrentCount: Int = 0,
+        var rejectedCount: Int = 0,
+        val deletedIds: MutableList<String> = mutableListOf(),
+    )
+
+    private suspend fun applyOneSecretBox(
+        deviceId: String,
+        self: E2eSelf,
+        candidate: ScoredEntry,
+        currentState: CircleMembershipState,
+        coreDirectory: List<DeviceExchangeDeviceRecord>,
+        scope: ByteArray,
+        counters: SecretBoxCounters,
+    ): CircleMembershipState {
+        val epoch = candidate.epoch
+        val box = candidate.box
+        if (epoch == null || box == null || candidate.boxHash == null) {
+            counters.rejectedCount++
+            Timber.w(
+                "Drive circle secret box rejected (malformed): id=%s",
+                CircleMembershipManager.hashLogId(candidate.entry.packetId),
+            )
+            return currentState
+        }
+        val result = currentState.receive(
+            candidate.entry.packetId,
+            epoch,
+            box,
+            coreDirectory,
+            scope,
+            self,
+        )
+        return when (result) {
+            is SecretBoxResult.Adopted -> {
+                check(circleStore.save(deviceId, result.state)) { "failed to persist adopted Drive circle state" }
+                if (result.followUpRemovals.isNotEmpty()) {
+                    val pending = circleStore.pendingEvictionDeviceIds(deviceId) + result.followUpRemovals
+                    circleStore.savePendingEvictionDeviceIds(deviceId, pending)
+                }
+                counters.adoptedCount++
+                deleteQuietly(candidate.entry, counters)
+                result.state
+            }
+            is SecretBoxResult.KeptCurrent -> {
+                persistIfTrustedChanged(deviceId, currentState, result.state)
+                counters.keptCurrentCount++
+                deleteQuietly(candidate.entry, counters)
+                result.state
+            }
+            is SecretBoxResult.Rejected -> {
+                counters.rejectedCount++
+                Timber.w(
+                    "Drive circle secret box rejected: id=%s reason=%s",
+                    CircleMembershipManager.hashLogId(candidate.entry.packetId),
+                    result.reason.name,
+                )
+                // Keep SENDER_NOT_MEMBER out of rejectedBoxIds so the box retries after member refresh.
+                if (result.reason != SecretBoxResult.Reason.SENDER_NOT_MEMBER) {
+                    circleStore.save(deviceId, result.state)
+                    result.state
+                } else {
+                    persistIfTrustedChanged(deviceId, currentState, result.state)
+                    currentState
+                }
+            }
+            // Undecidable yet: keep the packet pending and preserve any newly refreshed trusted pins.
+            is SecretBoxResult.RetryAfterRefresh -> {
+                persistIfTrustedChanged(deviceId, currentState, result.state)
+                counters.rejectedCount++
+                Timber.w(
+                    "Drive circle secret box left pending: id=%s reason=%s",
+                    CircleMembershipManager.hashLogId(candidate.entry.packetId),
+                    result.reason.name,
+                )
+                result.state
+            }
+        }
+    }
+
+    private suspend fun persistIfTrustedChanged(
+        deviceId: String,
+        previous: CircleMembershipState,
+        updated: CircleMembershipState,
+    ) {
+        if (updated.trusted != previous.trusted) {
+            circleStore.save(deviceId, updated)
+        }
+    }
+
+    private suspend fun deleteQuietly(entry: CrossDevicePacketEntry, counters: SecretBoxCounters) {
+        if (repository.deletePacket(entry).isSuccess) {
+            counters.deletedIds += entry.packetId
+        }
+    }
 
     private suspend fun buildAndPublish(
         build: () -> CrossDevicePacketManifest,

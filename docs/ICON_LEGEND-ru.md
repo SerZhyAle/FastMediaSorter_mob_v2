@@ -110,7 +110,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Интерфейс и команды плеера |
 | <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Удалённые ресурсы |
 | <img src="icons/svg/ic_delete.svg" alt="ic_delete" width="24" height="24"> | Удаление файлов, корзина |
-| <img src="icons/svg/ic_schedule.svg" alt="ic_schedule" width="24" height="24"> | Запланированные операции по расписанию |
+| <img src="icons/svg/ic_schedule.svg" alt="ic_schedule" width="24" height="24"> | Запланированные операции |
 | <img src="icons/svg/ic_gesture.svg" alt="ic_gesture" width="24" height="24"> | Жесты с краёв экрана |
 | <img src="icons/svg/ic_display.svg" alt="ic_display" width="24" height="24"> | Запись видео с экрана |
 | <img src="icons/svg/ic_share.svg" alt="ic_share" width="24" height="24"> | Команды отправить файл в.. |
@@ -218,8 +218,8 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Сверхинтеллектуальная буферизация трансляций |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для сохранения кадров |
 | <img src="icons/svg/ic_resource_cloud.svg" alt="ic_resource_cloud" width="24" height="24"> | Облачные хранилища |
-| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Компьютер в интернете (S)FTP |
-| <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Локальная сеть (SMB) |
+| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Компьютер в интернете |
+| <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Локальная сеть |
 | <img src="icons/svg/ic_picture_in_picture.svg" alt="ic_picture_in_picture" width="24" height="24"> | Включить картинку в картинке |
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Поддержка аудио |
 | <img src="icons/svg/ic_gif.svg" alt="ic_gif" width="24" height="24"> | Поддержка GIF анимации |
@@ -252,11 +252,11 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_draw_overlay.svg" alt="ic_draw_overlay" width="24" height="24"> | Рисование |
 | <img src="icons/svg/ic_edit.svg" alt="ic_edit" width="24" height="24"> | Редактировать |
 | <img src="icons/svg/ic_edit.svg" alt="ic_edit" width="24" height="24"> | Редактировать текст файла |
-| <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Настройки книги |
+| <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Оформление книги |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Поиск по всем главам |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки текста |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки перевода и OCR |
 | <img src="icons/svg/ic_star_outline.svg" alt="ic_star_outline" width="24" height="24"> | Избранное |
-| <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | Сетка миниатюр |
+| <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | Сетка файлов |
 | <img src="icons/svg/ic_view_list.svg" alt="ic_view_list" width="24" height="24"> | Список файлов |
 | <img src="icons/svg/ic_go_to_page.svg" alt="ic_go_to_page" width="24" height="24"> | Перейти к файлу |
 | <img src="icons/svg/ic_skip_previous.svg" alt="ic_skip_previous" width="24" height="24"> | Предыдущий кадр недоступен: декодер не поддерживает шаг назад. |
@@ -265,18 +265,18 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Поиск в Google Lens |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Поиск в Google Lens |
 | <img src="icons/svg/ic_help_outline.svg" alt="ic_help_outline" width="24" height="24"> | Справка |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки текста |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки перевода и OCR |
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | Информация о файле |
 | <img src="icons/svg/ic_lyrics.svg" alt="ic_lyrics" width="24" height="24"> | Текст песни |
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Извлечь текст |
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Извлечь текст |
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Извлечь текст |
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Извлечь текст |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки текста |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки перевода и OCR |
 | <img src="icons/svg/ic_open_in_browse.svg" alt="ic_open_in_browse" width="24" height="24"> | Открыть в новом окне |
 | <img src="icons/svg/ic_night_mode.svg" alt="ic_night_mode" width="24" height="24"> | Ночной режим |
 | <img src="icons/svg/ic_view_list.svg" alt="ic_view_list" width="24" height="24"> | Режим прокрутки |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки текста |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки перевода и OCR |
 | <img src="icons/svg/ic_view_list.svg" alt="ic_view_list" width="24" height="24"> | Миниатюры страниц |
 | <img src="icons/svg/ic_print.svg" alt="ic_print" width="24" height="24"> | Печать |
 | <img src="icons/svg/ic_random_nav.svg" alt="ic_random_nav" width="24" height="24"> | Случайный переход |
@@ -297,7 +297,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_sleep_timer.svg" alt="ic_sleep_timer" width="24" height="24"> | Таймер сна |
 | <img src="icons/svg/ic_slideshow.svg" alt="ic_slideshow" width="24" height="24"> | Слайд-шоу |
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | Информация о канале |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки текста |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки перевода и OCR |
 | <img src="icons/svg/ic_zoom_in.svg" alt="ic_zoom_in" width="24" height="24"> | Увеличить |
 | <img src="icons/svg/ic_zoom_out.svg" alt="ic_zoom_out" width="24" height="24"> | Уменьшить |
 | <img src="icons/svg/ic_document.svg" alt="ic_document" width="24" height="24"> | Переключить Markdown |

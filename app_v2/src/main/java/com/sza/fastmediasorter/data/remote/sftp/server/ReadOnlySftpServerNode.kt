@@ -46,6 +46,13 @@ class ReadOnlySftpServerNode(
         return delegate.moveTo(targetDelegate)?.let(::wrapChild)
     }
 
+    override fun setLastModified(lastModifiedMillis: Long): Boolean {
+        if (readOnly) {
+            throw AccessDeniedException(name, null, READ_ONLY_REASON)
+        }
+        return delegate.setLastModified(lastModifiedMillis)
+    }
+
     override fun openChannel(mode: SftpServerNode.ChannelMode): SeekableByteChannel {
         if (readOnly && mode != SftpServerNode.ChannelMode.READ) {
             throw AccessDeniedException(name, null, READ_ONLY_REASON)

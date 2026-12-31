@@ -7,6 +7,10 @@
     "category": "entity-editor",
     "reason": "Configures one scheduled copy/move job, not a standing app-wide preference."
   },
+  "dialog_filter": {
+    "category": "session-scoped",
+    "reason": "Configures the browse file filter (date, media types, size, and showSystemFolders) for the current resource, not a standing app-wide preference in AppSettings."
+  },
   "dialog_filter_resource": {
     "category": "entity-editor",
     "reason": "Configures the sort/filter for the current browse session, not a persisted app-wide preference."

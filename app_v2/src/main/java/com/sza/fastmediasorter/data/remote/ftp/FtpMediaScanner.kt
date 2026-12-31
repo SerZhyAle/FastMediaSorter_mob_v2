@@ -20,6 +20,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.IOException
@@ -38,6 +40,9 @@ class FtpMediaScanner @Inject constructor(
 ) : MediaScanner {
 
     private val listingCache = CloudListingPageCache()
+
+    // FtpClient owns a single sharedClient connection, so lazy counts must serialize connect/disconnect.
+    private val countMutex = Mutex()
 
     override suspend fun scanFolder(
         path: String,
@@ -387,20 +392,14 @@ class FtpMediaScanner @Inject constructor(
 
             // List files with metadata (non-recursive)
             val resourceKey = "ftp://${connectionInfo.host}:${connectionInfo.port}"
-            // Child counts reuse this connection: a login per subdirectory made a wide folder pay
-            // one full FTP handshake per entry.
-            val (filesResult, childCounts) = try {
-                val listed = ConnectionThrottleManager.withThrottle(
+            val filesResult = try {
+                ConnectionThrottleManager.withThrottle(
                     protocol = ConnectionThrottleManager.ProtocolLimits.FTP,
                     resourceKey = resourceKey,
                     highPriority = false
                 ) {
                     ftpClient.listFilesWithMetadata(connectionInfo.remotePath, recursive = false)
                 }
-                val counts = listed.getOrNull()?.let { entries ->
-                    countChildren(entries, connectionInfo.remotePath, showHiddenFiles, resourceKey)
-                }.orEmpty()
-                listed to counts
             } finally {
                 withContext(NonCancellable) { ftpClient.disconnect() }
             }
@@ -424,7 +423,6 @@ class FtpMediaScanner @Inject constructor(
                         return@mapNotNull null
                     }
 
-                    val childCount = childCounts[fileName] ?: 0
                     val fullPath = buildFullFtpPath(connectionInfo, fileName)
                     val safeFields = MediaFileIntegrity.sanitize(
                         name = fileName,
@@ -440,7 +438,7 @@ class FtpMediaScanner @Inject constructor(
                         createdDate = ftpFile.timestamp?.timeInMillis ?: 0L,
                         type = safeFields.type, // Placeholder for directories
                         isDirectory = true,
-                        childCount = childCount,
+                        childCount = null,
                         metadataState = safeFields.metadataState
                     )
                 } else {
@@ -569,28 +567,50 @@ class FtpMediaScanner @Inject constructor(
         return fullPath
     }
 
-    /** Child counts of the subdirectories the listing will show, keyed by name, on the open connection. */
-    private suspend fun countChildren(
-        entries: List<org.apache.commons.net.ftp.FTPFile>,
-        remotePath: String,
-        showHiddenFiles: Boolean,
-        resourceKey: String
-    ): Map<String, Int> = entries
-        .filter { entry ->
-            entry.isDirectory && (showHiddenFiles || !entry.name.startsWith(".")) &&
-                !TrashFolderContract.matchesTrashSegment(entry.name)
+    override suspend fun countDirectoryChildren(
+        path: String,
+        credentialsId: String?,
+        showHiddenFiles: Boolean
+    ): Int? = withContext(Dispatchers.IO) {
+        if (!PermissionHelper.hasLocalNetworkPermission(context)) {
+            return@withContext null
         }
-        .associate { entry ->
-            val childPath = if (remotePath.isEmpty()) entry.name else "$remotePath/${entry.name}"
-            val result = ConnectionThrottleManager.withThrottle(
-                protocol = ConnectionThrottleManager.ProtocolLimits.FTP,
-                resourceKey = resourceKey,
-                highPriority = false
-            ) {
-                ftpClient.listFilesWithMetadata(childPath, recursive = false)
+        try {
+            val connectionInfo = parseFtpPath(path, credentialsId) ?: return@withContext null
+            val resourceKey = "ftp://${connectionInfo.host}:${connectionInfo.port}"
+            countMutex.withLock {
+                val connectResult = ftpClient.connect(
+                    host = connectionInfo.host,
+                    port = connectionInfo.port,
+                    username = connectionInfo.username,
+                    password = connectionInfo.password
+                )
+                if (connectResult.isFailure) {
+                    Timber.w("FTP countDirectoryChildren failed to connect for %s", path)
+                    return@withLock null
+                }
+                val result = try {
+                    ConnectionThrottleManager.withThrottle(
+                        protocol = ConnectionThrottleManager.ProtocolLimits.FTP,
+                        resourceKey = resourceKey,
+                        highPriority = false
+                    ) {
+                        ftpClient.listFilesWithMetadata(connectionInfo.remotePath, recursive = false)
+                    }
+                } finally {
+                    withContext(NonCancellable) { ftpClient.disconnect() }
+                }
+                result.getOrNull()?.count { entry ->
+                    (showHiddenFiles || !entry.name.startsWith(".")) &&
+                        !(entry.isDirectory && TrashFolderContract.matchesTrashSegment(entry.name))
+                }
             }
-            entry.name to (result.getOrNull()?.size ?: 0)
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.w(e, "FTP countDirectoryChildren error for %s", path)
+            null
         }
+    }
 
     /**
      * Pages after the first are sliced from one full listing instead of each re-walking the folder

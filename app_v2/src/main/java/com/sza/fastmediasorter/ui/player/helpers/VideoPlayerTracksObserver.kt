@@ -45,7 +45,9 @@ internal class VideoPlayerTracksObserver(
             }
         }
         val path = manager.currentFilePath ?: return
-        val isMts = path.endsWith(".m2ts", ignoreCase = true) || path.endsWith(".m2t", ignoreCase = true)
+        val isMts = path.endsWith(".m2ts", ignoreCase = true) ||
+            path.endsWith(".m2t", ignoreCase = true) ||
+            path.endsWith(".mts", ignoreCase = true)
         if (isMts && manager.audioUnsupportedShownForPath != path) {
             val audioGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
             if (audioGroups.isNotEmpty()) {

@@ -182,6 +182,11 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     lateinit var legacyExchangeStartupMigration:
         dagger.Lazy<com.sza.fastmediasorter.data.migration.LegacyExchangeStartupMigration>
 
+    /** One-shot cleanup for dead/revoked exchange accounts left by pre-FMSAND-6125 installs. */
+    @Inject
+    lateinit var exchangeRevokedAccountCleanup:
+        dagger.Lazy<com.sza.fastmediasorter.data.migration.ExchangeRevokedAccountCleanup>
+
     @Inject
     lateinit var cachedFileListRepository: dagger.Lazy<com.sza.fastmediasorter.data.repository.CachedFileListRepository>
 
@@ -603,6 +608,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         applicationScope.launch(Dispatchers.IO) {
             firstFrameSignal.await(timeoutMs = 60_000)
             legacyExchangeStartupMigration.get().runIfNeeded()
+            exchangeRevokedAccountCleanup.get().runIfNeeded()
         }
 
         // Phase 06: anchor startup scheduling on the shared first-frame signal instead of a

@@ -194,7 +194,7 @@
     <string name="remote_schedule_outcome_cancelled">Annullata</string>
     <string name="remote_schedule_outcome_none">Non ancora eseguita</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$d file, %5$d non riusciti)</string>
-    <string name="remote_schedule_status_halted_with_reason">Interrotta: %1$s</string>
+    <string name="remote_schedule_status_halted_with_reason">Arrestato: %1$s</string>
     <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (%5$d file, %6$d non riusciti)</string>
     <string name="remote_schedule_reason_source_missing">Cartella di origine non trovata su quel dispositivo</string>
     <string name="remote_schedule_reason_source_unreachable">Cartella di origine non trovata o non disponibile su quel dispositivo</string>
@@ -204,8 +204,8 @@
     <string name="remote_schedule_reason_destination_denied">Nessun accesso alla cartella di destinazione su quel dispositivo</string>
     <string name="remote_schedule_reason_resource_removed">Una cartella di questa pianificazione è stata rimossa su quel dispositivo</string>
     <string name="remote_schedule_reason_pin_required">Il PIN della cartella manca o è stato rifiutato su quel dispositivo</string>
-    <string name="remote_schedule_reason_permission_required">È richiesta un\'autorizzazione o l\'accesso su quel dispositivo</string>
+    <string name="remote_schedule_reason_permission_required">Su quel dispositivo è richiesta un\'autorizzazione o l\'accesso</string>
     <string name="remote_schedule_reason_disk_full">Spazio libero insufficiente su quel dispositivo</string>
-    <string name="remote_schedule_reason_invalid_definition">Le impostazioni della pianificazione non sono supportate su quel dispositivo</string>
+    <string name="remote_schedule_reason_invalid_definition">Le impostazioni di pianificazione non sono supportate su quel dispositivo</string>
     <string name="scheduled_ops_repeat_every">Ripeti ogni</string>
 </resources>

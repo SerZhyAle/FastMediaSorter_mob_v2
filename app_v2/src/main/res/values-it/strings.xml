@@ -510,8 +510,8 @@
     <string name="tooltip_destinations_title">Destinazioni</string>
     <string name="tooltip_destinations_message">Destinazioni dell\'Ordinamento rapido per organizzare i file velocemente. Fino a 30 destinazioni. Ognuna ha un numero e un colore per riconoscerla facilmente.</string>
     <string name="tooltip_touch_zones_title">Zone tattili</string>
-    <string name="hint_touch_zone_3zone" formatted="false">Modalità pannello comandi\n\n20% sinistra - File precedente\n60% centro - Seleziona / Azioni\n20% destra - File successivo\n\nTocca ovunque per chiudere</string>
-    <string name="hint_touch_zone_media">Modalità riproduzione multimediale\n\nLe zone touch sono attive solo nella parte superiore.\nLa parte inferiore è riservata ai controlli del lettore.\n\nTocca ovunque per chiudere</string>
+    <string name="hint_touch_zone_3zone" formatted="false">Come navigare\n\nTocca a sinistra: precedente\nTocca al centro: azioni\nTocca a destra: successivo\n\nTocca ovunque per chiudere</string>
+    <string name="hint_touch_zone_media">Come navigare\n\nTocca in alto a sinistra o a destra: precedente o successivo\nBarra in basso: controlli di riproduzione\n\nTocca ovunque per chiudere</string>
     <string name="tooltip_touch_zones_message">9 zone invisibili (griglia 3×3) per il controllo gestuale in modalità schermo intero. Le combinazioni Sinistra/Centro/Destra e Alto/Centro/Basso attivano azioni diverse come navigazione, operazioni sui file e controllo del pannello.</string>
     <string name="tooltip_safe_mode_title">Modalità sicura</string>
     <string name="tooltip_safe_mode_message">Chiede conferma prima delle operazioni distruttive. Quando è attiva, l\'app chiede conferma prima di eliminare o spostare i file, per evitare perdite di dati accidentali.</string>
@@ -825,8 +825,6 @@
     <string name="error_folder_not_writable">La cartella selezionata non è scrivibile. Scegli un\'altra posizione.</string>
     <string name="select_folder_network_hint">Seleziona una cartella locale in cui copiare/spostare i file da questa risorsa di rete</string>
     <string name="msg_image_edit_completed">Modifica dell\'immagine completata</string>
-    <string name="error_image_load_failed">Impossibile caricare l\'immagine.</string>
-    <string name="error_gif_load_failed">Impossibile caricare la GIF.</string>
     <string name="msg_failed_reload_image">Impossibile ricaricare l\'immagine.</string>
     <string name="msg_gif_extracting">Estrazione dei fotogrammi..</string>
     <string name="msg_gif_extract_success">%1$d fotogrammi salvati in Download</string>
@@ -1537,6 +1535,7 @@
     <string name="ext_status_installed">Installato</string>
     <string name="ext_status_available">Disponibile</string>
     <string name="ext_status_downloading">Download in corso</string>
+    <string name="ext_status_waiting_for_network">In attesa della rete..</string>
     <string name="ext_status_failed">Non riuscito</string>
     <string name="ext_downloading_progress">Download: %d%%</string>
     <string name="ext_ocr_engines_title">Motori OCR</string>
@@ -4042,7 +4041,6 @@
     <string name="sort_short_date_taken_desc">Data di scatto ↓</string>
     <string name="sort_short_random">Casuale</string>
     <string name="browse_title_selected_count">%1$d selezionati</string>
-    <string name="browse_breadcrumb_root">Radice</string>
     <string name="settings_sftp_server_failure_local_network">Il server ha bisogno di accedere ai dispositivi della tua rete locale - consentilo, poi riattiva il server</string>
     <string name="error_companion_unreachable">Impossibile raggiungere la cartella condivisa sul PC. Assicurati che il computer sia acceso e stia condividendo questa cartella. Da un\'altra rete, attiva l\'accesso da ovunque in Share Manager sul PC.</string>
     <string name="error_companion_channel_local_network">Se l\'indirizzo del PC è cambiato, l\'app non riesce a trovarlo su questa rete Wi-Fi: l\'accesso ai dispositivi della rete locale non è consentito. Consentilo nelle autorizzazioni dell\'app.</string>
@@ -4139,7 +4137,7 @@
     <string name="streams_resume">Riprendi</string>
     <string name="streams_paused">In pausa</string>
     <string name="streams_unavailable_refused_message">\"%1$s\" è stato rifiutato dal suo server.</string>
-    <string name="streams_unavailable_certificate_message">\"%1$s\" non ha superato il controllo di sicurezza di questo dispositivo.</string>
+    <string name="streams_unavailable_certificate_message">\"%1$s\" non ha superato il controllo di sicurezza di questo dispositivo. Controlla prima la data e l\'ora di questo dispositivo, poi il link dello stream.</string>
     <string name="companion_import_no_access_path_error">Questo file non ha un indirizzo a cui l\'app possa connettersi direttamente. Chiedi al mittente di condividerlo di nuovo con un indirizzo locale o inoltrato.</string>
     <string name="companion_share_unpinned_error">Connettiti a questo server una volta prima di condividere - l\'app ha bisogno della sua chiave verificata.</string>
     <string name="perm_rationale_access_coarse_location">La posizione approssimativa serve a scrivere le coordinate nelle foto che scatti nell\'app. Le coordinate viaggiano con la foto quando la condividi. L\'app non le invia da nessuna parte.</string>
@@ -4190,7 +4188,7 @@
     <string name="wear_face_slot_behavior_shortcut">Mostra un\'icona - toccando si apre questa schermata sull\'orologio</string>
     <string name="wear_face_slot_behavior_favourites_count">Mostra icona e numero - toccando si aprono i Preferiti</string>
     <string name="wear_face_slot_behavior_last_resource">Mostra icona e nome - toccando si apre l\'ultima risorsa o l\'ultimo stream</string>
-    <string name="wear_face_slot_behavior_now_playing">Mostra icona e titolo del brano - toccando si apre la schermata Home dell\'app dell\'orologio</string>
+    <string name="wear_face_slot_behavior_now_playing">Mostra icona e titolo del brano - toccando si apre il flusso o il file attuale sull\'orologio, altrimenti la schermata Home dell\'app dell\'orologio</string>
     <string name="wear_face_slot_behavior_system_readout">Mostra icona e valore in tempo reale - nessuna azione al tocco</string>
     <string name="wear_face_slot_behavior_next_alarm">Mostra icona e ora della sveglia - toccando si aprono le sveglie di sistema</string>
     <string name="wear_face_slot_behavior_system_screen">Mostra un\'icona - toccando si apre la schermata dell\'orologio di sistema</string>
@@ -5131,4 +5129,22 @@
     <string name="stream_marks_reconnect">Questo server è stato collegato prima che esistesse la sincronizzazione dei canali. Ricollega lo stesso accesso in I miei dispositivi: il dispositivo resta e ottiene l\'autorizzazione.</string>
     <string name="wear_stream_pins_push_own_sync">Non inviato: l’orologio sincronizza i contrassegni dei canali tramite il proprio server.</string>
     <string name="notes_sync_status_synced_generic">Sincronizzato</string>
+    <string name="exchange_standard_settings_no_groups">Seleziona almeno un gruppo di impostazioni.</string>
+    <string name="exchange_standard_settings_save_confirm_title">Salvare come standard?</string>
+    <string name="exchange_standard_settings_save_confirm_message">Lo standard precedente sul server di scambio verrà sostituito da questi gruppi:\n\n%1$s</string>
+    <string name="exchange_standard_settings_read_confirm_title">Caricare lo standard?</string>
+    <string name="exchange_standard_settings_read_confirm_message">Le impostazioni attuali su questo dispositivo verranno sostituite per questi gruppi:\n\n%1$s</string>
+    <string name="broadcast_failed_camera">Questo dispositivo non ha una fotocamera utilizzabile. Usa invece la trasmissione solo audio.</string>
+    <string name="webview_unavailable">La visualizzazione web non è disponibile. Attiva o aggiorna Android System WebView.</string>
+    <string name="delivery_state_no_space">Spazio libero insufficiente. Libera spazio di archiviazione e riprova.</string>
+    <string name="broadcast_permission_microphone_background_required">La trasmissione in diretta richiede l\'accesso al microfono per tenere accesa la fotocamera in background</string>
+    <string name="undo_snackbar_copied_single">Copiato: %1$s.</string>
+    <string name="undo_snackbar_moved_single">Spostato: %1$s.</string>
+    <string name="undo_snackbar_deleted_single">Eliminato: %1$s.</string>
+    <string name="undo_snackbar_renamed_single">Rinominato: %1$s.</string>
+    <string name="filter_show_system_folders">Mostra cartelle di sistema</string>
+    <string name="launcher_reset_scroll_more_hint">Scorri verso il basso per vedere l\'anteprima</string>
+    <string name="launcher_gadget_speed_tap_to_enable">Tocca per attivare il GPS</string>
+    <string name="transfer_dates_not_kept_remote">Le date dei file non sono state mantenute - il server remoto non consente di impostare l\'ora dei file.</string>
+    <string name="transfer_dates_not_kept_local">Le date dei file non sono state mantenute - l\'archiviazione di Android non consente di modificarle qui.</string>
 </resources>

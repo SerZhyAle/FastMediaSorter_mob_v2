@@ -101,7 +101,20 @@ internal suspend fun applyLinkedDeviceFilesOutcome(
         is OpenLinkedDeviceFilesUseCase.Outcome.Unavailable -> {
             val label = outcome.deviceName?.takeIf { it.isNotBlank() }
                 ?: context.getString(R.string.add_resource_my_devices)
-            sendEvent(MainEvent.ShowMessage(context.getString(R.string.error_resource_unavailable, label)))
+            updateState {
+                it.copy(
+                    activeResourceTab = ResourceTab.ALL,
+                    filterByType = null,
+                    filterByMediaType = null,
+                    filterByName = null,
+                    filterByResourceIds = emptySet(),
+                    filterByDeviceLabel = label,
+                )
+            }
+            reloadResources()
+            sendEvent(
+                MainEvent.ShowMessage(context.getString(R.string.my_devices_files_not_open_for_device, label)),
+            )
         }
     }
 }

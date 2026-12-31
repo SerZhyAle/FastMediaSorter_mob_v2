@@ -15,21 +15,27 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import com.sza.core.exchange.circle.CircleLinkCodec
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.data.companion.CompanionConfigDto
 import com.sza.fastmediasorter.ui.companionimport.helpers.CompanionConfigImportManager
+import com.sza.fastmediasorter.ui.exchange.ExchangeSignInActivity
+import com.sza.fastmediasorter.ui.exchange.LinkDeviceActivity
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
 import com.sza.fastmediasorter.util.showBoundToHost
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
 /**
- * S0984: receives a `.fmscfg` access file opened from a Telegram/email attachment (ACTION_VIEW) or
- * the share sheet (ACTION_SEND) and runs the one-tap import - the strategic core requirement. A
- * transparent host: only the confirm/result dialogs are visible; garbage is rejected by the parser.
+ * S0984/FMSAND-6128: sole `content://` `application/octet-stream` and typed `content://` `.fmslink`
+ * VIEW intake host, plus `.fmscfg` vendor MIME and `file://` imports. Dispatches `.fmsbcast`,
+ * `.fmslink`, `.fmsexch`, and `.fmscfg` internally so "Open with" shows Fast Media Sorter once.
+ * A transparent host: only the confirm/result dialogs are visible; garbage is rejected by the parser.
  *
  * Kept separate from [com.sza.fastmediasorter.ui.resourceimport.ResourceImportActivity] so the
  * `.fmscfg` (JSON) and `.fmsr` (XML) contracts stay decoupled.
@@ -43,6 +49,10 @@ class CompanionConfigImportActivity : AppCompatActivity() {
 
     @Inject
     lateinit var importManager: CompanionConfigImportManager
+
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     // Held so a recreation (or finish) dismisses it instead of leaking the window.
     private var activeDialog: AlertDialog? = null
@@ -61,10 +71,21 @@ class CompanionConfigImportActivity : AppCompatActivity() {
             return
         }
         lifecycleScope.launch {
-            if (importManager.isBroadcastDescriptor(contentResolver, uri)) {
-                forwardToStreamsImport(uri)
-            } else {
-                loadAndConfirm(uri)
+            val mimeType = intent?.type
+            when {
+                importManager.isBroadcastDescriptor(contentResolver, uri) -> forwardToStreamsImport(uri)
+                mimeType.equals(CircleLinkCodec.MEDIA_TYPE, ignoreCase = true) ||
+                    LinkDeviceActivity.isLinkFile(contentResolver, uri, ioDispatcher) -> {
+                    startActivity(LinkDeviceActivity.createIncomingLinkIntent(this@CompanionConfigImportActivity, uri))
+                    finish()
+                }
+                ExchangeSignInActivity.isExchangeConnectionFile(contentResolver, uri, ioDispatcher) -> {
+                    startActivity(
+                        ExchangeSignInActivity.createIncomingFileIntent(this@CompanionConfigImportActivity, uri),
+                    )
+                    finish()
+                }
+                else -> loadAndConfirm(uri)
             }
         }
     }

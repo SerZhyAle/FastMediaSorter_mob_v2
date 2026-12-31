@@ -8,7 +8,6 @@ ticket: S2961
 availability_note: Все редакции; инструменты очистки из шага 4 есть не в каждой редакции - они перечислены на странице по ссылке
 recipe_number: "03"
 canonical_url: documentation/sample-program-recipe-ru.html
-noindex: true
 ingredients:
   - "Fast Media Sorter & Organizer в любой [редакции](term:edition)."
   - "Для шага 3: включённый **Сбор статистики** - он включён после установки."

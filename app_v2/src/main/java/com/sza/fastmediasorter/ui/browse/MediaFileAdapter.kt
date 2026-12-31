@@ -131,6 +131,7 @@ class MediaFileAdapter(
     private var isAudioOnlyMode: Boolean = false
     private var browseBasePath: String? = null
     private var showSubfolderHint: Boolean = false
+    private var returnedFolderPath: String? = null
 
     // S3246: the role-scoped Glide entry point (docs/ui/PHONE_UI_COMPONENT_PATTERNS.md section 2.2).
     // Used here only for the plain recycle-time clear() - the per-media-type load() pipeline stays on
@@ -318,6 +319,20 @@ class MediaFileAdapter(
         }
     }
 
+    /** Highlights the folder the user navigated back from without activating multi-select. */
+    fun setReturnedFolderPath(path: String?) {
+        val normalized = normalizeBrowseFolderKey(path)
+        if (returnedFolderPath == normalized) return
+        val oldKey = returnedFolderPath
+        returnedFolderPath = normalized
+        if (itemCount == 0) return
+        listController.notifyChangedRuns(PAYLOAD_RETURNED_FOLDER) { file ->
+            if (!file.isDirectory) return@notifyChangedRuns false
+            val key = normalizeBrowseFolderKey(file.path)
+            key == oldKey || key == normalized
+        }
+    }
+
     /** Configures whether list rows prepend the short parent subfolder name in flat listings. */
     var subfolderHintContext: Pair<String?, Boolean> = null to false
         set(value) {
@@ -363,7 +378,9 @@ class MediaFileAdapter(
         private const val PAYLOAD_VIEW_MODE_CHANGE = "view_mode_change"
         private const val PAYLOAD_PLAYBACK_STATE = "playback_state"
         private const val PAYLOAD_SELECTION = "payload_selection"
+        private const val PAYLOAD_RETURNED_FOLDER = "payload_returned_folder"
         private const val PAYLOAD_AUDIO_METADATA = MediaFileDiffCallback.PAYLOAD_AUDIO_METADATA
+        private const val PAYLOAD_FOLDER_COUNT = MediaFileDiffCallback.PAYLOAD_FOLDER_COUNT
         private const val AUDIO_ONLY_THUMBNAIL_DP = 48
         private const val FOLDER_ICON_SIZE_DP = 40
         private const val FOLDER_ICON_COMPACT_DP = 28
@@ -394,7 +411,9 @@ class MediaFileAdapter(
             "FAVORITE_CHANGED",
             PAYLOAD_PLAYBACK_STATE,
             PAYLOAD_AUDIO_METADATA,
+            PAYLOAD_FOLDER_COUNT,
             PAYLOAD_SELECTION,
+            PAYLOAD_RETURNED_FOLDER,
         )
     }
 
@@ -540,6 +559,9 @@ class MediaFileAdapter(
             // Network files may lack enriched data here; resolveAudioMetadata checks the in-memory cache.
             holder.updateAudioMetadataText(resolveAudioMetadata(file))
         }
+        if (payloads.contains(PAYLOAD_FOLDER_COUNT)) {
+            applyFolderCountPayload(holder, file)
+        }
         if (payloads.contains(PAYLOAD_SELECTION)) {
             when (holder) {
                 is ListViewHolder -> holder.applySelectionVisual(file, selectedPaths)
@@ -547,18 +569,12 @@ class MediaFileAdapter(
                 is GridNoThumbViewHolder -> holder.applySelectionVisual(file, selectedPaths)
             }
         }
+        if (payloads.contains(PAYLOAD_RETURNED_FOLDER)) {
+            applyReturnedFolderPayload(holder, file)
+        }
         if (payloads.none { it in KNOWN_PAYLOADS }) {
             super.onBindViewHolder(holder, position, payloads)
         }
-    }
-
-    // Favorite-icon partial bind for list/grid rows (GridNoThumb has no favorite button).
-    private fun applyFavoritePayload(holder: RecyclerView.ViewHolder, file: MediaFile) {
-        if (holder !is ListViewHolder && holder !is GridViewHolder) return
-        val iconRes = if (file.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline
-        holder.itemView
-            .findViewById<android.widget.ImageButton>(R.id.btnFavorite)
-            ?.setImageResource(iconRes)
     }
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
@@ -599,6 +615,9 @@ class MediaFileAdapter(
         private val inlinePlayingBorder by lazy {
             ContextCompat.getDrawable(binding.root.context, R.drawable.item_inline_playing_border)
         }
+        private val defaultForeground = binding.root.foreground
+        private var inlineHighlightActive = false
+        private var returnedFolderActive = false
         private val selectionCheckedChangeListener = CompoundButton.OnCheckedChangeListener { _, isChecked ->
             val file = getItemByPosition() ?: return@OnCheckedChangeListener
             if (BrowseItemOperationPolicy.isSelectable(file)) {
@@ -752,10 +771,36 @@ class MediaFileAdapter(
             }
         }
 
+        fun updateFolderCountText(file: MediaFile) {
+            val subfolderHint = if (showSubfolderHint) {
+                AdapterFileInfoFormatter.extractSubfolderHint(file, browseBasePath)
+            } else {
+                null
+            }
+            binding.tvFileInfo.text = AdapterFileInfoFormatter.prependSubfolderHint(
+                subfolderHint,
+                AdapterFileInfoFormatter.buildFileInfo(itemView.context, file),
+            )
+        }
+
         fun stopPlaybackAnimations() = playbackAnimator.stopAll()
 
         private fun applyInlineHighlight(active: Boolean) {
-            binding.root.foreground = if (active) inlinePlayingBorder else null
+            inlineHighlightActive = active
+            refreshRowForeground()
+        }
+
+        fun applyReturnedFolderHighlight(file: MediaFile) {
+            returnedFolderActive = isReturnedFolderMatch(file, returnedFolderPath)
+            refreshRowForeground()
+        }
+
+        private fun refreshRowForeground() {
+            binding.root.foreground = if (inlineHighlightActive || returnedFolderActive) {
+                inlinePlayingBorder
+            } else {
+                defaultForeground
+            }
         }
 
         fun loadThumbnailOnly(file: MediaFile) {
@@ -775,6 +820,7 @@ class MediaFileAdapter(
 
             binding.apply {
                 val isFolder = file.isDirectory
+                (root as? BrowseListRowLayout)?.centerActions = isFolder
 
                 // In audio-only mode, hide thumbnail entirely for files (not folders)
                 // so file name/details shift to the left and take its space
@@ -887,7 +933,8 @@ class MediaFileAdapter(
                 if (isFolder) {
                     // ALWAYS show folder icon, regardless of skipInitialThumbnailLoad
                     ivThumbnail.setImageResource(R.drawable.ic_folder)
-                    ivThumbnail.scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+                    // Fills the box: a small glyph centered in it left a wide gap beside the checkbox.
+                    ivThumbnail.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                     ivThumbnail.setBackgroundColor(Color.TRANSPARENT)
                     ivThumbnail.imageTintList = null // Clear any tint from previous thumbnails
                     ivThumbnail.colorFilter = null
@@ -913,19 +960,22 @@ class MediaFileAdapter(
                 )
 
                 // Setup operation buttons with visibility checks
-                // HIDE buttons if: (It's Grid Mode AND HideGridActions is ON) OR it's a folder
-                // S1325: a folder row keeps the transfer actions; only the single-file ones drop out,
-                // and which is which is the policy's answer, not an inline isDirectory test.
-                val supportsRowOps = BrowseItemOperationPolicy.supports(BrowseItemOperation.COPY, file)
-                val shouldHideActions = (isGridMode && hideGridActionButtons) || !supportsRowOps
+                // HIDE buttons if: (It's Grid Mode AND HideGridActions is ON) OR unsupported by item policy.
+                // S1325: a folder row keeps the transfer actions; system folders additionally drop
+                // move/rename/delete via BrowseItemOperationPolicy.
+                val hideForLayout = isGridMode && hideGridActionButtons
                 val useOverflow = fileOpsInOverflowMenu
                 // Overflow button
                 binding.btnOverflowMenu.isVisible = useOverflow
-                // Direct op buttons - hide when overflow mode OR standard shouldHideActions rule applies
-                btnCopyItem.isVisible = copyEnabled && !shouldHideActions && !useOverflow
-                btnMoveItem.isVisible = moveEnabled && isWritable && !shouldHideActions && !useOverflow
-                btnRenameItem.isVisible = isWritable && !shouldHideActions && !useOverflow
-                btnDeleteItem.isVisible = isWritable && !shouldHideActions && !useOverflow
+                // Direct op buttons - hide when overflow mode OR layout/policy refuses the op
+                btnCopyItem.isVisible = copyEnabled && !hideForLayout && !useOverflow &&
+                    BrowseItemOperationPolicy.supports(BrowseItemOperation.COPY, file)
+                btnMoveItem.isVisible = moveEnabled && isWritable && !hideForLayout && !useOverflow &&
+                    BrowseItemOperationPolicy.supports(BrowseItemOperation.MOVE, file)
+                btnRenameItem.isVisible = isWritable && !hideForLayout && !useOverflow &&
+                    BrowseItemOperationPolicy.supports(BrowseItemOperation.RENAME, file)
+                btnDeleteItem.isVisible = isWritable && !hideForLayout && !useOverflow &&
+                    BrowseItemOperationPolicy.supports(BrowseItemOperation.DELETE, file)
 
                 // Inline play button: visible for any audio file, suppressed by hideGridActionButtons in grid mode
                 val showPlayButton = file.type == MediaType.AUDIO &&
@@ -942,6 +992,8 @@ class MediaFileAdapter(
                 // Drag handle: visible only in MANUAL sort mode (set via showDragHandles)
                 ivDragHandle.isVisible = dragController.showHandles &&
                     BrowseItemOperationPolicy.supports(BrowseItemOperation.REORDER, file)
+
+                applyReturnedFolderHighlight(file)
 
                 // Flavor-specific tile chrome must bind after the holder's own visibility state is stable.
                 apkTileBadgeBinder.bind(root, file)
@@ -1023,6 +1075,10 @@ class MediaFileAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         private var lastLoadedKey: String? = null
+        private val defaultForeground = binding.root.foreground
+        private val returnedFolderBorder by lazy {
+            ContextCompat.getDrawable(binding.root.context, R.drawable.item_inline_playing_border)
+        }
         private var operationsContainer: android.widget.LinearLayout? = null
         private var btnCopyItem: android.widget.ImageButton? = null
         private var btnMoveItem: android.widget.ImageButton? = null
@@ -1122,6 +1178,12 @@ class MediaFileAdapter(
             lastLoadedKey = newKey
         }
 
+        fun updateFolderCountText(file: MediaFile) {
+            val metaText = AdapterFileInfoFormatter.buildGridMetaLine(binding.root.context, file)
+            binding.tvFileMeta.text = metaText
+            binding.tvFileMeta.isVisible = metaText.isNotBlank()
+        }
+
         fun bind(file: MediaFile, selectedPaths: Set<String>) {
             // Note: Glide automatically cancels previous request when load() is called on same ImageView
 
@@ -1193,6 +1255,7 @@ class MediaFileAdapter(
                 }
 
                 bindFavoriteAndOperations(file)
+                applyReturnedFolderHighlight(file)
 
                 // Flavor-specific tile chrome must bind after the holder's own visibility state is stable.
                 apkTileBadgeBinder.bind(root, file)
@@ -1218,13 +1281,13 @@ class MediaFileAdapter(
                 btnOverflowMenu.isVisible = useOverflow
                 btnOverflowMenu.alpha = GRID_OVERLAY_IDLE_ALPHA
                 if (!useOverflow) {
-                    val shouldShowAnyOperation = true // Copy is always available (select folder option)
-                    if (shouldShowAnyOperation) ensureOperationsInflated()
-                    operationsContainer?.isVisible = shouldShowAnyOperation && !hideGridActionButtons
-                    btnCopyItem?.isVisible = copyEnabled && !hideGridActionButtons
-                    btnMoveItem?.isVisible = moveEnabled && isWritable && !hideGridActionButtons
-                    btnRenameItem?.isVisible = isWritable && !hideGridActionButtons
-                    btnDeleteItem?.isVisible = isWritable && !hideGridActionButtons
+                    val ops = gridOpsFor(file, hideGridActionButtons, copyEnabled, moveEnabled, isWritable)
+                    if (ops.isNotEmpty()) ensureOperationsInflated()
+                    operationsContainer?.isVisible = ops.isNotEmpty()
+                    btnCopyItem?.isVisible = BrowseItemOperation.COPY in ops
+                    btnMoveItem?.isVisible = BrowseItemOperation.MOVE in ops
+                    btnRenameItem?.isVisible = BrowseItemOperation.RENAME in ops
+                    btnDeleteItem?.isVisible = BrowseItemOperation.DELETE in ops
                 } else {
                     operationsContainer?.isVisible = false
                 }
@@ -1315,6 +1378,14 @@ class MediaFileAdapter(
             applyRowSelectionState(binding.root, isSelected)
         }
 
+        fun applyReturnedFolderHighlight(file: MediaFile) {
+            binding.root.foreground = if (isReturnedFolderMatch(file, returnedFolderPath)) {
+                returnedFolderBorder
+            } else {
+                defaultForeground
+            }
+        }
+
         private fun loadThumbnail(file: MediaFile) {
             val binarySizePx = (this@MediaFileAdapter.thumbnailSize * binding.root.context.resources.displayMetrics.density).toInt()
             thumbnailLoader.load(binding.ivThumbnail, file, lastLoadedKey, binarySizePx, isListMode = false)
@@ -1330,6 +1401,10 @@ class MediaFileAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         private var lastLoadedKey: String? = null
+        private val defaultForeground = binding.root.foreground
+        private val returnedFolderBorder by lazy {
+            ContextCompat.getDrawable(binding.root.context, R.drawable.item_inline_playing_border)
+        }
         private var operationsContainer: android.widget.LinearLayout? = null
         private var btnCopyItem: android.widget.ImageButton? = null
         private var btnMoveItem: android.widget.ImageButton? = null
@@ -1462,18 +1537,29 @@ class MediaFileAdapter(
                 val useOverflow = fileOpsInOverflowMenu
                 binding.btnOverflowMenu.isVisible = useOverflow
                 if (!useOverflow) {
-                    ensureOperationsInflated()
-                    operationsContainer?.isVisible = !hideGridActionButtons
-                    btnCopyItem?.isVisible = copyEnabled && !hideGridActionButtons
-                    btnMoveItem?.isVisible = moveEnabled && isWritable && !hideGridActionButtons
-                    btnRenameItem?.isVisible = isWritable && !hideGridActionButtons
-                    btnDeleteItem?.isVisible = isWritable && !hideGridActionButtons
+                    val ops = gridOpsFor(file, hideGridActionButtons, copyEnabled, moveEnabled, isWritable)
+                    if (ops.isNotEmpty()) ensureOperationsInflated()
+                    operationsContainer?.isVisible = ops.isNotEmpty()
+                    btnCopyItem?.isVisible = BrowseItemOperation.COPY in ops
+                    btnMoveItem?.isVisible = BrowseItemOperation.MOVE in ops
+                    btnRenameItem?.isVisible = BrowseItemOperation.RENAME in ops
+                    btnDeleteItem?.isVisible = BrowseItemOperation.DELETE in ops
                 } else {
                     operationsContainer?.isVisible = false
                 }
 
+                applyReturnedFolderHighlight(file)
+
                 // Flavor-specific tile chrome must bind after the holder's own visibility state is stable.
                 apkTileBadgeBinder.bind(root, file)
+            }
+        }
+
+        fun applyReturnedFolderHighlight(file: MediaFile) {
+            binding.root.foreground = if (isReturnedFolderMatch(file, returnedFolderPath)) {
+                returnedFolderBorder
+            } else {
+                defaultForeground
             }
         }
 
@@ -1505,6 +1591,32 @@ class MediaFileAdapter(
 
 }
 
+private fun gridOpsFor(
+    file: MediaFile,
+    hideActions: Boolean,
+    copyEnabled: Boolean,
+    moveEnabled: Boolean,
+    isWritable: Boolean,
+): Set<BrowseItemOperation> =
+    if (hideActions) {
+        emptySet()
+    } else {
+        buildSet {
+            if (copyEnabled && BrowseItemOperationPolicy.supports(BrowseItemOperation.COPY, file)) {
+                add(BrowseItemOperation.COPY)
+            }
+            if (moveEnabled && isWritable && BrowseItemOperationPolicy.supports(BrowseItemOperation.MOVE, file)) {
+                add(BrowseItemOperation.MOVE)
+            }
+            if (isWritable && BrowseItemOperationPolicy.supports(BrowseItemOperation.RENAME, file)) {
+                add(BrowseItemOperation.RENAME)
+            }
+            if (isWritable && BrowseItemOperationPolicy.supports(BrowseItemOperation.DELETE, file)) {
+                add(BrowseItemOperation.DELETE)
+            }
+        }
+    }
+
 /**
  * S3247: the row's single selection mechanism. `item_focus_selector` keys its selected layer off
  * `state_activated`, while the rest of the app reads `isSelected`, so both flags are set from one
@@ -1515,3 +1627,32 @@ private fun applyRowSelectionState(root: View, selected: Boolean) {
     root.isSelected = selected
     root.isActivated = selected
 }
+
+private fun applyFolderCountPayload(holder: RecyclerView.ViewHolder, file: MediaFile) {
+    when (holder) {
+        is MediaFileAdapter.ListViewHolder -> holder.updateFolderCountText(file)
+        is MediaFileAdapter.GridViewHolder -> holder.updateFolderCountText(file)
+    }
+}
+
+private fun applyReturnedFolderPayload(holder: RecyclerView.ViewHolder, file: MediaFile) {
+    when (holder) {
+        is MediaFileAdapter.ListViewHolder -> holder.applyReturnedFolderHighlight(file)
+        is MediaFileAdapter.GridViewHolder -> holder.applyReturnedFolderHighlight(file)
+        is MediaFileAdapter.GridNoThumbViewHolder -> holder.applyReturnedFolderHighlight(file)
+    }
+}
+
+// Favorite-icon partial bind for list/grid rows (GridNoThumb has no favorite button).
+private fun applyFavoritePayload(holder: RecyclerView.ViewHolder, file: MediaFile) {
+    if (holder !is MediaFileAdapter.ListViewHolder && holder !is MediaFileAdapter.GridViewHolder) return
+    val iconRes = if (file.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline
+    holder.itemView
+        .findViewById<android.widget.ImageButton>(R.id.btnFavorite)
+        ?.setImageResource(iconRes)
+}
+
+private fun isReturnedFolderMatch(file: MediaFile, returnedFolderKey: String?): Boolean =
+    file.isDirectory &&
+        returnedFolderKey != null &&
+        normalizeBrowseFolderKey(file.path) == returnedFolderKey

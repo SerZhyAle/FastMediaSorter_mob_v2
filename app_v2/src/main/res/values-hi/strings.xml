@@ -509,8 +509,8 @@
     <string name="tooltip_destinations_title">गंतव्य</string>
     <string name="tooltip_destinations_message">फ़ाइलों को तेज़ी से व्यवस्थित करने के लिए क्विक सॉर्ट गंतव्य। अधिकतम 30 गंतव्य। आसान पहचान के लिए हर एक की अपनी संख्या और रंग है।</string>
     <string name="tooltip_touch_zones_title">टच ज़ोन</string>
-    <string name="hint_touch_zone_3zone" formatted="false">कमांड पैनल मोड\n\nबायां 20% - पिछली फ़ाइल\nमध्य 60% - चुनें / कार्रवाइयां\nदायां 20% - अगली फ़ाइल\n\nबंद करने के लिए कहीं भी टैप करें</string>
-    <string name="hint_touch_zone_media">मीडिया प्लेबैक मोड\n\nटच ज़ोन केवल ऊपरी हिस्से में सक्रिय हैं.\nनिचला हिस्सा प्लेयर नियंत्रणों के लिए आरक्षित है.\n\nबंद करने के लिए कहीं भी टैप करें</string>
+    <string name="hint_touch_zone_3zone" formatted="false">नेविगेट कैसे करें\n\nबाईं ओर टैप करें: पिछला\nबीच में टैप करें: कार्रवाइयाँ\nदाईं ओर टैप करें: अगला\n\nबंद करने के लिए कहीं भी टैप करें</string>
+    <string name="hint_touch_zone_media">नेविगेट कैसे करें\n\nऊपर बाईं या दाईं ओर टैप करें: पिछला या अगला\nनीचे की पट्टी: प्लेबैक नियंत्रण\n\nबंद करने के लिए कहीं भी टैप करें</string>
     <string name="tooltip_touch_zones_message">फ़ुलस्क्रीन मोड में जेस्चर नियंत्रण के लिए 9 अदृश्य ज़ोन (3×3 ग्रिड). बाएं/मध्य/दाएं और ऊपर/मध्य/नीचे के संयोजन नेविगेशन, फ़ाइल ऑपरेशन और पैनल नियंत्रण जैसी अलग-अलग क्रियाएं ट्रिगर करते हैं.</string>
     <string name="tooltip_safe_mode_title">सुरक्षित मोड</string>
     <string name="tooltip_safe_mode_message">विनाशकारी कार्रवाइयों से पहले पुष्टि करें। चालू होने पर, आकस्मिक डेटा हानि रोकने के लिए ऐप फ़ाइलें हटाने या स्थानांतरित करने से पहले पुष्टि माँगता है।</string>
@@ -824,8 +824,6 @@
     <string name="error_folder_not_writable">चुना गया फ़ोल्डर लिखने योग्य नहीं है. कोई दूसरी जगह चुनें.</string>
     <string name="select_folder_network_hint">इस नेटवर्क संसाधन से फ़ाइलें कॉपी/स्थानांतरित करने के लिए एक स्थानीय फ़ोल्डर चुनें</string>
     <string name="msg_image_edit_completed">छवि संपादन पूरा हुआ</string>
-    <string name="error_image_load_failed">छवि लोड नहीं की जा सकी.</string>
-    <string name="error_gif_load_failed">GIF लोड नहीं की जा सकी.</string>
     <string name="msg_failed_reload_image">छवि फिर से लोड नहीं की जा सकी.</string>
     <string name="msg_gif_extracting">फ़्रेम निकाले जा रहे हैं..</string>
     <string name="msg_gif_extract_success">%1$d फ़्रेम डाउनलोड में सहेजे गए</string>
@@ -1533,6 +1531,7 @@
     <string name="ext_status_installed">इंस्टॉल है</string>
     <string name="ext_status_available">उपलब्ध</string>
     <string name="ext_status_downloading">डाउनलोड हो रहा है</string>
+    <string name="ext_status_waiting_for_network">नेटवर्क की प्रतीक्षा की जा रही है..</string>
     <string name="ext_status_failed">विफल</string>
     <string name="ext_downloading_progress">डाउनलोड हो रहा है: %d%%</string>
     <string name="ext_ocr_engines_title">OCR इंजन</string>
@@ -4045,7 +4044,6 @@
     <string name="sort_short_date_taken_desc">लेने की तारीख ↓</string>
     <string name="sort_short_random">यादृच्छिक</string>
     <string name="browse_title_selected_count">%1$d चुने गए</string>
-    <string name="browse_breadcrumb_root">रूट</string>
     <string name="settings_sftp_server_failure_local_network">सर्वर को आपके लोकल नेटवर्क के डिवाइसों तक पहुँच चाहिए - इसकी अनुमति दें, फिर सर्वर को दोबारा चालू करें</string>
     <string name="error_companion_unreachable">PC पर साझा फ़ोल्डर तक नहीं पहुँचा जा सका। पक्का करें कि कंप्यूटर चालू है और इस फ़ोल्डर को साझा कर रहा है। दूसरे नेटवर्क से जुड़ने के लिए PC पर Share Manager में कहीं से भी पहुँच चालू करें।</string>
     <string name="error_companion_channel_local_network">अगर PC का पता बदल गया है, तो ऐप इस Wi-Fi पर उसे नहीं ढूँढ सकता: लोकल नेटवर्क के डिवाइसों तक पहुँच की अनुमति नहीं है। ऐप की अनुमतियों में इसकी अनुमति दें।</string>
@@ -4143,7 +4141,7 @@
     <string name="streams_resume">फिर चलाएँ</string>
     <string name="streams_paused">पॉज़ किया गया</string>
     <string name="streams_unavailable_refused_message">\"%1$s\" को उसके सर्वर ने अस्वीकार कर दिया।</string>
-    <string name="streams_unavailable_certificate_message">\"%1$s\" इस डिवाइस की सुरक्षा जांच पास नहीं कर सका।</string>
+    <string name="streams_unavailable_certificate_message">\"%1$s\" इस डिवाइस की सुरक्षा जाँच में पास नहीं हो सका। पहले इस डिवाइस की तारीख और समय जाँचें, फिर स्ट्रीम लिंक जाँचें।</string>
     <string name="companion_import_no_access_path_error">इस फ़ाइल का ऐसा कोई पता नहीं है जिससे ऐप सीधे जुड़ सके। भेजने वाले से कहें कि इसे लोकल या फ़ॉरवर्ड किए गए पते के साथ दोबारा शेयर करे।</string>
     <string name="companion_share_unpinned_error">शेयर करने से पहले एक बार इस सर्वर से कनेक्ट करें - ऐप को उसकी सत्यापित कुंजी चाहिए।</string>
     <string name="perm_rationale_access_coarse_location">अनुमानित लोकेशन का उपयोग ऐप में आपकी ली गई फ़ोटो में निर्देशांक लिखने के लिए होता है। फ़ोटो शेयर करने पर निर्देशांक उसके साथ जाते हैं। ऐप खुद उन्हें कहीं नहीं भेजता।</string>
@@ -4194,7 +4192,7 @@
     <string name="wear_face_slot_behavior_shortcut">आइकन दिखाता है - टैप करने पर यह स्क्रीन वॉच पर खुलती है</string>
     <string name="wear_face_slot_behavior_favourites_count">आइकन और संख्या दिखाता है - टैप करने पर पसंदीदा खुलता है</string>
     <string name="wear_face_slot_behavior_last_resource">आइकन और नाम दिखाता है - टैप करने पर पिछला संसाधन या स्ट्रीम खुलता है</string>
-    <string name="wear_face_slot_behavior_now_playing">आइकन और ट्रैक का शीर्षक दिखाता है - टैप करने पर वॉच ऐप की होम स्क्रीन खुलती है</string>
+    <string name="wear_face_slot_behavior_now_playing">आइकन और ट्रैक का शीर्षक दिखाता है - टैप करने पर घड़ी पर चल रही स्ट्रीम या फ़ाइल खुलती है, न होने पर वॉच ऐप की होम स्क्रीन खुलती है</string>
     <string name="wear_face_slot_behavior_system_readout">आइकन और लाइव मान दिखाता है - टैप करने पर कोई क्रिया नहीं</string>
     <string name="wear_face_slot_behavior_next_alarm">आइकन और अलार्म का समय दिखाता है - टैप करने पर सिस्टम अलार्म खुलते हैं</string>
     <string name="wear_face_slot_behavior_system_screen">आइकन दिखाता है - टैप करने पर सिस्टम घड़ी स्क्रीन खुलती है</string>
@@ -5151,4 +5149,22 @@
     <string name="stream_marks_reconnect">यह सर्वर चैनल सिंक आने से पहले कनेक्ट हुआ था। मेरे डिवाइस में वही लॉगिन दोबारा कनेक्ट करें: डिवाइस बना रहेगा और उसे अनुमति मिल जाएगी।</string>
     <string name="wear_stream_pins_push_own_sync">नहीं भेजा गया: घड़ी अपने स्ट्रीम मार्क अपने ही सर्वर से सिंक करती है।</string>
     <string name="notes_sync_status_synced_generic">सिंक हो गया</string>
+    <string name="exchange_standard_settings_no_groups">कम से कम एक सेटिंग्स समूह चुनें।</string>
+    <string name="exchange_standard_settings_save_confirm_title">मानक के रूप में सहेजें?</string>
+    <string name="exchange_standard_settings_save_confirm_message">यह एक्सचेंज सर्वर पर पिछले मानक को इन समूहों से बदल देगा:\n\n%1$s</string>
+    <string name="exchange_standard_settings_read_confirm_title">मानक लोड करें?</string>
+    <string name="exchange_standard_settings_read_confirm_message">यह इन समूहों के लिए इस डिवाइस पर आपकी मौजूदा सेटिंग्स को बदल देगा:\n\n%1$s</string>
+    <string name="broadcast_failed_camera">इस डिवाइस में कोई इस्तेमाल करने योग्य कैमरा नहीं है। इसके बजाय केवल-ऑडियो प्रसारण का उपयोग करें।</string>
+    <string name="webview_unavailable">वेब व्यू उपलब्ध नहीं है। Android System WebView को चालू या अपडेट करें।</string>
+    <string name="delivery_state_no_space">पर्याप्त खाली जगह नहीं है। कुछ स्टोरेज खाली करें और फिर कोशिश करें।</string>
+    <string name="broadcast_permission_microphone_background_required">बैकग्राउंड में कैमरा चालू रखने के लिए लाइव प्रसारण को माइक्रोफ़ोन ऐक्सेस चाहिए</string>
+    <string name="undo_snackbar_copied_single">कॉपी किया गया: %1$s.</string>
+    <string name="undo_snackbar_moved_single">स्थानांतरित किया गया: %1$s.</string>
+    <string name="undo_snackbar_deleted_single">हटाया गया: %1$s.</string>
+    <string name="undo_snackbar_renamed_single">नाम बदला गया: %1$s.</string>
+    <string name="filter_show_system_folders">सिस्टम फ़ोल्डर दिखाएँ</string>
+    <string name="launcher_reset_scroll_more_hint">प्रीव्यू देखने के लिए नीचे स्क्रॉल करें</string>
+    <string name="launcher_gadget_speed_tap_to_enable">GPS चालू करने के लिए टैप करें</string>
+    <string name="transfer_dates_not_kept_remote">फ़ाइल की तारीखें बरकरार नहीं रहीं - रिमोट सर्वर फ़ाइल का समय सेट करने का समर्थन नहीं करता।</string>
+    <string name="transfer_dates_not_kept_local">फ़ाइल की तारीखें बरकरार नहीं रहीं - Android स्टोरेज उन्हें यहाँ बदलने की अनुमति नहीं देता।</string>
 </resources>

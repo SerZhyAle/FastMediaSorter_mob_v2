@@ -34,6 +34,8 @@ plugins {
     id("com.chaquo.python") version "17.2.0" apply false
     // S0720: detekt static analysis - resolved from gradlePluginPortal, applied per-subproject below.
     id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
+    // FMSAND-6058: shared version-stamping and release-signing guard convention plugin (vendored in gradle/maven-repo).
+    alias(libs.plugins.sza.android.conventions) apply false
 }
 
 tasks.register("clean", Delete::class) {

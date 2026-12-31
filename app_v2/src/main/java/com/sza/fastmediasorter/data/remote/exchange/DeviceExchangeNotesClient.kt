@@ -9,12 +9,7 @@ import com.sza.fastmediasorter.data.security.e2e.E2eRecipient
 import com.sza.fastmediasorter.data.security.e2e.E2eSealedBox
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeEnrollment
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -259,28 +254,10 @@ class DeviceExchangeNotesClient internal constructor(
         entry: DeviceExchangeAccountEntry,
         keySource: ExchangeClipboardKeySource,
         block: suspend (ExchangeNotesSession) -> T,
-    ): ExchangeClipboardAnswer<ExchangeNotesOutcome<T>> = when (val control = liveControl.lookup(entry.identity)) {
-        is LiveControlLookup.Live -> runWithStream(control.stream, keySource, block)
-        LiveControlLookup.Connecting ->
-            throw IOException("exchange control stream is connecting; deferring notes sync")
-        LiveControlLookup.None -> {
-            val session = accounts.openAuthenticated(entry)
-            session.use {
-                coroutineScope {
-                    val closeOnCancel = launch(start = CoroutineStart.UNDISPATCHED) {
-                        try {
-                            awaitCancellation()
-                        } finally {
-                            session.close()
-                        }
-                    }
-                    val answer = runWithStream(StandaloneLiveControlStream(session), keySource, block)
-                    closeOnCancel.cancel()
-                    answer
-                }
-            }
+    ): ExchangeClipboardAnswer<ExchangeNotesOutcome<T>> =
+        liveControl.withControlStream(entry, { accounts.openAuthenticated(entry) }) { stream ->
+            runWithStream(stream, keySource, block)
         }
-    }
 
     private suspend fun <T> runWithStream(
         stream: LiveControlStream,

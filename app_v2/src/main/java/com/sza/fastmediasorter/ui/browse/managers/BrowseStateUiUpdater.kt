@@ -192,6 +192,9 @@ class BrowseStateUiUpdater(
             val names = types.mapNotNull { type -> mediaTypeLabel(type)?.let { activity.getString(it) } }
             if (names.isNotEmpty()) parts.add(names.sorted().joinToString(", "))
         }
+        if (filter.showSystemFolders) {
+            parts.add(activity.getString(R.string.filter_show_system_folders))
+        }
         return parts.joinToString(" | ")
     }
 
@@ -234,7 +237,7 @@ class BrowseStateUiUpdater(
         // operation-layer guards; clearing "read-only" now enables move/rename/delete for network resources.
         val canWrite = resource?.allowsChangingListedFiles() ?: false
 
-        binding.layoutOperations.isVisible = hasSelection || state.lastOperation != null
+        binding.layoutOperations.isVisible = isOperationsBarVisible(hasSelection)
         binding.btnDeselectAll.isVisible = hasSelection
         setCommandEligibility(R.id.btnDeselectAll, hasSelection)
         // Re-settle the nav-bar insets now that the bottom bar visibility is decided: which strip
@@ -244,11 +247,33 @@ class BrowseStateUiUpdater(
         // S3249: the operations bar is an ActionBarView, so a control is addressed by its action id.
         val operations = binding.layoutOperations
         val settings = viewModel.settings.value
+        val selectedItems = state.mediaFiles.filter { it.path in state.selectedFiles }
+        val allowMove = selectedItems.all {
+            com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperationPolicy.supports(
+                com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperation.MOVE,
+                it
+            )
+        }
+        val allowRename = selectedItems.all {
+            com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperationPolicy.supports(
+                com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperation.RENAME,
+                it
+            )
+        }
+        val allowDelete = selectedItems.all {
+            com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperationPolicy.supports(
+                com.sza.fastmediasorter.ui.browse.helpers.BrowseItemOperation.DELETE,
+                it
+            )
+        }
         operations.setActionVisible(R.id.actionBrowseCopy, isCopyActionVisible(hasSelection, settings))
-        operations.setActionVisible(R.id.actionBrowseMove, isMoveActionVisible(hasSelection, canWrite, settings))
-        operations.setActionVisible(R.id.actionBrowseRename, hasSelection && canWrite)
-        operations.setActionVisible(R.id.actionBrowseDelete, hasSelection && canWrite)
-        operations.setActionVisible(R.id.actionBrowseUndo, state.lastOperation != null)
+        operations.setActionVisible(
+            R.id.actionBrowseMove,
+            isMoveActionVisible(hasSelection, canWrite, settings) && allowMove,
+        )
+        operations.setActionVisible(R.id.actionBrowseRename, hasSelection && canWrite && allowRename)
+        operations.setActionVisible(R.id.actionBrowseDelete, hasSelection && canWrite && allowDelete)
+        operations.setActionVisible(R.id.actionBrowseUndo, hasSelection && state.lastOperation != null)
         operations.setActionVisible(R.id.actionBrowseShare, hasSelection)
         val isLocalResource = resource?.type == ResourceType.LOCAL
         operations.setActionVisible(R.id.actionBrowseArchive, hasSelection && isLocalResource)
@@ -343,10 +368,9 @@ class BrowseStateUiUpdater(
             binding.btnResourceAction.setOnClickListener(null)
             binding.btnResourceAction.visibility = View.GONE
         } else if (isSubfolder) {
-            binding.btnResourceAction.setImageResource(R.drawable.ic_folder)
-            binding.btnResourceAction.isClickable = false
-            binding.btnResourceAction.isFocusable = false
-            binding.btnResourceAction.visibility = View.VISIBLE
+            // The toolbar path button already shows a folder; a second, inert one here only repeats it.
+            binding.btnResourceAction.setOnClickListener(null)
+            binding.btnResourceAction.visibility = View.GONE
         } else {
             binding.btnResourceAction.setImageResource(R.drawable.ic_edit)
             binding.btnResourceAction.isClickable = true
@@ -365,6 +389,9 @@ class BrowseStateUiUpdater(
     }
 
     companion object {
+        // Hiding the bottom bar when nothing is selected avoids leaving an empty icon-only undo bar.
+        internal fun isOperationsBarVisible(hasSelection: Boolean): Boolean = hasSelection
+
         // The two switches are screen-wide: the player panel, the per-file menu and the swipes
         // already obey them, so the bar must too or a disabled operation stays one tap away.
         internal fun isCopyActionVisible(hasSelection: Boolean, settings: AppSettings): Boolean =

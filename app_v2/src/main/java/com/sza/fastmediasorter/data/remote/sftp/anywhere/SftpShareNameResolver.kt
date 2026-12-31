@@ -27,8 +27,14 @@ class SftpShareNameResolver @Inject constructor(
 ) {
     suspend fun resolve(): String {
         val outgoing = accountStore.outgoing()
-        val personalMode = outgoing != null &&
+        val outgoingPersonal = outgoing != null &&
+            outgoing.mayProduce &&
             circleStore.state(outgoing.deviceId).let { it.mode == CircleMode.PERSONAL && it.identity != null }
+        val personalMode = outgoingPersonal || accountStore.snapshot().any { entry ->
+            entry.mayProduce && circleStore.state(entry.deviceId).let {
+                it.mode == CircleMode.PERSONAL && it.identity != null
+            }
+        }
         val resolved = if (personalMode) {
             SftpServedRoots.displayNameForOffered(offeredStorageManager.entries)
         } else {

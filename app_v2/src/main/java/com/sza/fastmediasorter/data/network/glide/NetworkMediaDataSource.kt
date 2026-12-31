@@ -358,7 +358,7 @@ class NetworkMediaDataSource(
             port = port,
             username = credentials.username,
             password = credentials.password,
-            privateKey = credentials.sshPrivateKey
+            privateKey = credentials.decryptedSshPrivateKey
         )
 
         // allowRetry=true: same reasoning as SMB - handles transient TCP failures without false "Server unreachable".

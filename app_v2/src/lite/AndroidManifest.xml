@@ -116,6 +116,12 @@
             android:name=".ui.exchange.ExchangeSignInActivity"
             tools:node="remove" />
 
+        <!-- FMSAND-6111: lite has no local/remote network support, so external .fmslink intents stay closed. -->
+        <activity
+            android:name=".ui.exchange.LinkDeviceActivity"
+            android:exported="false"
+            tools:replace="android:exported" />
+
         <!-- FMSAND-5578: lite has no exchange, so the External control window must not be opened from outside by
              its action. Closed, not removed: shared code in src/main still names the class. -->
         <activity

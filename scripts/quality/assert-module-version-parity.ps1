@@ -166,10 +166,12 @@ if (-not (Test-FmsFileDoPath -LiteralPath $faceGradle)) {
 }
 $faceText = Get-FmsFileDoContent -LiteralPath $faceGradle -Raw
 $faceChecks = [ordered]@{
-    'takes the watch app stamped code' = '(?m)^\s*val\s+stampedFaceVersionCode\s*=\s*extra\.properties\["fmsStampedWearVersionCode"\]'
-    'takes the shared stamped name'    = '(?m)^\s*val\s+stampedFaceVersionName\s*=\s*extra\.properties\["fmsStampedVersionName"\]'
-    'versionCode sentinel 1'           = '(?m)^\s*versionCode\s*=\s*overrideFaceVersionCode\s*\?:\s*stampedFaceVersionCode\s*\?:\s*1\s*$'
-    'versionName sentinel "1.0.0"'     = '(?m)^\s*versionName\s*=\s*overrideFaceVersionName\s*\?:\s*stampedFaceVersionName\s*\?:\s*"1\.0\.0"\s*$'
+    'applies android-conventions plugin'  = '(?m)^\s*alias\(libs\.plugins\.sza\.android\.conventions\)\s*$'
+    'registers FIFTEEN_MIN family'        = '(?m)^\s*val\s+watchfaceVersionFamily\s*=\s*PackageFamilyRule\(name\s*=\s*"watchface",\s*rule\s*=\s*CodeRule\.FIFTEEN_MIN\)\s*$'
+    'versionCode sentinel 1'              = '(?m)^\s*val\s+faceVersionCode\s*=\s*if\s*\(resolvedFaceVersion\.source\s*==\s*VersionSource\.SENTINEL\)\s*1\s*else\s*resolvedFaceVersion\.code\s*$'
+    'versionName sentinel "1.0.0"'        = '(?m)^\s*val\s+faceVersionName\s*=\s*if\s*\(resolvedFaceVersion\.source\s*==\s*VersionSource\.SENTINEL\)\s*"1\.0\.0"\s*else\s*resolvedFaceVersion\.name\s*$'
+    'assigns faceVersionCode'             = '(?m)^\s*versionCode\s*=\s*faceVersionCode\s*$'
+    'assigns faceVersionName'             = '(?m)^\s*versionName\s*=\s*faceVersionName\s*$'
 }
 foreach ($check in $faceChecks.GetEnumerator()) {
     if (-not [regex]::IsMatch($faceText, $check.Value)) {
@@ -177,22 +179,31 @@ foreach ($check in $faceChecks.GetEnumerator()) {
     }
 }
 
+$wearText = Get-FmsFileDoContent -LiteralPath $wearGradle -Raw
+$wearChecks = [ordered]@{
+    'applies android-conventions plugin' = '(?m)^\s*alias\(libs\.plugins\.sza\.android\.conventions\)\s*$'
+    'registers FIFTEEN_MIN family'       = '(?m)^\s*val\s+wearVersionFamily\s*=\s*PackageFamilyRule\(name\s*=\s*"wear",\s*rule\s*=\s*CodeRule\.FIFTEEN_MIN\)\s*$'
+}
+foreach ($check in $wearChecks.GetEnumerator()) {
+    if (-not [regex]::IsMatch($wearText, $check.Value)) {
+        $violations.Add("wear: no longer $($check.Key) in '$wearGradle'. PACKAGE-VERSIONING registers the watch app on FIFTEEN_MIN via com.sza.build:android-conventions.")
+    }
+}
+
 # The older-device family. Every expected line is a literal of the app build file, so a rewrite that keeps
 # the meaning but not the shape fails here and is re-read by a person - the gate cannot evaluate Kotlin.
 $appText = Get-FmsFileDoContent -LiteralPath $appGradlePath -Raw
-$stampGradle = Join-Path $root 'gradle/build-version-stamp.gradle.kts'
-if (-not (Test-FmsFileDoPath -LiteralPath $stampGradle)) {
-    Write-Error "assert-module-version-parity: stamp file not found - '$stampGradle'." -ErrorAction Continue
-    Write-Host "assert-module-version-parity: COULD NOT VERIFY (stamp file not found - '$stampGradle')"
-    exit 2
-}
 $legacyBlock = [regex]::Match($appText, '(?ms)^        create\("legacy"\) \{.*?^        \}').Value
 $legacyChecks = [ordered]@{
-    'the stamp file divides the phone code by 10'                   = [regex]::IsMatch((Get-FmsFileDoContent -LiteralPath $stampGradle -Raw), '(?m)^\s*extra\["fmsOlderDeviceVersionCodeDivisor"\]\s*=\s*10\s*$')
-    'app_v2 derives legacyVersionCode from the resolved phone code' = [regex]::IsMatch($appText, '(?m)^\s*val\s+legacyVersionCode\s*=\s*baseAppVersionCode\s*/\s*\(extra\["fmsOlderDeviceVersionCodeDivisor"\] as Int\)\s*$')
-    'the legacy flavor stamps versionCode = legacyVersionCode'      = [regex]::IsMatch($legacyBlock, '(?m)^\s*versionCode\s*=\s*legacyVersionCode\s*$')
-    'the legacy flavor adds no applicationIdSuffix'                 = $legacyBlock -and -not [regex]::IsMatch($legacyBlock, '(?m)^\s*applicationIdSuffix\s*=')
-    'legacy debug and staging builds keep their own id'             = [regex]::IsMatch($appText, 'variant\.applicationId\.set\("com\.sza\.fastmediasorter\.legacy\.\$buildType"\)')
+    'app_v2 applies android-conventions plugin'                    = [regex]::IsMatch($appText, '(?m)^\s*alias\(libs\.plugins\.sza\.android\.conventions\)\s*$')
+    'app_v2 registers TEN_MIN family'                              = [regex]::IsMatch($appText, '(?m)^\s*val\s+appVersionFamily\s*=\s*PackageFamilyRule\(name\s*=\s*"app_v2",\s*rule\s*=\s*CodeRule\.TEN_MIN\)\s*$')
+    'app_v2 registers OLDER_DEVICE family'                         = [regex]::IsMatch($appText, '(?m)^\s*val\s+legacyVersionFamily\s*=\s*PackageFamilyRule\(name\s*=\s*"legacy",\s*rule\s*=\s*CodeRule\.OLDER_DEVICE\)\s*$')
+    'app_v2 registers OFFSET_TEN_MIN xr family'                    = [regex]::IsMatch($appText, '(?m)^\s*val\s+xrVersionFamily\s*=\s*PackageFamilyRule\(name\s*=\s*"xr",\s*rule\s*=\s*CodeRule\.OFFSET_TEN_MIN,\s*codeOffset\s*=\s*xrVersionCodeOffset\)\s*$')
+    'app_v2 derives legacyVersionCode from resolved instant'       = [regex]::IsMatch($appText, '(?m)^\s*val\s+legacyVersionCode\s*=\s*VersionStamp\.versionCode\(legacyVersionFamily,\s*resolvedAppInstant\)\s*$')
+    'app_v2 derives xrVersionCode from resolved instant'           = [regex]::IsMatch($appText, '(?m)^\s*val\s+xrVersionCode\s*=\s*VersionStamp\.versionCode\(xrVersionFamily,\s*resolvedAppInstant\)\s*$')
+    'the legacy flavor stamps versionCode = legacyVersionCode'     = [regex]::IsMatch($legacyBlock, '(?m)^\s*versionCode\s*=\s*legacyVersionCode\s*$')
+    'the legacy flavor adds no applicationIdSuffix'                = $legacyBlock -and -not [regex]::IsMatch($legacyBlock, '(?m)^\s*applicationIdSuffix\s*=')
+    'legacy debug and staging builds keep their own id'            = [regex]::IsMatch($appText, 'variant\.applicationId\.set\("com\.sza\.fastmediasorter\.legacy\.\$buildType"\)')
 }
 foreach ($check in $legacyChecks.GetEnumerator()) {
     if (-not $check.Value) {
@@ -201,8 +212,8 @@ foreach ($check in $legacyChecks.GetEnumerator()) {
 }
 
 $registeredCodeMaps = @(
-    'overrideAppVersionCode ?: stampedAppVersionCode ?: defaultAppVersionCode'
-    'baseAppVersionCode + xrVersionCodeOffset'
+    'baseAppVersionCode'
+    'xrVersionCode'
     'legacyVersionCode'
 )
 foreach ($assignment in [regex]::Matches($appText, '(?m)^\s+versionCode\s*=\s*(?<map>[^\r\n/]+?)\s*(?://.*)?$')) {

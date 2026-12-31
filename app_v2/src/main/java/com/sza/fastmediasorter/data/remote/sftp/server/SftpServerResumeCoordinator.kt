@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.core.di.MainDispatcher
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.data.repository.settings.SftpServerSettingsStore
+import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.SftpServerFailure
 import com.sza.fastmediasorter.domain.model.SftpServerState
 import com.sza.fastmediasorter.service.SftpServerService
@@ -90,12 +91,17 @@ class SftpServerResumeCoordinator @Inject constructor(
      */
     private suspend fun shouldAutoRunInPersonalMode(): Boolean {
         val outgoing = accountStore.outgoing()?.takeIf { it.mayProduce }
-        val circleState = outgoing?.let { circleStore.state(it.deviceId) }
-        val ready = circleState != null && circleState.mode == CircleMode.PERSONAL && circleState.identity != null
-        if (ready) {
+        val personalEntry = outgoing?.takeIf { isPersonalReady(it) }
+            ?: accountStore.snapshot().firstOrNull { it.mayProduce && isPersonalReady(it) }
+        if (personalEntry != null) {
             offeredStorageManager.seedPreLinkSharesIfNeeded()
         }
-        return ready && !offeredStorageManager.isEmpty
+        return personalEntry != null && !offeredStorageManager.isEmpty
+    }
+
+    private suspend fun isPersonalReady(entry: DeviceExchangeAccountEntry): Boolean {
+        val circleState = circleStore.state(entry.deviceId)
+        return circleState.mode == CircleMode.PERSONAL && circleState.identity != null
     }
 
     private fun isRetryable(state: SftpServerState): Boolean = when (state) {

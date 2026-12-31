@@ -2,12 +2,13 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
+import com.sza.fastmediasorter.data.local.db.streamIdentity
 import com.sza.fastmediasorter.data.local.db.toStreamFavorite
-import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.repository.FavoritesRepository
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.streams.catalog.StreamChannelIdentity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -87,7 +88,7 @@ class FavoritesUseCase @Inject constructor(
      *
      * Lives here so the rule has one home: no comparison site recomputes it.
      */
-    fun channelIdentity(source: StreamSourceEntity): String = StreamChannelIdentity.ofSource(source)
+    fun channelIdentity(source: StreamSourceEntity): String = source.streamIdentity()
 
     /**
      * S0783: add or remove a live channel from the shared favorites. Independent of the streams pin. A

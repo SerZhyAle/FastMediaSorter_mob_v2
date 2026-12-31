@@ -1,8 +1,8 @@
 package com.sza.fastmediasorter.wear.domain.model
 
 import com.google.gson.annotations.SerializedName
-import java.net.URI
-import java.util.Locale
+import com.sza.streams.catalog.StreamChannelIdentity
+import com.sza.streams.catalog.StreamUrlNormalizer
 
 /**
  * S1846: one favourite, kept as a record rather than as a `sourceId:filePath` string.
@@ -119,37 +119,9 @@ const val SOURCE_ID_VOICE_NOTE = "voice_note"
 const val FAVORITE_ITEM_KIND_STREAM = "stream"
 
 /**
- * Mirrors the phone stream-key rule because a channel address can survive catalog re-import while its row id cannot.
+ * The phone's own stream-key rule, because a channel address can survive catalog re-import while its row id cannot.
  */
-fun normalizeWearStreamUrl(url: String): String {
-    val trimmed = url.trim()
-    val parsed = runCatching { URI(trimmed) }.getOrNull()
-    val scheme = parsed?.scheme
-    val host = parsed?.host
-    if (parsed == null || scheme == null || host == null) {
-        return trimmed.removeSuffix("/")
-    }
-    val lowerScheme = scheme.lowercase(Locale.ROOT)
-    val userInfo = parsed.rawUserInfo?.let { "$it@" }.orEmpty()
-    val port = parsed.port
-    val portPart = if (port < 0 || port == defaultPortOf(lowerScheme)) "" else ":$port"
-    val path = parsed.rawPath.orEmpty().removeSuffix("/")
-    val query = parsed.rawQuery?.let { "?$it" }.orEmpty()
-    val fragment = parsed.rawFragment?.let { "#$it" }.orEmpty()
-    return lowerScheme + "://" + userInfo + host.lowercase(Locale.ROOT) + portPart + path + query + fragment
-}
-
-private fun defaultPortOf(scheme: String): Int = when (scheme) {
-    "http" -> HTTP_DEFAULT_PORT
-    "https" -> HTTPS_DEFAULT_PORT
-    "rtsp" -> RTSP_DEFAULT_PORT
-    else -> NO_DEFAULT_PORT
-}
-
-private const val HTTP_DEFAULT_PORT = 80
-private const val HTTPS_DEFAULT_PORT = 443
-private const val RTSP_DEFAULT_PORT = 554
-private const val NO_DEFAULT_PORT = -1
+fun normalizeWearStreamUrl(url: String): String = StreamUrlNormalizer.normalize(url)
 
 /**
  * S2149: the rule for COMPARING two stream addresses, and only that.
@@ -161,28 +133,10 @@ private const val NO_DEFAULT_PORT = -1
  * the two spellings of one channel compare equal; every other scheme, `rtsp` included, is returned
  * untouched, because two genuinely different protocols on one host and path are two different channels.
  *
- * Mirrors the phone's `StreamChannelIdentity.of`, which is the rule pinned identities arrive folded by -
+ * This is the phone's own `StreamChannelIdentity.of`, the rule pinned identities arrive folded by -
  * measured there on 17628 published rows, this fold alone collapses 53 groups of duplicate broadcasters.
  */
-fun foldWearStreamIdentity(url: String): String {
-    val normalized = normalizeWearStreamUrl(url)
-    val separator = normalized.indexOf(SCHEME_SEPARATOR)
-    if (separator <= 0) {
-        return normalized
-    }
-    // The malformed-address branch of the normalizer returns the input verbatim, so the scheme it hands
-    // back is not guaranteed lowercase the way the parsed branch is.
-    val scheme = normalized.substring(0, separator).lowercase(Locale.ROOT)
-    return if (scheme in WEB_SCHEMES) {
-        WEB_SCHEME_TOKEN + normalized.substring(separator)
-    } else {
-        normalized
-    }
-}
-
-private const val SCHEME_SEPARATOR = "://"
-private const val WEB_SCHEME_TOKEN = "web"
-private val WEB_SCHEMES = setOf("http", "https")
+fun foldWearStreamIdentity(url: String): String = StreamChannelIdentity.of(url)
 
 /**
  * S1846: the whole favourites list, from the two shapes the store holds.

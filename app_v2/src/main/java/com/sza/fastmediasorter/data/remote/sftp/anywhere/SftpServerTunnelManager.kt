@@ -10,6 +10,8 @@ import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeSession
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeBroadcastPublication
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeLiveControlRouter
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStreams
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeReconnectBackoff
 import com.sza.fastmediasorter.data.remote.exchange.LiveControlLookup
 import com.sza.fastmediasorter.data.remote.sftp.server.OfferedStorageManager
@@ -80,6 +82,7 @@ class SftpServerTunnelManager internal constructor(
     private val onLoopStart: () -> Unit = {},
     private val networkReconnectSignal: StateFlow<Long> = TUNNEL_NO_SIGNAL,
     private val resealTriggers: Flow<Unit> = emptyFlow(),
+    private val onBeforeOpenControl: suspend (String, String) -> Unit = { _, _ -> },
 ) {
 
     @Inject
@@ -92,6 +95,8 @@ class SftpServerTunnelManager internal constructor(
         networkStateMonitor: NetworkStateMonitor,
         circleStore: DeviceExchangeCircleStore,
         offeredStorageManager: OfferedStorageManager,
+        receivers: dagger.Lazy<ExchangeReceiverControlStreams>,
+        controlRouter: dagger.Lazy<ExchangeLiveControlRouter>,
     ) : this(
         client = client,
         source = source,
@@ -105,6 +110,10 @@ class SftpServerTunnelManager internal constructor(
             circleStore.stateChanges.map { Unit },
             offeredStorageManager.changes.drop(1).map { Unit },
         ),
+        onBeforeOpenControl = { identity, deviceId ->
+            receivers.get().relinquish(identity, deviceId)
+            controlRouter.get().yieldOnDemand(identity, deviceId)
+        },
     )
 
     private val mutableState = MutableStateFlow<SftpTunnelState>(SftpTunnelState.Off)
@@ -223,10 +232,39 @@ class SftpServerTunnelManager internal constructor(
         share = ShareTarget(localPort, hosts)
         pendingOfflineReason = null
         syncActiveProducerLocked()
-        // No farewell on a restart: the new control stream replaces the old one on the server (7.3) and sends
-        // the same records again, which a late unpublish on the old stream could undo.
-        detachLocked(farewell = false)
-        job = appScope.launch(ioDispatcher) { run() }
+        val currentLive = live.get()
+        when {
+            // Reuse the live control stream when the outgoing entry matches (DEVICE-EXCHANGE 1.53 item JS).
+            currentLive != null -> appScope.launch(ioDispatcher) { applyShareOnLiveOrRestart(currentLive) }
+            job?.isActive == true -> wakeReconnect()
+            else -> job = appScope.launch(ioDispatcher) { run() }
+        }
+    }
+
+    private suspend fun applyShareOnLiveOrRestart(currentLive: LiveControl) {
+        val producer = source.producer()
+        val entry = currentLive.entry
+        when {
+            live.get() !== currentLive -> synchronized(this) {
+                if (share != null && live.get() == null && job?.isActive != true) {
+                    job = appScope.launch(ioDispatcher) { run() }
+                }
+            }
+            producer != null && entry != null && entry.identity == producer.entry.identity -> {
+                if (currentLive.resourceId == null) {
+                    mutableState.value = SftpTunnelState.Connecting
+                }
+                currentLive.directoryLock.withLock {
+                    refreshAndResealControl(currentLive, producer.entry, sessionContext)
+                }
+            }
+            producer != null && entry != null -> synchronized(this) {
+                if (live.get() === currentLive) {
+                    detachLocked(farewell = false)
+                    job = appScope.launch(ioDispatcher) { run() }
+                }
+            }
+        }
     }
 
     private fun setManagedIdentity(identity: String?, deviceId: String? = null) {
@@ -251,15 +289,22 @@ class SftpServerTunnelManager internal constructor(
     }
 
     /** Returns the live control stream or connecting state for [identity]. */
-    fun lookupControl(identity: String): LiveControlLookup {
+    fun lookupControl(identity: String): LiveControlLookup = lookupControl(identity, null)
+
+    /** Returns the live control stream or connecting state for [identity] or [deviceId]. */
+    fun lookupControl(identity: String, deviceId: String?): LiveControlLookup {
         val control = live.get()
-        if (control != null && control.entry?.identity == identity) {
+        val liveEntry = control?.entry
+        val matchesLive = liveEntry != null &&
+            (liveEntry.identity == identity || (deviceId != null && liveEntry.deviceId == deviceId))
+        if (control != null && matchesLive) {
             return LiveControlLookup.Live(control.requestGate)
         }
         val active = synchronized(this) {
             (share != null || broadcast != null || receiving) && job?.isActive == true
         }
-        return if (active && managedIdentity == identity) {
+        val matchesManaged = managedIdentity == identity || (deviceId != null && managedDeviceId == deviceId)
+        return if (active && matchesManaged) {
             LiveControlLookup.Connecting
         } else {
             LiveControlLookup.None
@@ -602,6 +647,7 @@ class SftpServerTunnelManager internal constructor(
         entry: DeviceExchangeAccountEntry,
         onFailure: (IOException) -> Unit,
     ): DeviceExchangeSession? = try {
+        onBeforeOpenControl(entry.identity, entry.deviceId)
         client.openAuthenticated(entry, keepaliveSecondsFor(share != null))
     } catch (e: IOException) {
         onFailure(e)

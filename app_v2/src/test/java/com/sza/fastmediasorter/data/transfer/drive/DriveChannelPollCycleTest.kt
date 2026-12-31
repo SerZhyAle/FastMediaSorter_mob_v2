@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.transfer.drive
 import com.sza.core.exchange.circle.CircleMembershipState
 import com.sza.fastmediasorter.data.cloud.DriveCircleCarrier
 import com.sza.fastmediasorter.data.cloud.DriveCircleSecretBatchOutcome
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePacketEntry
 import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePacketManifest
 import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePayloadKind
@@ -10,6 +11,7 @@ import com.sza.fastmediasorter.domain.model.transfer.CrossDeviceQueueSnapshot
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentity
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
 import com.sza.fastmediasorter.domain.transfer.CrossDeviceTransferRepository
+import com.sza.fastmediasorter.domain.transfer.OwnDriveDevices
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -27,6 +29,7 @@ class DriveChannelPollCycleTest {
     private val clipboard = mockk<DriveClipboardChannel>(relaxed = true)
     private val commands = mockk<DriveCommandIntake>(relaxed = true)
     private val circleCarrier = mockk<DriveCircleCarrier>()
+    private val driveDevices = mockk<OwnDriveDevices>()
     private val identity = mockk<LocalDeviceIdentitySource>()
 
     private val self = LocalDeviceIdentity(deviceId = SELF_DEVICE_ID, displayName = "Phone")
@@ -37,6 +40,7 @@ class DriveChannelPollCycleTest {
         clipboard = clipboard,
         commands = commands,
         circleCarrier = circleCarrier,
+        driveDevices = driveDevices,
         identity = identity,
     )
 
@@ -66,12 +70,26 @@ class DriveChannelPollCycleTest {
             abandonedFolderIds = emptyList(),
             serverNowMs = SERVER_NOW_MS,
         )
+        val peerDevice = SftpRendezvousDevice(
+            deviceId = PEER_DEVICE_ID,
+            deviceName = "PC",
+            product = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
+            productVersion = null,
+            platform = SftpRendezvousDevice.PLATFORM_ANDROID,
+            roles = emptyList(),
+            presence = SftpRendezvousDevice.PRESENCE_ONLINE,
+            updatedAtMs = NOW_MS,
+            writtenAtMs = NOW_MS,
+            ttlSeconds = 60L,
+        )
+        val directory = listOf(peerDevice)
         coEvery { identity.current() } returns self
         coEvery { repository.listQueue() } returns Result.success(snapshot)
         coEvery { repository.purgeExpired(snapshot) } returns Result.success(0)
         every { circleCarrier.isAvailable } returns true
+        coEvery { driveDevices.records() } returns Result.success(directory)
         coEvery {
-            circleCarrier.processSecretBoxes(SELF_DEVICE_ID, listOf(secretEntry), SERVER_NOW_MS)
+            circleCarrier.processSecretBoxes(SELF_DEVICE_ID, listOf(secretEntry), SERVER_NOW_MS, directory)
         } returns Result.success(
             DriveCircleSecretBatchOutcome(
                 state = CircleMembershipState.strict(),
@@ -86,7 +104,8 @@ class DriveChannelPollCycleTest {
 
         assertTrue(result.isSuccess)
         coVerifyOrder {
-            circleCarrier.processSecretBoxes(SELF_DEVICE_ID, listOf(secretEntry), SERVER_NOW_MS)
+            driveDevices.records()
+            circleCarrier.processSecretBoxes(SELF_DEVICE_ID, listOf(secretEntry), SERVER_NOW_MS, directory)
             commands.handle(commandEntry, self, SERVER_NOW_MS)
         }
     }
@@ -107,7 +126,8 @@ class DriveChannelPollCycleTest {
         val result = cycle().run()
 
         assertTrue(result.isSuccess)
-        coVerify(exactly = 0) { circleCarrier.processSecretBoxes(any(), any(), any()) }
+        coVerify(exactly = 0) { driveDevices.records() }
+        coVerify(exactly = 0) { circleCarrier.processSecretBoxes(any(), any(), any(), any()) }
     }
 
     @Test
@@ -126,7 +146,8 @@ class DriveChannelPollCycleTest {
         val result = cycle().run()
 
         assertTrue(result.isSuccess)
-        coVerify(exactly = 0) { circleCarrier.processSecretBoxes(any(), any(), any()) }
+        coVerify(exactly = 0) { driveDevices.records() }
+        coVerify(exactly = 0) { circleCarrier.processSecretBoxes(any(), any(), any(), any()) }
         coVerify(exactly = 1) { commands.handle(commandEntry, self, SERVER_NOW_MS) }
     }
 

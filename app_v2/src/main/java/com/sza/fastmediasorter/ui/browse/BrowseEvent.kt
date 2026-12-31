@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.browse
 import android.app.PendingIntent
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.UndoOperation
 
 sealed class BrowseEvent {
     data class ShowError(
@@ -25,7 +26,7 @@ sealed class BrowseEvent {
     /** Protected resource refused its stored PIN on folder load; ask the owner for the new PIN. */
     data class RequestResourcePin(val resourceId: Long, val resourceName: String) : BrowseEvent()
     data class ShowMessage(val message: String) : BrowseEvent()
-    data class ShowUndoToast(val operationType: String) : BrowseEvent()
+    data class ShowUndoToast(val operationType: String, val operation: UndoOperation? = null) : BrowseEvent()
 
     /** S1326: authorise deleting [treeCount] copied folder trees before a copy undo runs. */
     data class ShowUndoFolderCopyConfirm(val treeCount: Int) : BrowseEvent()

@@ -131,7 +131,7 @@ class LogExportHelperTest {
 
         LogExportHelper.writeBounded(file, out, ceilingBytes = 10, headBytes = 4, tailBytes = 4)
 
-        val expected = "HEAD\n[Diag] LOG TRUNCATED | dropped_middle_bytes=12" +
+        val expected = "HEAD\n[Diag] LOG COMPACTED | dropped_middle_bytes=12" +
             " | kept_head_bytes=4 | kept_tail_bytes=4\nTAIL"
         assertEquals(expected, out.toString(Charsets.UTF_8.name()))
     }
@@ -176,7 +176,7 @@ class LogExportHelperTest {
         PrivateDiagnosticValues.register("relay.example.net")
         val out = ByteArrayOutputStream()
 
-        LogExportHelper.writeRedacted(file, out, context.cacheDir)
+        LogExportHelper.writeRedacted(file, out)
 
         assertEquals("I/Tunnel: unreachable [REDACTED]\nI/Tunnel: retry\n", out.toString(Charsets.UTF_8.name()))
         assertTrue("the original log was changed", file.readText().contains("relay.example.net"))
@@ -187,7 +187,7 @@ class LogExportHelperTest {
         val file = File(context.cacheDir, "session_plain.txt").apply { writeText("no trailing newline") }
         val out = ByteArrayOutputStream()
 
-        LogExportHelper.writeRedacted(file, out, context.cacheDir)
+        LogExportHelper.writeRedacted(file, out)
 
         assertEquals("no trailing newline", out.toString(Charsets.UTF_8.name()))
     }

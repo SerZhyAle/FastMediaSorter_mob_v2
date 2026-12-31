@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.util
 
+import com.sza.streams.catalog.PlaylistDuplicateKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test

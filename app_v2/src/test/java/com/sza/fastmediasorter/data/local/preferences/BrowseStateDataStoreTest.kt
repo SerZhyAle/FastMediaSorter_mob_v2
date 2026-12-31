@@ -157,6 +157,18 @@ class BrowseStateDataStoreTest {
     }
 
     @Test
+    fun `showSystemFolders round-trips and clears when disabled`() = runTest {
+        store.saveFilter(RESOURCE_A, createFileFilter(showSystemFolders = true))
+
+        val loaded = store.filter(RESOURCE_A).first()
+        requireNotNull(loaded)
+        assertEquals(true, loaded.showSystemFolders)
+
+        store.saveFilter(RESOURCE_A, createFileFilter(showSystemFolders = false))
+        assertNull(store.filter(RESOURCE_A).first())
+    }
+
+    @Test
     fun `drive notice is acknowledged for one resource and outlives a cleared filter`() = runTest {
         assertFalse(store.isDriveScopeNoticeAcknowledged(RESOURCE_A))
 

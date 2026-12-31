@@ -2,8 +2,8 @@ package com.sza.fastmediasorter.domain.model
 
 /**
  * Where this device's live broadcast stands on the exchange server (contract DEVICE-EXCHANGE 1.6 item DU), the one
- * source every surface reads. [server] is the label item BN allows - `host:port` of the outgoing entry, an IPv6
- * host in brackets - and no state ever carries a token, a key or a password.
+ * source every surface reads. [server] is the outgoing entry's name or `host:port` (items BN and KF), empty when the
+ * line says just "exchange server" - and no state ever carries a token, a key or a password.
  */
 sealed interface ExchangeBroadcastPublishState {
 

@@ -374,7 +374,6 @@ function Get-SeoTitle([string]$title) {
 # first 12 lines, and a static HTML file has nowhere else to declare one. `layout: null` keeps
 # Jekyll from wrapping the page in a theme layout once it sees front matter.
 function Get-PageFrontMatter([string]$outRel) {
-    if (-not $outRel.Contains('/')) { return '' }
     return "---`npermalink: /documentation/$outRel`nlayout: null`n---`n"
 }
 
@@ -438,7 +437,7 @@ function Get-SeoHeadHtml([hashtable]$m, [string]$outRel) {
 
     $t = ConvertTo-HtmlAttribute (Get-SeoTitle $title)
     $d = ConvertTo-HtmlAttribute (Limit-CodePoints $desc $script:SeoDescriptionMax)
-    # A sample recipe shows the page format, not the product: `noindex: true` keeps it out of search (S1268, Q8).
+    # `noindex: true` in a recipe keeps its page out of search. The sample recipes are indexed (owner, 2026-12-30).
     $robots = if ([string]$m['noindex'] -eq 'true') { "    <meta name=`"robots`" content=`"noindex`">`n" } else { '' }
     return @"
 $robots    <link rel="canonical" href="$pageUrl">

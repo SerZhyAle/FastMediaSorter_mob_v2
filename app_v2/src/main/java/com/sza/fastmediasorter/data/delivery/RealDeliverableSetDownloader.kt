@@ -11,7 +11,7 @@ import com.sza.fastmediasorter.domain.delivery.DeliverableSetDownloader
 import com.sza.fastmediasorter.domain.delivery.DownloadProgress
 import com.sza.fastmediasorter.domain.delivery.PayloadFile
 import com.sza.fastmediasorter.domain.ocr.OcrPackFailure
-import com.sza.fastmediasorter.domain.streams.facets.StreamBankFetchRetry
+import com.sza.streams.catalog.StreamBankFetchRetry
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

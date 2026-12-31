@@ -3,12 +3,15 @@ package com.sza.fastmediasorter.data.remote.exchange
 import android.content.SharedPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
 import com.sza.core.exchange.InMemoryEntryStore
 import com.sza.core.exchange.InMemorySecretStore
 import com.sza.core.exchange.circle.CircleCrypto
 import com.sza.core.exchange.circle.CircleIdentity
 import com.sza.core.exchange.circle.CircleMembershipState
 import com.sza.core.exchange.circle.CircleMode
+import com.sza.core.exchange.circle.CircleStep
 import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
 import com.sza.core.exchange.e2e.E2eBytes
 import com.sza.core.exchange.security.KeyCipher
@@ -47,8 +50,11 @@ class CircleStoreAndMigrationTest {
         val store = KeystoreDeviceExchangeCircleStore(prefs, XorTestCipher(), Dispatchers.Unconfined)
         val secretBytes = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + SECRET_SEED).toByte() }
         val secretB64 = E2eBytes.b64url(secretBytes)
+        val prevSecretBytes = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + PREV_SECRET_SEED).toByte() }
+        val prevSecretB64 = E2eBytes.b64url(prevSecretBytes)
         val circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { (it + 1).toByte() })
         val boxHash = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + HASH_SEED).toByte() }
+        val prevBoxHash = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + PREV_HASH_SEED).toByte() }
         val deviceId = "device-secret-id-123456"
         val peerKem = E2eDeviceKey.generate().kem
 
@@ -59,12 +65,14 @@ class CircleStoreAndMigrationTest {
             removedDeviceIds = setOf("removed-1"),
             epochRemovals = setOf("removed-1"),
             rejectedBoxIds = listOf("bad-box-1"),
+            previousIdentity = CircleIdentity(circleId, prevSecretBytes, 1L, prevBoxHash),
         )
 
         assertTrue(store.save(deviceId, original))
         // Neither raw deviceId nor clear circleSecret appears anywhere in SharedPreferences keys or values.
         assertTrue(prefs.backingMap.keys.none { it.contains(deviceId) })
         assertTrue(prefs.backingMap.values.none { it.toString().contains(secretB64) })
+        assertTrue(prefs.backingMap.values.none { it.toString().contains(prevSecretB64) })
         assertTrue(prefs.backingMap.values.none { it.toString().contains(circleId) })
 
         val restored = checkNotNull(store.existing(deviceId))
@@ -73,6 +81,10 @@ class CircleStoreAndMigrationTest {
         assertEquals(EPOCH_TWO, restored.identity?.epoch)
         assertArrayEquals(secretBytes, restored.identity?.secret)
         assertArrayEquals(boxHash, restored.identity?.epochBoxHash)
+        assertEquals(circleId, restored.previousIdentity?.circleId)
+        assertEquals(1L, restored.previousIdentity?.epoch)
+        assertArrayEquals(prevSecretBytes, restored.previousIdentity?.secret)
+        assertArrayEquals(prevBoxHash, restored.previousIdentity?.epochBoxHash)
         assertEquals(mapOf("peer-1" to peerKem), restored.trusted)
         assertEquals(setOf("removed-1"), restored.removedDeviceIds)
         assertEquals(setOf("removed-1"), restored.epochRemovals)
@@ -81,6 +93,226 @@ class CircleStoreAndMigrationTest {
         store.forget(deviceId)
         assertNull(store.existing(deviceId))
         assertEquals(CircleMode.STRICT, store.state(deviceId).mode)
+    }
+
+    @Test
+    fun `keystore circle store encrypts and round-trips known members across restart`() = runTest {
+        val prefs = InMemorySharedPreferences()
+        val cipher = XorTestCipher()
+        val deviceId = "device-known-owner-1"
+        val circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { (it + 7).toByte() })
+        val known = CircleKnownMembers(
+            circleId = circleId,
+            seeded = true,
+            memberDeviceIds = setOf("peer-alpha-99", "peer-beta-42"),
+        )
+        val writer = KeystoreDeviceExchangeCircleStore(prefs, cipher, Dispatchers.Unconfined)
+        assertTrue(writer.saveKnownMembers(deviceId, known))
+        assertTrue(prefs.backingMap.keys.none { it.contains(deviceId) })
+        assertTrue(prefs.backingMap.values.none { it.toString().contains(circleId) })
+        assertTrue(prefs.backingMap.values.none { it.toString().contains("peer-alpha-99") })
+
+        val reader = KeystoreDeviceExchangeCircleStore(prefs, cipher, Dispatchers.Unconfined)
+        assertEquals(known, reader.knownMembers(deviceId))
+
+        reader.clearKnownMembers(deviceId)
+        assertNull(reader.knownMembers(deviceId))
+
+        assertTrue(reader.saveKnownMembers(deviceId, known))
+        reader.forget(deviceId)
+        assertNull(reader.knownMembers(deviceId))
+    }
+
+    @Test
+    fun `legacy circle json without previousIdentity decodes cleanly with null previousIdentity`() = runTest {
+        val prefs = InMemorySharedPreferences()
+        val cipher = XorTestCipher()
+        val writer = KeystoreDeviceExchangeCircleStore(prefs, cipher, Dispatchers.Unconfined)
+        val circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { (it + 2).toByte() })
+        val secretBytes = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + SECRET_SEED).toByte() }
+        val deviceId = "dev-legacy-v1"
+        val initial = CircleMembershipState.strict().link(CircleIdentity(circleId, secretBytes, 1L), emptyMap())
+        assertTrue(writer.save(deviceId, initial))
+        val key = prefs.backingMap.keys.single()
+        val legacyJson = JsonObject().apply {
+            addProperty("v", 1)
+            addProperty("mode", CircleMode.PERSONAL.name)
+            addProperty("circleId", circleId)
+            addProperty("circleSecret", E2eBytes.b64url(secretBytes))
+            addProperty("epoch", 1L)
+            add("trusted", JsonObject())
+            add("removedDeviceIds", JsonArray())
+            add("epochRemovals", JsonArray())
+            add("rejectedBoxIds", JsonArray())
+        }.toString()
+        val sealed = cipher.encrypt(legacyJson.toByteArray(Charsets.UTF_8))
+        val encoded = E2eBytes.b64url(sealed.iv) + ":" + E2eBytes.b64url(sealed.ciphertext)
+        prefs.edit().putString(key, encoded).commit()
+
+        val restored = checkNotNull(writer.existing(deviceId))
+        assertEquals(CircleMode.PERSONAL, restored.mode)
+        assertEquals(1L, restored.identity?.epoch)
+        assertNull(restored.previousIdentity)
+    }
+
+    @Test
+    fun `processSecretBoxes refreshes directory inline and adopts rotation in one call`() = runTest {
+        val selfKey = E2eDeviceKey.generate()
+        val thirdKey = E2eDeviceKey.generate()
+        val targetXKey = E2eDeviceKey.generate()
+        val targetYKey = E2eDeviceKey.generate()
+        val entry = DeviceExchangeAccountEntry(
+            host = "exchange.example.org",
+            port = SERVER_PORT,
+            login = "alice",
+            deviceId = "dev-self-a",
+            pinnedCertificate = null,
+            publicEndpoint = "exchange.example.org:8443",
+            features = listOf(DeviceExchangeAccountEntry.FEATURE_SEALED, DeviceExchangeAccountEntry.FEATURE_CIRCLE),
+            accountKind = DeviceExchangeAccountEntry.ACCOUNT_KIND_MEMBER,
+        )
+        val prefs = InMemorySharedPreferences()
+        val cipher = XorTestCipher()
+        val store = KeystoreDeviceExchangeCircleStore(prefs, cipher, Dispatchers.Unconfined)
+        val transport = object : CircleWireTransport {
+            override suspend fun send(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope) = Unit
+        }
+        val keyStore = object : DeviceExchangeE2eKeyStore {
+            override suspend fun keyFor(deviceId: String) = selfKey
+            override suspend fun existing(deviceId: String) = selfKey
+            override suspend fun forget(deviceId: String) = Unit
+        }
+        val manager = CircleMembershipManager(store, keyStore, transport)
+        val scope = manager.serverScope(entry)
+        val epoch1 = checkNotNull(CircleMembershipState.bootstrap().identity)
+
+        fun device(id: String, key: E2eDeviceKey) = SftpRendezvousDevice(
+            deviceId = id,
+            deviceName = id,
+            product = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
+            productVersion = null,
+            platform = SftpRendezvousDevice.PLATFORM_ANDROID,
+            roles = emptyList(),
+            presence = SftpRendezvousDevice.PRESENCE_ONLINE,
+            updatedAtMs = 1_000L,
+            writtenAtMs = 1_000L,
+            ttlSeconds = DEFAULT_TTL,
+            capabilities = listOf(SftpRendezvousDevice.CAPABILITY_E2E_V1, SftpRendezvousDevice.CAPABILITY_CIRCLE_V1),
+            e2eKem = key.kem,
+            circle = CircleCrypto.record(epoch1, scope, id, key.toCoreDeviceKey().publicKey),
+        )
+
+        val selfDev = device(entry.deviceId, selfKey)
+        val thirdDev = device("dev-third-c", thirdKey)
+        val targetXDev = device("dev-target-x", targetXKey)
+        val targetYDev = device("dev-target-y", targetYKey)
+        val dir = listOf(selfDev, thirdDev, targetXDev, targetYDev)
+        val coreDir = dir.map(CircleMembershipManager::toCoreDeviceRecord)
+
+        // Sub-case 1: self has NOT pinned dev-third-c yet; passing directory adopts in one call.
+        store.save(
+            entry.deviceId,
+            CircleMembershipState.strict().link(epoch1, mapOf("dev-target-x" to targetXKey.kem)),
+        )
+        val thirdSelf = com.sza.core.exchange.e2e.E2eSelf("dev-third-c", thirdKey.toCoreDeviceKey())
+        val thirdBox = CircleMembershipState.strict()
+            .link(epoch1, mapOf(entry.deviceId to selfKey.kem, "dev-target-x" to targetXKey.kem))
+            .remove("dev-target-x", coreDir, scope, thirdSelf, "box-refresh-1", 2_000L)
+            .filterIsInstance<CircleStep.Send>()
+            .first { it.frame.type == DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_PUT }
+            .frame.members.getAsJsonObject(DeviceExchangeEnvelope.KEY_BOX)
+        val refreshOutcome = manager.processSecretBoxes(
+            entry = entry,
+            boxes = listOf(CircleQueuedBox("box-refresh-1", "secret", "2", EPOCH_TWO, null, "dev-third-c", thirdBox)),
+            nowMs = 2_000L,
+            directory = listOf(thirdDev),
+        )
+        assertEquals(1, refreshOutcome.adoptedCount)
+        assertTrue("dev-third-c" in refreshOutcome.state.trusted)
+    }
+
+    @Test
+    fun `processSecretBoxes resolves equal-epoch tie-break after restart via previousIdentity`() = runTest {
+        val selfKey = E2eDeviceKey.generate()
+        val thirdKey = E2eDeviceKey.generate()
+        val targetXKey = E2eDeviceKey.generate()
+        val targetYKey = E2eDeviceKey.generate()
+        val entry = DeviceExchangeAccountEntry(
+            host = "exchange.example.org",
+            port = SERVER_PORT,
+            login = "alice",
+            deviceId = "dev-self-a",
+            pinnedCertificate = null,
+            publicEndpoint = "exchange.example.org:8443",
+            features = listOf(DeviceExchangeAccountEntry.FEATURE_SEALED, DeviceExchangeAccountEntry.FEATURE_CIRCLE),
+            accountKind = DeviceExchangeAccountEntry.ACCOUNT_KIND_MEMBER,
+        )
+        val prefs = InMemorySharedPreferences()
+        val cipher = XorTestCipher()
+        val store = KeystoreDeviceExchangeCircleStore(prefs, cipher, Dispatchers.Unconfined)
+        val transport = object : CircleWireTransport {
+            override suspend fun send(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope) = Unit
+        }
+        val keyStore = object : DeviceExchangeE2eKeyStore {
+            override suspend fun keyFor(deviceId: String) = selfKey
+            override suspend fun existing(deviceId: String) = selfKey
+            override suspend fun forget(deviceId: String) = Unit
+        }
+        val manager = CircleMembershipManager(store, keyStore, transport)
+        val scope = manager.serverScope(entry)
+        val epoch1 = checkNotNull(CircleMembershipState.bootstrap().identity)
+
+        fun device(id: String, key: E2eDeviceKey) = SftpRendezvousDevice(
+            deviceId = id,
+            deviceName = id,
+            product = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
+            productVersion = null,
+            platform = SftpRendezvousDevice.PLATFORM_ANDROID,
+            roles = emptyList(),
+            presence = SftpRendezvousDevice.PRESENCE_ONLINE,
+            updatedAtMs = 1_000L,
+            writtenAtMs = 1_000L,
+            ttlSeconds = DEFAULT_TTL,
+            capabilities = listOf(SftpRendezvousDevice.CAPABILITY_E2E_V1, SftpRendezvousDevice.CAPABILITY_CIRCLE_V1),
+            e2eKem = key.kem,
+            circle = CircleCrypto.record(epoch1, scope, id, key.toCoreDeviceKey().publicKey),
+        )
+
+        val selfDev = device(entry.deviceId, selfKey)
+        val thirdDev = device("dev-third-c", thirdKey)
+        val targetXDev = device("dev-target-x", targetXKey)
+        val targetYDev = device("dev-target-y", targetYKey)
+        val coreDir = listOf(selfDev, thirdDev, targetXDev, targetYDev)
+            .map(CircleMembershipManager::toCoreDeviceRecord)
+        val thirdSelf = com.sza.core.exchange.e2e.E2eSelf("dev-third-c", thirdKey.toCoreDeviceKey())
+
+        // Rotate 1 -> 2, reload from fresh store, resolve concurrent epoch-2 box via previousIdentity.
+        store.save(
+            entry.deviceId,
+            CircleMembershipState.strict().link(
+                epoch1,
+                mapOf("dev-target-x" to targetXKey.kem, "dev-target-y" to targetYKey.kem),
+            ),
+        )
+        manager.removeMember(entry, "dev-target-x", listOf(selfDev, targetXDev, targetYDev), nowMs = 3_000L)
+        val reloadedStore = KeystoreDeviceExchangeCircleStore(prefs, cipher, Dispatchers.Unconfined)
+        assertEquals(1L, reloadedStore.existing(entry.deviceId)?.previousIdentity?.epoch)
+        val reloadedManager = CircleMembershipManager(reloadedStore, keyStore, transport)
+
+        val concurrentBox = CircleMembershipState.strict()
+            .link(epoch1, mapOf(entry.deviceId to selfKey.kem, "dev-target-y" to targetYKey.kem))
+            .remove("dev-target-y", coreDir, scope, thirdSelf, "box-tie-2", 3_000L)
+            .filterIsInstance<CircleStep.Send>()
+            .first { it.frame.type == DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_PUT }
+            .frame.members.getAsJsonObject(DeviceExchangeEnvelope.KEY_BOX)
+        val tieOutcome = reloadedManager.processSecretBoxes(
+            entry = entry,
+            boxes = listOf(CircleQueuedBox("box-tie-2", "secret", "2", EPOCH_TWO, null, "dev-third-c", concurrentBox)),
+            nowMs = 3_000L,
+            directory = emptyList(),
+        )
+        assertEquals(1, tieOutcome.adoptedCount + tieOutcome.keptCurrentCount)
+        assertEquals(0, tieOutcome.rejectedCount)
     }
 
     @Test
@@ -378,7 +610,9 @@ class CircleStoreAndMigrationTest {
         const val DEFAULT_TTL = 60L
         const val EPOCH_TWO = 2L
         const val SECRET_SEED = 17
+        const val PREV_SECRET_SEED = 29
         const val HASH_SEED = 41
+        const val PREV_HASH_SEED = 53
         const val IV_LENGTH = 12
         const val BOTH_SECTIONS = 2
     }

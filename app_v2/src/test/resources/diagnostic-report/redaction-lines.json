@@ -1,0 +1,250 @@
+{
+  "contract": "DIAGNOSTIC-REPORT",
+  "since": "0.17",
+  "seed": "win-suite DiagnosticRedactor",
+  "check": "Redact input. No string of secrets may appear. Every string of keep appears, unless the case has secrets and the output ends with [REDACTED] or starts with [Diag] (value dropped whole). seedOutput is informative.",
+  "cases": [
+    {
+      "id": "query-signed-cdn",
+      "input": "GET https://cdn.example.test/v/1.ts?X-Amz-Signature=sigA91&X-Amz-Credential=credB72&hdnts=hB53&id=17",
+      "secrets": [
+        "sigA91",
+        "credB72",
+        "hB53"
+      ],
+      "keep": [
+        "cdn.example.test",
+        "id=17"
+      ],
+      "seedOutput": "GET https://cdn.example.test/v/1.ts?X-Amz-Signature=[REDACTED]&X-Amz-Credential=[REDACTED]&hdnts=[REDACTED]&id=17"
+    },
+    {
+      "id": "query-html-escaped",
+      "input": "src=https://media.example.test/a?id=5&amp;token=Zk93mQ&amp;lang=en",
+      "secrets": [
+        "Zk93mQ"
+      ],
+      "keep": [
+        "lang=en"
+      ],
+      "seedOutput": "src=https://media.example.test/a?id=5&amp;token=[REDACTED]&amp;lang=en"
+    },
+    {
+      "id": "query-named-family",
+      "input": "https://api.example.test/x?api_key=ak11QQ&client_secret=cs22WW&refresh_token=rt33EE&password=pw44RR&page=2",
+      "secrets": [
+        "ak11QQ",
+        "cs22WW",
+        "rt33EE",
+        "pw44RR"
+      ],
+      "keep": [
+        "page=2"
+      ],
+      "seedOutput": "https://api.example.test/x?api_key=[REDACTED]&client_secret=[REDACTED]&refresh_token=[REDACTED]&password=[REDACTED]&page=2"
+    },
+    {
+      "id": "path-credentials-xtream",
+      "input": "open http://panel.example.test/live/u7Kd9/p4Lm2/1234.ts",
+      "secrets": [
+        "u7Kd9",
+        "p4Lm2"
+      ],
+      "keep": [
+        "/live/",
+        "1234.ts"
+      ],
+      "seedOutput": "open http://panel.example.test/live/[REDACTED]/[REDACTED]/1234.ts"
+    },
+    {
+      "id": "url-userinfo",
+      "input": "stream http://viewer:Qz81xw@host.example.test:8080/a.m3u8",
+      "secrets": [
+        "Qz81xw"
+      ],
+      "keep": [
+        "host.example.test:8080/a.m3u8"
+      ],
+      "seedOutput": "stream http://host.example.test:8080/a.m3u8"
+    },
+    {
+      "id": "url-userinfo-slash-password",
+      "input": "stream rtsp://viewer:ab/cd9Q@cam.example.test/ch1",
+      "secrets": [
+        "ab/cd9Q",
+        "cd9Q"
+      ],
+      "keep": [
+        "cam.example.test"
+      ],
+      "seedOutput": "stream rtsp://cam.example.test/ch1"
+    },
+    {
+      "id": "auth-header-bearer",
+      "input": "Authorization: Bearer eyJh.synthetic.Vb7n",
+      "secrets": [
+        "eyJh.synthetic.Vb7n"
+      ],
+      "keep": [
+        "Authorization"
+      ],
+      "seedOutput": "Authorization: [REDACTED]"
+    },
+    {
+      "id": "pin-assignment",
+      "input": "unlock accessPin=4821 attempts=1",
+      "secrets": [
+        "4821"
+      ],
+      "keep": [
+        "attempts=1"
+      ],
+      "seedOutput": "unlock accessPin=[REDACTED] attempts=1"
+    },
+    {
+      "id": "password-quoted",
+      "input": "password=\"hunter two 9x\" retry=0",
+      "secrets": [
+        "hunter two 9x"
+      ],
+      "keep": [
+        "retry=0"
+      ],
+      "seedOutput": "password=[REDACTED] retry=0"
+    },
+    {
+      "id": "salt-and-private-key-field",
+      "input": "salt=9fQk2 privateKey=MIIEvAsynthetic",
+      "secrets": [
+        "9fQk2",
+        "MIIEvAsynthetic"
+      ],
+      "keep": [],
+      "seedOutput": "salt=[REDACTED] privateKey=[REDACTED]"
+    },
+    {
+      "id": "exchange-account-fields",
+      "input": "deviceToken=dt55TT pairingCode=731904 certFingerprint=AB12CD34 exchangeLogin=synthlogin serverAddress=relay.example.test",
+      "secrets": [
+        "dt55TT",
+        "731904",
+        "AB12CD34",
+        "synthlogin",
+        "relay.example.test"
+      ],
+      "keep": [],
+      "seedOutput": "deviceToken=[REDACTED] pairingCode=[REDACTED] certFingerprint=[REDACTED] exchangeLogin=[REDACTED] serverAddress=[REDACTED]"
+    },
+    {
+      "id": "structured-json-pin",
+      "input": "folderParams={\"folders\":[{\"label\":\"Family\",\"accessPin\":\"4821\",\"slideshowInterval\":15}]}",
+      "secrets": [
+        "4821"
+      ],
+      "keep": [
+        "folderParams",
+        "Family"
+      ],
+      "seedOutput": "folderParams={\"folders\":[{\"label\":\"Family\",\"accessPin\":\"[REDACTED]\",\"slideshowInterval\":15}]}"
+    },
+    {
+      "id": "structured-query-token",
+      "input": "lastOpened=https://media.example.test/play?id=17&token=Zk93mQ&lang=en",
+      "secrets": [
+        "Zk93mQ"
+      ],
+      "keep": [
+        "lastOpened",
+        "id=17"
+      ],
+      "seedOutput": "lastOpened=https://media.example.test/play?id=17&token=[REDACTED]&lang=en"
+    },
+    {
+      "id": "structured-connection-string",
+      "input": "source=Host=nas.example.test;Port=22;User=guest;Password=Hq7-pL2x;Timeout=15",
+      "secrets": [
+        "Hq7-pL2x"
+      ],
+      "keep": [
+        "source"
+      ],
+      "seedOutput": "source=Host=nas.example.test;Port=22;User=guest;Password=[REDACTED];Timeout=15"
+    },
+    {
+      "id": "path-windows-profile",
+      "input": "read C:\\Users\\jdoe\\Documents\\notes\\list.m3u failed",
+      "secrets": [
+        "jdoe"
+      ],
+      "keep": [
+        "list.m3u"
+      ],
+      "seedOutput": "read <USER>\\Documents\\notes\\list.m3u failed"
+    },
+    {
+      "id": "path-windows-profile-forward-slash",
+      "input": "read C:/Users/jdoe/Videos/a.mp4 failed",
+      "secrets": [
+        "jdoe"
+      ],
+      "keep": [
+        "a.mp4"
+      ],
+      "seedOutput": "read <USER>/Videos/a.mp4 failed"
+    },
+    {
+      "id": "path-windows-appdata",
+      "input": "cache C:\\Users\\jdoe\\AppData\\Local\\Product\\cache.db",
+      "secrets": [
+        "jdoe"
+      ],
+      "keep": [
+        "cache.db"
+      ],
+      "seedOutput": "cache <APP_DATA>\\Product\\cache.db"
+    },
+    {
+      "id": "path-android-app-data",
+      "input": "open /data/user/0/com.example.product/files/db.sqlite",
+      "secrets": [
+        "com.example.product"
+      ],
+      "keep": [
+        "files/db.sqlite"
+      ],
+      "seedOutput": "open <APP_DATA>/files/db.sqlite"
+    },
+    {
+      "id": "clean-count-only",
+      "input": "channels_total=19371 channels_manual=14",
+      "secrets": [],
+      "keep": [
+        "channels_total=19371",
+        "channels_manual=14"
+      ],
+      "seedOutput": "channels_total=19371 channels_manual=14"
+    },
+    {
+      "id": "clean-url",
+      "input": "GET https://cdn.example.test/v/playlist.m3u8?id=17&lang=en 200",
+      "secrets": [],
+      "keep": [
+        "https://cdn.example.test/v/playlist.m3u8?id=17&lang=en 200"
+      ],
+      "seedOutput": "GET https://cdn.example.test/v/playlist.m3u8?id=17&lang=en 200"
+    },
+    {
+      "id": "pem-private-key-block",
+      "input": "key follows\n-----BEGIN PRIVATE KEY-----\nMIIBsyntheticBodyLine1\nsyntheticBodyLine2\n-----END PRIVATE KEY-----\ndone",
+      "secrets": [
+        "MIIBsyntheticBodyLine1",
+        "syntheticBodyLine2"
+      ],
+      "keep": [
+        "key follows",
+        "done"
+      ],
+      "seedOutput": "key follows\n[REDACTED]\ndone"
+    }
+  ]
+}

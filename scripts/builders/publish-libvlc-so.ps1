@@ -1,6 +1,6 @@
 # publish-libvlc-so.ps1
 # ==============================================================================
-# Extracts libVLC's arm64-v8a native libraries from the resolved libvlc-all AAR
+# Extracts a pinned libVLC revision's arm64-v8a native libraries from the resolved libvlc-all AAR
 # and publishes them to the permanent delivery release, so the noLegal build can
 # fetch them at runtime instead of carrying 44 MB in the APK (S1971).
 #
@@ -14,39 +14,53 @@
 # A rebuilt payload uploads a NEW revision, it does not clobber this one. That is
 # the opposite of publish-prebuilt-native-aar.ps1, whose assets are build-time only.
 #
+# FMSAND-6026: the hosted libvlc.so carries GPL parts, so a revision is published
+# together with its corresponding source archive and build configuration, and the
+# sources go up FIRST: a binary is never on the release without its source. Every
+# pin comes from scripts/builders/libvlc-delivery.json. An asset the release already
+# carries is compared by digest and left alone, so a run can be repeated.
+#
 # Usage (from project root):
-#   pwsh -NoProfile -File scripts/builders/publish-libvlc-so.ps1 -WhatIf
-#   pwsh -NoProfile -File scripts/builders/publish-libvlc-so.ps1
+#   wsl bash scripts/builders/package-libvlc-sources.sh 3.7.8 <libvlc.so> <SourcesDir>
+#   pwsh -NoProfile -File scripts/builders/publish-libvlc-so.ps1 -SourcesDir <dir> -WhatIf
+#   pwsh -NoProfile -File scripts/builders/publish-libvlc-so.ps1 -SourcesDir <dir>
 #
 # Exit: 0 - assets uploaded (or measured, with -WhatIf)
-#       1 - upload failed, or a measured hash/size did not match the pin
-#       2 - could not verify: AAR not resolved in the Gradle cache, an expected
-#           jni entry is absent, or gh CLI not found
+#       1 - upload failed, a measured hash/size did not match the pin, or the
+#           release already carries an asset of that name with other bytes
+#       2 - could not verify: the manifest has no such version, AAR not resolved in
+#           the Gradle cache, an expected jni entry or source file is absent, gh CLI
+#           not found, or the release could not be read
 # ==============================================================================
 
 [CmdletBinding()]
 param(
     [string] $Version = '3.7.8',
-    [string] $Abi = 'arm64-v8a',
-    [string] $Tag = 'delivery-so-v1',
-    [string] $Rev = 'v2',
+    # Holds the archive and build config package-libvlc-sources.sh wrote for $Version.
+    [Parameter(Mandatory)]
+    [string] $SourcesDir,
     [switch] $WhatIf
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $projectRoot = $PSScriptRoot | Split-Path | Split-Path
 
-# The pins compiled into DeliverableDescriptorCatalog.kt. Keep both sides equal:
-# a payload whose hash differs from the pin fails verification on every device,
-# and the device is a far more expensive place to discover it than this script.
-$expected = [ordered]@{
-    'libvlc.so'    = @{ Size = 45875392L; Sha256 = 'ff467e3014a794bd97e59bf0088180588014b76bad8e40cc08aa32df22fe9d45' }
-    'libvlcjni.so' = @{ Size = 101104L; Sha256 = '956cc34ec81f798accb84fce707267d0247821a29af64ab20e129ff320f90c4c' }
+# The pins also compiled into DeliverableDescriptorCatalog.kt; assert-libvlc-delivery.ps1
+# holds the two sides equal. A payload whose hash differs from the pin fails verification
+# on every device, and the device is a far more expensive place to discover it.
+$manifestPath = Join-Path $PSScriptRoot 'libvlc-delivery.json'
+$manifest = Get-FmsFileDoContent -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+$revision = $manifest.revisions | Where-Object { $_.version -eq $Version } | Select-Object -First 1
+if (-not $revision) {
+    Write-Error "libvlc-all $Version is not listed in $manifestPath." -ErrorAction Continue
+    exit 2
 }
+$Abi = $manifest.abi
+$Tag = $manifest.tag
 
 $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
 $cacheRoot = Join-Path $gradleHome "caches\modules-2\files-2.1\org.videolan.android\libvlc-all\$Version"
@@ -76,42 +90,50 @@ if (-not $WhatIf) {
     }
 }
 
-$stagingDir = Join-Path $projectRoot 'temp\S1971\payload'
+$stagingDir = Join-Path $projectRoot "temp\FMSAND-6026\payload\$($revision.rev)"
 New-FmsFileDoItem -ItemType Directory -Force -Path $stagingDir | Out-Null
 
+# Sources and build configuration first, binaries last: this is also the upload order.
+$uploads = [System.Collections.Generic.List[object]]::new()
+foreach ($pin in @($revision.sources, $revision.buildConfig)) {
+    $path = Join-Path $SourcesDir $pin.asset
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
+        Write-Error "No $($pin.asset) in $SourcesDir. Build it with package-libvlc-sources.sh." -ErrorAction Continue
+        exit 2
+    }
+    $uploads.Add([pscustomobject]@{ Path = (Resolve-Path -LiteralPath $path).Path; Pin = $pin })
+}
+
 $zipEntries = @(Get-FmsFileDoZipEntries -Archive $aar.FullName)
-$extracted = [ordered]@{}
-foreach ($soName in $expected.Keys) {
-    $entryPath = "jni/$Abi/$soName"
+foreach ($pin in $revision.files) {
+    $entryPath = "jni/$Abi/$($pin.name)"
     $hit = $zipEntries | Where-Object { $_.Path -ceq $entryPath } | Select-Object -First 1
     if (-not $hit) {
         Write-Error "AAR has no entry $entryPath." -ErrorAction Continue
         exit 2
     }
-    $dest = Join-Path $stagingDir $soName
+    $dest = Join-Path $stagingDir $pin.asset
     Expand-FmsFileDoZipEntry -Archive $aar.FullName -Entry $entryPath -Destination $dest -Replace
-    $extracted[$soName] = $dest
+    $uploads.Add([pscustomobject]@{ Path = $dest; Pin = $pin })
 }
 
 $mismatch = $false
-foreach ($soName in $expected.Keys) {
-    $path = $extracted[$soName]
-    $size = (Get-FmsFileDoItemFact -LiteralPath $path).Length
-    $hash = Get-FmsFileDoSha256 -Path $path
-    $pin = $expected[$soName]
-    Write-Host ("{0,-14} {1,12:N0} bytes  {2}" -f $soName, $size, $hash) -ForegroundColor Cyan
-    if ($size -ne $pin.Size) {
-        Write-Host ("    size mismatch: pinned {0:N0}" -f $pin.Size) -ForegroundColor Red
+foreach ($upload in $uploads) {
+    $size = (Get-FmsFileDoItemFact -LiteralPath $upload.Path).Length
+    $hash = Get-FmsFileDoSha256 -Path $upload.Path
+    Write-Host ("{0,-34} {1,12:N0} bytes  {2}" -f $upload.Pin.asset, $size, $hash) -ForegroundColor Cyan
+    if ($size -ne $upload.Pin.size) {
+        Write-Host ("    size mismatch: pinned {0:N0}" -f $upload.Pin.size) -ForegroundColor Red
         $mismatch = $true
     }
-    if ($hash -ne $pin.Sha256) {
-        Write-Host ("    sha256 mismatch: pinned {0}" -f $pin.Sha256) -ForegroundColor Red
+    if ($hash -ne $upload.Pin.sha256) {
+        Write-Host ("    sha256 mismatch: pinned {0}" -f $upload.Pin.sha256) -ForegroundColor Red
         $mismatch = $true
     }
 }
 
 if ($mismatch) {
-    Write-Error 'Extracted payload does not match the pins in DeliverableDescriptorCatalog.kt. Update the pins and the app together, or publish a new revision.' -ErrorAction Continue
+    Write-Error 'Payload does not match the pins in libvlc-delivery.json. Update the pins and the app together, or publish a new revision.' -ErrorAction Continue
     exit 1
 }
 
@@ -120,16 +142,28 @@ if ($WhatIf) {
     exit 0
 }
 
-foreach ($soName in $expected.Keys) {
-    $bare = [System.IO.Path]::GetFileNameWithoutExtension($soName)
-    $assetName = "$Abi-$bare-$Rev.so"
-    $assetPath = Join-Path $stagingDir $assetName
-    Copy-FmsFileDoItem -Source $extracted[$soName] -Destination $assetPath -Replace -Permanent
+$raw = & $ghExe release view $Tag --json assets
+if ($LASTEXITCODE -ne 0 -or -not $raw) {
+    Write-Error "gh release view $Tag failed (exit $LASTEXITCODE)" -ErrorAction Continue
+    exit 2
+}
+$published = @{}
+foreach ($asset in ($raw | ConvertFrom-Json).assets) { $published[$asset.name] = $asset.digest }
 
+foreach ($upload in $uploads) {
+    $assetName = $upload.Pin.asset
+    if ($published.ContainsKey($assetName)) {
+        if ($published[$assetName] -ne "sha256:$($upload.Pin.sha256)") {
+            Write-Error "$assetName is already on $Tag with other bytes ($($published[$assetName])). Publish a new revision." -ErrorAction Continue
+            exit 1
+        }
+        Write-Host ("{0}: already published, digest matches" -f $assetName) -ForegroundColor DarkGray
+        continue
+    }
     Write-Host ("Uploading {0} .." -f $assetName) -ForegroundColor Cyan
     # No --clobber: a published revision is permanent, because installs already
-    # in the field fetch exactly this name. A changed payload gets -v2.
-    & $ghExe release upload $Tag $assetPath
+    # in the field fetch exactly this name. A changed payload gets a new rev.
+    & $ghExe release upload $Tag $upload.Path
     if ($LASTEXITCODE -ne 0) {
         Write-Error "gh release upload failed for $assetName (exit $LASTEXITCODE)" -ErrorAction Continue
         exit 1
@@ -137,5 +171,5 @@ foreach ($soName in $expected.Keys) {
     Write-Host ('    https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/{0}/{1}' -f $Tag, $assetName) -ForegroundColor DarkGray
 }
 
-Write-Host 'Published. Record the set in delivery/INVENTORY.md.' -ForegroundColor Green
+Write-Host 'Published. Record the set in delivery/INVENTORY.md, then run scripts/quality/assert-libvlc-delivery.ps1.' -ForegroundColor Green
 exit 0

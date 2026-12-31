@@ -191,4 +191,80 @@ class RemoteCommandLogTextTest {
         assertTrue("expected new-devices title in '$line'", line.contains("New devices (default)"))
         assertTrue("expected safe summary in '$line'", line.contains("safe only"))
     }
+
+    @Test
+    fun `line hides raw device id when unknownDeviceFallback is provided`() {
+        val rawId = "5Gs5lkc2_0OPedzssGR7ug"
+        val entry = RemoteCommandLogEntry(
+            timeMillis = 1_700_000_000_000L,
+            controllerName = null,
+            deviceId = rawId,
+            verified = true,
+            verb = "status",
+            riskClass = RemoteRiskClass.SAFE,
+            status = RemoteCommandAnswer.STATUS_DONE,
+            reason = null,
+        )
+        val line = RemoteCommandLogText.line(
+            context = context,
+            entry = entry,
+            knownNames = emptyMap(),
+            unknownDeviceFallback = "Another device",
+        )
+        assertTrue("expected fallback name in '$line'", line.contains("Another device"))
+        assertFalse("unexpected raw device id in '$line'", line.contains(rawId))
+    }
+
+    @Test
+    fun `line prefers knownNames over controllerName equal to raw device id`() {
+        val rawId = "5Gs5lkc2_0OPedzssGR7ug"
+        val entry = RemoteCommandLogEntry(
+            timeMillis = 1_700_000_000_000L,
+            controllerName = rawId,
+            deviceId = rawId,
+            verified = true,
+            verb = "status",
+            riskClass = RemoteRiskClass.SAFE,
+            status = RemoteCommandAnswer.STATUS_DONE,
+            reason = null,
+        )
+        val resolved = RemoteCommandLogText.line(
+            context = context,
+            entry = entry,
+            knownNames = mapOf(rawId to "SZAMEDIA"),
+            unknownDeviceFallback = "Another device",
+        )
+        assertTrue("expected resolved name in '$resolved'", resolved.contains("SZAMEDIA"))
+        assertFalse("unexpected raw device id in '$resolved'", resolved.contains(rawId))
+
+        val fallback = RemoteCommandLogText.line(
+            context = context,
+            entry = entry,
+            knownNames = emptyMap(),
+            unknownDeviceFallback = "Another device",
+        )
+        assertTrue("expected fallback name in '$fallback'", fallback.contains("Another device"))
+        assertFalse("unexpected raw device id in '$fallback'", fallback.contains(rawId))
+    }
+
+    @Test
+    fun `line uses unknownDeviceFallback for sealedFailed entry`() {
+        val entry = RemoteCommandLogEntry(
+            timeMillis = 1_700_000_000_000L,
+            controllerName = null,
+            deviceId = "",
+            verified = false,
+            verb = null,
+            riskClass = null,
+            status = RemoteCommandLogEntry.STATUS_SEALED_FAILED,
+            reason = null,
+        )
+        val line = RemoteCommandLogText.line(
+            context = context,
+            entry = entry,
+            knownNames = emptyMap(),
+            unknownDeviceFallback = "Another device",
+        )
+        assertTrue("expected fallback name in '$line'", line.contains("Another device"))
+    }
 }

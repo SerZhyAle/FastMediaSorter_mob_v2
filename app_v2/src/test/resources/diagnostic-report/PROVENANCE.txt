@@ -1,0 +1,10 @@
+# Vendored byte-identical copies of DIAGNOSTIC-REPORT reference fixtures from the shared contracts catalog.
+# Never edit fixtures here: re-vendor from the catalog and rewrite the sha256 rows.
+# Source in the catalog: diagnostic-report/reference/<path in row>
+contract: DIAGNOSTIC-REPORT
+version: 0.17
+vendored: 2026-12-27
+sha256 redaction-lines.json 8482df2bf31adaeee6d984ecd50636cc3c3d4a51e114ca4242c1bb49f6e0a9ca
+sha256 environment-text.json b88383afabaf39c9bbeb19d57c679cb9ba28f0eeac14dc0abe0f661c5444bcaf
+sha256 archive-layout.json 6e946ea11985b02d6e538e144a9256f25d508c8ace12038bcf5d7de13bc8e192
+sha256 redaction-structured-value.txt 1b166e64137c4577edd7f83cfc499ddb18da30567723f7d74321038526180f2d

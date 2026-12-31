@@ -22,22 +22,57 @@ class LauncherSectionPackingTest {
     private val fourColumns = 4
 
     @Test
-    fun `two collapsed headers share a row and the third starts the next`() {
+    fun `three collapsed headers share one row on four columns and the fourth starts the next`() {
+        val cells = listOf(
+            section(row = 0, col = 0, target = "a"),
+            section(row = 1, col = 0, target = "b"),
+            section(row = 2, col = 0, target = "c"),
+            section(row = 3, col = 0, target = "d"),
+        )
+
+        val packed = pack(cells, collapsed = setOf("a", "b", "c", "d"))
+
+        assertEquals(
+            LauncherSectionMembership.PackedPosition(row = 0, col = 0, slotIndex = 0, slotCount = 3),
+            packed["a"],
+        )
+        assertEquals(
+            LauncherSectionMembership.PackedPosition(row = 0, col = 1, slotIndex = 1, slotCount = 3),
+            packed["b"],
+        )
+        assertEquals(
+            LauncherSectionMembership.PackedPosition(row = 0, col = 2, slotIndex = 2, slotCount = 3),
+            packed["c"],
+        )
+        assertEquals(LauncherSectionMembership.PackedPosition(row = 1, col = 0), packed["d"])
+    }
+
+    @Test
+    fun `three collapsed headers share one row in equal slots on five columns`() {
         val cells = listOf(
             section(row = 0, col = 0, target = "a"),
             section(row = 1, col = 0, target = "b"),
             section(row = 2, col = 0, target = "c"),
         )
 
-        val packed = pack(cells, collapsed = setOf("a", "b", "c"))
+        val packed = pack(cells, collapsed = setOf("a", "b", "c"), columns = 5)
 
-        assertEquals(LauncherSectionMembership.PackedPosition(row = 0, col = 0), packed["a"])
-        assertEquals(LauncherSectionMembership.PackedPosition(row = 0, col = 2), packed["b"])
-        assertEquals(LauncherSectionMembership.PackedPosition(row = 1, col = 0), packed["c"])
+        assertEquals(
+            LauncherSectionMembership.PackedPosition(row = 0, col = 0, slotIndex = 0, slotCount = 3),
+            packed["a"],
+        )
+        assertEquals(
+            LauncherSectionMembership.PackedPosition(row = 0, col = 1, slotIndex = 1, slotCount = 3),
+            packed["b"],
+        )
+        assertEquals(
+            LauncherSectionMembership.PackedPosition(row = 0, col = 3, slotIndex = 2, slotCount = 3),
+            packed["c"],
+        )
     }
 
     @Test
-    fun `a header that does not fit the remaining width is never split`() {
+    fun `two collapsed headers share row zero on three columns using equal slots`() {
         val cells = listOf(
             section(row = 0, col = 0, target = "a"),
             section(row = 1, col = 0, target = "b"),
@@ -45,10 +80,14 @@ class LauncherSectionPackingTest {
 
         val packed = pack(cells, collapsed = setOf("a", "b"), columns = 3)
 
-        // Three columns hold one 2-wide header and one leftover column, so the second header moves down
-        // rather than starting in a column it cannot finish in.
-        assertEquals(LauncherSectionMembership.PackedPosition(row = 0, col = 0), packed["a"])
-        assertEquals(LauncherSectionMembership.PackedPosition(row = 1, col = 0), packed["b"])
+        assertEquals(
+            LauncherSectionMembership.PackedPosition(row = 0, col = 0, slotIndex = 0, slotCount = 2),
+            packed["a"],
+        )
+        assertEquals(
+            LauncherSectionMembership.PackedPosition(row = 0, col = 1, slotIndex = 1, slotCount = 2),
+            packed["b"],
+        )
     }
 
     @Test

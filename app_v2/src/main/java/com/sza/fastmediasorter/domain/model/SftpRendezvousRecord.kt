@@ -141,7 +141,14 @@ data class SftpRendezvousResource(
      * permanent-delete wording. Not a secret; Android's embedded SFTP producer omits it.
      */
     val recycleBin: Boolean = false,
+    /**
+     * DEVICE-EXCHANGE 1.55 section 78 item JV: optional non-secret metadata present iff this record
+     * represents a whole drive or storage volume; null for single shared folders and older producers.
+     */
+    val drive: SftpRendezvousDriveMetadata? = null,
 ) : SftpRendezvousRecord {
+
+    val isDrive: Boolean get() = drive != null
 
     /**
      * The `Resource` field of the `pin-v1` proof: the virtual root name without its slashes. Null whenever this
@@ -160,6 +167,35 @@ data class SftpRendezvousResource(
 
         /** The one protection scheme of DEVICE-EXCHANGE 17 item AG: the root demands its original PIN everywhere. */
         const val PROTECTION_PIN_V1 = "pin-v1"
+    }
+}
+
+/**
+ * DEVICE-EXCHANGE 1.55 section 78 item JV: non-secret metadata for an `sftp-share` representing a whole drive.
+ */
+data class SftpRendezvousDriveMetadata(
+    val letter: String? = null,
+    val volumeLabel: String? = null,
+    val driveType: String = DRIVE_TYPE_OTHER,
+    val freeBytes: Long? = null,
+    val totalBytes: Long? = null,
+) {
+    companion object {
+        const val DRIVE_TYPE_FIXED = "fixed"
+        const val DRIVE_TYPE_REMOVABLE = "removable"
+        const val DRIVE_TYPE_NETWORK = "network"
+        const val DRIVE_TYPE_CDROM = "cdrom"
+        const val DRIVE_TYPE_RAM = "ram"
+        const val DRIVE_TYPE_OTHER = "other"
+
+        val KNOWN_DRIVE_TYPES = setOf(
+            DRIVE_TYPE_FIXED,
+            DRIVE_TYPE_REMOVABLE,
+            DRIVE_TYPE_NETWORK,
+            DRIVE_TYPE_CDROM,
+            DRIVE_TYPE_RAM,
+            DRIVE_TYPE_OTHER,
+        )
     }
 }
 

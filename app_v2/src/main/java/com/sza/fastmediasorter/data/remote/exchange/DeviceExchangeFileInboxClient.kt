@@ -534,17 +534,12 @@ class DeviceExchangeFileInboxClient internal constructor(
     private suspend fun <T> withControlStream(
         entry: DeviceExchangeAccountEntry,
         block: suspend (LiveControlStream) -> T,
-    ): ExchangeClipboardAnswer<ExchangeFileInboxOutcome<T>> = when (val control = liveControl.lookup(entry.identity)) {
-        is LiveControlLookup.Live -> {
-            val welcome = control.stream.welcome
-            val outcome = gateOutcome(welcome) ?: ExchangeFileInboxOutcome.Done(block(control.stream))
+    ): ExchangeClipboardAnswer<ExchangeFileInboxOutcome<T>> =
+        liveControl.withControlStream(entry, { accounts.openAuthenticated(entry) }) { stream ->
+            val welcome = stream.welcome
+            val outcome = gateOutcome(welcome) ?: ExchangeFileInboxOutcome.Done(block(stream))
             ExchangeClipboardAnswer(welcome, outcome)
         }
-        LiveControlLookup.Connecting ->
-            throw IOException("exchange control stream is connecting; deferring file-inbox request")
-        LiveControlLookup.None ->
-            withFileSession(entry) { session -> block(StandaloneLiveControlStream(session)) }
-    }
 
     private suspend fun <T> withFileSession(
         entry: DeviceExchangeAccountEntry,

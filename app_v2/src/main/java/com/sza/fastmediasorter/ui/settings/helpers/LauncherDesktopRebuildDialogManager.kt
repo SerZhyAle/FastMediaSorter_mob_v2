@@ -5,7 +5,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.launcher.LauncherMeasuredGrid
 import com.sza.fastmediasorter.databinding.DialogLauncherDesktopRebuildBinding
 import com.sza.fastmediasorter.domain.model.DeviceProfileType
 import com.sza.fastmediasorter.ui.common.DeviceProfileUi
@@ -25,10 +24,13 @@ class LauncherDesktopRebuildDialogManager(
 ) {
 
     private var showJob: Job? = null
+    private var cleanupScrollHint: (() -> Unit)? = null
 
     /** Shows the rebuild confirmation dialog with preview for [newType]. */
     fun show(newType: DeviceProfileType) {
         showJob?.cancel()
+        cleanupScrollHint?.invoke()
+        cleanupScrollHint = null
         showJob = fragment.viewLifecycleOwner.lifecycleScope.launch {
             val presetDensity = launcherViewModel.presetDensityFactor(newType)
             val content = DialogLauncherDesktopRebuildBinding.inflate(fragment.layoutInflater)
@@ -47,24 +49,44 @@ class LauncherDesktopRebuildDialogManager(
                 }
                 .setNegativeButton(R.string.launcher_rebuild_desktop_keep, null)
                 .create()
+            val detachScrollHint = bindPreviewScrollHint(
+                scrollView = content.scrollRebuildContent,
+                previewContainer = content.containerRebuildPreview,
+                hintView = content.textRebuildScrollHint,
+            )
+            cleanupScrollHint = detachScrollHint
+            dialog.setOnDismissListener {
+                detachScrollHint()
+                if (cleanupScrollHint === detachScrollHint) {
+                    cleanupScrollHint = null
+                }
+            }
             dialog.showBoundTo(fragment)
             DialogKeyboardDelegate.applyTo(dialog, onConfirm = { dialog.dismiss() })
 
-            val config = fragment.resources.configuration
-            val grid = LauncherMeasuredGrid.estimateForScreen(
-                screenWidthDp = config.screenWidthDp,
-                screenHeightDp = config.screenHeightDp,
+            val freshLauncher = launcherViewModel.freshInstallLauncherSettings(newType)
+            val geometry = resolveLauncherPreviewGeometry(
+                fragment = fragment,
+                launcher = freshLauncher,
                 densityFactor = presetDensity,
             )
             val preview = launcherViewModel.buildStarterPreview(
                 profile = newType,
-                grid = grid,
+                grid = geometry.grid,
                 inputs = null,
+                taskbarRows = geometry.taskbarRows,
+                taskbarPlacement = geometry.taskbarPlacement,
             )
             if (dialog.isShowing && preview != null && preview.tiles.isNotEmpty()) {
                 content.containerRebuildPreview.isVisible = true
                 content.viewRebuildStarterPreview.setPreview(preview) {
                     content.containerRebuildPreview.isVisible = false
+                    content.textRebuildScrollHint.isVisible = false
+                }
+                content.scrollRebuildContent.post {
+                    content.textRebuildScrollHint.isVisible =
+                        content.containerRebuildPreview.isVisible &&
+                        content.scrollRebuildContent.canScrollVertically(1)
                 }
             }
         }
@@ -74,5 +96,7 @@ class LauncherDesktopRebuildDialogManager(
     fun release() {
         showJob?.cancel()
         showJob = null
+        cleanupScrollHint?.invoke()
+        cleanupScrollHint = null
     }
 }

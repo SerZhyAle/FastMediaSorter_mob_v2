@@ -7,13 +7,13 @@ category: Network & Cloud
 category_slug: network
 ticket: S2950
 availability: SUPPORT_CLOUD
-availability_note: Standard, noLegal, Photos, Legacy, VR and XR - not Lite or FOSS. Play editions (Standard, Photos, Legacy, XR) use app-created Drive folders; sideload editions (noLegal, VR) browse any Drive folder. Needs a Google account.
+availability_note: Standard, noLegal, Photos, Legacy and VR - not Lite. Play editions (Standard, Photos, Legacy) use app-created Drive folders; sideload editions (noLegal, VR) browse any Drive folder. Needs a Google account.
 recipe_number: "05"
 canonical_url: documentation/network/cloud-google-drive.html
 why: |
-  Sign in to Google Drive once to keep cloud folders next to your local ones, back up your settings, and let your phone and tablet swap files through your own private corner of Drive. In Google Play editions (`standard`, `photos`, `legacy`, `xr`), the app uses Google's `drive.file` access and works with folders and files created by the app itself; in direct-download editions (`noLegal`, `vr`), it can browse any folder in your Drive.
+  Sign in to Google Drive once to keep cloud folders next to your local ones, back up your settings, and let your phone and tablet swap files through your own private corner of Drive. In Google Play editions (`standard`, `photos`, `legacy`), the app uses Google's `drive.file` access and works with folders and files created by the app itself; in direct-download editions (`noLegal`, `vr`), it can browse any folder in your Drive.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Photos, Legacy, VR or XR [edition](term:edition) - not Lite or FOSS. See [The Six Editions](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Photos, Legacy or VR [edition](term:edition) - not Lite. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "A Google account, and a browser installed that can handle the sign-in window (any everyday browser does)."
 steps:
   - number: 1
@@ -22,7 +22,7 @@ steps:
     text: |
       In the resource list tap **Add**, then **Cloud Storage** - "Tap on a provider to authenticate and select folders" - and choose **Google Drive** on the **Select Cloud Provider** screen. A sign-in window opens for your Google account; approve it, and the app shows "Signed in: " with your address.
 
-      In Google Play editions (`standard`, `photos`, `legacy`, `xr`), the picker explains that the app sees only folders it created itself (`drive.file`). Tap **Create app folder**, confirm a name (suggested: `FastMediaSorter media`), and the folder is created inside the current folder and added as a [resource](term:resource) at once; you can then copy files into it from the app. Files uploaded to Drive from the website or a PC stay invisible in Play editions, even inside an app folder. If a previously saved non-app folder is no longer reachable, Browse shows a one-time notice with **Create app folder** and **Got it**.
+      In Google Play editions (`standard`, `photos`, `legacy`), the picker explains that the app sees only folders it created itself (`drive.file`). Tap **Create app folder**, confirm a name (suggested: `FastMediaSorter media`), and the folder is created inside the current folder and added as a [resource](term:resource) at once; you can then copy files into it from the app. Files uploaded to Drive from the website or a PC stay invisible in Play editions, even inside an app folder. If a previously saved non-app folder is no longer reachable, Browse shows a one-time notice with **Create app folder** and **Got it**.
 
       In direct-download editions (`noLegal`, `vr`), tap **Select Folder** and pick any [Drive](term:google-drive) folder you want to see in the app. Each folder you choose becomes a resource of its own, sitting in the resource list like a folder on the phone. If the sign-in window is closed or canceled, the app says so plainly and nothing is added; if a later check fails, it reports "Connection failed: " with the reason instead of a bare error.
     image_bookmark:
@@ -103,6 +103,6 @@ next_recipes:
     description: The overview of every kind of place you can add as a resource.
 ---
 
-<sub class="doc-stamp">26.12.24 17:05</sub>
+<sub class="doc-stamp">26.12.30 12:06</sub>
 
 Sign in to Google Drive once and it opens folders as resources, backs up your settings, and moves files and settings between your own devices through a private Drive queue - all from the same [Google Account](term:google-drive) connection, which keeps working across app updates.

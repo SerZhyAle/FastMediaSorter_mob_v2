@@ -330,8 +330,13 @@ class PlayerBindingSafeViews private constructor(
         get() = root.findViewById(R.id.btnSelectTextPdf)
     val audioTouchZonesOverlay: GridLayout get() = required(R.id.audioTouchZonesOverlay)
     val firstRunHintOverlay: FrameLayout get() = required(R.id.firstRunHintOverlay)
+    val ivFirstRunHintDiagram: ImageView? get() = findNullable(R.id.ivFirstRunHintDiagram)
     val tvFirstRunHintText: TextView get() = required(R.id.tvFirstRunHintText)
     val btnDismissFirstRunHint: MaterialButton get() = required(R.id.btnDismissFirstRunHint)
+    val playerTransferFeedbackBar: LinearLayout? get() = findNullable(R.id.playerTransferFeedbackBar)
+    val tvTransferFeedbackMessage: TextView? get() = findNullable(R.id.tvTransferFeedbackMessage)
+    val btnTransferFeedbackOpen: MaterialButton? get() = findNullable(R.id.btnTransferFeedbackOpen)
+    val btnTransferFeedbackUndo: MaterialButton? get() = findNullable(R.id.btnTransferFeedbackUndo)
 }
 
 private fun <T : View> ActivityPlayerUnifiedBinding.requiredFromRoot(@IdRes id: Int): T {
